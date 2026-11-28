@@ -20437,13 +20437,22 @@ def h3_status() -> dict:
 #                 tint only — never a repaint.
 #   state         "ready" | "announced". An announced engine renders as an
 #                 inert "soon" chip and can never be selected.
+    can_app_install = bool(app_install and app_install.get("supported") and app_install.get("ram_ok"))
     if _dist.is_mac_app() and not available and paths["weights_ok"]:
-        # The weights are here and the runtime is not (yet): in the Mac app the
-        # app builds it (see app_h3_prep). Never a repair story, never paths.
-        result.update({"repairable": False, "venv_broken": False, "missing": [],
-                       "reason": "preparing", "preparing": True,
-                       "prep_state": app_h3_prep(), "root": "", "models": "",
-                       "ram_note": ""})
+        prep = app_h3_prep()
+        # Only hold the chip as inert "getting ready" while background prep is
+        # actually building (or in-app install is unavailable). Otherwise keep
+        # the install card clickable so the user can monitor or finish setup.
+        if not can_app_install or (prep == "building" and not app_install.get("active")):
+            result.update({"repairable": False, "venv_broken": False, "missing": [],
+                           "reason": "preparing", "preparing": True,
+                           "prep_state": prep, "root": "", "models": "",
+                           "ram_note": ""})
+        else:
+            result.update({"repairable": bool(needs_q8_dit and not paths["missing"]),
+                           "venv_broken": False, "missing": [],
+                           "preparing": False, "prep_state": prep,
+                           "root": "", "models": ""})
     else:
         result["preparing"] = False
     _H3_STATUS_CACHE = (time.time(), result)
@@ -23763,7 +23772,7 @@ def h3_app_install_resume_loop(delay_s: float = H3_APP_RESUME_DELAY_S, sleep=tim
     """Background, once per start: an H3 download that was running when Phosphene quit
     (or crashed, or the Mac restarted) carries on by itself. Stop and Done clear it."""
     sleep(delay_s)
-    if not _h3_app_install_wanted() or h3_available():
+    if not _h3_app_install_wanted() or (h3_available() and not h3_ram_verdict().get("needs_q8_dit")):
         return
     if licence_refusal_for("h3"):
         return
