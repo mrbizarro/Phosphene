@@ -26,6 +26,8 @@ def get_pro_status(h, parsed) -> None:
     doc["ltx_speedup"] = P.ltx_speedup_status()
     # Crisper detail (Pro ledger row ltx-crisper-detail): offered / downloaded / downloading, and why not.
     doc["crisper_detail"] = P.crisper_detail_status()
+    # Ming-Image Faster (Pro): offered / available on this Mac, and why not (no "how").
+    doc["ming_speed"] = P.ming_pro_speed_status()
     # Whether the Pro add-on is here for the options that ask it (pro_addon_state): "free" only without a
     # licence. A member's option that waits for it shows "getting Pro ready", never the buy window.
     doc["addon"] = P.pro_addon_state()

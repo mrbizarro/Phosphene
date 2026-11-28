@@ -936,6 +936,73 @@
           "gain": "为成片换上新声音"
         }
       }
+    },
+    {
+      "id": "ming-design-faster",
+      "kind": "speed-up",
+      "name": "Faster Ming-Image 0.2 Design",
+      "now": "Ming-Image 0.2 Design at Standard (1 MP) renders over twice as fast on Pro: about 43 s instead of 96 s on dense layouts (M4 Max 64 GB), with the same text accuracy.",
+      "gain": "about 2.2x faster at 1 MP",
+      "where": "Images, Ming-Image 0.2 Design, Standard (1 MP), Faster",
+      "min_ram_gb": 24,
+      "since": "5.0.93",
+      "ratio": 2.25,
+      "measured": {
+        "machine": "M4 Max 64 GB",
+        "clip": "4 dense-text 1 MP design prompts, same seeds",
+        "rows": {
+          "free_s": 95.8,
+          "pro_s": 42.5
+        },
+        "source": "27 Nov 2026, M4 Max 64 GB: 4 hero design layouts at 1 MP (newspaper, safety card, monolith, specimen cabinet), Free 102.9/100.3/77.2/103.0 s (mean 95.8 s) vs Pro 41.9/50.6/30.6/46.8 s (mean 42.5 s), 246 of 246 words exact on both"
+      },
+      "i18n": {
+        "de": {
+          "name": "Schnelleres Ming-Image 0.2 Design",
+          "now": "Ming-Image 0.2 Design in Standard (1 MP) rendert mit Pro mehr als doppelt so schnell: etwa 43 s statt 96 s bei dichten Layouts (M4 Max 64 GB), bei gleicher Textgenauigkeit.",
+          "gain": "etwa 2,2× schneller bei 1 MP"
+        },
+        "es": {
+          "name": "Ming-Image 0.2 Design más rápido",
+          "now": "Ming-Image 0.2 Design en Estándar (1 MP) renderiza más del doble de rápido en Pro: unos 43 s en lugar de 96 s en diseños con mucho texto (M4 Max 64 GB), con la misma precisión de texto.",
+          "gain": "cerca de 2.2× más rápido a 1 MP"
+        },
+        "fr": {
+          "name": "Ming-Image 0.2 Design plus rapide",
+          "now": "Ming-Image 0.2 Design en Standard (1 MP) s'exécute plus de deux fois plus vite avec Pro : environ 43 s au lieu de 96 s sur des mises en page denses (M4 Max 64 GB), avec la même précision du texte.",
+          "gain": "environ 2,2× plus rapide en 1 MP"
+        },
+        "it": {
+          "name": "Ming-Image 0.2 Design più veloce",
+          "now": "Ming-Image 0.2 Design in Standard (1 MP) renderizza più del doppio più veloce con Pro: circa 43 s invece di 96 s sui layout ricchi di testo (M4 Max 64 GB), con la stessa precisione del testo.",
+          "gain": "circa 2,2× più veloce a 1 MP"
+        },
+        "ja": {
+          "name": "Ming-Image 0.2 Designを高速化",
+          "now": "Standard（1 MP）のMing-Image 0.2 DesignがProで2倍以上高速に：文字の多いレイアウトでも96秒が約43秒（M4 Max 64 GB）、文字の正確さはそのままです。",
+          "gain": "1 MPで約2.2倍高速"
+        },
+        "ko": {
+          "name": "더 빠른 Ming-Image 0.2 Design",
+          "now": "Pro에서 Standard(1 MP) Ming-Image 0.2 Design이 2배 이상 빨라져요: 텍스트가 많은 레이아웃도 96초 대신 약 43초(M4 Max 64 GB), 글자 정확도는 그대로예요.",
+          "gain": "1 MP에서 약 2.2배 빠름"
+        },
+        "pt": {
+          "name": "Ming-Image 0.2 Design mais rápido",
+          "now": "Ming-Image 0.2 Design em Padrão (1 MP) renderiza mais de duas vezes mais rápido no Pro: cerca de 43 s em vez de 96 s em layouts densos (M4 Max 64 GB), com a mesma precisão de texto.",
+          "gain": "cerca de 2,2× mais rápido em 1 MP"
+        },
+        "ru": {
+          "name": "Ускоренный Ming-Image 0.2 Design",
+          "now": "Ming-Image 0.2 Design в режиме Стандарт (1 MP) в Pro работает более чем вдвое быстрее: около 43 с вместо 96 с на плотных макетах (M4 Max 64 GB), с той же точностью текста.",
+          "gain": "примерно в 2,2 раза быстрее при 1 MP"
+        },
+        "zh-Hans": {
+          "name": "更快的 Ming-Image 0.2 Design",
+          "now": "Pro 版中，Ming-Image 0.2 Design 标准模式（1 MP）速度提升两倍以上：文字密集排版从 96 秒降到约 43 秒（M4 Max 64 GB），文字准确度保持不变。",
+          "gain": "1 MP 约快 2.2 倍"
+        }
+      }
     }
   ]
 }

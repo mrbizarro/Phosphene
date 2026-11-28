@@ -35,6 +35,9 @@ function imgStudioUpdateValidity() {
   if (mingRow) mingRow.hidden = !isMing || refsCount > 0;
   const mingTools = document.getElementById('mingPromptTools');
   if (mingTools) mingTools.hidden = !isMing || refsCount > 0;
+  const mingSpeedRow = document.getElementById('mingSpeedRow');
+  if (mingSpeedRow) mingSpeedRow.hidden = eng.value !== 'ming_standard_inline' || refsCount > 0;
+  if (typeof mingSpeedRender === 'function') mingSpeedRender();
   const needsRefs = imgStudioRequiresRefs(eng.value);
   let invalidReason = '';
   // Family-install gate (issue #12): refuse upfront when the chosen
@@ -2441,6 +2444,10 @@ async function imgStudioGenerate() {
     const mingTransEl = document.getElementById('imgStudioMingTransparent');
     if (engineVal.startsWith('ming_') && mingTransEl && mingTransEl.checked && !(body.refs && body.refs.length)) {
       fd.set('ming_transparent', '1');
+    }
+    const mingSpeedEl = document.getElementById('imgStudioMingProSpeed');
+    if (engineVal === 'ming_standard_inline' && mingSpeedEl && mingSpeedEl.checked && !(body.refs && body.refs.length)) {
+      fd.set('ming_pro_speed', '1');
     }
     fd.set('aspect', body.aspect || '16:9');
     fd.set('n', String(body.n || 1));

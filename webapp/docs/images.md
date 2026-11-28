@@ -128,6 +128,8 @@ Choose **Ming-Image 0.2 Design** under **Model**, then a size in **Version**:
 | **Standard** | 1 megapixel (1024×1024, 1280×720, 832×1248, 1536×640) | about 70 s text / 2 min edit | 16 GB+ (streams layers automatically on 16 GB Macs) |
 | **High** | 4 megapixels (2048×2048, 2560×1440, 1664×2496, 3072×1280) | about 5 minutes (text) | 24 GB+ |
 
+**Faster Ming-Image 0.2 Design (Pro).** With Pro, turn on **Faster** next to **Version** when **Standard** is picked: Standard (1 MP) pictures render about twice as fast with the same sharp, readable text. Measured on an M4 Max with 64 GB: about 43 seconds instead of 96 on dense text layouts. For Macs with 24 GB or more, when enough memory is free (otherwise the picture renders at the usual speed); **High** (4 MP) and picture edits run at the usual speed.
+
 **First use.** Click the download chip next to **Version** (*download ~34 GB*). Phosphene fetches the 18 pinned MLX files plus the vision encoder and VAE encoder slices (verified by SHA-256) directly from Hugging Face (or the China mirror when Hugging Face is unreachable), keeping about 33.9 GB on disk.
 
 *Ming-Image-0.2-Design by inclusionAI (Ant Group), MLX weight conversion by amarck (MIT License; vision tower, connector and VAE derived from Qwen2.5-ViT, Qwen2-1.5B and Qwen-Image VAE, Apache-2.0). Downloaded directly from Hugging Face at pinned revisions, never re-hosted.*

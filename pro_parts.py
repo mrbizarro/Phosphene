@@ -48,9 +48,12 @@ PARTS = ("pro_remote", "pro_remote_crypto", "pro_relay_grant")
 # is fetched again once (`ADDON` missing from the record, unless the pack had none: `no_addon`).
 # Re-voice (since 5.0.78) runs in its own sealed module beside the add-on; a pack without it (before
 # 5.0.78) is fetched again once for it, like the add-on (`no_revoice` once a pack had none).
-OPTIONAL = ("_ps", "pro_revoice")
+# Faster Ming-Image 0.2 Design (5.0.93): the sealed worker the Studio starts with the Ming Python. Taken
+# when the pack carries it; no re-fetch for older packs (the next pack carries it).
+OPTIONAL = ("_ps", "pro_revoice", "pro_ming")
 ADDON = "_ps" + SO
 REVOICE = "pro_revoice" + SO
+MING = "pro_ming" + SO
 TRUSTED = {"pro-2026-10": "K/27SibA0PprIa5SZ6W8ITdYs8LExFerEUeiJRMB2qg="}   # the app's ProKeys
 MAX_PART = 32 << 20
 MAX_PACK = 1 << 30

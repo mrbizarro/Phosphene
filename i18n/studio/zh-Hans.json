@@ -5754,7 +5754,17 @@
   "yourProModal.close": "关闭",
   "yourProModal.title.close": "关闭",
   "yourProModal.your_licence": "你的许可证",
-  "yourProTitle.your_pro": "你的 Pro"
+  "yourProTitle.your_pro": "你的 Pro",
+  "imgStudioMingProSpeed.aria-label.faster_ming_image": "更快的 Ming-Image",
+  "mingSpeedPill.faster": "更快",
+  "mingSpeedPill.title.faster_ming_image_standard": "标准模式（1 MP）下更快的 Ming-Image 0.2 Design，文字准确度保持不变。",
+  "mingSpeedRow.pro_faster_link": "Pro：1 MP 速度提升 2 倍以上",
+  "settings.faster_ming_image": "更快的 Ming-Image 0.2 Design",
+  "settings.faster_ming_image_line": "Pro 版中，Ming-Image 0.2 Design 标准模式（1 MP）速度提升两倍以上（M4 Max 64 GB 文字密集排版从 96 秒降到约 43 秒），文字准确度保持不变。适用于 24 GB 及以上的 Mac。",
+  "settings.faster_ming_image_short": "标准模式（1 MP）速度提升两倍以上，文字准确度不变，适用于 24 GB 及以上的 Mac。",
+  "settings.faster_ming_image_where": "图片，Ming-Image 0.2 Design，标准（1 MP）",
+  "settings.ming_speed_mac_small": "更快的 Ming-Image 需要 24 GB 及以上的 Mac；本次将按正常速度渲染。",
+  "settings.ming_speed_on_title": "更快的 Ming-Image：已为标准模式（1 MP）文生图开启。"
  },
  "source": {
   "a2vEngineGroup.aria-label.lip_sync_engine": "274870c4f1",

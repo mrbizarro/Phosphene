@@ -18016,11 +18016,55 @@ def ming_status() -> dict:
     }
 
 
-def ming_engine_config(tier: str = "standard", transparent: bool = False):
+def _ming_pro_script() -> Path | None:
+    """The sealed Ming-Image Pro worker from the Pro pack, or None on Free: beside the Studio (the Mac
+    app runs the pack as its Studio) or in the verified Pro parts folder (Pinokio). It refuses to start
+    without a valid pass for this Mac and this pack."""
+    name = "pro_ming" + ".cpython-311-darwin.so"
+    dirs = [Path(__file__).resolve().parent]
+    try:
+        import pro_parts as _parts  # noqa: PLC0415
+        found = _parts.installed()
+        if found:
+            dirs.append(Path(found))
+    except Exception:                                               # noqa: BLE001
+        pass
+    for d in dirs:
+        cand = d / name
+        if cand.is_file() and not cand.is_symlink():
+            return cand
+    return None
+
+
+def ming_pro_speed_allowed() -> bool:
+    """True only with a valid Pro licence on this Mac AND the private runner present."""
+    return bool(pro_status().get("active")) and _ming_pro_script() is not None
+
+
+def ming_pro_speed_status() -> dict:
+    active = bool(pro_status().get("active"))
+    offered = _ming_pro_script() is not None
+    ram = float(SYSTEM_RAM_GB or 0)
+    big = ram <= 0 or ram >= 24.0
+    reason = ("pro_required" if not active else "not_in_this_install" if not offered
+              else "mac_too_small" if not big else "ok")
+    return {
+        "pro": True,
+        "pro_active": active,
+        "offered": offered,
+        "available": reason == "ok",
+        "min_ram_gb": 24,
+        "reason": reason,
+    }
+
+
+def ming_engine_config(tier: str = "standard", transparent: bool = False, pro_speed: bool = False):
     py = _ming_python()
     t = "high" if str(tier).lower() == "high" else "standard"
     ram = float(SYSTEM_RAM_GB or 0)
     cap = max(8.0, min(38.0, round(ram - max(6.0, ram / 8.0), 1))) if ram > 0 else 10.0
+    pro_script = _ming_pro_script() if (pro_speed and t == "standard" and bool(pro_status().get("active"))) else None
+    pro_active_run = pro_script is not None and (ram <= 0 or ram >= 24.0)
     return agent_image_engine.ImageEngineConfig(
         kind="ming",
         ming_python_path=str(py) if py else "",
@@ -18033,6 +18077,9 @@ def ming_engine_config(tier: str = "standard", transparent: bool = False):
         ming_wired_gb=max(6.0, round(cap - 4.0, 1)),
         ming_transparent=bool(transparent),
         ming_max_refs=MING_MAX_REFS,
+        ming_pro_profile=pro_active_run,
+        ming_pro_script_path=str(pro_script) if pro_active_run else "",
+        ming_pro_keep_llm=bool(pro_active_run and ram >= 48.0),
     )
 
 
@@ -24787,7 +24834,7 @@ PRO_HINT_GAP_SEC = 48 * 3600
 PRO_HINT_WHERE = ("topbar", "remote_hint", "remote_panel", "pro_modal", "star_card",
                   "speedup_line", "fast_draft_line", "vertical_hint", "feature_gate",
                   "settings", "whats_new", "whats_new_speed", "how_take",
-                  "your_pro", "china_renew")
+                  "your_pro", "china_renew", "ming_speed")
 # pro_click (docs/ANALYTICS.md): `open` the Pro window opened, `get` a Get Pro / plan link pressed,
 # and inside the window `restore` (Restore Pro), `key` (a licence key submitted; never the key), `close`.
 PRO_CLICK_ACTIONS = ("open", "get", "restore", "key", "close")
@@ -28738,6 +28785,7 @@ def crisper_detail_decide(p: dict, *, mode: str, quality: str) -> dict | None:
 
 # One authority for config selection and admission immediately before a private render.
 agent_image_engine._ph3image_pro_status = lambda: pro_status()
+agent_image_engine._ming_pro_status = lambda: pro_status()
 
 
 def pro_receipt(payload: dict) -> dict | None:
@@ -40973,6 +41021,8 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                 "ideo_quantize": f("ideo_quantize", ""),
                 "ideo_reference_bridge": f("ideo_reference_bridge", ""),
                 "ming_transparent": f("ming_transparent", ""),
+                "ming_pro_speed": ("1" if (str(f("ming_pro_speed", "")).strip().lower() in ("1", "true", "yes", "on")
+                                           and ming_pro_speed_allowed()) else ""),
                 "aspect": aspect,
                 "n": n,
                 "seed": str(seed),
@@ -42770,8 +42820,12 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0) -
     """
     import ph3_image_service
     ph3_image_service.evict(keep=getattr(cfg, "kind", None))
+    if getattr(cfg, "kind", None) != "ming" or not getattr(cfg, "ming_pro_profile", False):
+        import ming_image_service
+        ming_image_service.evict()
     if (getattr(cfg, "kind", None) == "ph3image" and getattr(cfg, "ph3image_warm_service", False)
-            or getattr(cfg, "kind", None) == "h3image" and getattr(cfg, "h3image_warm_service", False)) \
+            or getattr(cfg, "kind", None) == "h3image" and getattr(cfg, "h3image_warm_service", False)
+            or getattr(cfg, "kind", None) == "ming" and getattr(cfg, "ming_pro_profile", False)) \
             and HELPER.is_alive():
         # The resident image stack and the video helper cannot both keep their
         # full weights on the reference Mac. The GPU gate makes the helper idle.
@@ -42863,6 +42917,12 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0) -
         # process, and falls back to staged when it does not fit. Counting the kept DiT again here
         # would refuse the second picture.
         need_gb = min(need_gb, agent_image_engine.h3image_resident_headroom_gb(cfg))
+    if cfg.kind == "ming" and getattr(cfg, "ming_pro_profile", False):
+        import ming_image_service
+        if ming_image_service.WORKER.alive():
+            # Faster Ming-Image keeps its worker loaded between pictures; that memory already shows as
+            # used. The worker checks its own warm budget (6 GB) and falls back to normal speed itself.
+            need_gb = min(need_gb, 6.0)
     if free_gb < need_gb and HELPER.is_alive():
         # The video helper keeps its pipelines warm between jobs; on a 32 GB
         # Mac that is most of the memory an image engine needs, and the fleet
@@ -51703,6 +51763,8 @@ def worker_loop() -> None:
                     if (job.get("params") or {}).get("mode") != "image":
                         import ph3_image_service
                         ph3_image_service.evict()
+                        import ming_image_service
+                        ming_image_service.evict()
                     run_job_inner(job)
                     run_job_voice_pass(job)
                     convert_job_voice(job)
@@ -51892,6 +51954,8 @@ def gpu_gate_mark(kind: str) -> None:
     if kind != "image":
         import ph3_image_service
         ph3_image_service.evict()
+        import ming_image_service
+        ming_image_service.evict()
     _GPU_HOLDER = {"kind": str(kind), "since": time.time()}
 
 
@@ -52416,9 +52480,12 @@ def _build_image_engine_config(
     if engine_override in ("ming_standard_inline", "ming_high_inline"):
         _ming_trans = (str((form or {}).get("ming_transparent") or "").strip().lower()
                        in ("1", "true", "yes", "on"))
+        _ming_fast_req = (str((form or {}).get("ming_pro_speed") or "").strip().lower()
+                          in ("1", "true", "yes", "on"))
         return ming_engine_config(
             "high" if engine_override == "ming_high_inline" else "standard",
             transparent=_ming_trans,
+            pro_speed=_ming_fast_req,
         )
     if engine_override == "mock_inline":
         return agent_image_engine.ImageEngineConfig(kind="mock")

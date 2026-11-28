@@ -697,6 +697,9 @@ class ImageEngineConfig:
     ming_transparent: bool = False
     ming_max_refs: int = 1
     ming_memory_setting: str = ""
+    ming_pro_profile: bool = False     # private runner, admitted by the shared Pro gate
+    ming_pro_script_path: str = ""
+    ming_pro_keep_llm: bool = False
 
     def to_public_dict(self) -> dict:
         d = asdict(self)
@@ -2831,6 +2834,20 @@ def ph3image_pro_active():
         return False
 
 
+_ming_pro_status = lambda: {"active": False}
+# Starts the sealed Ming-Image Pro worker (pro_ming, compiled, from the Pro pack) with the Ming Python:
+# argv = [python, "-c", _MING_PRO_BOOT, <folder holding pro_ming>, <worker options...>].
+_MING_PRO_BOOT = ("import sys; sys.path.insert(0, sys.argv.pop(1)); import pro_ming; "
+                  "raise SystemExit(pro_ming.main(sys.argv[1:]))")
+
+
+def ming_pro_active():
+    try:
+        return bool(_ming_pro_status().get("active"))
+    except Exception:
+        return False
+
+
 def _generate_ph3image(prompt: str, n: int, aspect: str, output_dir: Path, base_seed: int | None,
                        config: ImageEngineConfig, refs: list[str] | None = None,
                        on_log: "callable | None" = None) -> list[dict]:
@@ -3429,9 +3446,93 @@ def _generate_ming(prompt: str, n: int, aspect: str, output_dir: Path, base_seed
     prev_pp = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = f"{root}:{prev_pp}" if prev_pp else str(root)
 
+    if config.ming_pro_profile and not ming_pro_active():
+        import ming_image_service
+        ming_image_service.evict()
+        raise RuntimeError("Pro is no longer active. Turn off Faster to render at normal speed.")
+
     results: list[dict] = []
     ts = int(time.time() * 1000)
-    for i in range(n):
+
+    # Sealed Pro speed-up path: Standard (1 MP) text-to-image only; Edit and High (4 MP) stay on Free.
+    pro_script = Path(config.ming_pro_script_path) if config.ming_pro_script_path else None
+    if (config.ming_pro_profile and tier == "standard" and not used_refs
+            and pro_script is not None and pro_script.is_file()):
+        import hostinfo
+        import ming_image_service
+        keep_llm = bool(config.ming_pro_keep_llm) and hostinfo.total_ram_bytes() >= 48 * 1024**3
+        pro_cmd = [
+            config.ming_python_path, "-c", _MING_PRO_BOOT, str(pro_script.parent),
+            "--model", str(config.ming_model_dir),
+        ]
+        if keep_llm:
+            pro_cmd += ["--hold", "2"]
+        if config.ming_memory_gb > 0:
+            pro_cmd += ["--memory-gb", f"{float(config.ming_memory_gb):.1f}"]
+        if config.ming_wired_gb > 0:
+            pro_cmd += ["--wired-gb", f"{float(config.ming_wired_gb):.1f}"]
+
+        def _ming_preflight(reusing: bool) -> None:
+            if hostinfo.total_ram_bytes() < 24 * 1024**3:
+                raise ming_image_service.ResidencyUnavailable("Faster Ming-Image needs a 24 GB Mac or more")
+            need_gb = (6.0 if reusing else (34.0 if keep_llm else 16.0))
+            if hostinfo.available_bytes() < need_gb * 1024**3:
+                raise ming_image_service.ResidencyUnavailable("Not enough free memory for Faster Ming-Image")
+
+        for i in range(n):
+            seed = (base_seed + i) if base_seed is not None else random.randint(0, 2**31 - 1)
+            png = output_dir / f"cand_{i:02d}_ming_{ts}.png"
+            metrics = output_dir / f"cand_{i:02d}_ming_{ts}.json"
+            if on_log:
+                on_log(f"[ming-image] image {i + 1}/{n}: standard (Pro, {aspect}), seed {seed}")
+            try:
+                info = ming_image_service.WORKER.request(
+                    pro_cmd,
+                    dict(
+                        prompt=prompt,
+                        aspect=str(aspect or "1:1"),
+                        seed=seed,
+                        transparent=bool(config.ming_transparent),
+                        output=str(png),
+                        metrics=str(metrics),
+                    ),
+                    env,
+                    timeout=float(os.environ.get("PHOSPHENE_MING_TIMEOUT_S", "1800")),
+                    on_log=on_log,
+                    register=_register_active_proc,
+                    unregister=_unregister_active_proc,
+                    preflight=_ming_preflight,
+                )
+            except ming_image_service.ResidencyUnavailable:
+                if on_log:
+                    on_log("[ming-image] low free memory; falling back to normal speed")
+                results_offset = i
+                break
+            except RuntimeError as exc:
+                # The worker never started (e.g. the Pro pass lapsed, or a pack for another version):
+                # finish the job at normal speed instead of failing it. A render error the worker
+                # reports, or a stop after the first picture, still fails the job.
+                if i or not str(exc).startswith("Ming-Image Pro worker stopped before"):
+                    raise
+                if on_log:
+                    on_log("[ming-image] Faster could not start; rendering at normal speed")
+                results_offset = i
+                break
+            # Same shape as the normal-speed result below: the queue reads png_path (5.0.93 review H1).
+            results.append({
+                "png_path": str(png), "seed": seed, "engine": "ming-image",
+                "references": 0, "refs_ignored": False,
+                "width": int(info.get("width") or 0), "height": int(info.get("height") or 0),
+                "seconds": float(info.get("total_seconds") or 0.0),
+                "pro_profile": "Ming Faster",
+            })
+        else:
+            return results
+        start_i = results_offset
+    else:
+        start_i = 0
+
+    for i in range(start_i, n):
         seed = (base_seed + i) if base_seed is not None else random.randint(0, 2**31 - 1)
         png = output_dir / f"cand_{i:02d}_ming_{ts}.png"
         metrics = output_dir / f"cand_{i:02d}_ming_{ts}.json"

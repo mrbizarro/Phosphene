@@ -5754,7 +5754,17 @@
   "yourProModal.close": "閉じる",
   "yourProModal.title.close": "閉じる",
   "yourProModal.your_licence": "ライセンス",
-  "yourProTitle.your_pro": "Proの内容"
+  "yourProTitle.your_pro": "Proの内容",
+  "imgStudioMingProSpeed.aria-label.faster_ming_image": "高速Ming-Image",
+  "mingSpeedPill.faster": "高速",
+  "mingSpeedPill.title.faster_ming_image_standard": "Standard（1 MP）のMing-Image 0.2 Designを同じ文字精度のまま高速化します。",
+  "mingSpeedRow.pro_faster_link": "Pro：1 MPで2倍以上高速",
+  "settings.faster_ming_image": "Ming-Image 0.2 Designを高速化",
+  "settings.faster_ming_image_line": "Standard（1 MP）のMing-Image 0.2 DesignがProで2倍以上高速になります（M4 Max 64 GBの文字の多いレイアウトで96秒が約43秒）。文字の正確さはそのまま。24 GB以上のMac向け。",
+  "settings.faster_ming_image_short": "Standard（1 MP）で文字の正確さそのまま2倍以上高速、24 GB以上のMacで。",
+  "settings.faster_ming_image_where": "画像、Ming-Image 0.2 Design、Standard（1 MP）",
+  "settings.ming_speed_mac_small": "高速Ming-Imageには24 GB以上のMacが必要です。今回は通常速度で生成します。",
+  "settings.ming_speed_on_title": "高速Ming-Image：Standard（1 MP）のテキストから画像でオン。"
  },
  "source": {
   "a2vEngineGroup.aria-label.lip_sync_engine": "274870c4f1",

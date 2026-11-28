@@ -3236,6 +3236,16 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
             <span data-i18n="mingTransparentRow.transparent_background_rgba_png">Transparent background (RGBA PNG)</span>
           </label>
         </div>
+        <div id="mingSpeedRow" class="field" hidden style="margin:4px 0 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <label class="toggle-pill" id="mingSpeedPill"
+                 title="Faster Ming-Image 0.2 Design at Standard (1 MP), with the same text accuracy." data-i18n-title="mingSpeedPill.title.faster_ming_image_standard">
+            <input type="checkbox" id="imgStudioMingProSpeed" onchange="mingSpeedChanged()" aria-label="Faster Ming-Image" data-i18n-aria-label="imgStudioMingProSpeed.aria-label.faster_ming_image">
+            <span class="toggle-dot"></span>
+            <span data-i18n="mingSpeedPill.faster">Faster</span>
+            <span class="pro-tag" id="mingSpeedTag" data-pro-feature="ming-design-faster" style="margin-left:4px">Pro</span>
+          </label>
+          <a id="mingSpeedPricingLink" class="pro-note" href="https://phosphene.video/pricing/" data-utm-campaign="get-pro" data-utm-content="ming-speed" data-pro-where="ming_speed" target="_blank" rel="noopener" style="margin:0;font-size:12px;" data-i18n="mingSpeedRow.pro_faster_link">Pro: over 2x faster at 1 MP</a>
+        </div>
 
         <div>
           <div class="mini-fields">

@@ -1930,7 +1930,7 @@ _applyHdrPillAvailability();
 let proReturnFocus = null;
 // `where` names the door it was opened from, a closed slug (PRO_HINT_WHERE in mlx_ltx_panel.py, docs/ANALYTICS.md):
 // topbar, remote_hint, your_pro, feature_gate (a locked Pro feature; the default for any caller that names none).
-const PRO_OPEN_WHERE = ['topbar', 'remote_hint', 'your_pro', 'feature_gate'];
+const PRO_OPEN_WHERE = ['topbar', 'remote_hint', 'your_pro', 'feature_gate', 'ming_speed'];
 function proUiEvent(props) { if (typeof _uiEvent === 'function') _uiEvent('pro_click', props); }
 function openProModal(opener = null, where = null) {
   const modal = document.getElementById('proModal');
@@ -1969,11 +1969,13 @@ async function proStatusRefresh() {
   globalThis.proRenewalNotice = (st && st.renewal_notice) || null;
   globalThis.proSpeedStatus = (st && st.ltx_speedup) || null;
   globalThis.proCrisperStatus = (st && st.crisper_detail) || null;
+  globalThis.proMingSpeedStatus = (st && st.ming_speed) || null;
   proRenewalNoticeRender(globalThis.proRenewalNotice);
   proMarksApply();
   proSpeedRender();
   crisperRender();
   proDraftRender();
+  mingSpeedRender();
   return st;
 }
 
@@ -2065,6 +2067,51 @@ function crisperChanged() {
   globalThis._crisperAsked = false;
   globalThis._crisperInstallError = '';
   crisperRender();
+}
+
+const MING_SPEED_KEY = 'phos_ming_pro_speed';
+function mingSpeedRender() {
+  const pill = document.getElementById('mingSpeedPill');
+  const box = document.getElementById('imgStudioMingProSpeed');
+  const link = document.getElementById('mingSpeedPricingLink');
+  if (!pill || !box) return;
+  const on = proIsOn();
+  const st = globalThis.proMingSpeedStatus || {};
+  if (!on) {
+    pill.hidden = false;
+    box.checked = false;
+    pill.title = proSpotText('ming-design-faster', false);
+    if (link) link.hidden = false;
+    return;
+  }
+  if (link) link.hidden = true;
+  if (st.offered === false) {
+    pill.hidden = true;
+    box.checked = false;
+    return;
+  }
+  pill.hidden = false;
+  let choice = 'on';
+  try { choice = localStorage.getItem(MING_SPEED_KEY) || 'on'; } catch (e) { /* keep on */ }
+  box.checked = choice !== 'off';
+  pill.title = st.reason === 'mac_too_small'
+    ? T('settings.ming_speed_mac_small', 'Faster Ming-Image needs a 24 GB Mac or more; this render uses normal speed.')
+    : T('settings.ming_speed_on_title', 'Faster Ming-Image: on for Standard (1 MP) text-to-image.');
+}
+function mingSpeedChanged() {
+  const box = document.getElementById('imgStudioMingProSpeed');
+  if (!box) return;
+  if (!proIsOn()) {
+    box.checked = false;
+    proUiEvent({where: 'ming_speed', action: 'get'});
+    const url = typeof siteLink === 'function'
+      ? siteLink('/pricing/', 'get-pro', 'ming-speed')
+      : 'https://phosphene.video/pricing/?utm_source=phosphene&utm_medium=app&utm_campaign=get-pro&utm_content=ming-speed';
+    window.open(url, '_blank', 'noopener');
+    return;
+  }
+  try { localStorage.setItem(MING_SPEED_KEY, box.checked ? 'on' : 'off'); } catch (e) { /* not remembered */ }
+  mingSpeedRender();
 }
 async function crisperPrepare() {
   // Read the reply: a refusal (low disk, Pro required) arrives here and nowhere else.
@@ -2195,6 +2242,10 @@ const PRO_FEATURES = [
     line: T('settings.a_quicker_fast_mode_for', 'A quicker Fast mode for P-H3-Image: about 22 s for the next picture on a 64 GB M4 Max, at a smaller size. Free keeps its own 56 s default.'),
     short: T('settings.fast_makes_the_next_picture', 'Fast makes the next picture in about 22 s on a 64 GB M4 Max, at a smaller size. Free keeps its own 56 s default.'),
     where: T('settings.images_p_h3_image_version', 'Images, P-H3-Image, Version Fast') },
+  { id: 'ming-design-faster', name: T('settings.faster_ming_image', 'Faster Ming-Image 0.2 Design'),
+    line: T('settings.faster_ming_image_line', 'Standard (1 MP) Ming-Image 0.2 Design renders over twice as fast on Pro (about 43 s instead of 96 s on dense layouts on an M4 Max 64 GB), with the same text accuracy. Macs with 24 GB or more.'),
+    short: T('settings.faster_ming_image_short', 'over twice as fast at Standard (1 MP) with the same text accuracy, on Macs with 24 GB or more.'),
+    where: T('settings.faster_ming_image_where', 'Images, Ming-Image 0.2 Design, Standard (1 MP)') },
   { id: 'h3-references', name: T('settings.references_on_hailuo_h3', 'References on Hailuo H3'),
     line: T('settings.references_line', 'Build a new Hailuo H3 shot around up to 3 pictures of people, things or places: they keep their look in the scene your prompt describes. 5-second clips; a one-time download of about 43 GB. Macs with 32 GB or more.'),
     short: T('settings.references_short', 'the people, things and places in your pictures keep their look in the shot your prompt describes.'),
@@ -2497,7 +2548,7 @@ async function resetOutputsFolder() {
 Object.assign(globalThis, {
   proSpeedRender,
   refreshOutputsFolder, setOutputsFolder, pickOutputsFolder, resetOutputsFolder, outputsFolderSentence, proSpeedChanged, proDraftRender,
-  crisperRender, crisperChanged, crisperPrepare,
+  crisperRender, crisperChanged, crisperPrepare, mingSpeedRender, mingSpeedChanged,
   downloadFirstVideo,
   openProModal, closeProModal, proStatusRefresh, proAddonText, proAddonGetReady,
   openYourPro, closeYourPro, proMarksApply, proSpotText, proNoteHtml,

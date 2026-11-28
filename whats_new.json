@@ -4234,5 +4234,81 @@
   "5.0.92": {
     "date": "2026-11-28",
     "silent": true
+  },
+  "5.0.93": {
+    "date": "2026-11-28",
+    "headline": "Pro: Ming-Image 0.2 Design pictures about twice as fast, with the same sharp text.",
+    "free": [],
+    "pro": [
+      "Faster Ming-Image 0.2 Design: Standard (1 MP) pictures in about 43 seconds instead of 96 (M4 Max 64 GB), with the same sharp text. Turn on Faster in Images. Macs with 24 GB or more."
+    ],
+    "pro_perks": [
+      "ming-design-faster"
+    ],
+    "i18n": {
+      "de": {
+        "headline": "Pro: Ming-Image 0.2 Design etwa doppelt so schnell, mit gleich scharfem Text.",
+        "free": [],
+        "pro": [
+          "Schnelleres Ming-Image 0.2 Design: Bilder in Standard (1 MP) in etwa 43 statt 96 Sekunden (M4 Max 64 GB), mit gleich scharfem Text. Schalte unter Bilder Schneller ein. Macs ab 24 GB."
+        ]
+      },
+      "es": {
+        "headline": "Pro: Ming-Image 0.2 Design unas dos veces más rápido, con el mismo texto nítido.",
+        "free": [],
+        "pro": [
+          "Ming-Image 0.2 Design más rápido: imágenes en Estándar (1 MP) en unos 43 segundos en lugar de 96 (M4 Max 64 GB), con el mismo texto nítido. Activa Más rápido en Imágenes. Macs con 24 GB o más."
+        ]
+      },
+      "fr": {
+        "headline": "Pro : Ming-Image 0.2 Design environ deux fois plus rapide, avec le même texte net.",
+        "free": [],
+        "pro": [
+          "Ming-Image 0.2 Design plus rapide : images en Standard (1 MP) en environ 43 secondes au lieu de 96 (M4 Max 64 Go), avec le même texte net. Activez Plus rapide dans Images. Mac de 24 Go ou plus."
+        ]
+      },
+      "it": {
+        "headline": "Pro: Ming-Image 0.2 Design circa due volte più veloce, con lo stesso testo nitido.",
+        "free": [],
+        "pro": [
+          "Ming-Image 0.2 Design più veloce: immagini in Standard (1 MP) in circa 43 secondi invece di 96 (M4 Max 64 GB), con lo stesso testo nitido. Attiva Più veloce in Immagini. Mac da 24 GB in su."
+        ]
+      },
+      "ja": {
+        "headline": "Pro: Ming-Image 0.2 Design が約2倍の速さに。文字のくっきりさはそのまま。",
+        "free": [],
+        "pro": [
+          "Ming-Image 0.2 Design の高速化: 標準 (1 MP) の画像が 96 秒から約 43 秒に (M4 Max 64 GB)。文字のくっきりさはそのままです。画像タブで「高速」をオンにしてください。24 GB 以上の Mac 向け。"
+        ]
+      },
+      "ko": {
+        "headline": "Pro: Ming-Image 0.2 Design가 약 2배 빨라졌습니다. 선명한 텍스트는 그대로입니다.",
+        "free": [],
+        "pro": [
+          "더 빠른 Ming-Image 0.2 Design: 표준(1 MP) 이미지를 96초 대신 약 43초에 만듭니다(M4 Max 64 GB). 선명한 텍스트는 그대로입니다. 이미지 탭에서 더 빠르게를 켜세요. 24 GB 이상 Mac."
+        ]
+      },
+      "pt": {
+        "headline": "Pro: Ming-Image 0.2 Design cerca de duas vezes mais rápido, com o mesmo texto nítido.",
+        "free": [],
+        "pro": [
+          "Ming-Image 0.2 Design mais rápido: imagens em Padrão (1 MP) em cerca de 43 segundos em vez de 96 (M4 Max 64 GB), com o mesmo texto nítido. Ative Mais rápido em Imagens. Macs com 24 GB ou mais."
+        ]
+      },
+      "ru": {
+        "headline": "Pro: Ming-Image 0.2 Design примерно вдвое быстрее, текст такой же чёткий.",
+        "free": [],
+        "pro": [
+          "Быстрее Ming-Image 0.2 Design: «Стандарт» (1 MP) примерно за 43 секунды вместо 96 (M4 Max 64 ГБ), текст такой же чёткий. Включите «Быстрее» в «Изображениях». Mac от 24 ГБ."
+        ]
+      },
+      "zh-Hans": {
+        "headline": "Pro：Ming-Image 0.2 Design 速度约提升一倍，文字依然清晰。",
+        "free": [],
+        "pro": [
+          "更快的 Ming-Image 0.2 Design：标准 (100 万像素) 图片约 43 秒完成，原来需要 96 秒（M4 Max 64 GB），文字依然清晰。在“图片”中打开“更快”。适用于 24 GB 及以上的 Mac。"
+        ]
+      }
+    }
   }
 }

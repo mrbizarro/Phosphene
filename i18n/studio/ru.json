@@ -5823,7 +5823,17 @@
   "yourProModal.close": "Закрыть",
   "yourProModal.title.close": "Закрыть",
   "yourProModal.your_licence": "Ваша лицензия",
-  "yourProTitle.your_pro": "Ваш Pro"
+  "yourProTitle.your_pro": "Ваш Pro",
+  "imgStudioMingProSpeed.aria-label.faster_ming_image": "Ускоренный Ming-Image",
+  "mingSpeedPill.faster": "Быстрее",
+  "mingSpeedPill.title.faster_ming_image_standard": "Ускоренный Ming-Image 0.2 Design в режиме Стандарт (1 MP) с той же точностью текста.",
+  "mingSpeedRow.pro_faster_link": "Pro: более чем в 2 раза быстрее при 1 MP",
+  "settings.faster_ming_image": "Ускоренный Ming-Image 0.2 Design",
+  "settings.faster_ming_image_line": "Ming-Image 0.2 Design в режиме Стандарт (1 MP) в Pro работает более чем вдвое быстрее (около 43 с вместо 96 с на плотных макетах на M4 Max 64 GB) с той же точностью текста. Mac с 24 GB и больше.",
+  "settings.faster_ming_image_short": "более чем вдвое быстрее в режиме Стандарт (1 MP) с той же точностью текста, на Mac с 24 GB и больше.",
+  "settings.faster_ming_image_where": "Изображения, Ming-Image 0.2 Design, Стандарт (1 MP)",
+  "settings.ming_speed_mac_small": "Для ускоренного Ming-Image нужен Mac с 24 GB и больше; этот рендер идёт с обычной скоростью.",
+  "settings.ming_speed_on_title": "Ускоренный Ming-Image: включён для текста в изображение в режиме Стандарт (1 MP)."
  },
  "source": {
   "a2vEngineGroup.aria-label.lip_sync_engine": "274870c4f1",

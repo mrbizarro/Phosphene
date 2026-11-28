@@ -5754,7 +5754,17 @@
   "yourProModal.close": "닫기",
   "yourProModal.title.close": "닫기",
   "yourProModal.your_licence": "내 라이선스",
-  "yourProTitle.your_pro": "내 Pro"
+  "yourProTitle.your_pro": "내 Pro",
+  "imgStudioMingProSpeed.aria-label.faster_ming_image": "더 빠른 Ming-Image",
+  "mingSpeedPill.faster": "더 빠르게",
+  "mingSpeedPill.title.faster_ming_image_standard": "글자 정확도는 그대로 유지하면서 Standard(1 MP) Ming-Image 0.2 Design을 더 빠르게 생성해요.",
+  "mingSpeedRow.pro_faster_link": "Pro: 1 MP에서 2배 이상 빠름",
+  "settings.faster_ming_image": "더 빠른 Ming-Image 0.2 Design",
+  "settings.faster_ming_image_line": "Pro에서 Standard(1 MP) Ming-Image 0.2 Design이 2배 이상 빨라져요(M4 Max 64 GB 기준 텍스트가 많은 레이아웃 96초 대신 약 43초). 글자 정확도는 그대로예요. 24 GB 이상 Mac 지원.",
+  "settings.faster_ming_image_short": "Standard(1 MP)에서 글자 정확도는 그대로 2배 이상 빠르게, 24 GB 이상 Mac에서.",
+  "settings.faster_ming_image_where": "이미지, Ming-Image 0.2 Design, Standard(1 MP)",
+  "settings.ming_speed_mac_small": "더 빠른 Ming-Image는 24 GB 이상 Mac이 필요해요. 이 렌더는 일반 속도로 실행돼요.",
+  "settings.ming_speed_on_title": "더 빠른 Ming-Image: Standard(1 MP) 텍스트-이미지에서 켜짐."
  },
  "source": {
   "a2vEngineGroup.aria-label.lip_sync_engine": "274870c4f1",

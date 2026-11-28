@@ -5798,7 +5798,17 @@
   "yourProModal.close": "Fechar",
   "yourProModal.title.close": "Fechar",
   "yourProModal.your_licence": "Sua licença",
-  "yourProTitle.your_pro": "Seu Pro"
+  "yourProTitle.your_pro": "Seu Pro",
+  "imgStudioMingProSpeed.aria-label.faster_ming_image": "Ming-Image mais rápido",
+  "mingSpeedPill.faster": "Mais rápido",
+  "mingSpeedPill.title.faster_ming_image_standard": "Ming-Image 0.2 Design mais rápido em Padrão (1 MP), com a mesma precisão de texto.",
+  "mingSpeedRow.pro_faster_link": "Pro: mais de 2× mais rápido em 1 MP",
+  "settings.faster_ming_image": "Ming-Image 0.2 Design mais rápido",
+  "settings.faster_ming_image_line": "Ming-Image 0.2 Design em Padrão (1 MP) renderiza mais de duas vezes mais rápido no Pro (cerca de 43 s em vez de 96 s em layouts densos num M4 Max 64 GB), com a mesma precisão de texto. Macs com 24 GB ou mais.",
+  "settings.faster_ming_image_short": "mais de duas vezes mais rápido em Padrão (1 MP) com a mesma precisão de texto, em Macs com 24 GB ou mais.",
+  "settings.faster_ming_image_where": "Imagens, Ming-Image 0.2 Design, Padrão (1 MP)",
+  "settings.ming_speed_mac_small": "O Ming-Image mais rápido precisa de um Mac com 24 GB ou mais; este render usa a velocidade normal.",
+  "settings.ming_speed_on_title": "Ming-Image mais rápido: ligado para texto-para-imagem em Padrão (1 MP)."
  },
  "source": {
   "a2vEngineGroup.aria-label.lip_sync_engine": "274870c4f1",
