@@ -11650,7 +11650,7 @@
   "main.use_gemma_to_rewrite_your": {
    "text": "Use Gemma to rewrite your prompt in the style LTX {gen} was trained on",
    "note": "Studio · in start-up of the Studio page · written by the code that handles wire mode group tab semantics · placeholders {gen} are filled in by the app",
-   "where": "main.js:68"
+   "where": "main.js:70"
   },
   "mainOutputsFilterAll.all": {
    "text": "All",
@@ -15470,42 +15470,42 @@
   "pro.this_mac_fill": {
    "text": "AI fill for Make it vertical",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render",
-   "where": "settings.js:2641"
+   "where": "settings.js:2645"
   },
   "pro.this_mac_flex_turbo": {
    "text": "Faster Flex Turbo for Hailuo H3",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render",
-   "where": "settings.js:2640"
+   "where": "settings.js:2644"
   },
   "pro.this_mac_gives": {
    "text": "Pro gives you {perks}, plus the iPhone Remote, new features first and priority support.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render · placeholders {perks} are filled in by the app",
-   "where": "settings.js:2644"
+   "where": "settings.js:2648"
   },
   "pro.this_mac_h3": {
    "text": "a third less waiting on Hailuo H3 video",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render",
-   "where": "settings.js:2640"
+   "where": "settings.js:2644"
   },
   "pro.this_mac_head": {
    "text": "On this Mac ({gb} GB)",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render · placeholders {gb} are filled in by the app",
-   "where": "settings.js:2642"
+   "where": "settings.js:2646"
   },
   "pro.this_mac_join": {
    "text": ", ",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «, … Pro is mostly support today: the iPhone Remote, new features first and priority support. The speed-ups need 16 GB or more for now.»",
-   "where": "settings.js:2644"
+   "where": "settings.js:2648"
   },
   "pro.this_mac_ltx": {
    "text": "faster LTX video",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render",
-   "where": "settings.js:2639"
+   "where": "settings.js:2643"
   },
   "pro.this_mac_support_only": {
    "text": "Pro is mostly support today: the iPhone Remote, new features first and priority support. The speed-ups need 16 GB or more for now.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render",
-   "where": "settings.js:2645"
+   "where": "settings.js:2649"
   },
   "proCompare.10_min_02_s": {
    "text": "10 min 02 s",
@@ -22200,12 +22200,12 @@
   "settings.a_pro_licence_turns_these": {
    "text": "A Pro licence turns these on",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
-   "where": "settings.js:2573"
+   "where": "settings.js:2577"
   },
   "settings.a_quicker_fast_mode_for": {
    "text": "A quicker Fast mode for P-H3-Image: about 22 s for the next picture on a 64 GB M4 Max, at a smaller size. Free keeps its own 56 s default.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2420"
+   "where": "settings.js:2424"
   },
   "settings.a_sentence_or_two_in": {
    "text": "A sentence or two in your own words. The log below is ",
@@ -22215,22 +22215,22 @@
   "settings.about_a_quarter_less_waiting": {
    "text": "About a quarter less waiting on a 5-second LTX-2.5 clip, about a fifth on a 10-second one. Switch it off to render this clip the usual way.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed render",
-   "where": "settings.js:2340"
+   "where": "settings.js:2344"
   },
   "settings.about_a_quarter_less_waiting_2": {
    "text": "about a quarter less waiting on LTX clips, on Macs with 16 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2409"
+   "where": "settings.js:2413"
   },
   "settings.ai_paints_real_picture_above": {
    "text": "AI paints real picture above and below, as if the clip was shot tall. For Macs with 48 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2432"
+   "where": "settings.js:2436"
   },
   "settings.ai_paints_real_picture_above_2": {
    "text": "AI paints real picture above and below. For Macs with 48 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2433"
+   "where": "settings.js:2437"
   },
   "settings.alert_me_here_even_when": {
    "text": "Alert me here even when the tab is closed",
@@ -22290,7 +22290,7 @@
   "settings.beside_quality_on_ltx_2": {
    "text": "Beside Quality, on LTX-2.5 Balanced",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2410"
+   "where": "settings.js:2414"
   },
   "settings.bigger_model_two_stage_denoising": {
    "text": "Bigger model, two-stage denoising, sharper faces. Needs the optional Q8 download.",
@@ -22395,7 +22395,7 @@
   "settings.could_not_reach_the_studio": {
    "text": "Could not reach the Studio.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro licence post",
-   "where": "settings.js:2620"
+   "where": "settings.js:2624"
   },
   "settings.could_not_read_storage_close": {
    "text": "Could not read storage. Close Settings and try again.",
@@ -22420,62 +22420,62 @@
   "settings.crisper_detail": {
    "text": "Crisper detail",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2403"
+   "where": "settings.js:2407"
   },
   "settings.crisper_detail_line": {
    "text": "Noticeably finer detail on LTX-2.5 clips: skin, hair, fabric and backgrounds, in about the same render time (Quick, Balanced and Standard). Off by default; the take changes when it is on.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2404"
+   "where": "settings.js:2408"
   },
   "settings.crisper_detail_short": {
    "text": "noticeably finer detail on LTX-2.5 clips in about the same render time.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2405"
+   "where": "settings.js:2409"
   },
   "settings.crisper_detail_where": {
    "text": "The Crisper detail pill under the prompt, on LTX-2.5",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2406"
+   "where": "settings.js:2410"
   },
   "settings.crisper_downloading_short": {
    "text": "Crisper detail: getting ready (one-time download).",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper render",
-   "where": "settings.js:2228"
+   "where": "settings.js:2232"
   },
   "settings.crisper_downloading_title": {
    "text": "Crisper detail: getting ready (one-time download, {mb} of {total} MB).",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper render · placeholders {mb} {total} are filled in by the app",
-   "where": "settings.js:2227"
+   "where": "settings.js:2231"
   },
   "settings.crisper_failed_title": {
    "text": "Crisper detail: the download did not finish ({error}). Switch it off and on to try again; until then this clip renders as usual.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper render · placeholders {error} are filled in by the app",
-   "where": "settings.js:2226"
+   "where": "settings.js:2230"
   },
   "settings.crisper_first_use_title": {
    "text": "Crisper detail: on. The first use downloads {gb} GB once.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper render · placeholders {gb} are filled in by the app",
-   "where": "settings.js:2229"
+   "where": "settings.js:2233"
   },
   "settings.crisper_high_title": {
    "text": "Crisper detail is on for Quick, Balanced and Standard; High renders as usual.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper render",
-   "where": "settings.js:2225"
+   "where": "settings.js:2229"
   },
   "settings.crisper_no_reply": {
    "text": "no reply from the Studio",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper prepare",
-   "where": "settings.js:2301"
+   "where": "settings.js:2305"
   },
   "settings.crisper_off_title": {
    "text": "Crisper detail: off. Switch it on for noticeably finer detail on LTX-2.5 clips (Quick, Balanced and Standard) in about the same render time; the take changes.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper render",
-   "where": "settings.js:2224"
+   "where": "settings.js:2228"
   },
   "settings.crisper_on_title": {
    "text": "Crisper detail: on. This clip renders in about the usual time with finer detail.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper render",
-   "where": "settings.js:2230"
+   "where": "settings.js:2234"
   },
   "settings.custom": {
    "text": "Custom",
@@ -22580,7 +22580,7 @@
   "settings.everything_else_stays_free": {
    "text": ". Everything else stays free.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «in Phosphene … A Pro licence turns these on … in Phosphene … . Everything else stays free.»",
-   "where": "settings.js:2573"
+   "where": "settings.js:2577"
   },
   "settings.extend": {
    "text": "Extend",
@@ -22600,52 +22600,52 @@
   "settings.fast_draft_in_about_half_the_time": {
    "text": "Fast draft in about half the time of a usual LTX clip, on Macs with 16 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2413"
+   "where": "settings.js:2417"
   },
   "settings.fast_draft_in_half_the_time": {
    "text": "Fast draft in half the time",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2411"
+   "where": "settings.js:2415"
   },
   "settings.fast_makes_the_next_picture": {
    "text": "Fast makes the next picture in about 22 s on a 64 GB M4 Max, at a smaller size. Free keeps its own 56 s default.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2421"
+   "where": "settings.js:2425"
   },
   "settings.faster_fast_mode_in_images": {
    "text": "Faster Fast mode in Images",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2419"
+   "where": "settings.js:2423"
   },
   "settings.faster_flex_turbo": {
    "text": "Faster Flex Turbo",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2415"
+   "where": "settings.js:2419"
   },
   "settings.faster_ltx_clips": {
    "text": "Faster LTX clips",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2407"
+   "where": "settings.js:2411"
   },
   "settings.faster_ming_image": {
    "text": "Faster Ming-Image 0.2 Design",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2423"
+   "where": "settings.js:2427"
   },
   "settings.faster_ming_image_line": {
    "text": "Standard (1 MP) Ming-Image 0.2 Design renders over twice as fast on Pro (about 43 s instead of 96 s on dense layouts on an M4 Max 64 GB), with the same text accuracy. Macs with 24 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2424"
+   "where": "settings.js:2428"
   },
   "settings.faster_ming_image_short": {
    "text": "over twice as fast at Standard (1 MP) with the same text accuracy, on Macs with 24 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2425"
+   "where": "settings.js:2429"
   },
   "settings.faster_ming_image_where": {
    "text": "Images, Ming-Image 0.2 Design, Standard (1 MP)",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2426"
+   "where": "settings.js:2430"
   },
   "settings.fidelity_may_be_weaker_than": {
    "text": "fidelity may be weaker than a non-HDR render. Try it and judge ",
@@ -22670,12 +22670,12 @@
   "settings.first_use_downloads_gb_once": {
    "text": " First use downloads {gb} GB once.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft render · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «On with your Pro: Fast draft, about half the time of a usual clip, a different take of the same scene. … First use downloads {gb} GB once.» · placeholders {gb} are filled in by the app",
-   "where": "settings.js:2385"
+   "where": "settings.js:2389"
   },
   "settings.flex_turbo_renders_about_1": {
    "text": "Flex Turbo renders about 1.5× faster than Flex on Free (M4 Max 64 GB; Macs with 36 GB or more). A little softer; for drafts.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2416"
+   "where": "settings.js:2420"
   },
   "settings.free_paste_the_licence_key": {
    "text": "Free. Paste the licence key from your purchase email to turn Pro on.",
@@ -22690,7 +22690,7 @@
   "settings.free_to_draft_where": {
    "text": "{free} to {draft} {where}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft measured text · placeholders {draft} {free} {where} are filled in by the app",
-   "where": "settings.js:2361"
+   "where": "settings.js:2365"
   },
   "settings.free_up_remove_superseded_model": {
    "text": "Free up {reclaimable_label}?\n\nRemove superseded model files in:\n{folders}\n\nThis cannot be undone. Current models, outputs and LoRAs stay on disk.",
@@ -22725,7 +22725,7 @@
   "settings.gb_once": {
    "text": " GB once",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed render · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «on · first use downloads … GB once»",
-   "where": "settings.js:2338"
+   "where": "settings.js:2342"
   },
   "settings.gemma_text_encoder": {
    "text": "Gemma text encoder",
@@ -22745,7 +22745,7 @@
   "settings.getting_ready_one_time_download": {
    "text": "getting ready (one-time download)",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed render",
-   "where": "settings.js:2337"
+   "where": "settings.js:2341"
   },
   "settings.github_issue_opened_in_a": {
    "text": "GitHub issue opened in a new tab.",
@@ -22770,32 +22770,32 @@
   "settings.h3_source_download_btn": {
    "text": "Download it",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row",
-   "where": "settings.js:2759"
+   "where": "settings.js:2763"
   },
   "settings.h3_source_downloading": {
    "text": "Downloading the full-precision copy (41 GB)…",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row",
-   "where": "settings.js:2745"
+   "where": "settings.js:2749"
   },
   "settings.h3_source_free_btn": {
    "text": "Free {gb} GB",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:2753"
+   "where": "settings.js:2757"
   },
   "settings.h3_source_freeing": {
    "text": "Checking the Compact engine, then freeing the space…",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row",
-   "where": "settings.js:2744"
+   "where": "settings.js:2748"
   },
   "settings.h3_source_gone": {
    "text": "The full-precision copy is not on this Mac. Full (bf16) needs it: {gb} GB download.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:2758"
+   "where": "settings.js:2762"
   },
   "settings.h3_source_kept": {
    "text": "The {gb} GB full-precision copy is only used by Full (bf16). Removing it does not change Compact videos.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:2752"
+   "where": "settings.js:2756"
   },
   "settings.hailuo_h3_can_run_on": {
    "text": "Hailuo H3 can run on this Mac",
@@ -22850,12 +22850,12 @@
   "settings.images_p_h3_image_version": {
    "text": "Images, P-H3-Image, Version Fast",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2422"
+   "where": "settings.js:2426"
   },
   "settings.in_phosphene": {
    "text": " in Phosphene ",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Your licence turns these on … in Phosphene … A Pro licence turns these on … in Phosphene … . Everything else stays free.»",
-   "where": "settings.js:2572"
+   "where": "settings.js:2576"
   },
   "settings.include_latest_crash_reports_zips": {
    "text": "Include latest crash reports (zips up to 5 of {crashCount} .ips files)",
@@ -22890,7 +22890,7 @@
   "settings.licence": {
    "text": "Licence",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro status refresh",
-   "where": "settings.js:2145"
+   "where": "settings.js:2149"
   },
   "settings.live_preview_needs_a_22": {
    "text": "Live preview: needs a 22 MB add-on — ",
@@ -22900,12 +22900,12 @@
   "settings.ltx_2_5_clips_render": {
    "text": "LTX-2.5 clips render with less waiting: about a quarter less on a 5-second clip and about a fifth less on a 10-second clip (Balanced; measured on an M4 Max 64 GB). On by default; switch it off for any render. Macs with 16 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2408"
+   "where": "settings.js:2412"
   },
   "settings.make_it_vertical_ai_fill": {
    "text": "Make it vertical (AI fill)",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2431"
+   "where": "settings.js:2435"
   },
   "settings.manage_licence": {
    "text": "Manage licence…",
@@ -22920,17 +22920,17 @@
   "settings.measured_on_a_5_second_clip": {
    "text": " Measured on a 5-second clip: {parts}.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft measured text · placeholders {parts} are filled in by the app",
-   "where": "settings.js:2362"
+   "where": "settings.js:2366"
   },
   "settings.ming_speed_mac_small": {
    "text": "Faster Ming-Image needs a 24 GB Mac or more; this render uses normal speed.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles ming speed render",
-   "where": "settings.js:2276"
+   "where": "settings.js:2280"
   },
   "settings.ming_speed_on_title": {
    "text": "Faster Ming-Image: on for Standard (1 MP) text-to-image.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles ming speed render",
-   "where": "settings.js:2277"
+   "where": "settings.js:2281"
   },
   "settings.model_folder_needs_attention": {
    "text": "Model folder needs attention",
@@ -22940,7 +22940,7 @@
   "settings.model_menu_faster_flex_turbo": {
    "text": "Model menu, Faster Flex Turbo (needs Hailuo H3)",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2418"
+   "where": "settings.js:2422"
   },
   "settings.models": {
    "text": "Models",
@@ -22960,7 +22960,7 @@
   "settings.more_on_any_finished_clip": {
    "text": "More, on any finished clip",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2434"
+   "where": "settings.js:2438"
   },
   "settings.move_to_another_drive": {
    "text": "Move to another drive…",
@@ -23015,7 +23015,7 @@
   "settings.on_a_64_gb_mac": {
    "text": "on a 64 GB Mac",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft fmt",
-   "where": "settings.js:2357"
+   "where": "settings.js:2361"
   },
   "settings.on_but_no_project_key_2": {
    "text": "On, but no project key is configured — Phosphene is ",
@@ -23025,27 +23025,27 @@
   "settings.on_first_use_downloads": {
    "text": "on · first use downloads ",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed render · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «on · first use downloads … GB once»",
-   "where": "settings.js:2338"
+   "where": "settings.js:2342"
   },
   "settings.on_for_balanced_only": {
    "text": "on for Balanced only",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed render",
-   "where": "settings.js:2336"
+   "where": "settings.js:2340"
   },
   "settings.on_with_your_pro": {
    "text": "On with your Pro:",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro lead text",
-   "where": "settings.js:2487"
+   "where": "settings.js:2491"
   },
   "settings.on_with_your_pro_fast_draft_about_half": {
    "text": "On with your Pro: Fast draft, about half the time of a usual clip, a different take of the same scene.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft render",
-   "where": "settings.js:2384"
+   "where": "settings.js:2388"
   },
   "settings.on_with_your_pro_fast_draft_runs_on": {
    "text": "On with your Pro: Fast draft runs on Balanced. At this quality the pill uses the usual fast schedule.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft render",
-   "where": "settings.js:2382"
+   "where": "settings.js:2386"
   },
   "settings.one_last_setup_step": {
    "text": "One last setup step: about 5 minutes, nothing to download.",
@@ -23075,47 +23075,47 @@
   "settings.outputs_choose_first": {
    "text": "Choose a folder first.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder",
-   "where": "settings.js:2693"
+   "where": "settings.js:2697"
   },
   "settings.outputs_could_not_use": {
    "text": "That folder could not be used.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder",
-   "where": "settings.js:2697"
+   "where": "settings.js:2701"
   },
   "settings.outputs_default_folder": {
    "text": "Saving to the default folder: {path}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {path} are filled in by the app",
-   "where": "settings.js:2669"
+   "where": "settings.js:2673"
   },
   "settings.outputs_not_connected": {
    "text": "{folder} is not connected. New videos and pictures stay on this Mac and are copied there when it is back.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {folder} are filled in by the app",
-   "where": "settings.js:2672"
+   "where": "settings.js:2676"
   },
   "settings.outputs_picker_failed": {
    "text": "The folder window could not open. Paste the folder's full path instead.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pick outputs folder",
-   "where": "settings.js:2710"
+   "where": "settings.js:2714"
   },
   "settings.outputs_picker_open": {
    "text": "A folder window is open. It may be behind this window.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pick outputs folder",
-   "where": "settings.js:2704"
+   "where": "settings.js:2708"
   },
   "settings.outputs_reset_done": {
    "text": "New files go to the default folder again. Files already copied stay where they are.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles reset outputs folder",
-   "where": "settings.js:2722"
+   "where": "settings.js:2726"
   },
   "settings.outputs_saving_to": {
    "text": "Saving new videos and pictures to {folder}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {folder} are filled in by the app",
-   "where": "settings.js:2674"
+   "where": "settings.js:2678"
   },
   "settings.outputs_set_done": {
    "text": "Done. New videos and pictures will be saved in {folder}.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder · placeholders {folder} are filled in by the app",
-   "where": "settings.js:2698"
+   "where": "settings.js:2702"
   },
   "settings.outputs_waiting": {
    "text": {
@@ -23123,7 +23123,7 @@
     "other": "({count} files are waiting to be copied.)"
    },
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "settings.js:2675"
+   "where": "settings.js:2679"
   },
   "settings.phosphene_is_doing_this_by": {
    "text": "Phosphene is doing this by itself. Generate resumes here automatically when it finishes.",
@@ -23143,7 +23143,7 @@
   "settings.pick_fast_draft_on_the_speed_row": {
    "text": "Pick Fast draft on the Speed row and an LTX-2.5 Balanced clip comes back in about half the time of a usual clip: a different take of the same scene, for trying ideas. Measured on a 5-second clip: 50 s instead of 98 s with a 16 GB memory limit, 76 s instead of 150 s on a 64 GB Mac. Macs with 16 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2412"
+   "where": "settings.js:2416"
   },
   "settings.please_tell_us_what_went": {
    "text": "Please tell us what went wrong in a sentence or two ",
@@ -23153,42 +23153,42 @@
   "settings.priority_support": {
    "text": "Priority support",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2445"
+   "where": "settings.js:2449"
   },
   "settings.pro_addon_getting_ready": {
    "text": "{feature}: getting Pro ready on this Studio (a one-time download). It switches on by itself in a minute or two.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro addon text · placeholders {feature} are filled in by the app",
-   "where": "settings.js:2461"
+   "where": "settings.js:2465"
   },
   "settings.pro_addon_needs_key": {
    "text": "{feature} needs your Pro key in this Studio once: paste it in Settings > Pro. It does not use another seat.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro addon text · placeholders {feature} are filled in by the app",
-   "where": "settings.js:2457"
+   "where": "settings.js:2461"
   },
   "settings.pro_addon_restart": {
    "text": "{feature}: quit and reopen Phosphene to finish switching Pro on.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro addon text · placeholders {feature} are filled in by the app",
-   "where": "settings.js:2458"
+   "where": "settings.js:2462"
   },
   "settings.pro_addon_retry": {
    "text": "{feature}: getting Pro ready did not finish. Click again to try again.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro addon text · placeholders {feature} are filled in by the app",
-   "where": "settings.js:2460"
+   "where": "settings.js:2464"
   },
   "settings.pro_addon_waiting": {
    "text": "{feature}: getting Pro ready on this Studio. The download server asked to wait, so the Studio tries again by itself in about 15 minutes.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro addon text · placeholders {feature} are filled in by the app",
-   "where": "settings.js:2459"
+   "where": "settings.js:2463"
   },
   "settings.pro_adds": {
    "text": "Pro adds:",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro lead text",
-   "where": "settings.js:2487"
+   "where": "settings.js:2491"
   },
   "settings.pro_adds_fast_draft_in_about_half": {
    "text": "Pro adds: Fast draft in about half the time, a different take of the same scene.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft render",
-   "where": "settings.js:2377"
+   "where": "settings.js:2381"
   },
   "settings.pro_is_on_for_this": {
    "text": "Pro is on for this Mac.",
@@ -23198,17 +23198,17 @@
   "settings.pro_is_on_through_the": {
    "text": "Pro is on through the Phosphene Mac app on this Mac.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro licence show",
-   "where": "settings.js:2597"
+   "where": "settings.js:2601"
   },
   "settings.pro_questions_and_feature_requests": {
    "text": "Pro questions and feature requests go to the front of the queue.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2445"
+   "where": "settings.js:2449"
   },
   "settings.pro_this_option": {
    "text": "This Pro option",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro addon text",
-   "where": "settings.js:2456"
+   "where": "settings.js:2460"
   },
   "settings.q4_base_model": {
    "text": "Q4 base model",
@@ -23251,32 +23251,32 @@
   "settings.references_line": {
    "text": "Build a new Hailuo H3 shot around up to 3 pictures of people, things or places: they keep their look in the scene your prompt describes. 5-second clips; a one-time download of about 43 GB. Macs with 32 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2428"
+   "where": "settings.js:2432"
   },
   "settings.references_on_hailuo_h3": {
    "text": "References on Hailuo H3",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2427"
+   "where": "settings.js:2431"
   },
   "settings.references_short": {
    "text": "the people, things and places in your pictures keep their look in the shot your prompt describes.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2429"
+   "where": "settings.js:2433"
   },
   "settings.references_where": {
    "text": "Hailuo H3, Text, under Face to keep",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2430"
+   "where": "settings.js:2434"
   },
   "settings.remote_control": {
    "text": "Remote Control",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed · this label is the term “Remote Control”: using the Studio from the user's iPhone with the free Phosphene Remote app",
-   "where": "settings.js:2439"
+   "where": "settings.js:2443"
   },
   "settings.remote_control_in_the_left": {
    "text": "Remote Control, in the left bar",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2442"
+   "where": "settings.js:2446"
   },
   "settings.render_finished_alerts_off_saved": {
    "text": "Render-finished alerts off. Saved.",
@@ -23291,7 +23291,7 @@
   "settings.renew_with_wechat": {
    "text": "Renew with WeChat",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro renewal notice render",
-   "where": "settings.js:2186"
+   "where": "settings.js:2190"
   },
   "settings.resumes_if_interrupted": {
    "text": " · resumes if interrupted",
@@ -23301,22 +23301,22 @@
   "settings.revoice": {
    "text": "Re-voice",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2435"
+   "where": "settings.js:2439"
   },
   "settings.revoice_line": {
    "text": "Give any line in a finished video or audio file one of your saved voices. The picture and the rest of the sound stay exactly as they are; a new copy is saved in Outputs.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2436"
+   "where": "settings.js:2440"
   },
   "settings.revoice_short": {
    "text": "give any line in a finished clip one of your saved voices.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2437"
+   "where": "settings.js:2441"
   },
   "settings.revoice_where": {
    "text": "Video, the Re-voice mode; or More, on any finished clip",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2438"
+   "where": "settings.js:2442"
   },
   "settings.running_in_the_pinokio_sidebar": {
    "text": "Running in the Pinokio sidebar — Generate resumes here automatically when it finishes. No need to keep that tab open.",
@@ -23371,7 +23371,7 @@
   "settings.speed_row_fast_draft_on_ltx": {
    "text": "Speed row, Fast draft, on LTX-2.5 Balanced",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2414"
+   "where": "settings.js:2418"
   },
   "settings.spicy_mode_is_on_nsfw": {
    "text": "Spicy mode is ON. NSFW LoRAs are visible in the CivitAI browser when you tick \"Show NSFW\".",
@@ -23396,12 +23396,12 @@
   "settings.start_and_watch_renders_from": {
    "text": "Start and watch renders from your iPhone while your Mac does the work. Remote is part of Pro: get the Phosphene Remote app on the App Store and connect it to this Mac.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2440"
+   "where": "settings.js:2444"
   },
   "settings.start_and_watch_renders_from_2": {
    "text": "start and watch renders from your iPhone with the Phosphene Remote app.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2441"
+   "where": "settings.js:2445"
   },
   "settings.stop_closed_tab_alerts_in": {
    "text": "Stop closed-tab alerts in this browser",
@@ -23682,12 +23682,12 @@
   "settings.video_models_queued_progress_appears": {
    "text": "Video models queued. Progress appears here.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles download first video",
-   "where": "settings.js:2820"
+   "where": "settings.js:2824"
   },
   "settings.what_pro_turns_on": {
    "text": "What Pro turns on",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
-   "where": "settings.js:2569"
+   "where": "settings.js:2573"
   },
   "settings.what_this_mac_can_do": {
    "text": "What this Mac can do · {v}",
@@ -23703,12 +23703,12 @@
   "settings.where": {
    "text": "Where:",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list html",
-   "where": "settings.js:2556"
+   "where": "settings.js:2560"
   },
   "settings.with_a_16_gb_memory_limit": {
    "text": "with a 16 GB memory limit",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft fmt",
-   "where": "settings.js:2357"
+   "where": "settings.js:2361"
   },
   "settings.working": {
    "text": "Working…",
@@ -23723,12 +23723,12 @@
   "settings.your_licence_turns_these_on": {
    "text": "Your licence turns these on",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
-   "where": "settings.js:2572"
+   "where": "settings.js:2576"
   },
   "settings.your_pro": {
    "text": "Your Pro",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
-   "where": "settings.js:2569"
+   "where": "settings.js:2573"
   },
   "settings.your_rendering_changes_are_not": {
    "text": "Your rendering changes are not saved. Click Save, or Done again to close without them.",
@@ -23743,12 +23743,12 @@
   "settings.your_year_of_pro_ended_on": {
    "text": "Your year of Pro ended on {date}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro renewal notice render · placeholders {date} are filled in by the app",
-   "where": "settings.js:2188"
+   "where": "settings.js:2192"
   },
   "settings.your_year_of_pro_ends_on": {
    "text": "Your year of Pro ends on {date}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro renewal notice render · placeholders {date} are filled in by the app",
-   "where": "settings.js:2189"
+   "where": "settings.js:2193"
   },
   "settingsApplyBtn.save": {
    "text": "Save",
@@ -27504,6 +27504,116 @@
    "text": "More info",
    "note": "Studio · in small tips shown in the Studio · written by the code that handles helpify hints",
    "where": "tips.js:392"
+  },
+  "topbar.bizarro": {
+   "text": "Mr Bizarro on X (he makes Phosphene)",
+   "note": "Studio · in the Studio · written by the code that handles ctl avatar",
+   "where": "topbar.js:183"
+  },
+  "topbar.corner": {
+   "text": "Account and links",
+   "note": "Studio · in the Studio · written by the code that handles mount",
+   "where": "topbar.js:239"
+  },
+  "topbar.get_pro": {
+   "text": "Get Pro",
+   "note": "Studio · in the Studio · written by the code that handles render pro",
+   "where": "topbar.js:166"
+  },
+  "topbar.get_pro_aria": {
+   "text": "Get Phosphene Pro",
+   "note": "Studio · in the Studio · written by the code that handles render pro",
+   "where": "topbar.js:171"
+  },
+  "topbar.get_pro_title": {
+   "text": "Phosphene Pro: what it adds, and the plans",
+   "note": "Studio · in the Studio · written by the code that handles render pro",
+   "where": "topbar.js:170"
+  },
+  "topbar.github": {
+   "text": "Phosphene on GitHub",
+   "note": "Studio · in the Studio · written by the code that handles ctl git hub",
+   "where": "topbar.js:175"
+  },
+  "topbar.models": {
+   "text": "Models",
+   "note": "Studio · in the Studio · written by the code that handles ctl models",
+   "where": "topbar.js:139"
+  },
+  "topbar.models_title": {
+   "text": "Models: what is on this Mac, and what you can add",
+   "note": "Studio · in the Studio · written by the code that handles ctl models",
+   "where": "topbar.js:139"
+  },
+  "topbar.pro": {
+   "text": "Pro",
+   "note": "Studio · in the Studio · written by the code that handles render pro · this label is the term “Pro”: Phosphene Pro, the optional paid membership that funds the open-source project (a name, never translate)",
+   "where": "topbar.js:166"
+  },
+  "topbar.pro_member_aria": {
+   "text": "Pro: your licence",
+   "note": "Studio · in the Studio · written by the code that handles render pro",
+   "where": "topbar.js:171"
+  },
+  "topbar.pro_member_title": {
+   "text": "You have Pro. Your licence and what it turns on",
+   "note": "Studio · in the Studio · written by the code that handles render pro",
+   "where": "topbar.js:169"
+  },
+  "topbar.ready": {
+   "text": "Ready",
+   "note": "Studio · in the Studio · written by the code that handles upd words",
+   "where": "topbar.js:122"
+  },
+  "topbar.restart": {
+   "text": "Restart",
+   "note": "Studio · in the Studio · written by the code that handles upd words",
+   "where": "topbar.js:123"
+  },
+  "topbar.support": {
+   "text": "Support",
+   "note": "Studio · in the Studio · written by the code that handles ctl support",
+   "where": "topbar.js:152"
+  },
+  "topbar.support_title": {
+   "text": "Ask a question or report a problem",
+   "note": "Studio · in the Studio · written by the code that handles ctl support",
+   "where": "topbar.js:151"
+  },
+  "topbar.update": {
+   "text": "Update",
+   "note": "Studio · in the Studio · written by the code that handles upd words",
+   "where": "topbar.js:120"
+  },
+  "topbar.update_app": {
+   "text": "Update app",
+   "note": "Studio · in the Studio · written by the code that handles upd words",
+   "where": "topbar.js:125"
+  },
+  "topbar.update_failed": {
+   "text": "Update failed",
+   "note": "Studio · in the Studio · written by the code that handles upd words",
+   "where": "topbar.js:125"
+  },
+  "topbar.update_to": {
+   "text": "Update to {v}",
+   "note": "Studio · in the Studio · written by the code that handles upd words · placeholders {v} are filled in by the app",
+   "where": "topbar.js:120"
+  },
+  "topbar.updated": {
+   "text": "Updated",
+   "note": "Studio · in the Studio · written by the code that handles upd words",
+   "where": "topbar.js:126"
+  },
+  "topbar.updating": {
+   "text": "Updating",
+   "note": "Studio · in the Studio · written by the code that handles upd words",
+   "where": "topbar.js:124"
+  },
+  "topbar.x": {
+   "text": "Phosphene on X",
+   "note": "Studio · in the Studio · written by the code that handles ctl x",
+   "where": "topbar.js:179"
   },
   "trainAutoCaptionHint.local_gemma_3_12b": {
    "text": "Local Gemma 3 12B writes one <0/> caption per image (~2–3 sec each). Overwrites existing captions.",

@@ -44,6 +44,8 @@ else if (BOOT.model_choice_active) initModelChoiceChip();
 // Grey out what the picked model cannot do (model_capabilities.py rows).
 capInstall();
 proStatusRefresh();
+// Mount the Studio top bar.
+topbarInit();
 musicInit();
 speechInit();
 voicesInit();

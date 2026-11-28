@@ -25889,7 +25889,14 @@ PRO_HINT_GAP_SEC = 48 * 3600
 PRO_HINT_WHERE = ("topbar", "remote_hint", "remote_panel", "pro_modal", "star_card",
                   "speedup_line", "fast_draft_line", "vertical_hint", "feature_gate",
                   "settings", "whats_new", "whats_new_speed", "how_take",
-                  "your_pro", "china_renew", "ming_speed")
+                  "your_pro", "china_renew", "ming_speed",
+                  # The Studio top bar (webapp/js/topbar.js): the bar's Pro control
+                  # pressed by someone who already has Pro (opens Your Pro). Free presses stay `topbar`.
+                  "topbar_member")
+# Selected Studio top-bar layout.
+PRO_TOPBAR_DESIGNS = ("v1",)
+# support_click (docs/ANALYTICS.md): the Support control in the bar.
+SUPPORT_CLICK_WHERE = ("topbar_support",)
 # pro_click (docs/ANALYTICS.md): `open` the Pro window opened, `get` a Get Pro / plan link pressed,
 # and inside the window `restore` (Restore Pro), `key` (a licence key submitted; never the key), `close`.
 PRO_CLICK_ACTIONS = ("open", "get", "restore", "key", "close")
@@ -26008,9 +26015,11 @@ def pro_hint_answer(job_id: str, action: str) -> bool:
     return True
 
 
-def pro_click_report(where: str, action: str, plan: str = "") -> None:
+def pro_click_report(where: str, action: str, plan: str = "", bar: str = "") -> None:
     if where in PRO_HINT_WHERE and action in PRO_CLICK_ACTIONS:
         props = {"where": where, "action": action, "version": running_version()}
+        if bar in PRO_TOPBAR_DESIGNS:
+            props["bar"] = bar
         # Which plan button, only on a Get Pro press in the Pro window or on What's new's two price links (L154).
         if plan in PRO_CLICK_PLANS and action == "get" and where in ("pro_modal", "whats_new"):
             props["plan"] = plan

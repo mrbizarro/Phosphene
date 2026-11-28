@@ -2109,7 +2109,11 @@ let proReturnFocus = null;
 // `where` names the door it was opened from, a closed slug (PRO_HINT_WHERE in mlx_ltx_panel.py, docs/ANALYTICS.md):
 // topbar, remote_hint, your_pro, feature_gate (a locked Pro feature; the default for any caller that names none).
 const PRO_OPEN_WHERE = ['topbar', 'remote_hint', 'your_pro', 'feature_gate', 'ming_speed'];
-function proUiEvent(props) { if (typeof _uiEvent === 'function') _uiEvent('pro_click', props); }
+function proUiEvent(props) {
+  // The Studio top bar retains its selected-layout click tag (bar=v1).
+  if (props && props.where === 'topbar' && globalThis.topbarTag) props = {...props, bar: globalThis.topbarTag};
+  if (typeof _uiEvent === 'function') _uiEvent('pro_click', props);
+}
 function openProModal(opener = null, where = null) {
   const modal = document.getElementById('proModal');
   if (modal.style.display !== 'none') return;

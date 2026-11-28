@@ -503,7 +503,7 @@ broken install no retry renders through. Those fire with `n_failed: 1` and
 | `queued` | int | `12` | Jobs left waiting |
 | `error_class` | string | `"model_missing"` | The same closed taxonomy as `render_failed` |
 
-The browser reports `update_prompt`, `broadcast_seen`, `pro_click` (its `where`, `action` and `plan` words only), the `feature_used` values `editor_open`, `editor_export`, `enhance_prompt` and `share`, and the single `install_step` value `first_use` through **one** route, `POST /analytics/ui`, which allowlists every (event, value) pair and answers 400 to anything else. Everything else is emitted server-side.
+The browser reports `update_prompt`, `broadcast_seen`, `pro_click` (its `where`, `action`, `plan` and `bar` words only), `support_click` (its `where` and `bar` words only), the `feature_used` values `editor_open`, `editor_export`, `enhance_prompt` and `share`, and the single `install_step` value `first_use` through **one** route, `POST /analytics/ui`, which allowlists every (event, value) pair and answers 400 to anything else. Everything else is emitted server-side.
 
 ### `render_refused`
 
@@ -979,6 +979,8 @@ inside the Pro window. Closed fields only:
 | `where` | string | `topbar`, `remote_hint`, `remote_panel`, `pro_modal`, `star_card`, `speedup_line`, `fast_draft_line`, `vertical_hint`, `feature_gate`, `settings`, `whats_new`, `whats_new_speed`, `how_take`, `your_pro`, `china_renew` | The surface. On `action: open` it is the door the window was opened from: `topbar` (the header Pro button), `remote_hint` (Remote Control's "Open Pro settings"), `your_pro` (Your Pro's "Your licence" button), `feature_gate` (a locked Pro feature, e.g. AI fill or a Pro engine answering 402). Inside the window it is `pro_modal`. Every `/pricing/` entrance reports `action: get`: `remote_panel`, `star_card`, `fast_draft_line` (finished-clip Fast draft line), `vertical_hint` (Make it vertical), `whats_new`, `whats_new_speed`, `how_take`, `your_pro` and `china_renew` |
 | `action` | string | `open`, `get`, `restore`, `key`, `close` | `open`: the Pro window opened (once per opening). `get`: a Get Pro / See Pro / plan link was pressed. 5.0.24, Pro window only: `restore` (the Restore Pro link), `key` (a licence key was submitted; the key itself never leaves the Mac, and nothing says whether it worked), `close` (the window closed by its X, Close, Escape or a click outside) |
 | `plan` | string | `monthly`, `yearly`, `founding` | 5.0.24. Only on `action: get`: on `where: pro_modal` from the window's plan buttons (the footer Get Pro link carries none), and (18 Nov 2026) on `where: whats_new` from What's new's two offer links (`monthly`, `founding`) |
+| `where` (Studio top bar) | string | `topbar`, `topbar_member` | Selected One line layout (Panel #1218): the Studio Pro control keeps `topbar` (its door id is `topbar` too, staging/pro-attribution/NAMES.md); in the Mac app it opens the app's own Pro window, which also counts `mac_pro` with `where: studio_topbar`. `topbar_member` is the same control pressed by someone who has Pro (opens Your Pro) |
+| `bar` | string | `v1` | With `topbar` / `topbar_member`: the selected One line layout |
 
 Nothing else; the usual super properties (edition, chip family, RAM) ride along. Same opt-out
 as every event. Every plan button opens the same page with the same tags as before
@@ -1004,6 +1006,17 @@ No path, no git output, no commit id, no file name. Same opt-out as every event.
 
 The Mac app (5.0.91+ app build with the rollback) sends the same event name from its own side once the
 switch really happens or is refused: `install: mac-app`, `direction` `back` or `latest`, versions only.
+
+### `support_click`
+
+The Support control of the Studio top bar was pressed.
+In the Mac app it opens the app's Support window; in Pinokio phosphene.video/contact/ with
+`utm_campaign=support` and `utm_content=topbar-support-v1`.
+
+| prop | type | values | why |
+|---|---|---|---|
+| `where` | string | `topbar_support` | The Support control in the bar |
+| `bar` | string | `v1` | The selected One line layout |
 
 ### `pro_hint`
 

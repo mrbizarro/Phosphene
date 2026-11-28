@@ -4475,5 +4475,140 @@
         ]
       }
     }
+  },
+  "5.0.95": {
+    "date": "2026-11-28",
+    "headline": "A cleaner top bar, plus Hailuo H3 characters with a voice.",
+    "section": "New for everyone: a cleaner top bar",
+    "free": [
+      "A cleaner top bar: Get Pro and Support moved into the corner."
+    ],
+    "pro": [
+      "Characters in Hailuo H3: up to 3 pictures of a person and their saved voice. They keep their look and speak in their own voice, with no training.",
+      "Re-voice: change who says a line in a finished clip. The picture and the rest of the sound stay as they are. Find it under More on any clip."
+    ],
+    "how": [
+      {
+        "id": "characters-voice",
+        "title": "How characters with voices work",
+        "pro": {
+          "video": "/assets/whats_new/how_characters_voice.mp4",
+          "poster": "/assets/whats_new/how_characters_voice.jpg",
+          "label": "Pro",
+          "caption": "New character: add pictures and pick a voice. In Hailuo H3, start each line with the character's name."
+        }
+      },
+      {
+        "id": "revoice",
+        "title": "How Re-voice works",
+        "pro": {
+          "video": "/assets/whats_new/how_revoice.mp4",
+          "poster": "/assets/whats_new/how_revoice.jpg",
+          "label": "Pro",
+          "caption": "Phosphene finds every line. Pick a voice for the lines you want to change. Before, then after."
+        }
+      }
+    ],
+    "i18n": {
+      "de": {
+        "headline": "Eine aufgeräumte obere Leiste, dazu Figuren mit Stimme in Hailuo H3.",
+        "section": "Neu für alle: eine aufgeräumte obere Leiste",
+        "free": [
+          "Eine aufgeräumte obere Leiste: Pro holen und Support sitzen jetzt oben rechts in der Ecke."
+        ],
+        "pro": [
+          "Charaktere in Hailuo H3: bis zu 3 Bilder einer Person und ihre gespeicherte Stimme. Sie behalten ihr Aussehen und sprechen mit ihrer eigenen Stimme, ganz ohne Training.",
+          "Neu vertonen: Ändere, wer eine Zeile in einem fertigen Clip spricht. Bild und restlicher Ton bleiben, wie sie sind. Zu finden unter Mehr bei jedem Clip."
+        ]
+      },
+      "es": {
+        "headline": "Una barra superior más limpia, además de personajes con voz en Hailuo H3.",
+        "section": "Nuevo para todos: una barra superior más limpia",
+        "free": [
+          "Una barra superior más limpia: Obtener Pro y Soporte ahora están en la esquina."
+        ],
+        "pro": [
+          "Personajes en Hailuo H3: hasta 3 imágenes de una persona y su voz guardada. Mantienen su aspecto y hablan con su propia voz, sin entrenamiento.",
+          "Cambiar voz: cambia quién dice una frase en un clip terminado. La imagen y el resto del sonido no cambian. Está en Más, en cualquier clip."
+        ]
+      },
+      "fr": {
+        "headline": "Une barre du haut plus nette, plus des personnages avec voix dans Hailuo H3.",
+        "section": "Nouveau pour tous : une barre du haut plus nette",
+        "free": [
+          "Une barre du haut plus nette : Passer à Pro et Assistance sont maintenant dans le coin."
+        ],
+        "pro": [
+          "Personnages dans Hailuo H3 : jusqu’à 3 images d’une personne et sa voix sauvegardée. Ils gardent leur apparence et parlent avec leur propre voix, sans entraînement.",
+          "Changer la voix : changez qui dit une réplique dans un clip terminé. L’image et le reste du son ne bougent pas. C’est dans Plus, sur n’importe quel clip."
+        ]
+      },
+      "it": {
+        "headline": "Una barra in alto più pulita, più personaggi con voce in Hailuo H3.",
+        "section": "Novità per tutti: una barra in alto più pulita",
+        "free": [
+          "Una barra in alto più pulita: Passa a Pro e Assistenza ora stanno nell’angolo."
+        ],
+        "pro": [
+          "Personaggi in Hailuo H3: fino a 3 immagini di una persona e la sua voce salvata. Mantengono il loro aspetto e parlano con la propria voce, senza addestramento.",
+          "Cambia voce: cambia chi dice una battuta in una clip finita. L’immagine e il resto del suono restano come sono. Si trova in Altro, su qualsiasi clip."
+        ]
+      },
+      "ja": {
+        "headline": "すっきりした上部バー。さらに Hailuo H3 で声つきキャラクター。",
+        "section": "すべての人に: すっきりした上部バー",
+        "free": [
+          "上部バーがすっきりしました。「Proにする」と「サポート」は右上の隅に移りました。"
+        ],
+        "pro": [
+          "Hailuo H3 のキャラクター：人物の画像を最大3枚と、保存した声。見た目を保ったまま、自分の声で話します。学習は不要です。",
+          "声を差し替え：完成したクリップのセリフを、別の声で話させることができます。映像とほかの音はそのままです。どのクリップでも「その他」から使えます。"
+        ]
+      },
+      "ko": {
+        "headline": "더 깔끔해진 상단 바, 그리고 Hailuo H3의 목소리 있는 캐릭터.",
+        "section": "모두에게 새로운 기능: 더 깔끔해진 상단 바",
+        "free": [
+          "상단 바가 더 깔끔해졌습니다. Pro 시작하기와 지원은 오른쪽 위 모서리로 옮겨졌습니다."
+        ],
+        "pro": [
+          "Hailuo H3의 캐릭터: 한 사람의 사진 최대 3장과 저장한 목소리. 모습은 그대로, 자기 목소리로 말해요. 학습은 필요 없어요.",
+          "목소리 바꾸기: 완성된 클립에서 대사를 누가 말할지 바꿀 수 있어요. 화면과 나머지 소리는 그대로예요. 어느 클립에서든 더 보기에서 찾을 수 있어요."
+        ]
+      },
+      "pt": {
+        "headline": "Uma barra superior mais limpa, além de personagens com voz no Hailuo H3.",
+        "section": "Novo para todos: uma barra superior mais limpa",
+        "free": [
+          "Uma barra superior mais limpa: Assinar o Pro e Suporte agora ficam no canto."
+        ],
+        "pro": [
+          "Personagens no Hailuo H3: até 3 imagens de uma pessoa e a voz salva dela. Eles mantêm a aparência e falam com a própria voz, sem treinamento.",
+          "Trocar voz: mude quem diz uma fala em um clipe pronto. A imagem e o resto do som ficam como estão. Fica em Mais, em qualquer clipe."
+        ]
+      },
+      "ru": {
+        "headline": "Более аккуратная верхняя панель, а ещё персонажи с голосом в Hailuo H3.",
+        "section": "Новое для всех: аккуратная верхняя панель",
+        "free": [
+          "Верхняя панель стала аккуратнее: «Получить Pro» и «Поддержка» теперь в правом верхнем углу."
+        ],
+        "pro": [
+          "Персонажи в Hailuo H3: до 3 изображений человека и его сохранённый голос. Они сохраняют свой облик и говорят своим голосом, без обучения.",
+          "Заменить голос: поменяйте, кто произносит реплику в готовом клипе. Картинка и остальной звук не меняются. Ищите в меню «Ещё» у любого клипа."
+        ]
+      },
+      "zh-Hans": {
+        "headline": "更简洁的顶部栏，另有 Hailuo H3 中会说话的角色。",
+        "section": "人人可用的新功能：更简洁的顶部栏",
+        "free": [
+          "顶部栏更简洁了：“获取 Pro”和“支持”移到了右上角。"
+        ],
+        "pro": [
+          "Hailuo H3 中的角色：一个人的最多 3 张图片和已保存的声音。角色保持原有样貌，用自己的声音说话，无需训练。",
+          "替换声音：更换已完成片段中某句台词的说话人。画面和其他声音保持不变。在任意片段的“更多”里可以找到。"
+        ]
+      }
+    }
   }
 }

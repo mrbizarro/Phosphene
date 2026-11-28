@@ -17798,3 +17798,137 @@ html[dir="rtl"] .mdl-back::before { content: "→ "; }
 .versions-row.is-current .versions-head::after { content: ''; }
 .versions-current { font-size: 13px; opacity: .8; padding: 2px 8px; border-radius: 10px; border: 1px solid currentColor; white-space: nowrap; }
 .versions-blocked { font-size: 13px; opacity: .7; max-width: 45%; }
+
+/* Studio top bar: One line, selected by the owner. */
+html[data-topbar] {
+  --tb-c1: #5eeaff; --tb-c2: #b14aff; --tb-c3: #ff2e9f;
+  --tb-pro-base: color-mix(in srgb, var(--site-violet) 34%, transparent);
+  --tb-pro-fill: color-mix(in srgb, var(--site-violet) 11%, #09080c);
+  --tb-pro-fill-hi: color-mix(in srgb, var(--site-violet) 22%, #0b0a10);
+  --tb-pro-ink: #ece4ff;
+  --tb-upd: #ff4fa9; --tb-upd-bg: color-mix(in srgb, #ff2e9f 11%, transparent); --tb-upd-line: color-mix(in srgb, #ff2e9f 55%, transparent);
+  --tb-rst: var(--v2-sun, #ffd23f); --tb-rst-bg: color-mix(in srgb, #ffd23f 10%, transparent); --tb-rst-line: color-mix(in srgb, #ffd23f 50%, transparent);
+  --tb-sup: var(--site-cyan, #5eeaff);
+}
+html[data-topbar][data-theme="light"] {
+  --tb-c1: #0aa3c2; --tb-c2: #8b3dff; --tb-c3: #e0157f;
+  --tb-pro-base: color-mix(in srgb, #8b3dff 30%, transparent);
+  --tb-pro-fill: #fbf8ff; --tb-pro-fill-hi: #f1e9ff; --tb-pro-ink: #4c1d95;
+  --tb-upd: #c8106b; --tb-upd-bg: color-mix(in srgb, #e0157f 8%, transparent); --tb-upd-line: color-mix(in srgb, #e0157f 50%, transparent);
+  --tb-rst: #9a6400; --tb-rst-bg: color-mix(in srgb, #e3a400 12%, transparent); --tb-rst-line: color-mix(in srgb, #c98a00 55%, transparent);
+  --tb-sup: #0b8aa6;
+}
+
+/* The shipped right-hand controls give way to the design's own corner. */
+html[data-topbar] body > header > :is(#versionPill, #appUpdatePill, #proBtn, .star-link, .phosphene-x-link, .creator-link) { display: none !important; }
+html[data-topbar] #proMark { display: none !important; }
+html[data-topbar] body > header { gap: 6px; }
+/* Nothing in the bar shrinks or squashes: a bar that is too wide overflows, which topbar.js can
+   see and answer by stepping tighter (data-tb-tight). Squashed items it could not see. */
+html[data-topbar] body > header > :is(.brand, .profile-badge, .engine-pick, .tb-left, .tb-corner),
+html[data-topbar] body > header .engine-pick > *, html[data-topbar] body > header #healthCluster { flex: none; }
+html[data-topbar] body > header > .spacer { display: flex; align-items: center; justify-content: center; min-width: 8px; flex: 1 1 8px; }
+
+/* the panel's base rule is `button { width: 100% }` */
+.tb-ver, .tb-pro, .tb-btn { width: auto; }
+.tb-left, .tb-corner { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.tb-left:empty:empty { display: none; }
+.tb-corner { flex: none; gap: 4px; }
+.tb-div { width: 1px; height: 20px; margin: 0 6px; background: var(--site-line-soft); flex: none; }
+.tb-ic { width: 18px; height: 18px; flex: none; }
+.tb-ic-accent { stroke: var(--tb-c2); }
+
+/* ---- plain buttons: word, icon, toolbar tool ---- */
+.tb-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: none;
+  height: 32px; padding: 0 11px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--muted); font: 500 13.5px/1 var(--sans); text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.tb-btn:hover { color: var(--text); background: var(--v2-hover); }
+.tb-btn:focus-visible, .tb-pro:focus-visible, .tb-ver:focus-visible, .tb-avatar:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--site-violet) 80%, #fff); outline-offset: 2px;
+}
+.tb-btn.tb-word { box-shadow: var(--v2-chip); color: var(--text); }
+.tb-btn.tb-word:hover { box-shadow: var(--v2-chip-hi, var(--v2-chip)); }
+.tb-btn.tb-icon { width: 34px; padding: 0; }
+.tb-btn.tb-icon .tb-word { display: none; }
+/* the moved report button keeps its own id rules; these only size it like its neighbours */
+html[data-topbar] body > header #bugBtn.tb-btn { width: 34px; height: 34px; padding: 0; color: var(--muted); }
+html[data-topbar] body > header #bugBtn.tb-btn:hover { color: var(--text); background: var(--v2-hover); }
+.tb-support { color: var(--text); }
+.tb-support .tb-ic { color: var(--tb-sup); }
+.tb-support.tb-word { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tb-sup) 38%, transparent); }
+.tb-support.tb-word:hover { background: color-mix(in srgb, var(--tb-sup) 9%, transparent); }
+.tb-support.tb-icon .tb-ic { color: var(--muted); }
+.tb-support.tb-icon:hover .tb-ic { color: var(--tb-sup); }
+
+/* ---- the links: GitHub, X, the face ---- */
+.tb-gh .tb-ic, .tb-x .tb-ic { width: 17px; height: 17px; }
+.tb-avatar { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 50%; flex: none; }
+.tb-avatar img { width: 28px; height: 28px; border-radius: 50%; display: block; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent); }
+.tb-avatar:hover img { box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 30%, transparent); }
+
+/* ---- version + update ---- */
+.tb-ver {
+  position: relative; display: inline-flex; align-items: center; gap: 7px; flex: none; overflow: hidden;
+  height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; box-shadow: var(--v2-chip);
+  color: var(--muted); font: 500 13px/1 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer;
+}
+.tb-ver:hover { color: var(--text); background: var(--v2-hover); }
+.tb-ver .tb-word { font-family: var(--sans); font-weight: 600; font-size: 13px; }
+.tb-ver .tb-ic { width: 15px; height: 15px; }
+.tb-ver-to { font-family: var(--mono); font-weight: 500; opacity: .85; }
+.tb-ver[data-kind="update"], .tb-ver[data-kind="problem"] { color: var(--tb-upd); background: var(--tb-upd-bg); box-shadow: inset 0 0 0 1px var(--tb-upd-line); }
+.tb-ver[data-kind="restart"] { color: var(--tb-rst); background: var(--tb-rst-bg); box-shadow: inset 0 0 0 1px var(--tb-rst-line); }
+.tb-ver[data-kind="busy"] { color: var(--text); background: linear-gradient(90deg, var(--tb-upd-bg) var(--pct, 40%), transparent var(--pct, 40%)); }
+.tb-ver[data-kind="done"] { color: var(--success); }
+/* chip (design 5's update, on design 1): quiet version label when up to date; a round pink chip
+   "Update 5.0.88" while an update waits (restart / busy / problem use the same shape). */
+.tb-ver-chip .tb-ver-num { color: var(--muted); }
+.tb-ver-chip:not([data-kind="none"]) { border-radius: 999px; padding: 0 12px; gap: 6px; }
+/* ---- Pro: the line that travels ---- */
+.tb-pro {
+  position: relative; isolation: isolate; overflow: hidden; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 32px; padding: 0 15px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--tb-pro-base); color: var(--tb-pro-ink);
+  font: 650 13.5px/1 var(--sans); letter-spacing: .01em; white-space: nowrap;
+}
+.tb-pro-spin {
+  position: absolute; left: 50%; top: 50%; z-index: -2; width: max(190%, 130px); aspect-ratio: 1;
+  translate: -50% -50%; pointer-events: none; will-change: transform;
+  background: conic-gradient(from 0turn, transparent 0 54%, var(--tb-c1) 70%, var(--tb-c2) 82%, var(--tb-c3) 93%, transparent 100%);
+  animation: tb-spin 7s linear infinite;
+}
+.tb-pro-fill { position: absolute; inset: 1.5px; z-index: -1; border-radius: inherit; background: var(--tb-pro-fill); transition: background var(--t-fast, .12s); pointer-events: none; }
+.tb-pro:hover .tb-pro-fill { background: var(--tb-pro-fill-hi); }
+.tb-pro-body { position: relative; display: inline-flex; align-items: center; gap: 7px; }
+@keyframes tb-spin { to { transform: rotate(1turn); } }
+/* a member: the same ring, still, in the full gradient; the word is just "Pro" */
+.tb-pro.is-member .tb-pro-spin {
+  animation: none; background: conic-gradient(from .1turn, var(--tb-c3), var(--tb-c2), var(--tb-c1), var(--tb-c2), var(--tb-c3)); opacity: .8;
+}
+.tb-pro-tick { width: 6px; height: 6px; border-radius: 50%; background: var(--v2-sun, #ffd23f); }
+@media (prefers-reduced-motion: reduce) {
+  .tb-pro-spin {
+    animation: none !important;
+    background: conic-gradient(from .1turn, var(--tb-c3), var(--tb-c2), var(--tb-c1), var(--tb-c2), var(--tb-c3)) !important; opacity: .7;
+  }
+}
+/* ---- tight windows: topbar.js steps these on until the bar fits (Pro never goes) ---- */
+html[data-tb-tight] .tb-btn.tb-word:not(.tb-support) .tb-word,
+html[data-tb-tight] .tb-left .tb-btn.tb-word .tb-word { display: none; }
+html[data-tb-tight] .tb-left .tb-btn.tb-word { width: 34px; padding: 0; }
+html:is([data-tb-tight="2"], [data-tb-tight="3"], [data-tb-tight="4"]) .tb-support.tb-word .tb-word { display: none; }
+html:is([data-tb-tight="2"], [data-tb-tight="3"], [data-tb-tight="4"]) .tb-support.tb-word { width: 34px; padding: 0; }
+html:is([data-tb-tight="2"], [data-tb-tight="3"], [data-tb-tight="4"]) body > header .brand img { display: none; }
+html:is([data-tb-tight="3"], [data-tb-tight="4"]) .tb-ver-chip .tb-ver-to { display: none; }
+/* Last step, only for windows far below the Mac app's 1100 px floor (a narrow Pinokio window): the
+   bar takes a second row instead of pushing Support and Pro off the right edge. The corner's items
+   join the bar's own row and wrap; the dividers go. */
+html[data-tb-tight="4"] body > header { height: auto; min-height: 88px; flex-wrap: wrap; gap: 6px 4px; padding: 8px 10px; justify-content: flex-end; }
+html[data-tb-tight="4"] body > header .tb-corner { display: contents; }
+html[data-tb-tight="4"] body > header .tb-div { display: none; }
+html:is([data-tb-tight="3"], [data-tb-tight="4"]) body > header .engine-pick-label { display: none; }
+/* 5.0.95: the One line bar carries Models on the left (same Models page), so 5.0.94's Models button in the status cluster stays hidden there: one Models button. */
+html[data-topbar="1"] body > header #modelCenterButton { display: none !important; }

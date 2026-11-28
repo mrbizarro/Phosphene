@@ -640,10 +640,19 @@ def post_analytics_ui(h, path, qs, ctype) -> None:
     elif event == "pro_click":
         where, action = str(_f("where")).strip(), str(_f("action")).strip()
         plan = str(_f("plan")).strip()
+        bar = str(_f("bar")).strip()
         if (where not in P.PRO_HINT_WHERE or action not in P.PRO_CLICK_ACTIONS
-                or (plan and plan not in P.PRO_CLICK_PLANS)):
+                or (plan and plan not in P.PRO_CLICK_PLANS)
+                or (bar and bar not in P.PRO_TOPBAR_DESIGNS)):
             h._json({"ok": False, "error": "unknown pro_click"}, 400); return
-        P.pro_click_report(where, action, plan)
+        P.pro_click_report(where, action, plan, bar)
+    elif event == "support_click":
+        # The Support control of the Studio top bar (webapp/js/topbar.js): which control
+        # and which design. Nothing else; the page cannot add a field.
+        where, bar = str(_f("where")).strip(), str(_f("bar")).strip()
+        if where not in P.SUPPORT_CLICK_WHERE or bar not in P.PRO_TOPBAR_DESIGNS:
+            h._json({"ok": False, "error": "unknown support_click"}, 400); return
+        P._analytics_capture("support_click", {"where": where, "bar": bar, "version": P.running_version()})
     elif event == "feature_used":
         feature = str(_f("feature")).strip()
         if feature not in ("editor_open", "editor_export", "enhance_prompt", "share"):
