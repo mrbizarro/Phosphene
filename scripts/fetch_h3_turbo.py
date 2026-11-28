@@ -317,12 +317,20 @@ def download_source(dest: Path) -> int:
                     fh.seek(0)
                     fh.truncate()
                     written = 0
+                # Machine-readable progress for the panel, which runs this on
+                # the first Turbo render (install_h3.js no longer does): the
+                # same "PROGRESS <done> <total>" line fetch_h3_v13.py prints.
+                step = 64 << 20
+                mark = written + step
                 while True:
                     chunk = resp.read(1 << 20)
                     if not chunk:
                         break
                     fh.write(chunk)
                     written += len(chunk)
+                    if written >= mark:
+                        print(f"PROGRESS {written} {SOURCE_BYTES}", flush=True)
+                        mark += step
         except Exception as exc:  # noqa: BLE001
             print(f"TURBO FETCH FAILED at {written // (1 << 20)} MB: {_plain(exc)} "
                   "(partial kept for resume; panel offers a one-click retry)",
@@ -378,7 +386,7 @@ def main() -> int:
             return rc
         own_source = True
 
-    print(f"building {ASSET_NAME} on this Mac (re-layout, no maths)")
+    print(f"building {ASSET_NAME} on this Mac (re-layout, no maths)", flush=True)
     h = hashlib.sha256()
     try:
         with open(source, "rb") as src_fh, open(partial, "wb") as out:

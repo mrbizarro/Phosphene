@@ -4310,5 +4310,170 @@
         ]
       }
     }
+  },
+  "5.0.94": {
+    "date": "2026-11-28",
+    "headline": "Choose your models on first run and go back to a recent version in one click, plus Hailuo H3 characters with a voice.",
+    "section": "New for everyone: choose your models, go back a version",
+    "free": [
+      "New install? The first screen asks what you want to make and ticks the models that suit your Mac. Untick what you don't need, then press Download.",
+      "The new Models page in the left rail has tabs, search and a Fits this Mac filter. Add a model, switch its version or remove it, and pause or resume each download on its own.",
+      "Something broke after an update? Open Settings, then Earlier versions, and pick any release from the last 10 days. The Studio restarts into it; press Update to come back to the latest.",
+      "Going back keeps your library, renders, characters, models and settings. In the Mac app it is not open to Pro members yet."
+    ],
+    "pro": [
+      "Characters in Hailuo H3: up to 3 pictures of a person and their saved voice. They keep their look and speak in their own voice, with no training.",
+      "Re-voice: change who says a line in a finished clip. The picture and the rest of the sound stay as they are. Find it under More on any clip."
+    ],
+    "how": [
+      {
+        "id": "characters-voice",
+        "title": "How characters with voices work",
+        "pro": {
+          "video": "/assets/whats_new/how_characters_voice.mp4",
+          "poster": "/assets/whats_new/how_characters_voice.jpg",
+          "label": "Pro",
+          "caption": "New character: add pictures and pick a voice. In Hailuo H3, start each line with the character's name."
+        }
+      },
+      {
+        "id": "revoice",
+        "title": "How Re-voice works",
+        "pro": {
+          "video": "/assets/whats_new/how_revoice.mp4",
+          "poster": "/assets/whats_new/how_revoice.jpg",
+          "label": "Pro",
+          "caption": "Phosphene finds every line. Pick a voice for the lines you want to change. Before, then after."
+        }
+      }
+    ],
+    "i18n": {
+      "de": {
+        "headline": "Wähle deine Modelle beim ersten Start und geh mit einem Klick zu einer früheren Version zurück, dazu Figuren mit Stimme in Hailuo H3.",
+        "section": "Neu für alle: Modelle wählen, Version zurück",
+        "free": [
+          "Neu installiert? Der erste Bildschirm fragt, was du machen möchtest, und hakt die Modelle an, die zu deinem Mac passen. Entferne, was du nicht brauchst, und tippe auf Laden.",
+          "Die neue Seite Modelle in der linken Leiste hat Reiter, eine Suche und den Filter „Passt auf diesen Mac“. Füge Modelle hinzu, wechsle die Version oder entferne sie.",
+          "Update kaputt? Öffne Einstellungen, dann Frühere Versionen, und wähle eine Version der letzten 10 Tage. Das Studio startet damit neu; ein Update bringt dich zur neuesten zurück.",
+          "Deine Bibliothek, Renderings, Figuren, Modelle und Einstellungen bleiben erhalten. In der Mac-App ist das Zurückgehen für Pro-Mitglieder noch nicht verfügbar."
+        ],
+        "pro": [
+          "Charaktere in Hailuo H3: bis zu 3 Bilder einer Person und ihre gespeicherte Stimme. Sie behalten ihr Aussehen und sprechen mit ihrer eigenen Stimme, ganz ohne Training.",
+          "Neu vertonen: Ändere, wer eine Zeile in einem fertigen Clip spricht. Bild und restlicher Ton bleiben, wie sie sind. Zu finden unter Mehr bei jedem Clip."
+        ]
+      },
+      "es": {
+        "headline": "Elige tus modelos al empezar y vuelve a una versión reciente con un clic, además de personajes con voz en Hailuo H3.",
+        "section": "Nuevo para todos: elige tus modelos, vuelve a una versión anterior",
+        "free": [
+          "¿Instalación nueva? La primera pantalla te pregunta qué quieres crear y marca los modelos que encajan con tu Mac. Desmarca lo que no necesites y pulsa Descargar.",
+          "La nueva página Modelos de la barra izquierda tiene pestañas, búsqueda y el filtro «Compatible con este Mac». Añade un modelo, cambia su versión o quítalo.",
+          "¿Falla tras actualizar? Abre Configuración, luego Versiones anteriores, y elige cualquier versión de los últimos 10 días. El Studio se reinicia con ella; al actualizar vuelves a la última.",
+          "Tu biblioteca, renders, personajes, modelos y ajustes se conservan. En la app de Mac aún no está disponible para miembros Pro."
+        ],
+        "pro": [
+          "Personajes en Hailuo H3: hasta 3 imágenes de una persona y su voz guardada. Mantienen su aspecto y hablan con su propia voz, sin entrenamiento.",
+          "Cambiar voz: cambia quién dice una frase en un clip terminado. La imagen y el resto del sonido no cambian. Está en Más, en cualquier clip."
+        ]
+      },
+      "fr": {
+        "headline": "Choisis tes modèles au premier lancement et reviens à une version récente en un clic, plus des personnages avec voix dans Hailuo H3.",
+        "section": "Nouveau pour tous : choisis tes modèles, reviens à une version",
+        "free": [
+          "Nouvelle installation ? Le premier écran te demande ce que tu veux créer et coche les modèles adaptés à ton Mac. Décoche ce dont tu n'as pas besoin, puis appuie sur Télécharger.",
+          "La nouvelle page Modèles, à gauche, a des onglets, une recherche et le filtre « Compatible avec ce Mac ». Ajoutez un modèle, changez sa version ou supprimez-le.",
+          "Un souci après une mise à jour ? Ouvre Réglages, puis Versions précédentes, et choisis une version des 10 derniers jours. Le Studio redémarre dessus ; une mise à jour te ramène à la dernière.",
+          "Ta bibliothèque, tes rendus, personnages, modèles et réglages sont conservés. Dans l'app Mac, ce retour n'est pas encore ouvert aux membres Pro."
+        ],
+        "pro": [
+          "Personnages dans Hailuo H3 : jusqu’à 3 images d’une personne et sa voix sauvegardée. Ils gardent leur apparence et parlent avec leur propre voix, sans entraînement.",
+          "Changer la voix : changez qui dit une réplique dans un clip terminé. L’image et le reste du son ne bougent pas. C’est dans Plus, sur n’importe quel clip."
+        ]
+      },
+      "it": {
+        "headline": "Scegli i tuoi modelli al primo avvio e torna a una versione recente con un clic, più personaggi con voce in Hailuo H3.",
+        "section": "Novità per tutti: scegli i modelli, torna a una versione",
+        "free": [
+          "Nuova installazione? La prima schermata ti chiede cosa vuoi creare e spunta i modelli adatti al tuo Mac. Togli quello che non ti serve e premi Scarica.",
+          "La nuova pagina Modelli nella barra a sinistra ha schede, ricerca e il filtro «Compatibili con questo Mac». Aggiungi un modello, cambiane la versione o rimuovilo.",
+          "Problemi dopo un aggiornamento? Apri Impostazioni, poi Versioni precedenti, e scegli una versione degli ultimi 10 giorni. Lo Studio si riavvia con quella; aggiornando torni all’ultima.",
+          "Libreria, render, personaggi, modelli e impostazioni restano come sono. Nell'app Mac non è ancora disponibile per i membri Pro."
+        ],
+        "pro": [
+          "Personaggi in Hailuo H3: fino a 3 immagini di una persona e la sua voce salvata. Mantengono il loro aspetto e parlano con la propria voce, senza addestramento.",
+          "Cambia voce: cambia chi dice una battuta in una clip finita. L’immagine e il resto del suono restano come sono. Si trova in Altro, su qualsiasi clip."
+        ]
+      },
+      "ja": {
+        "headline": "初回起動でモデルを選べるように。最近のバージョンにもワンクリックで戻せます。さらに Hailuo H3 で声つきキャラクター。",
+        "section": "すべての人に: モデルを選ぶ、バージョンを戻す",
+        "free": [
+          "新しくインストールしましたか？最初の画面で何を作りたいかを聞き、お使いの Mac に合うモデルにチェックを入れます。不要なものを外して「ダウンロード」を押してください。",
+          "左のバーの新しい「モデル」ページには、タブ、検索、「この Mac で動作」フィルターがあります。モデルの追加、バージョンの切り替え、削除ができ、ダウンロードはひとつずつ一時停止・再開できます。",
+          "アップデート後に何かが動かなくなったら、「設定」の「以前のバージョン」を開き、過去 10 日間のリリースを選んでください。Studio はそのバージョンで再起動します。アップデートすれば最新版に戻れます。",
+          "ライブラリ、作品、キャラクター、モデル、設定はそのまま残ります。Mac アプリでは、Pro メンバーはまだ以前のバージョンに戻せません。"
+        ],
+        "pro": [
+          "Hailuo H3 のキャラクター：人物の画像を最大3枚と、保存した声。見た目を保ったまま、自分の声で話します。学習は不要です。",
+          "声を差し替え：完成したクリップのセリフを、別の声で話させることができます。映像とほかの音はそのままです。どのクリップでも「その他」から使えます。"
+        ]
+      },
+      "ko": {
+        "headline": "처음 실행할 때 모델을 고르고, 최근 버전으로 한 번에 돌아갈 수 있습니다. Hailuo H3의 목소리 있는 캐릭터도 함께.",
+        "section": "모두에게 새로운 기능: 모델 고르기, 이전 버전으로 돌아가기",
+        "free": [
+          "새로 설치하셨나요? 첫 화면에서 무엇을 만들고 싶은지 묻고, 내 Mac에 맞는 모델을 미리 체크해 둡니다. 필요 없는 것은 해제하고 다운로드를 누르세요.",
+          "왼쪽 막대의 새 모델 페이지에는 탭, 검색, '이 Mac에서 실행 가능' 필터가 있습니다. 모델을 추가하고, 버전을 바꾸거나 삭제하고, 다운로드마다 따로 일시 정지하거나 다시 시작할 수 있습니다.",
+          "업데이트 후 문제가 생겼나요? 설정에서 이전 버전을 열고 최근 10일 동안의 릴리스 중 하나를 고르세요. Studio가 그 버전으로 다시 시작합니다. 업데이트하면 최신 버전으로 돌아옵니다.",
+          "라이브러리, 렌더, 캐릭터, 모델, 설정은 그대로 유지됩니다. Mac 앱에서는 Pro 멤버에게 아직 열려 있지 않습니다."
+        ],
+        "pro": [
+          "Hailuo H3의 캐릭터: 한 사람의 사진 최대 3장과 저장한 목소리. 모습은 그대로, 자기 목소리로 말해요. 학습은 필요 없어요.",
+          "목소리 바꾸기: 완성된 클립에서 대사를 누가 말할지 바꿀 수 있어요. 화면과 나머지 소리는 그대로예요. 어느 클립에서든 더 보기에서 찾을 수 있어요."
+        ]
+      },
+      "pt": {
+        "headline": "Escolha seus modelos na primeira abertura e volte a uma versão recente com um clique, além de personagens com voz no Hailuo H3.",
+        "section": "Novo para todos: escolha seus modelos, volte uma versão",
+        "free": [
+          "Instalação nova? A primeira tela pergunta o que você quer criar e marca os modelos que combinam com o seu Mac. Desmarque o que não precisa e toque em Baixar.",
+          "A nova página Modelos na barra à esquerda tem abas, busca e o filtro “Cabe neste Mac”. Adicione um modelo, troque a versão ou remova-o, e pause ou retome cada download separadamente.",
+          "Problema após atualizar? Abra Ajustes, depois Versões anteriores, e escolha qualquer versão dos últimos 10 dias. O Studio reinicia nela; ao atualizar, você volta para a mais recente.",
+          "Sua biblioteca, renders, personagens, modelos e ajustes continuam como estão. No app para Mac, isso ainda não está aberto para membros Pro."
+        ],
+        "pro": [
+          "Personagens no Hailuo H3: até 3 imagens de uma pessoa e a voz salva dela. Eles mantêm a aparência e falam com a própria voz, sem treinamento.",
+          "Trocar voz: mude quem diz uma fala em um clipe pronto. A imagem e o resto do som ficam como estão. Fica em Mais, em qualquer clipe."
+        ]
+      },
+      "ru": {
+        "headline": "Выбирайте модели при первом запуске и возвращайтесь к недавней версии в один клик, а ещё персонажи с голосом в Hailuo H3.",
+        "section": "Новое для всех: выбор моделей и возврат к версии",
+        "free": [
+          "Новая установка? Первый экран спрашивает, что вы хотите создать, и отмечает модели, которые подходят вашему Mac. Снимите лишние отметки и нажмите «Скачать».",
+          "На новой странице «Модели» в левой панели есть вкладки, поиск и фильтр «Подходит этому Mac». Добавляйте модели, меняйте версию или удаляйте их.",
+          "Сбой после обновления? Откройте «Настройки», затем «Предыдущие версии», и выберите любой выпуск за последние 10 дней. Studio перезапустится в нём; обновление вернёт вас к последней.",
+          "Библиотека, рендеры, персонажи, модели и настройки остаются на месте. В приложении для Mac участникам Pro это пока недоступно."
+        ],
+        "pro": [
+          "Персонажи в Hailuo H3: до 3 изображений человека и его сохранённый голос. Они сохраняют свой облик и говорят своим голосом, без обучения.",
+          "Заменить голос: поменяйте, кто произносит реплику в готовом клипе. Картинка и остальной звук не меняются. Ищите в меню «Ещё» у любого клипа."
+        ]
+      },
+      "zh-Hans": {
+        "headline": "首次启动即可选择模型，一键回到最近的版本，另有 Hailuo H3 中会说话的角色。",
+        "section": "人人可用的新功能：选择模型，回到旧版本",
+        "free": [
+          "新安装？第一个界面会问你想做什么，并勾选适合你 Mac 的模型。取消不需要的，然后点按“下载”。",
+          "左侧栏新的“模型”页面有分类标签、搜索和“适合当前 Mac”筛选。可以添加模型、切换版本或删除，每个下载都能单独暂停和继续。",
+          "更新后出了问题？打开“设置”中的“早期版本”，选择过去 10 天内的任一版本。Studio 会以该版本重新启动；更新即可回到最新版。",
+          "你的资料库、作品、角色、模型和设置都会保留。在 Mac 应用中，Pro 会员暂时还不能回退。"
+        ],
+        "pro": [
+          "Hailuo H3 中的角色：一个人的最多 3 张图片和已保存的声音。角色保持原有样貌，用自己的声音说话，无需训练。",
+          "替换声音：更换已完成片段中某句台词的说话人。画面和其他声音保持不变。在任意片段的“更多”里可以找到。"
+        ]
+      }
+    }
   }
 }

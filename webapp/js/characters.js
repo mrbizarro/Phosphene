@@ -2935,7 +2935,9 @@ async function trainInstallAll(keys) {
   const btn = document.getElementById('trainInstallAllBtn');
   for (const key of keys) {
     if (btn) { btn.disabled = true; btn.textContent = T('characters.downloading_2', 'Downloading…'); }
-    await trainInstallAndWait(key);
+    // A download that stopped keeps its reason on the card: do not start the
+    // next one over it or redraw the card.
+    if (await trainInstallAndWait(key) === false) return;
   }
   trainCheckPreflight();
 }
@@ -2956,7 +2958,7 @@ async function trainInstall(key, onDone) {
   // all"): called once this KEY is ready, or once, on failure, so a
   // multi-item sequence never hangs waiting for a download that never
   // started. Optional — the plain single-button Download path ignores it.
-  const finish = () => { if (typeof onDone === 'function') onDone(); };
+  const finish = (ok) => { if (typeof onDone === 'function') onDone(ok); };
   try {
     const r = await fetch('/train/install', {
       method: 'POST',
@@ -2973,6 +2975,11 @@ async function trainInstall(key, onDone) {
     // self-hides when the file lands. Watches THIS key specifically (not
     // "everything missing is now ready") so a sequential multi-download
     // resolves after each step instead of only after the last one.
+    // Also watch the download itself (ticket ZV43XMXP): when it stops without
+    // the file, say why on the card with a way to try again, instead of
+    // waiting forever with nothing on screen.
+    trainInstallNote(key, T('characters.train_download_started', 'Downloading… it continues if you leave this page.'), false);
+    let seenActive = false;
     const watch = setInterval(async () => {
       try {
         const r2 = await fetch('/train/preflight');
@@ -2982,12 +2989,45 @@ async function trainInstall(key, onDone) {
           clearInterval(watch);
           trainCheckPreflight();
           finish();
+          return;
+        }
+        const s2 = await (await fetch('/status')).json();
+        const dl = (s2 && s2.download) || {};
+        if (dl.active) {
+          seenActive = true;
+          const pct = Number.isFinite(Number(dl.pct)) ? ` ${Math.round(Number(dl.pct))}%` : '';
+          trainInstallNote(key, T('characters.train_downloading_pct', 'Downloading…{pct} It continues if you leave this page.', {pct}), false);
+        } else if (dl.error || seenActive) {
+          clearInterval(watch);
+          trainInstallNote(key, (dl.error || T('characters.train_download_stopped', 'The download stopped before it finished.'))
+            + ' ' + T('characters.train_download_retry', 'Press the button to try again.'), true);
+          finish(false);
         }
       } catch (e) { /* ignore */ }
-    }, 5000);
+    }, 3000);
   } catch (e) {
     alert(T('characters.download_request_failed', 'Download request failed: ') + e.message);
     finish();
+  }
+}
+
+// One plain line under the Train downloads: progress, or why one stopped.
+function trainInstallNote(key, text, failed) {
+  const box = document.getElementById('trainPreflight');
+  if (!box) return;
+  let note = box.querySelector('.train-preflight-note');
+  if (!note) {
+    note = document.createElement('div');
+    note.className = 'train-preflight-note hint';
+    note.setAttribute('role', 'status');
+    const actions = box.querySelector('.train-preflight-actions');
+    if (actions) actions.after(note); else box.append(note);
+  }
+  note.textContent = text;
+  note.style.color = failed ? 'var(--danger)' : '';
+  if (failed) {
+    const all = document.getElementById('trainInstallAllBtn');
+    if (all) { all.disabled = false; all.textContent = T('characters.train_try_again', 'Try the download again'); }
   }
 }
 

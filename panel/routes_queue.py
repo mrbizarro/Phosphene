@@ -275,6 +275,34 @@ def get_status(h, parsed) -> None:
     payload["hq_surface_missing"] = P.hq_surface_missing()
     payload["q8_path"] = str(P.pack_path("q8"))
     payload["base_available"] = not _base_missing
+    # Nothing of the video model on this Mac at all (a new install that chose
+    # something else, or a removal) is a choice, not a half-finished install:
+    # the header pill stays calm for it and keeps its warning for a partial one.
+    # Judged by the registered WEIGHT files, not "is the folder empty": Remove
+    # and a cut download leave config files, lock files and cache metadata
+    # behind, and those made a deliberate removal read "Base models incomplete".
+    # A model the person removed in Manage models is absent by their choice.
+    try:
+        def _weights_here(r):
+            d = P.Path(P.repo_dir(r))
+            for f in r.get("files") or []:
+                if not str(f).endswith(".safetensors"):
+                    continue
+                try:
+                    if (d / f).is_file() and (d / f).stat().st_size > 0:
+                        return True
+                except OSError:
+                    pass
+            return False
+        _removed = False
+        try:
+            _removed = bool(P._routes_models.model_choices.user_removed(P, "ltx"))
+        except Exception:                                          # noqa: BLE001
+            pass
+        payload["base_absent"] = bool(_base_missing) and (
+            _removed or not any(_weights_here(r) for r in P.video_set_repos()))
+    except Exception:                                              # noqa: BLE001
+        payload["base_absent"] = False
     # In the person's own folder name: `models/...` in the Mac app, where no
     # `mlx_models` folder exists (shown_model_path). Machine decisions read
     # base_available; this list is what gets shown.
@@ -383,7 +411,10 @@ def get_status(h, parsed) -> None:
                 **P.model_download_progress(_dl_repo),
             }
         else:
-            payload["download"] = {"active": False}
+            # The last download's failure stays readable after it stops: the
+            # Train tab watched only "is the file there yet" and showed nothing.
+            payload["download"] = {"active": False, "error": P.DOWNLOAD.get("error") or "",
+                                   "failed_key": P.DOWNLOAD.get("failed_key")}
     # Requested model packs and progress. Empty on a fresh first open.
     payload["deferred_downloads"] = P.deferred_status()
     # Mac app review #11: the process-wide GPU gate. `current` shows the queued

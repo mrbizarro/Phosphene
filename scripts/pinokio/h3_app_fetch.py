@@ -29,7 +29,12 @@ download switches too (never a 401/403/404/429). The mirror is not trusted: the 
 checksums below were taken from Hugging Face, every file is checked before it gets its
 name, no login is ever sent, and its redirects must stay on HTTPS.
 
-  usage : h3_app_fetch.py --root <H3 models folder> [--reserve-gb N] [--plan]
+  usage : h3_app_fetch.py --root <H3 models folder> [--components ID,ID] [--reserve-gb N] [--plan]
+          --components picks parts by their install_components.json ids (h3_video_source,
+          h3_text, h3_video_vae, h3_audio_vae); default = all four. `--components h3_text`
+          is the picture-only install (MiniMax-H3-Image needs the shared text encoder, not
+          the video model or its decoders); the plan, the disk check and @@progress then
+          count only the selected files, and no other file is opened or touched.
   output: plain lines, "@@progress <done> <total>" now and then, and on failure one
           "FATAL error: <reason + what to do>" line (the Studio shows the reason).
   exit  : 0 = every file is in place and verified; 1 = failed (nothing finished is lost);
@@ -124,20 +129,113 @@ TOTAL_BYTES = sum(f[4] for f in FILES)            # 75,446,762,501 bytes (~75.4 
 #: Room the compact engine build needs after the download (h3_build_q8.sh: ~22 GB on
 #: disk) plus a margin so macOS is never left with nothing.
 RESERVE_BYTES = 25 * 10 ** 9
+#: Without the video source in the selection there is no compact engine to build after
+#: it; only the margin stays (the picture-only install: the shared text encoder).
+MARGIN_BYTES = 3 * 10 ** 9
+
+# Which FILES rows make up each install component. The ids and the file lists are the
+# ones in install_components.json (test_h3_app_install.py holds the two equal), so a
+# picture-only install, the first-run chooser and the size report name the same parts.
+COMPONENTS = {
+    "h3_video_source": ("deepbeep-pruned-bf16/MiniMax-H3-FL2VA-pruned_bf16.safetensors",),
+    "h3_text": ("ddalcu-q8/text_encoder.safetensors", "ddalcu-q8/config.json",
+                "ddalcu-q8/tokenizer.json", "ddalcu-q8/tokenizer_config.json",
+                "ddalcu-q8/vocab.json", "ddalcu-q8/merges.txt", "ddalcu-q8/LICENSE",
+                "ddalcu-q8/NOTICE", "ddalcu-q8/MODIFICATIONS.md",
+                "upstream-meta/FL2VA/text_encoder/config.json",
+                "upstream-meta/FL2VA/model_index.json"),
+    "h3_video_vae": ("ddalcu-q8/video_vae.safetensors",),
+    "h3_audio_vae": ("ddalcu-q8/audio_vae.safetensors",),
+}
+DEFAULT_COMPONENTS = ("h3_video_source", "h3_text", "h3_video_vae", "h3_audio_vae")
 _DIT_REL = Path("deepbeep-pruned-bf16") / "MiniMax-H3-FL2VA-pruned_bf16.safetensors"
+
+
+_Q8_DIR = "h3-dit-q8"
+
+
+def q8_validated(pack: Path) -> bool:
+    """The compact engine h3_build_q8.sh built AND validated in a fresh process: config,
+    quant recipe, its `.built_ok` marker and every shard the index names (non-empty).
+    The same test as the panel's _h3_q8_pack_validated(); the marker alone is not enough."""
+    try:
+        if not all((pack / n).is_file() for n in ("config.json", "quant_config.json", ".built_ok")):
+            return False
+        idx = json.loads((pack / "model.safetensors.index.json").read_text(encoding="utf-8"))
+        names = set((idx.get("weight_map") or {}).values())
+        return bool(names) and all((pack / n).is_file() and (pack / n).stat().st_size > 0 for n in names)
+    except (OSError, ValueError, AttributeError):
+        return False
 
 
 def layout(root: Path) -> Path:
     """The folder the three weight folders go in: the same rule as h3_roots.sh (flat
-    when a flat master is already there, else `<root>/models`, which is what a fresh
-    Pinokio install writes), so a Pinokio library and an app download look the same."""
-    if (root / _DIT_REL).is_file() and not (root / "models").is_dir():
+    when a flat master, or a flat validated compact engine, is already there, else
+    `<root>/models`, which is what a fresh Pinokio install writes), so a Pinokio library
+    and an app download look the same."""
+    if ((root / _DIT_REL).is_file() or q8_validated(root / _Q8_DIR)) and not (root / "models").is_dir():
         return root
     return root / "models"
 
 
+def _source_retired(root: Path) -> bool:
+    """The 41 GB full-precision source is only needed to BUILD the compact engine (and
+    for the explicit full-precision choice). Once a validated compact engine is on disk
+    and the source is gone (the user freed the space), a Resume / Repair must not fetch
+    it again: the compact engine renders the same bytes it always rendered."""
+    lay = layout(root)
+    return not (lay / _DIT_REL).is_file() and q8_validated(lay / _Q8_DIR)
+
+
 def target(root: Path, spec) -> Path:
     return layout(root) / spec[3] / spec[2]
+
+
+def _rel(spec) -> str:
+    return f"{spec[3]}/{spec[2]}"
+
+
+def parse_components(value) -> tuple:
+    """'h3_text,h3_video_vae' (or a list) -> the ids in a fixed order. Unknown ids raise
+    ValueError, so a typo can never quietly download (or skip) the wrong 41 GB."""
+    if value is None:
+        return DEFAULT_COMPONENTS
+    ids = [v.strip() for v in (value.split(",") if isinstance(value, str) else value) if str(v).strip()]
+    bad = [v for v in ids if v not in COMPONENTS]
+    if bad or not ids:
+        raise ValueError("unknown component(s): " + (", ".join(bad) or "none given")
+                         + "; known: " + ", ".join(DEFAULT_COMPONENTS))
+    return tuple(c for c in DEFAULT_COMPONENTS if c in ids)
+
+
+def selected_files(root: Path, components=None) -> tuple:
+    """The FILES rows this run fetches: the named components (default: all four).
+    The ONE place the selection is built: plan, progress, the disk check and the
+    download loop all read it, so they can never count different files.
+    The default selection is FILES itself (today's full install, row for row)."""
+    comps = parse_components(components)
+    if comps == DEFAULT_COMPONENTS:
+        # A source removed after a validated compact build is not part of the default
+        # selection any more; asking for it by name (--components h3_video_source)
+        # still fetches it - that is the explicit Full (bf16) download.
+        if components is None and _source_retired(root):
+            src = set(COMPONENTS["h3_video_source"])
+            return tuple(s for s in FILES if _rel(s) not in src)
+        return FILES
+    rels = {r for c in comps for r in COMPONENTS[c]}
+    return tuple(s for s in FILES if _rel(s) in rels)
+
+
+def selected(root: Path) -> tuple:
+    """The default selection for this folder (today's full set, minus a retired source)."""
+    return selected_files(root)
+
+
+def default_reserve(files) -> int:
+    """Room left free after the download: the compact-engine build only follows when the
+    video source is part of this run."""
+    src = set(COMPONENTS["h3_video_source"])
+    return RESERVE_BYTES if any(_rel(s) in src for s in files) else MARGIN_BYTES
 
 
 def _size(p: Path) -> int:
@@ -154,17 +252,21 @@ def finished(root: Path, spec) -> bool:
     return _size(target(root, spec)) == spec[4]
 
 
-def bytes_on_disk(root: Path) -> int:
+def bytes_on_disk(root: Path, files=None) -> int:
     """Finished files plus the part files: the progress, without parsing anything."""
     done = 0
-    for spec in FILES:
+    for spec in (FILES if files is None else files):
         t = target(root, spec)
         done += spec[4] if _size(t) == spec[4] else min(_size(t.with_name(t.name + ".part")), spec[4])
     return done
 
 
-def remaining_bytes(root: Path) -> int:
-    return max(0, TOTAL_BYTES - bytes_on_disk(root))
+def total_bytes(files=None) -> int:
+    return TOTAL_BYTES if files is None else sum(s[4] for s in files)
+
+
+def remaining_bytes(root: Path, files=None) -> int:
+    return max(0, total_bytes(files) - bytes_on_disk(root, files))
 
 
 def free_bytes(path: Path) -> int:
@@ -177,13 +279,22 @@ def free_bytes(path: Path) -> int:
         return 0
 
 
-def plan(root: Path, reserve: int = RESERVE_BYTES) -> dict:
-    rem = remaining_bytes(root)
+def plan(root: Path, reserve: int | None = None, components=None) -> dict:
+    """What is left of the selection and the disk it needs. `reserve` None = the default
+    for the selection (default_reserve); the default selection is today's full set, so
+    plan(root) is unchanged for every existing caller."""
+    files = selected_files(root, components)
+    total = total_bytes(files)
+    rem = remaining_bytes(root, files)
+    if reserve is None:
+        reserve = default_reserve(files)
     free = free_bytes(root)
     need = rem + reserve if rem else 0
-    return {"total_bytes": TOTAL_BYTES, "done_bytes": TOTAL_BYTES - rem, "remaining_bytes": rem,
+    return {"total_bytes": total, "done_bytes": total - rem, "remaining_bytes": rem,
             "free_bytes": free, "need_bytes": need, "enough_space": free >= need,
-            "complete": rem == 0 and all(finished(root, s) for s in FILES)}
+            "complete": rem == 0 and all(finished(root, s) for s in files),
+            "components": list(parse_components(components)),
+            "source_retired": components is None and _source_retired(root)}
 
 
 def _digest(path: Path, kind: str, size: int) -> str:
@@ -205,8 +316,8 @@ def _url(spec, base: str | None = None) -> str:
     return f"{base or _SOURCE['base']}/{spec[0]}/resolve/{spec[1]}/{spec[2]}"
 
 
-def _progress(root: Path) -> None:
-    print(f"@@progress {bytes_on_disk(root)} {TOTAL_BYTES}", flush=True)
+def _progress(root: Path, files=None) -> None:
+    print(f"@@progress {bytes_on_disk(root, files)} {total_bytes(files)}", flush=True)
 
 
 def _curl(url: str, part: Path) -> int:
@@ -318,22 +429,38 @@ def fetch_one(root: Path, spec, tries: int = 6) -> str | None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--root", required=True, type=Path, help="the H3 models folder (LTX_H3_MODELS)")
-    ap.add_argument("--reserve-gb", type=float, default=RESERVE_BYTES / 1e9)
+    ap.add_argument("--components", default=None,
+                    help="comma-separated install_components.json ids; default: "
+                         + ",".join(DEFAULT_COMPONENTS))
+    ap.add_argument("--reserve-gb", type=float, default=None,
+                    help="free space to leave after the download (default: room for the "
+                         "compact build when the video source is selected, else a margin)")
     ap.add_argument("--plan", action="store_true", help="print what is left and the disk need as JSON")
     a = ap.parse_args(argv)
     root = a.root.expanduser()
-    reserve = int(a.reserve_gb * 1e9)
+    try:
+        comps = parse_components(a.components)
+    except ValueError as e:
+        print(f"FATAL error: {e}.", flush=True)
+        return 1
+    sel = None if a.components is None else comps
+    files = selected_files(root, sel)
+    total = total_bytes(files)
+    reserve = default_reserve(files) if a.reserve_gb is None else int(a.reserve_gb * 1e9)
     if a.plan:
-        print(json.dumps(plan(root, reserve)))
+        print(json.dumps(plan(root, reserve, sel)))
         return 0
-    p = plan(root, reserve)
+    p = plan(root, reserve, sel)
+    what = "Hailuo H3 weights" if comps == DEFAULT_COMPONENTS else \
+        "Hailuo H3 files (" + ", ".join(comps) + ")"
     if p["complete"]:
-        print("Hailuo H3 weights: all in place.")
-        _progress(root)
+        print(f"{what}: all in place.")
+        _progress(root, files)
         return 0
     if not p["enough_space"]:
-        print(f"FATAL error: Hailuo H3 needs {_gb(p['need_bytes'])} free for the rest of the download and "
-              f"the compact engine; this disk has {_gb(p['free_bytes'])}. Free some space, then press Resume.",
+        print(f"FATAL error: Hailuo H3 needs {_gb(p['need_bytes'])} free for the rest of the download"
+              + (" and the compact engine" if reserve >= RESERVE_BYTES else "")
+              + f"; this disk has {_gb(p['free_bytes'])}. Free some space, then press Resume.",
               flush=True)
         return 3
     if not _take_lock(layout(root)):
@@ -341,24 +468,27 @@ def main(argv=None) -> int:
               "Wait a minute, then press Resume.", flush=True)
         return 1
     choose_source()
-    print(f"Hailuo H3 weights: {_gb(p['remaining_bytes'])} to download of {_gb(TOTAL_BYTES)}"
+    print(f"{what}: {_gb(p['remaining_bytes'])} to download of {_gb(total)}"
           f" (into {layout(root)})", flush=True)
-    _progress(root)
-    for spec in sorted(FILES, key=lambda s: s[4]):          # small files first: quick to finish
+    if p["source_retired"]:
+        print("The full-precision source was removed after the compact engine was built; "
+              "it is not downloaded again.", flush=True)
+    _progress(root, files)
+    for spec in sorted(files, key=lambda s: s[4]):          # small files first: quick to finish
         if finished(root, spec):
             continue
-        rem = remaining_bytes(root)
+        rem = remaining_bytes(root, files)
         free = free_bytes(root)
         if free < rem + reserve:
             print(f"FATAL error: the disk filled up: {_gb(rem)} still to download and {_gb(free)} free. "
                   "Free some space, then press Resume.", flush=True)
             return 3
         err = fetch_one(root, spec)
-        _progress(root)
+        _progress(root, files)
         if err:
             print(f"FATAL error: {err}.", flush=True)
             return 1
-    print("Hailuo H3 weights: all in place and checked.", flush=True)
+    print(f"{what}: all in place and checked.", flush=True)
     return 0
 
 

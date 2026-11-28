@@ -39,6 +39,8 @@ studioMotionInit();
 // Licence screens (4.19.8): wrap fetch() first, so a 451 licence_required
 // from any later call opens the model's licence instead of a bare error.
 installLicenceGate();
+if (BOOT.model_choice_due) openModelChoices(true);
+else if (BOOT.model_choice_active) initModelChoiceChip();
 // Grey out what the picked model cannot do (model_capabilities.py rows).
 capInstall();
 proStatusRefresh();

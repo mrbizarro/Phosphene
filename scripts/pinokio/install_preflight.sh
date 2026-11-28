@@ -42,6 +42,14 @@ if [ -z "$PY" ]; then
   exit 0
 fi
 
+# Only first installs opt into the chooser; resets and updates retain state.
+# FAIL-OPEN and quiet: a Python traceback here can carry "[Errno 2]", which
+# Pinokio's /errno /i rule turns into a stopped install. Without the marker
+# the panel simply does not open the chooser on first start (Settings ->
+# Models still does), so a failure is reported and the install carries on.
+if ! "$PY" scripts/prepare_model_choices.py >/dev/null 2>&1; then
+  echo 'Model chooser could not be prepared - continuing (the Models page still opens it).'
+fi
 OUT="$("$PY" install_plan.py preflight 2>&1)"
 rc=$?
 printf '%s\n' "$OUT"

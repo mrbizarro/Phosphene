@@ -550,6 +550,12 @@ def post_image_h3image_install(h, path, qs, ctype) -> None:
     _lic = P.licence_refusal_for(P.H3IMAGE_LICENCE_KEY)
     if _lic:
         h._json(_lic, 451); return
+    # A picture-only install also fetches the shared H3 text encoder (a MiniMax H3 Model
+    # Derivative): the H3 licence screen first, like P-H3-Image and Restyle.
+    if P.h3_text_paths()["missing"]:
+        _lic = P.licence_refusal_for("h3")
+        if _lic:
+            h._json(_lic, 451); return
     result = P._h3image_install(P.push)
     if not result.get("ok"):
         h._json(result, 409 if "active" in result.get("error", "") else 400)
@@ -922,6 +928,13 @@ def post_image_generate(h, path, qs, ctype) -> None:
     _lic = P.licence_refusal_for(P.model_licences.licence_for_image_cfg(cfg))
     if _lic:
         h._json(_lic, 451); return
+    # The same rule as the queue: a picture model that is not on this Mac is an
+    # offer with its size, never a silent download inside this request. The
+    # caller says yes with "download_ok": true and sends it again.
+    _missing = P.image_model_refusal({**payload, "mode": "image", "engine_override": engine_override,
+                                      "download_ok": bool(payload.get("download_ok"))})
+    if _missing:
+        h._json(_missing, 400); return
 
     if cfg.kind == "flux3":
         try:

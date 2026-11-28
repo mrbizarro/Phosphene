@@ -10,6 +10,8 @@ from __future__ import annotations
 from urllib.parse import parse_qs
 
 from panel.routes import get, post
+import model_choices
+import model_center
 
 P = None  # the running mlx_ltx_panel module; assigned at wiring time
 
@@ -22,6 +24,7 @@ def post_models_video(h, path, qs, ctype) -> None:
     _lic = P.licence_refusal_for("ltx")
     if _lic:
         h._json(_lic, 451); return
+    model_choices.asked_again(P, "ltx")
     code, payload = P.request_video_models()
     h._json(payload, code)
 
@@ -52,6 +55,7 @@ def post_models_download(h, path, qs, ctype) -> None:
     if not repo:
         h._json({"error": f"unknown repo key: {key!r}. Valid keys: "
                              f"{[r['key'] for r in P._repos()]}"}, 400); return
+    model_choices.asked_again(P, "repo:" + key)
     # A GitHub-release-mirrored pack does not go through `hf` at all
     # (scripts/fetch_pack_release.py is stdlib-only), so a missing hf
     # binary must not block the one lane that never needed it.
@@ -107,6 +111,23 @@ def post_models_download(h, path, qs, ctype) -> None:
 
 @post("/models/remove")
 def post_models_remove(h, path, qs, ctype) -> None:
+    gpu = getattr(P, "_GPU_LOCK", None)
+    if gpu is not None and not gpu.acquire(blocking=False):
+        h._json({"error": "Stop running jobs first."}, 409)
+        return
+    try:
+        # Keep job admission locked until removal completes, including legacy links.
+        with P.LOCK:
+            if P.STATE.get("current") or P.STATE.get("queue") or model_choices.RUNNING.locked():
+                h._json({"error": "Stop queued or running jobs and downloads first."}, 409)
+                return
+            return _post_models_remove_idle(h, path, qs, ctype)
+    finally:
+        if gpu is not None:
+            gpu.release()
+
+
+def _post_models_remove_idle(h, path, qs, ctype) -> None:
     _rb = h._read_form_body()
     if _rb is None:
         return
@@ -218,11 +239,23 @@ def post_models_remove(h, path, qs, ctype) -> None:
                               "when it finishes."}, 409); return
         locks.append(fd)
     try:
+        # 5.0.87 (review): never delete what lives outside this install's folders
+        # (a link into another copy of Phosphene, another app, the user-wide Hugging
+        # Face cache), and report what the disk really gets back: an APFS clone or a
+        # hard link kept elsewhere frees nothing (the same rule as Manage models).
+        # Checked once the writer locks are held, so "a download is using it"
+        # is still the answer while something writes the folder.
+        if targets and model_center.shared_elsewhere(P, targets):
+            h._json({"error": "This model is stored in a folder another copy of Phosphene "
+                              "or another app uses, so it is not removed here.",
+                     "shared_elsewhere": True}, 409); return
+        frees = model_center.measure(targets)[1] if targets else 0
         freed = _remove_targets(h, targets)
     finally:
         P.pack_folder_unlock(locks)
     if freed is None:
         return
+    freed = min(freed, frees)
     P.push(f"[storage] removed {label} — {P._fmt_gb(freed)} freed")
     h._json({"ok": True, "freed": freed, "freed_label": P._fmt_gb(freed),
                 "label": label}); return
@@ -506,6 +539,42 @@ def post_h3_app_install(h, path, qs, ctype) -> None:
     h._json(payload, code); return
 
 
+@post("/h3/source/retire")
+def post_h3_source_retire(h, path, qs, ctype) -> None:
+    # Smaller installs: remove the 41 GB full-precision H3 source after a fresh
+    # check of the validated compact engine. Background; progress rides
+    # /status.h3.source_retire. Refused (409) unless every condition holds.
+    _rb = h._read_form_body()
+    if _rb is None:
+        return
+    code, payload = P.h3_source_retire_start()
+    h._json(payload, code); return
+
+
+@post("/h3/source/retire/dismiss")
+def post_h3_source_retire_dismiss(h, path, qs, ctype) -> None:
+    # "Keep it": the one-time offer never returns by itself.
+    _rb = h._read_form_body()
+    if _rb is None:
+        return
+    P.h3_source_retire_dismiss()
+    h._json({"ok": True}); return
+
+
+@post("/h3/source/download")
+def post_h3_source_download(h, path, qs, ctype) -> None:
+    # The explicit full-precision engine after its source was freed: one pinned,
+    # resumable, checksummed file. The H3 licence screen comes first (451).
+    _rb = h._read_form_body()
+    if _rb is None:
+        return
+    _lic = P.licence_refusal_for("h3")
+    if _lic:
+        h._json(_lic, 451); return
+    code, payload = P.h3_source_download_start()
+    h._json(payload, code); return
+
+
 @post("/h3/app-install/stop")
 def post_h3_app_install_stop(h, path, qs, ctype) -> None:
     if not P.h3_app_install_stop():
@@ -586,3 +655,118 @@ def post_h3_rewriter_install(h, path, qs, ctype) -> None:
     # The download runs beside renders; the MLX conversion waits its turn on the GPU gate.
     code, payload = P.h3_rewriter.fetch_start(push=P.push, gpu=(_gpu_take, _gpu_give))
     h._json(payload, code); return
+@get("/models/choices")
+def get_model_choices(h, parsed):
+    selected = parse_qs(parsed.query).get("selected", [""])[0]
+    try:
+        plan = model_choices.quote(P, selected.split(",") if selected else [])
+        if parse_qs(parsed.query).get("center") == ["1"]:
+            plan = model_center.inventory(P, plan)
+        h._json(plan)
+    except ValueError:
+        h._json({"error_code": "selection"}, 400)
+
+
+@post("/models/choices")
+def post_model_choices(h, path, qs, ctype):
+    body = h._read_form_body()
+    if body is None:
+        return
+    _, form = body
+    selected = form.get("selected", [""])[0]
+    try:
+        ids = model_choices.validate(selected.split(",") if selected else [])
+        if any(model_center.disconnected(t) for key in ids for t in model_center.targets(P, key)):
+            h._json({"error_code": "drive", "error": "Drive not connected."}, 409)
+            return
+        code, payload = model_choices.submit(P, ids,
+                                            skip=form.get("skip", [""])[0] == "1",
+                                            append=form.get("center", [""])[0] == "1")
+    except ValueError:
+        code, payload = 400, {"error_code": "selection"}
+    h._json(payload, code)
+
+
+@post("/models/choices/pause")
+def post_model_choices_pause(h, path, qs, ctype):
+    body = h._read_form_body()
+    form = body[1] if body else {}
+    model = (form.get("model", [""])[0] or "").strip() or None
+    code, payload = model_choices.pause(P, model=model)
+    h._json(payload, code)
+
+
+@post("/models/choices/resume")
+def post_model_choices_resume(h, path, qs, ctype):
+    body = h._read_form_body()
+    form = body[1] if body else {}
+    model = (form.get("model", [""])[0] or "").strip() or None
+    code, payload = model_choices.resume(P, model=model)
+    h._json(payload, code)
+
+
+@post("/models/choices/repair")
+def post_model_choices_repair(h, path, qs, ctype):
+    body = h._read_form_body()
+    form = body[1] if body else {}
+    model = (form.get("model", [""])[0] or "").strip() or None
+    code, payload = model_choices.repair(P, model=model)
+    h._json(payload, code)
+
+
+@post("/models/choices/speed")
+def post_model_choices_speed(h, path, qs, ctype):
+    """Time a short write and read on one mounted external drive (the chooser's
+    speed line). Only a drive the chooser lists: never an arbitrary path."""
+    body = h._read_form_body()
+    if body is None:
+        return
+    _, form = body
+    where = form.get("drive", [""])[0]
+    listed = {d["path"] for d in model_choices.drives(P, 0) if not d.get("internal") and not d.get("problem")}
+    if where not in listed:
+        h._json({"error_code": "drive"}, 400)
+        return
+    try:
+        # A drive that stopped answering blocks every write in the kernel:
+        # give up after 25 s and say so, instead of a page that waits forever.
+        h._json(model_choices._timed(lambda: model_choices.speed_check(where), 25))
+    except TimeoutError:
+        h._json({"error_code": "stuck"}, 409)
+    except (OSError, ValueError):
+        h._json({"error_code": "drive"}, 409)
+
+
+@post("/models/choices/remove")
+def post_model_choices_remove(h, path, qs, ctype):
+    data = h._read_form_body()
+    if data is None:
+        return
+    _, form = data
+    payload, code = model_center.remove(P, form.get("model", [""])[0])
+    h._json(payload, code)
+
+
+@post("/models/choices/hub")
+def post_model_center_hub(h, path, qs, ctype):
+    data = h._read_form_body()
+    if data is None:
+        return
+    _, form = data
+    payload, code = model_center.hub_action(P, form.get("model", [""])[0],
+                                          form.get("action", [""])[0])
+    h._json(payload, code)
+
+
+@post("/models/community")
+def post_model_community(h, path, qs, ctype):
+    """The community shelf: download (after the one acknowledgement) or pause one curated
+    entry. Weights only, pinned files; never an arbitrary repo (model_community.valid_entry)."""
+    data = h._read_form_body()
+    if data is None:
+        return
+    _, form = data
+    payload, code = model_center.community_action(P, form.get("model", [""])[0], form.get("action", [""])[0],
+                                                  form.get("ack", [""])[0] == "1")
+    h._json(payload, code)
+

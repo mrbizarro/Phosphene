@@ -892,7 +892,8 @@ function h3imageNotReady(info) {
   const r = info.h3image_reason;
   const gb = Math.round(info.download_gb || 66);
   if (info.installing) return T('stage.minimax_h3_image_is_downloading', 'MiniMax-H3-Image is downloading (about ') + gb + T('stage.gb_once_generate_unlocks_when', ' GB, once). Generate unlocks when it is done.');
-  if (r === 'h3_missing') return T('stage.minimax_h3_image_shares_the', 'MiniMax-H3-Image shares the Hailuo H3 text encoder. Install Hailuo H3 first, then come back.');
+  // The server names the sidebar entry to click (the picture-only install, not the 75 GB video one).
+  if (r === 'h3_missing') return info.h3image_hint || T('stage.minimax_h3_image_shares_the', 'MiniMax-H3-Image shares the Hailuo H3 text encoder. Install Hailuo H3 first, then come back.');
   if (r === 'engine_too_old') return distText(T('stage.minimax_h3_image_needs_the', 'MiniMax-H3-Image needs the newer Hailuo H3 runner: click "Update Hailuo H3 runner" in Pinokio\'s Phosphene sidebar (your weights stay).'),
                                               T('stage.minimax_h3_image_needs_a_newer_phosphene', 'MiniMax-H3-Image needs a newer Phosphene. Use Phosphene \u2192 Check for Updates\u2026'));
   if (r === 'not_downloaded') return T('stage.minimax_h3_image_needs_its', 'MiniMax-H3-Image needs its one-time download (about ') + gb + T('stage.gb_from_minimaxai_about_30', ' GB from MiniMaxAI, about 30 GB of free disk while it prepares). Click the download chip next to Version.');
@@ -2471,7 +2472,22 @@ async function imgStudioGenerate() {
       // A refusal (400 input_missing, ...) carries its reason - show it, not
       // the status code (4.19.17).
       let why = `HTTP ${r.status}`;
-      try { const j = await r.json(); if (j && j.error) why = j.error; } catch (_) {}
+      let j = null;
+      try { j = await r.json(); if (j && j.error) why = j.error; } catch (_) {}
+      // The picture model is not on this Mac: not an error, an offer with its size.
+      if (j && j.code === 'pack_missing' && j.what === 'image_model'
+          && typeof _imageModelOfferDownloadModal === 'function' && _imageModelOfferDownloadModal(why, j, async () => {
+            // The person said yes to the download: the same picture again, allowed to fetch it.
+            fd.set('download_ok', '1');
+            const again = await fetch('/queue/add', { method: 'POST', body: fd });
+            let res = null; try { res = await again.json(); } catch (_) {}
+            document.getElementById('imgStudioStatus').textContent = again.ok
+              ? T('stage.submitted_watch_now_recent_photos', 'Submitted. Watch Now / Recent → Photos.')
+              : T('stage.submit_failed', 'Submit failed: ') + ((res && res.error) || ('HTTP ' + again.status));
+          })) {
+        document.getElementById('imgStudioStatus').textContent = why;
+        return;
+      }
       throw new Error(why);
     }
     // The job is queued — if the Ideogram canvas is holding the right stage,

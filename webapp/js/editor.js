@@ -15727,6 +15727,8 @@ function workflowSwitch(name) {
   const characters = document.getElementById('charactersSection');  // dead HTML; hide defensively
   const remoteTab = document.getElementById('remoteSection');
   if (remoteTab) remoteTab.hidden = (name !== 'remote');
+  // Models is a page in the rail's foot (webapp/js/models.js), not a workflow tab.
+  if (name !== 'models' && typeof modelsPageLeave === 'function' && !document.getElementById('modelsPage')?.hidden) { try { modelsPageLeave(); } catch (e) {} }
   if (name !== 'remote' && typeof remoteTabLeave === 'function') { try { remoteTabLeave(); } catch (e) {} }
   // Set body data attribute so CSS can switch the layout per workflow.
   document.body.setAttribute('data-workflow', name);
@@ -15781,6 +15783,10 @@ function workflowSwitch(name) {
     if (manual) manual.style.display = 'none';
     if (audioTab) audioTab.style.display = 'block';
     if (typeof audioStudioInit === 'function') audioStudioInit();
+  } else if (name === 'models') {
+    // The Models page: storage, every model, the first run's short list.
+    if (manual) manual.style.display = 'none';
+    if (typeof modelsPageEnter === 'function') { try { modelsPageEnter(); } catch (e) { console.warn('modelsPageEnter failed', e); } }
   } else if (name === 'remote') {
     // Remote Control: a page, not a tool. Its own file (webapp/js/remote.js).
     if (manual) manual.style.display = 'none';

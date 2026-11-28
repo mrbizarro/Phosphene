@@ -373,7 +373,7 @@ def _install_image_thread() -> None:
     env.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
     env.pop("HF_HUB_OFFLINE", None)
     try:
-        proc = subprocess.Popen([str(P.HF_BIN), "download", bench.KLEIN_REPO],
+        proc = subprocess.Popen([*(P.hf_command() if hasattr(P, "hf_command") else [str(P.HF_BIN)]), "download", bench.KLEIN_REPO],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                 text=True, errors="replace", env=env)
         _INSTALL["pid"] = proc.pid

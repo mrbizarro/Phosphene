@@ -76,8 +76,10 @@ DIT_REL="deepbeep-pruned-bf16/MiniMax-H3-FL2VA-pruned_bf16.safetensors"
 # the build then fails loudly on a missing source rather than silently on a
 # guessed one.
 LAYOUT="$MODELS/models"
+# A validated pack with no source beside it (the user freed the 41 GB after
+# the build) marks its root just as well: the build below is skipped there.
 for cand in "$MODELS/models" "$MODELS"; do
-  if [ -f "$cand/$DIT_REL" ]; then
+  if [ -f "$cand/$DIT_REL" ] || { [ -f "$cand/h3-dit-q8/.built_ok" ] && [ -f "$cand/h3-dit-q8/config.json" ]; }; then
     LAYOUT="$cand"
     break
   fi

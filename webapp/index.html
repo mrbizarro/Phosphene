@@ -238,6 +238,7 @@
        landed (VC-07, v4.17.0) it won, and the memory chip vanished from every
        install for five releases. test_health_chip_visible.py pins it. -->
   <div id="healthCluster" role="group" aria-label="System health" data-i18n-aria-label="healthCluster.aria-label.system_health">
+    <button type="button" id="modelCenterButton" class="ghost-btn" onclick="openModelsModal()"><img src="/webapp/icons/ingredients.svg" alt=""><span data-i18n="center.models">Models</span></button>
     <button type="button" id="healthChip" aria-haspopup="dialog"
             aria-expanded="false" aria-controls="healthPop"
             title="System health — click for detail" data-i18n-title="healthChip.title.system_health_click_for">
@@ -383,6 +384,12 @@
       <button data-workflow="remote" role="tab" aria-selected="false" data-i18n="workflowTabs.remote_control_new_pro"><svg class="ph wf-icon" aria-hidden="true"><use href="#ph-remote"/></svg>Remote Control<span class="new-badge">NEW</span><span class="rail-pro pro-tag" data-pro-feature="remote" title="Remote Control is part of Pro" data-i18n-title="workflowTabs.title.remote_control_is_part">Pro</span></button>
     </nav>
     <div class="rail-foot">
+      <!-- MODELS (26 Nov 2026): a place of its own beside Docs and Settings, where the
+           Studio keeps the things that are about the app rather than one tool. The top
+           bar's Models button and Settings > Manage models open the same page. -->
+      <button id="modelsRailBtn" type="button" class="icon-btn models-rail-btn" onclick="workflowSwitch('models')" aria-pressed="false">
+        <svg class="ph" aria-hidden="true"><use href="#ph-book-open"/></svg><span class="rail-label" data-i18n="models.rail">Models</span>
+      </button>
       <!-- DOCS. The manual gets a door of its own beside the gear, with a WORD on
            it: an icon alone is the discoverability problem the Docs exist to fix
            (users asked for features that already shipped because nothing on
@@ -522,6 +529,42 @@
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- ============== MODELS PAGE ==============
+       A place in the rail, not a pop-up (owner, 26 Nov 2026). Two depths of one page:
+       the first run's guided version (what do you want to make, one row each, already on
+       the version that runs best on this Mac, one Download) and the full page (storage at a
+       glance, every model and version grouped by what it makes, Official then Community).
+       Filled by webapp/js/models.js from GET /models/choices; nothing downloads before a press. -->
+  <section class="models-page" id="modelsPage" aria-labelledby="mdlTitle" hidden>
+    <div class="mdl-wrap" id="mdlWrap">
+      <div class="mdl-head">
+        <div class="mdl-head-text" id="mdlHeadText">
+          <h1 id="mdlTitle" tabindex="-1" data-i18n="models.page_title">Models</h1><span id="mdlBackSlot" class="mdl-back-slot"></span>
+          <p id="mdlMac" class="mdl-mac"></p>
+          <p id="mdlLead" class="mdl-lead" hidden></p>
+        </div>
+        <section id="mdlStorage" class="mdl-storage" hidden aria-labelledby="mdlStorageTitle"></section>
+      </div>
+      <div class="models-drive-row" hidden></div>
+      <div id="mdlNotice" class="mdl-notice" role="status" aria-live="polite" hidden></div>
+      <div id="mdlBody" class="mdl-body"></div>
+    </div>
+    <footer id="mdlBar" class="mdl-bar" hidden>
+      <div class="mdl-bar-in">
+        <div class="mdl-disk">
+          <p class="mdl-disk-text"><strong id="mdlTotal" aria-live="polite"></strong><span id="mdlPicked" class="mdl-picked"></span><span id="mdlDiskLine"></span></p>
+          <div id="mdlDiskBar" class="mdl-diskbar" aria-hidden="true"></div>
+        </div>
+        <p id="mdlStatus" class="mdl-status" role="status" aria-live="polite"></p>
+        <div class="mdl-actions">
+          <button id="mdlLater" type="button" class="mdl-link" onclick="modelsLater()" data-i18n="models.later_label">Not now</button>
+          <button id="mdlPause" type="button" class="ghost-btn mdl-btn" onclick="modelsTogglePause()" hidden data-i18n="models.pause_label">Pause</button>
+          <button id="mdlGo" type="button" class="primary-btn mdl-go" onclick="modelsGo()" data-i18n="models.download_label">Download</button>
+        </div>
+      </div>
+    </footer>
   </section>
 
   <!-- ============== FORM PANE ============== -->
@@ -6945,6 +6988,15 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
       <p class="hint" id="settingsUpdateAvailable" hidden></p>
       <button type="button" class="ghost-btn" onclick="settingsUpdateNow()" data-i18n="settings.update">Update</button>
       <button type="button" class="ghost-btn" onclick="settingsUpdatesWhatsNew()" data-i18n="settings.whats_new">What's new</button>
+      <!-- Earlier versions (version_rollback.py, settings.js renderEarlierVersions): go back to a
+           release from the last 10 days, and back to the latest. -->
+      <div class="versions-rolled-back" id="settingsRolledBack" hidden></div>
+      <details class="versions-box" id="settingsVersions" ontoggle="if (this.open) renderEarlierVersions()">
+        <summary data-i18n="settings.earlier_versions">Earlier versions</summary>
+        <p class="hint" data-i18n="settings.earlier_versions_help">Something broke after an update? Go back to a version from the last 10 days. Your library, renders, characters, LoRAs, models, queue and settings stay as they are.</p>
+        <div class="versions-note" id="settingsVersionsNote" hidden></div>
+        <ul class="versions-list" id="settingsVersionsList"></ul>
+      </details>
     </div>
 
     <!-- Phosphene Pro: status and licence entry inside Settings (settings.js
@@ -6982,7 +7034,8 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
         that downloaded incomplete.
       </div>
       <div class="settings-row">
-        <button type="button" class="primary-btn" onclick="openModelsModal();" data-i18n="settingsModal.open_models">Open Models</button>
+        <button type="button" class="primary-btn" onclick="openModelsModal();" data-i18n="settingsModal.manage_models">Manage models</button>
+
       </div>
       <!-- Mac app only: where "Move to another drive…" lives (settings.js
            renderModelsDriveRows). The move itself is the app's own (its
@@ -7096,6 +7149,14 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
       <div class="hint" id="settingsH3DitHint" style="margin-top:6px" hidden data-i18n="settingsH3DitHint.compact_uses_about_half">
         Compact uses about half the memory for about 2 % more time, and is what
         Automatic picks.
+      </div>
+      <!-- Smaller installs (17 Nov 2026): the 41 GB full-precision copy the
+           Compact engine was built from. settings.js fills the text and shows
+           the one button that applies (free it / download it again);
+           mlx_ltx_panel.py h3_source_retire_status() decides. -->
+      <div style="margin-top:6px" id="settingsH3SourceRow" hidden>
+        <div class="hint" id="settingsH3SourceText"></div>
+        <button type="button" id="settingsH3SourceBtn" style="margin-top:6px"></button>
       </div>
 
       <h4 class="settings-subhead" data-i18n="settingsRenderGroup.output_format">Output format</h4>
@@ -7673,24 +7734,13 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
   </div>
 </div>
 
-<!-- ============== MODELS MODAL ============== -->
-<!-- Opened by the "models" pill in the header. Shows per-repo download
-     status from /models, with a Download button per row. Active downloads
-     stream into the existing log at the bottom of the page. -->
-<div id="modelsModal" class="models-modal" style="display:none"
-     role="dialog" aria-modal="true" aria-labelledby="modelsModalTitle"
-     onclick="if(event.target===this) closeModelsModal()">
-  <div class="models-card">
-    <div class="models-head">
-      <h2 id="modelsModalTitle" data-i18n="modelsModalTitle.models">Models</h2>
-      <button class="ghost-btn" onclick="closeModelsModal()" data-i18n="modelsModal.close">Close</button>
-    </div>
-    <div class="models-hint" id="modelsHint" data-i18n="modelsHint.loading">Loading…</div>
-    <div class="models-drive-row" hidden></div>
-    <ul class="models-list" id="modelsList"></ul>
-    <div class="models-foot" id="modelsFoot"></div>
-  </div>
-</div>
+<dialog id="modelCenterConfirm" aria-labelledby="modelCenterConfirmText">
+  <form method="dialog"><p id="modelCenterConfirmText"></p><div class="mc-item-actions">
+    <button class="ghost-btn" value="cancel" data-i18n="centerConfirm.close">Close</button>
+    <button class="primary-btn" value="remove" data-i18n="centerConfirm.remove">Remove</button>
+  </div></form>
+</dialog>
+<button id="modelChoiceChip" type="button" class="mc-chip" hidden onclick="openModelsModal()"><span></span></button>
 
 <!-- (Version modal removed in the magic-button rewrite. Pill itself is the
      full UI now: click while behind → confirm + git pull; click while
@@ -8125,6 +8175,7 @@ const BOOT = __BOOTSTRAP__;</script>
 <script type="module" src="/webapp/js/engines.js"></script>
 <script type="module" src="/webapp/js/queue.js"></script>
 <script type="module" src="/webapp/js/settings.js"></script>
+<script type="module" src="/webapp/js/models.js"></script>
 <script type="module" src="/webapp/js/loras.js"></script>
 <script type="module" src="/webapp/js/preview.js"></script>
 <script type="module" src="/webapp/js/health.js"></script>

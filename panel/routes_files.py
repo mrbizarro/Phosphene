@@ -1300,6 +1300,9 @@ def get_webapp_file(h, parsed) -> None:
         ".html": "text/html; charset=utf-8",
         ".svg": "image/svg+xml",
         ".woff2": "font/woff2",
+        # The first-run chooser's samples (webapp/media/choose).
+        ".webp": "image/webp",
+        ".m4a": "audio/mp4",
         # The Docs pages (webapp/docs/*.md), rendered in the browser.
         ".md": "text/markdown; charset=utf-8",
     }.get(ext, "application/octet-stream")

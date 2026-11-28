@@ -28,7 +28,24 @@ _h3_abs() { case "$1" in /*) printf '%s' "$1" ;; *) printf '%s/%s' "$APP_ROOT" "
 H3_CHECKOUT="$(_h3_abs "${LTX_H3_ROOT:-minimax-h3-mlx}")"
 H3_MODELS_ROOT="$(_h3_abs "${LTX_H3_MODELS:-mlx_models/hailuo-h3}")"
 H3_DIT_REL='deepbeep-pruned-bf16/MiniMax-H3-FL2VA-pruned_bf16.safetensors'
-if [ -f "$H3_MODELS_ROOT/$H3_DIT_REL" ] && [ ! -d "$H3_MODELS_ROOT/models" ]; then
+# A compact engine h3_build_q8.sh built AND validated (`.built_ok`, written only
+# after load_dit() passed in a fresh process) with every shard its index names
+# present and non-empty. It stands in for the 41 GB source once the user freed
+# that space (smaller installs, 17 Nov 2026): the same test as the panel's
+# _h3_q8_pack_validated() and h3_app_fetch.py q8_validated(). Plain shell on
+# purpose: this file runs before any venv exists.
+h3_q8_validated() {
+  local d="$1" n seen=0
+  [ -f "$d/config.json" ] && [ -f "$d/quant_config.json" ] && [ -f "$d/.built_ok" ] \
+    && [ -f "$d/model.safetensors.index.json" ] || return 1
+  for n in $(grep -o '"[^"/]*\.safetensors"' "$d/model.safetensors.index.json" | tr -d '"' | sort -u); do
+    [ -s "$d/$n" ] || return 1
+    seen=1
+  done
+  [ "$seen" = 1 ]
+}
+if { [ -f "$H3_MODELS_ROOT/$H3_DIT_REL" ] || h3_q8_validated "$H3_MODELS_ROOT/h3-dit-q8"; } \
+   && [ ! -d "$H3_MODELS_ROOT/models" ]; then
   H3_LAYOUT="$H3_MODELS_ROOT"; H3_FLAT=1
 else
   H3_LAYOUT="$H3_MODELS_ROOT/models"; H3_FLAT=0
@@ -47,7 +64,8 @@ echo "H3 weights:  $H3_MODELS_ROOT"
 # and H3 stayed unavailable no matter how often it was clicked (Codex, 4.16.0).
 h3_flat_missing() {
   local c="${LTX_H3_COMPACT_DIR:-ddalcu-q8}" f
-  [ -f "$H3_MODELS_ROOT/$H3_DIT_REL" ] || echo "$H3_DIT_REL"
+  [ -f "$H3_MODELS_ROOT/$H3_DIT_REL" ] || h3_q8_validated "$H3_MODELS_ROOT/h3-dit-q8" \
+    || echo "$H3_DIT_REL"
   for f in text_encoder.safetensors video_vae.safetensors audio_vae.safetensors; do
     [ -f "$H3_MODELS_ROOT/$c/$f" ] || [ -f "$H3_MODELS_ROOT/ddalcu-q8/$f" ] || echo "$c/$f"
   done
@@ -70,7 +88,17 @@ h3_enter() {
 # The install's weights step. Run from the H3 checkout (RH3 enters it).
 h3_fetch_weights() {
   local m
+  h3_pictures_only && { h3_fetch_video_after_pictures; return $?; }
   if [ "$H3_FLAT" != 1 ]; then
+    # Source removed after a validated compact build: download_selected.py has
+    # no file filter and would fetch the 41 GB source again, so the pinned,
+    # checksummed Mac-app fetcher brings in (or checks) everything else instead.
+    if [ ! -f "$H3_LAYOUT/$H3_DIT_REL" ] && h3_q8_validated "$H3_LAYOUT/h3-dit-q8"; then
+      echo 'Compact H3 engine already built; the full-precision source is not downloaded again.'
+      .venv/bin/python "$APP_ROOT/scripts/pinokio/h3_app_fetch.py" --root "$H3_MODELS_ROOT" && return 0
+      echo "FATAL error: the Hailuo H3 model files did not finish downloading - the lines above say why. Click Install again: what is already downloaded is kept."
+      return 1
+    fi
     if ! .venv/bin/python scripts/download_selected.py --root "$H3_MODELS_ROOT"; then
       echo "FATAL error: the Hailuo H3 model files (~75 GB) did not finish downloading - the lines above say why (usually the internet connection or a full disk). Click Install again: what is already downloaded is kept and not fetched twice."
       return 1
@@ -84,4 +112,59 @@ h3_fetch_weights() {
     return 1
   fi
   echo 'Flat H3 weights tree complete - nothing to download.'
+}
+
+# ---- Picture-only installs (17 Nov 2026) ------------------------------------
+# MiniMax-H3-Image needs the engine, its venv and the SHARED text encoder
+# (ddalcu-q8 text files + upstream-meta text config), not the 41 GB video
+# source or the video/audio decoders. install_h3_pictures.js fetches only that
+# part through h3_app_fetch.py --components h3_text (pinned, checksummed,
+# resumable at the byte; download_selected.py has no file filter). Both write
+# the same layout folder (h3_app_fetch.layout() = the H3_LAYOUT rule above).
+
+# 0 when the shared text encoder is complete under either layout root.
+h3_text_present() {
+  local r f ok
+  for r in "$H3_MODELS_ROOT" "$H3_MODELS_ROOT/models"; do
+    ok=1
+    for f in text_encoder.safetensors config.json tokenizer.json tokenizer_config.json vocab.json merges.txt; do
+      [ -s "$r/ddalcu-q8/$f" ] || { ok=0; break; }
+    done
+    [ "$ok" = 1 ] && [ -s "$r/upstream-meta/FL2VA/text_encoder/config.json" ] && return 0
+  done
+  return 1
+}
+
+# 0 for a picture-only tree: the text encoder is here and no video weight is.
+h3_pictures_only() {
+  local r
+  h3_text_present || return 1
+  for r in "$H3_MODELS_ROOT" "$H3_MODELS_ROOT/models"; do
+    [ -e "$r/$H3_DIT_REL" ] || [ -e "$r/ddalcu-q8/video_vae.safetensors" ] \
+      || [ -e "$r/ddalcu-q8/audio_vae.safetensors" ] || [ -d "$r/h3-dit-q8" ] && return 1
+  done
+  return 0
+}
+
+# install_h3_pictures.js's weights step: the shared text encoder only (~28 GB).
+h3_fetch_text() {
+  if h3_text_present; then
+    echo 'H3 text encoder already on this Mac - nothing to download.'
+    return 0
+  fi
+  if ! .venv/bin/python "$APP_ROOT/scripts/pinokio/h3_app_fetch.py" --root "$H3_MODELS_ROOT" --components h3_text; then
+    echo "FATAL error: the Hailuo H3 text encoder (~28 GB) did not finish downloading - the lines above say why (usually the internet connection or a full disk). Click Install again: what is already downloaded is kept and not fetched twice."
+    return 1
+  fi
+}
+
+# Video after a picture-only install: the same pinned fetcher brings what is
+# missing (source + decoders) and keeps the text encoder it already verified -
+# one copy, never fetched twice, never a second folder.
+h3_fetch_video_after_pictures() {
+  echo 'H3 text encoder already here (picture-only install) - downloading only the video parts.'
+  if ! .venv/bin/python "$APP_ROOT/scripts/pinokio/h3_app_fetch.py" --root "$H3_MODELS_ROOT"; then
+    echo "FATAL error: the Hailuo H3 video files did not finish downloading - the lines above say why (usually the internet connection or a full disk). Click Install again: what is already downloaded is kept and not fetched twice."
+    return 1
+  fi
 }

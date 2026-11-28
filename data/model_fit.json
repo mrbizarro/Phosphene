@@ -1,0 +1,855 @@
+{
+  "schema": 1,
+  "version": "2026-11-27.1",
+  "checked": "2026-11-27",
+  "about": "What the model chooser recommends for each Mac, and how well each model fits each memory class. Data, not code: the Studio reads this shipped copy, and a copy signed with the app's update key from phosphene.video/app/model-fit.json replaces it when newer. A refresh can only change what is recommended and shown; it can never start a download, add a model or change a download source. Every number names its source; times come only from real Macs. basis: measured = a real Mac of that class; fleet = opt-out usage counts from real Macs (5 or more Macs); held = a 64 GB Mac limited to that memory, NOT a real small Mac (proves fit, never time); rule = worked out from the app's own memory rule; chosen = a floor the project chose without a measurement.",
+  "classes": [
+    16,
+    24,
+    32,
+    48,
+    64
+  ],
+  "lowest_floor_gb": 16,
+  "large_mac": {
+    "min_ram_gb": 48,
+    "min_free_after_gb": 100
+  },
+  "rows": {
+    "ltx": {
+      "group": "video",
+      "order": 10,
+      "engine": "LTX-2.5 4-bit",
+      "fit": {
+        "16": {
+          "v": "tight",
+          "basis": "fleet",
+          "note": "From 236 users' Macs of this size on 5.0.79 to 5.0.86 (30 days to 26 Nov 2026): 50 of 3061 text or picture-to-video renders failed (1.6%)."
+        },
+        "24": {
+          "v": "fits",
+          "basis": "fleet",
+          "note": "From 103 users' Macs of this size on 5.0.79 to 5.0.86 (30 days to 26 Nov 2026): 1 of 1224 text or picture-to-video renders failed (0.1%)."
+        },
+        "32": {
+          "v": "fits",
+          "basis": "fleet",
+          "note": "From 88 users' Macs of this size on 5.0.79 to 5.0.86 (30 days to 26 Nov 2026): 1 of 1189 text or picture-to-video renders failed (0.1%)."
+        },
+        "48": {
+          "v": "fits",
+          "basis": "fleet",
+          "note": "From 48 users' Macs of this size on 5.0.79 to 5.0.86 (30 days to 26 Nov 2026): 3 of 930 text or picture-to-video renders failed (0.3%)."
+        },
+        "64": {
+          "v": "fits",
+          "basis": "fleet",
+          "note": "From 81 users' Macs of this size on 5.0.79 to 5.0.86 (30 days to 26 Nov 2026): 21 of 1270 text or picture-to-video renders failed (1.7%)."
+        }
+      },
+      "time": [
+        {
+          "chip": "M1",
+          "ram": 16,
+          "lo": 10.0,
+          "hi": 15.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 11 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M1 Pro",
+          "ram": 16,
+          "lo": 5.0,
+          "hi": 7.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 19 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M2",
+          "ram": 16,
+          "lo": 10.0,
+          "hi": 15.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 6 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M2 Pro",
+          "ram": 16,
+          "lo": 5.0,
+          "hi": 7.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 5 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M3",
+          "ram": 16,
+          "lo": 15.0,
+          "hi": 20.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 5 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M4",
+          "ram": 16,
+          "lo": 7.0,
+          "hi": 10.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 34 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M5",
+          "ram": 16,
+          "lo": 3.0,
+          "hi": 4.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 28 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M3 Pro",
+          "ram": 18,
+          "lo": 4.0,
+          "hi": 5.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 8 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M4",
+          "ram": 24,
+          "lo": 7.0,
+          "hi": 10.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 9 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M4 Pro",
+          "ram": 24,
+          "lo": 3.0,
+          "hi": 4.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 11 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M5",
+          "ram": 24,
+          "lo": 3.0,
+          "hi": 4.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 9 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M5 Pro",
+          "ram": 24,
+          "lo": 1.5,
+          "hi": 2.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 16 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M1 Max",
+          "ram": 32,
+          "lo": 3.0,
+          "hi": 4.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 11 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M1 Pro",
+          "ram": 32,
+          "lo": 5.0,
+          "hi": 7.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 6 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M5",
+          "ram": 32,
+          "lo": 3.0,
+          "hi": 4.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 8 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M6",
+          "ram": 32,
+          "lo": 2.0,
+          "hi": 3.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 7 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M4 Max",
+          "ram": 36,
+          "lo": 2.0,
+          "hi": 3.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 768x448, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 5 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M4 Pro",
+          "ram": 48,
+          "lo": 5.0,
+          "hi": 7.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 1024x576, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 10 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M5 Pro",
+          "ram": 48,
+          "lo": 2.0,
+          "hi": 3.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 1024x576, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 11 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M1 Max",
+          "ram": 64,
+          "lo": 5.0,
+          "hi": 7.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 1024x576, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 8 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M4 Pro",
+          "ram": 64,
+          "lo": 5.0,
+          "hi": 7.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 1024x576, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 5 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M5 Max",
+          "ram": 64,
+          "lo": 1.0,
+          "hi": 1.5,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 1024x576, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 6 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M5 Pro",
+          "ram": 64,
+          "lo": 2.0,
+          "hi": 3.0,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 1024x576, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 9 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        },
+        {
+          "chip": "M5 Max",
+          "ram": 128,
+          "lo": 1.0,
+          "hi": 1.5,
+          "basis": "fleet",
+          "what": "5-second Balanced clip, 1024x576, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 7 Macs, Free 5.0.79 to 5.0.86, median per Mac"
+        }
+      ]
+    },
+    "ltx_q8": {
+      "group": "video",
+      "order": 11,
+      "engine": "LTX-2.5 8-bit",
+      "needs": [
+        "ltx"
+      ],
+      "fit": {
+        "16": {
+          "v": "no",
+          "basis": "rule",
+          "need": 48,
+          "note": "LTX-2.5 quality tiers open at 48 GB (mlx_ltx_panel.py TIER_MIN_RAM_GB standard 48). On its own the 8-bit pack serves trained characters and voices; High, Extend and Keyframes also need the 29.5 GB High add-on."
+        },
+        "24": {
+          "v": "no",
+          "basis": "rule",
+          "need": 48
+        },
+        "32": {
+          "v": "no",
+          "basis": "rule",
+          "need": 48
+        },
+        "48": {
+          "v": "fits",
+          "basis": "rule"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "rule"
+        }
+      },
+      "time": []
+    },
+    "h3": {
+      "group": "video",
+      "order": 20,
+      "engine": "Hailuo H3 Compact",
+      "fit": {
+        "16": {
+          "v": "tight",
+          "basis": "fleet",
+          "note": "On 16 GB Hailuo H3 streams the model from disk: Draft, Standard and High up to 10 s; Native (1344x768) and 15 s are greyed. Times on 16 GB are not measured on enough Macs. From 14 users' Macs of this size on 5.0.79 to 5.0.86 (30 days to 26 Nov 2026): 2 of 131 text or picture-to-video renders failed (1.5%)."
+        },
+        "24": {
+          "v": "fits",
+          "basis": "fleet",
+          "note": "From 12 users' Macs of this size on 5.0.79 to 5.0.86 (30 days to 26 Nov 2026): 4 of 508 text or picture-to-video renders failed (0.8%)."
+        },
+        "32": {
+          "v": "fits",
+          "basis": "fleet",
+          "note": "From 24 users' Macs of this size on 5.0.79 to 5.0.86 (30 days to 26 Nov 2026): 10 of 382 text or picture-to-video renders failed (2.6%)."
+        },
+        "48": {
+          "v": "fits",
+          "basis": "fleet",
+          "note": "From 23 users' Macs of this size on 5.0.79 to 5.0.86 (30 days to 26 Nov 2026): 0 of 130 text or picture-to-video renders failed (0.0%)."
+        },
+        "64": {
+          "v": "fits",
+          "basis": "fleet",
+          "note": "From 50 users' Macs of this size on 5.0.79 to 5.0.86 (30 days to 26 Nov 2026): 3 of 594 text or picture-to-video renders failed (0.5%)."
+        }
+      },
+      "time": [
+        {
+          "chip": "M4 Max",
+          "ram": 64,
+          "lo": 4.6,
+          "hi": 4.6,
+          "basis": "measured",
+          "what": "5-second Standard clip with sound, Free 5.0.68, model loading included",
+          "source": "Measured on an M4 Max with 64 GB, Free 5.0.68, 19 Nov 2026 (275.9 s, model loading included); the Hailuo H3 engine is unchanged since 5.0.56"
+        },
+        {
+          "chip": "M5 Pro",
+          "ram": 48,
+          "lo": 10.0,
+          "hi": 15.0,
+          "basis": "fleet",
+          "what": "5-second High clip, model loading included",
+          "source": "Phosphene opt-out usage counts, 30 days to 26 Nov 2026, 7 Macs, Free 5.0.63 to 5.0.86, median per Mac"
+        }
+      ]
+    },
+    "flux2": {
+      "group": "pictures",
+      "order": 30,
+      "engine": "FLUX.2 [klein] 4B, 4-bit",
+      "fit": {
+        "16": {
+          "v": "fits",
+          "basis": "fleet",
+          "note": "From 52 users' 16 GB Macs on 5.0.79 to 5.0.86 (30 days to 26 Nov 2026), default picture model: 11 of 285 pictures failed (3.9%)."
+        },
+        "24": {
+          "v": "fits",
+          "basis": "fleet"
+        },
+        "32": {
+          "v": "fits",
+          "basis": "fleet"
+        },
+        "48": {
+          "v": "fits",
+          "basis": "fleet"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "fleet"
+        }
+      },
+      "time": []
+    },
+    "hub:distilled-q4": {
+      "group": "pictures",
+      "order": 40,
+      "engine": "FLUX 3 [klein] Standard, 4-bit",
+      "fit": {
+        "16": {
+          "v": "no",
+          "basis": "chosen",
+          "need": 24,
+          "note": "flux3_engine.validate: Q4 needs a 24 GB Mac; on 24 GB use a small size and at most one reference."
+        },
+        "24": {
+          "v": "tight",
+          "basis": "chosen"
+        },
+        "32": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "48": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "chosen"
+        }
+      },
+      "time": []
+    },
+    "hub:distilled-q6": {
+      "group": "pictures",
+      "order": 41,
+      "engine": "FLUX 3 [klein] Standard, 6-bit",
+      "fit": {
+        "16": {
+          "v": "no",
+          "basis": "chosen",
+          "need": 32,
+          "note": "flux3_engine.validate: Q6 and Q8 need a 32 GB Mac."
+        },
+        "24": {
+          "v": "no",
+          "basis": "chosen",
+          "need": 32
+        },
+        "32": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "48": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "chosen"
+        }
+      },
+      "time": []
+    },
+    "hub:distilled-q8": {
+      "group": "pictures",
+      "order": 42,
+      "engine": "FLUX 3 [klein] Standard, 8-bit",
+      "fit": {
+        "16": {
+          "v": "no",
+          "basis": "chosen",
+          "need": 32
+        },
+        "24": {
+          "v": "no",
+          "basis": "chosen",
+          "need": 32
+        },
+        "32": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "48": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "chosen"
+        }
+      },
+      "time": []
+    },
+    "hub:base-q4": {
+      "group": "pictures",
+      "order": 43,
+      "engine": "FLUX 3 [klein] Base quality, 4-bit",
+      "fit": {
+        "16": {
+          "v": "no",
+          "basis": "chosen",
+          "need": 24
+        },
+        "24": {
+          "v": "tight",
+          "basis": "chosen"
+        },
+        "32": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "48": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "chosen"
+        }
+      },
+      "time": []
+    },
+    "hub:base-q6": {
+      "group": "pictures",
+      "order": 44,
+      "engine": "FLUX 3 [klein] Base quality, 6-bit",
+      "fit": {
+        "16": {
+          "v": "no",
+          "basis": "chosen",
+          "need": 32
+        },
+        "24": {
+          "v": "no",
+          "basis": "chosen",
+          "need": 32
+        },
+        "32": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "48": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "chosen"
+        }
+      },
+      "time": []
+    },
+    "hub:base-q8": {
+      "group": "pictures",
+      "order": 45,
+      "engine": "FLUX 3 [klein] Base quality, 8-bit",
+      "fit": {
+        "16": {
+          "v": "no",
+          "basis": "chosen",
+          "need": 32
+        },
+        "24": {
+          "v": "no",
+          "basis": "chosen",
+          "need": 32
+        },
+        "32": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "48": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "chosen"
+        }
+      },
+      "time": []
+    },
+    "pictures": {
+      "group": "pictures",
+      "order": 50,
+      "engine": "MiniMax-H3-Image (preview)",
+      "fit": {
+        "16": {
+          "v": "tight",
+          "basis": "held",
+          "note": "Under 48 GB the updated engine streams the model, needing about 5.5 to 9 GB free; measured on an M4 Max 64 GB, not on a small Mac."
+        },
+        "24": {
+          "v": "tight",
+          "basis": "held"
+        },
+        "32": {
+          "v": "fits",
+          "basis": "rule",
+          "note": "Worked out from the app's memory rule (streamed under 48 GB, about 27.5 GB resident from 48 GB, measured on an M4 Max 64 GB); fewer than 5 Macs of this size made pictures."
+        },
+        "48": {
+          "v": "fits",
+          "basis": "rule",
+          "note": "Worked out from the app's memory rule (streamed under 48 GB, about 27.5 GB resident from 48 GB, measured on an M4 Max 64 GB); fewer than 5 Macs of this size made pictures."
+        },
+        "64": {
+          "v": "fits",
+          "basis": "measured"
+        }
+      },
+      "time": []
+    },
+    "feature:ming": {
+      "group": "pictures",
+      "order": 52,
+      "engine": "Ming-Image 0.2 Design (preview)",
+      "fit": {
+        "16": {
+          "v": "tight",
+          "basis": "held",
+          "note": "Standard (1 MP) streams layers from disk on 16 GB Macs (4.96 GiB text-to-image / 5.11 GiB edit peak in memory-limited lab simulations on an M4 Max 64 GB, not measured on a real 16 GB Mac); High (4 MP) requires 24 GB or more."
+        },
+        "24": {
+          "v": "fits",
+          "basis": "held",
+          "note": "Standard (1 MP) and High (4 MP) fit in memory-limited lab simulations on an M4 Max 64 GB (14.82 GiB edit peak); not measured on a real 24 GB Mac."
+        },
+        "32": {
+          "v": "fits",
+          "basis": "rule"
+        },
+        "48": {
+          "v": "fits",
+          "basis": "rule"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "measured",
+          "note": "Measured on an M4 Max 64 GB on Free 5.0.89: Standard (1 MP) 66-71 s warm, High (4 MP) 297 s, single-picture edit 119-143 s."
+        }
+      },
+      "time": []
+    },
+    "feature:ph3image": {
+      "group": "pictures",
+      "order": 55,
+      "engine": "P-H3-Image (preview)",
+      "fit": {
+        "16": {
+          "v": "tight",
+          "basis": "rule",
+          "note": "Runs on Hailuo H3; needs Hailuo H3 installed first."
+        },
+        "24": {
+          "v": "fits",
+          "basis": "rule"
+        },
+        "32": {
+          "v": "fits",
+          "basis": "rule"
+        },
+        "48": {
+          "v": "fits",
+          "basis": "rule"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "measured"
+        }
+      },
+      "time": []
+    },
+    "music": {
+      "group": "music",
+      "order": 60,
+      "engine": "YuE2",
+      "fit": {
+        "16": {
+          "v": "tight",
+          "basis": "chosen",
+          "note": "Music Studio is allowed from 16 GB; on 5.0.79 to 5.0.86, 3 of the 4 users' 16 GB Macs that made songs had one stopped for low memory (7 of 70 songs). Too few Macs to call it measured."
+        },
+        "24": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "32": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "48": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "chosen"
+        }
+      },
+      "time": []
+    },
+    "voice": {
+      "group": "voice",
+      "order": 70,
+      "engine": "Qwen3-TTS",
+      "fit": {
+        "16": {
+          "v": "fits",
+          "basis": "fleet",
+          "note": "From 16 users' 16 GB Macs on 5.0.79 to 5.0.86 (30 days to 26 Nov 2026): 140 spoken lines, none failed."
+        },
+        "24": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "32": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "48": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "chosen"
+        }
+      },
+      "time": []
+    },
+    "repo:hq_25": {
+      "group": "addons",
+      "order": 80,
+      "engine": "LTX-2.5 High add-on",
+      "fit": {
+        "16": {
+          "v": "no",
+          "basis": "rule",
+          "need": 48
+        },
+        "24": {
+          "v": "no",
+          "basis": "rule",
+          "need": 48
+        },
+        "32": {
+          "v": "no",
+          "basis": "rule",
+          "need": 48
+        },
+        "48": {
+          "v": "fits",
+          "basis": "rule"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "rule"
+        }
+      },
+      "time": []
+    },
+    "repo:q8": {
+      "group": "addons",
+      "order": 82,
+      "engine": "LTX-2.3 8-bit",
+      "fit": {
+        "16": {
+          "v": "no",
+          "basis": "rule",
+          "need": 48
+        },
+        "24": {
+          "v": "no",
+          "basis": "rule",
+          "need": 48
+        },
+        "32": {
+          "v": "no",
+          "basis": "rule",
+          "need": 48
+        },
+        "48": {
+          "v": "fits",
+          "basis": "rule"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "rule"
+        }
+      },
+      "time": []
+    },
+    "repo:q4": {
+      "group": "addons",
+      "order": 81,
+      "engine": "LTX-2.3 training files",
+      "fit": {
+        "16": {
+          "v": "no",
+          "basis": "chosen",
+          "need": 24,
+          "note": "Character training needs 24 GB."
+        },
+        "24": {
+          "v": "tight",
+          "basis": "chosen"
+        },
+        "32": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "48": {
+          "v": "fits",
+          "basis": "chosen"
+        },
+        "64": {
+          "v": "fits",
+          "basis": "chosen"
+        }
+      },
+      "time": []
+    }
+  },
+  "sets": [
+    {
+      "min_ram_gb": 16,
+      "max_ram_gb": 47.5,
+      "options": [
+        [
+          "ltx",
+          "flux2"
+        ],
+        [
+          "ltx"
+        ],
+        [
+          "flux2"
+        ]
+      ]
+    },
+    {
+      "min_ram_gb": 47.5,
+      "max_ram_gb": 100000,
+      "options": [
+        [
+          "ltx",
+          "flux2"
+        ],
+        [
+          "ltx"
+        ],
+        [
+          "flux2"
+        ]
+      ]
+    }
+  ],
+  "everything_order": [
+    "ltx",
+    "flux2",
+    "voice",
+    "music",
+    "ltx_q8",
+    "h3",
+    "pictures"
+  ],
+  "choice_lines": {
+    "best_quality": "h3",
+    "fastest": "ltx"
+  },
+  "fleet_could_back": "Regenerated on 26 Nov 2026 by staging/first-run-chooser/v2/regen_model_fit.py from the capability audit (CAPABILITIES_AUDIT.md): times need 5 or more Macs; refresh by re-running the fleet query."
+}

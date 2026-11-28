@@ -99,7 +99,7 @@ const path = require("path")
 const MAX_DISPATCH = 350
 
 const SCRIPTS = [
-  "install.js", "update.js", "install_h3.js", "install_music.js", "install_qwen.js",
+  "install.js", "update.js", "install_h3.js", "install_h3_pictures.js", "install_music.js", "install_qwen.js",
   "install_sharp.js", "download_q8.js", "download_upscaler.js",
   "start.js", "reset.js", "pinokio.js",
 ]
@@ -185,7 +185,7 @@ for (const name of SCRIPTS) {
 // See the header. Pinokio 8.2 stops a script only on /error:/i or /errno /i in
 // a step's output; the stop words below are the kernel's own.
 const STOP_WORDS = /error:|errno /i
-const FATAL_LANES = ["install.js", "install_h3.js", "install_music.js", "update.js"]
+const FATAL_LANES = ["install.js", "install_h3.js", "install_h3_pictures.js", "install_music.js", "update.js"]
 
 // Scripts a lane may call that deliberately CANNOT stop it (best-effort steps
 // that defang their own output). Anything not here must print "FATAL error:".
@@ -284,10 +284,14 @@ for (const lane of FATAL_LANES) {
           if (!inf.fatal) { failures.push(`${where}: calls ${rel}, which has NO "FATAL error:" path - Pinokio 8.2 ignores its exit code, so a failure there would let the install march on. Print "FATAL error: <reason + what to do>", or list it in OPTIONAL_SCRIPTS with a reason`); ok = true }
         }
       }
-      if (/h3_roots\.sh/.test(cmd) && /\bh3_enter\b|\bh3_fetch_weights\b/.test(cmd)) {
+      if (/h3_roots\.sh/.test(cmd) && /\bh3_enter\b|\bh3_fetch_weights\b|\bh3_fetch_text\b/.test(cmd)) {
         const inf = infoFor("scripts/pinokio/h3_roots.sh")
         if (!/h3_enter\(\)[\s\S]*?FATAL error:/.test(inf.text) || !/h3_fetch_weights\(\)[\s\S]*?FATAL error:/.test(inf.text)) {
           failures.push(`${where}: uses h3_enter/h3_fetch_weights but scripts/pinokio/h3_roots.sh does not print FATAL error: in both`)
+        }
+        // picture-only install (install_h3_pictures.js): its text fetch must be able to stop it too
+        if (/\bh3_fetch_text\b/.test(cmd) && !/h3_fetch_text\(\) \{(?:(?!\n\}\n)[\s\S])*?FATAL error:/.test(inf.text)) {
+          failures.push(`${where}: uses h3_fetch_text but scripts/pinokio/h3_roots.sh's h3_fetch_text prints no FATAL error:`)
         }
         ok = true
       }

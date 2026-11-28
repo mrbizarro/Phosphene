@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+<defs><linearGradient id="models-accent" gradientUnits="userSpaceOnUse" x1="17" y1="2" x2="22" y2="6"><stop stop-color="#ff2e9f"/><stop offset=".5" stop-color="#b14aff"/><stop offset="1" stop-color="#5eeaff"/></linearGradient></defs>
+<path d="M11 4.4 3.4 8.2a.9.9 0 0 0 0 1.6l7.7 3.9a2 2 0 0 0 1.8 0l7.7-3.9a.9.9 0 0 0 0-1.6l-1.9-1M3.2 13.2l7.9 4a2 2 0 0 0 1.8 0l7.9-4M3.2 16.9l7.9 4a2 2 0 0 0 1.8 0l7.9-4" stroke="#1b1f3a" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M14.2 4.2 16 5.1" stroke="url(#models-accent)" stroke-width="1.65" stroke-linecap="round"/>
+<path d="M18.6 3.2a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0" fill="url(#models-accent)"/>
+</svg>

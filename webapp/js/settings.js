@@ -55,6 +55,171 @@ function settingsUpdateNow() {
   }
 }
 
+// ====== Earlier versions (Settings > Updates) ======
+// version_rollback.py builds the list (releases of the last 10 days, from the What's new file the
+// running Studio carries) and checks what blocks a switch; this draws it. Pinokio switches here (the
+// server moves the checkout and restarts); the Mac app gets the tag through the bridge (native cap
+// 'versionSwitch') and pauses automatic updates while rolled back. Back to latest = the normal Update.
+let _versionsView = null;
+const _VERSION_REFUSALS = {
+  render_running: () => T('settings.versions_render_running', 'A render is running. Switching now would stop it.'),
+  queue_waiting: () => T('settings.versions_queue_waiting', 'Jobs are waiting in the queue. Switching now would stop them.'),
+  download_running: () => T('settings.versions_download_running', 'A model download is running. Switch when it is done.'),
+  update_running: () => T('settings.versions_update_running', 'An update is being finished. Switch when it is done.'),
+  local_edits: () => T('settings.versions_local_edits', 'This Studio folder has local code changes. Keep or undo them first; nothing is thrown away.'),
+  not_main: () => T('settings.versions_not_main', 'This Studio copy is not on the main line, so it cannot switch versions.'),
+  not_checkout: () => T('settings.versions_not_checkout', 'This Studio copy cannot switch versions.'),
+  data_newer: () => T('settings.versions_data_newer', 'This version cannot read some of your newer saved work, so it is not offered.'),
+  not_found: () => T('settings.versions_not_found', 'That version could not be downloaded. Check the internet connection and try again.'),
+  not_released: () => T('settings.versions_not_found', 'That version could not be downloaded. Check the internet connection and try again.'),
+  not_offered: () => T('settings.versions_not_offered', 'That version is no longer offered.'),
+  switching: () => T('settings.versions_switching', 'Switching versions… the Studio restarts by itself.'),
+  needs_app: () => T('settings.versions_needs_app', 'Update the Phosphene app first to switch Studio versions.'),
+  pro_mac_app: () => T('settings.versions_pro_mac_app', 'Going back to an earlier version is not available for Pro in the Mac app yet. Your Pro version stays.'),
+};
+function _versionRefusalText(r) {
+  const f = r && _VERSION_REFUSALS[r.code];
+  return f ? f() : T('settings.versions_failed', 'The switch did not happen. Nothing was changed. Try again.');
+}
+function _versionDate(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso + 'T12:00:00').toLocaleDateString(i18nLang() || undefined, {day: 'numeric', month: 'short'});
+  } catch (e) { return iso; }
+}
+function _appVersionSwitch() {
+  const a = window.phosAppUpdate;
+  return !!(a && Array.isArray(a.caps) && a.caps.includes('versionSwitch'));
+}
+function _postVersionSwitch(tag) {
+  try { window.webkit.messageHandlers.phosphene.postMessage({type: 'versionSwitch', tag}); return true; }
+  catch (e) { return false; }
+}
+function renderRolledBackLine(v) {
+  const box = document.getElementById('settingsRolledBack');
+  if (!box) return;
+  const app = window.phosAppUpdate;
+  const rb = (v && v.rolled_back) || (app && app.rolledBack) || null;
+  box.hidden = !rb;
+  box.textContent = '';
+  if (!rb) return;
+  const to = String(rb.to || '').replace(/^v/, '');
+  const span = document.createElement('span');
+  span.textContent = T('settings.versions_rolled_back', "You're on {version} (rolled back)", {version: to});
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'ghost-btn';
+  b.textContent = T('settings.versions_update_to_latest', 'Update to latest');
+  b.addEventListener('click', settingsBackToLatest);
+  box.append(span, document.createTextNode(' · '), b);
+}
+async function settingsBackToLatest() {
+  try { await fetch('/version/rollback/latest', {method: 'POST'}); } catch (e) {}
+  if (isMacApp()) {
+    if (!(_appVersionSwitch() && _postVersionSwitch('latest'))) settingsUpdateNow();
+    return;
+  }
+  versionDoPull({skipConfirm: true});
+}
+async function renderEarlierVersions() {
+  const list = document.getElementById('settingsVersionsList');
+  const note = document.getElementById('settingsVersionsNote');
+  if (!list) return;
+  let v;
+  try {
+    v = await (await fetch('/version/rollback?lang=' + encodeURIComponent(i18nLang() || ''))).json();
+  } catch (e) { return; }
+  _versionsView = v;
+  renderRolledBackLine(v);
+  const refusal = v.refusal;
+  const needsApp = v.install === 'mac-app' && !_appVersionSwitch();
+  note.textContent = '';
+  note.hidden = true;
+  if (v.pending) {
+    note.hidden = false;
+    note.append(T('settings.versions_waiting', 'Switching to {version} after the queue finishes.', {version: String(v.pending.tag).replace(/^v/, '')}), ' ');
+    const c = document.createElement('button');
+    c.type = 'button'; c.className = 'ghost-btn';
+    c.textContent = T('settings.versions_cancel', 'Cancel');
+    c.addEventListener('click', async () => {
+      await fetch('/version/rollback', {method: 'POST', body: new URLSearchParams({when: 'cancel'})});
+      renderEarlierVersions();
+    });
+    note.appendChild(c);
+    if (v.pending.ready && v.install === 'mac-app') settingsUseVersion(v.pending.tag);
+    else setTimeout(() => { if (document.getElementById('settingsVersions')?.open) renderEarlierVersions(); }, 4000);
+  } else if (needsApp || (refusal && !refusal.can_wait)) {
+    note.hidden = false;
+    note.textContent = needsApp ? _VERSION_REFUSALS.needs_app() : _versionRefusalText(refusal);
+  } else if (v.busy) {
+    note.hidden = false;
+    note.textContent = _VERSION_REFUSALS.switching();
+  }
+  list.textContent = '';
+  for (const r of v.releases || []) {
+    const li = document.createElement('li');
+    li.className = 'versions-row' + (r.current ? ' is-current' : '');
+    const meta = document.createElement('div');
+    meta.className = 'versions-meta';
+    const head = document.createElement('div');
+    head.className = 'versions-head';
+    head.textContent = r.version + (r.date ? ' · ' + _versionDate(r.date) : '');
+    const line = document.createElement('div');
+    line.className = 'versions-line';
+    line.textContent = r.silent ? T('settings.versions_fixes', 'Fixes and reliability') : r.line;
+    meta.append(head, line);
+    li.appendChild(meta);
+    if (r.current) {
+      const tag = document.createElement('span');
+      tag.className = 'versions-current';
+      tag.textContent = T('settings.versions_this_version', 'This version');
+      li.appendChild(tag);
+    } else if (r.blocked) {
+      const why = document.createElement('span');
+      why.className = 'versions-blocked';
+      why.textContent = _VERSION_REFUSALS.data_newer();
+      li.appendChild(why);
+    } else {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ghost-btn';
+      b.textContent = T('settings.versions_use', 'Use {version}', {version: r.version});
+      b.disabled = needsApp || v.busy || !!v.pending || !!(refusal && !refusal.can_wait);
+      b.addEventListener('click', () => settingsUseVersion(r.tag, b));
+      li.appendChild(b);
+    }
+    list.appendChild(li);
+  }
+}
+async function settingsUseVersion(tag, button) {
+  const note = document.getElementById('settingsVersionsNote');
+  if (button) button.disabled = true;
+  let res, d = {};
+  try {
+    res = await fetch('/version/rollback', {method: 'POST', body: new URLSearchParams({tag, when: 'now'})});
+    d = await res.json();
+  } catch (e) { d = {code: 'failed'}; }
+  note.hidden = false;
+  note.textContent = '';
+  if (d.ok && d.handoff === 'app') {
+    note.textContent = _postVersionSwitch(tag) ? _VERSION_REFUSALS.switching() : _VERSION_REFUSALS.needs_app();
+    return;
+  }
+  if (d.ok) { note.textContent = _VERSION_REFUSALS.switching(); return; }
+  note.append(_versionRefusalText(d), ' ');
+  if (d.can_wait) {
+    const w = document.createElement('button');
+    w.type = 'button'; w.className = 'ghost-btn';
+    w.textContent = T('settings.versions_after_queue', 'After the queue finishes');
+    w.addEventListener('click', async () => {
+      await fetch('/version/rollback', {method: 'POST', body: new URLSearchParams({tag, when: 'after_queue'})});
+      renderEarlierVersions();
+    });
+    note.appendChild(w);
+  }
+  if (button) button.disabled = false;
+}
+
 function settingsUpdatesWhatsNew() {
   // The release page includes the available version, even before it is installed.
   window.open(siteLink('/changelog/', 'changelog', 'settings'), '_blank', 'noopener');
@@ -205,8 +370,9 @@ function updateModelsCard(s) {
   // ----- Offer the active video model on a first run ----------------------
   if (!baseOk && currentMode !== 'image' && document.body.dataset.engine !== 'h3' && document.body.dataset.workflow !== 'audio') {
     card.style.display = '';
-    card.classList.add('state-warn');
-    icon.innerHTML = '<svg class="ph" aria-hidden="true"><use href="#ph-warning-fill"/></svg>';
+    // An offer, not a warning: not having the video model is a choice the
+    // first-run chooser allows. Only a refused download below turns it amber.
+    icon.innerHTML = '<svg class="ph" aria-hidden="true"><use href="#ph-download-simple"/></svg>';
     title.textContent = T('settings.get_the_video_model', 'Get the video model');
     // Mac app: the app is fetching the base set itself (app_models.json).
     // Say so and offer no second Download - two fetchers on one pack is not
@@ -230,6 +396,7 @@ function updateModelsCard(s) {
     // (disk space, a missing drive): say why, keep the button.
     const rescue = s.app_models_rescue;
     if (rescue && rescue.state === 'refused' && rescue.error) {
+      card.classList.add('state-warn');
       sub.textContent = rescue.error;
       setActions(`<button onclick="downloadFirstVideo()">${T('settings.try_again', 'Try again')}</button>`
         + `<button class="ghost" onclick="openModelsModal()">${T('settings.all_models', 'All models')}</button>`);
@@ -257,9 +424,17 @@ function updateModelsCard(s) {
     const parts = [];
     if (needBase) parts.push(`${pBase ? pBase.name : T('settings.the_base_model', 'The base model')} (~${pBase ? pBase.size : '?'})`);
     if (needEnc) parts.push(`${pEnc ? pEnc.name : T('settings.its_text_encoder', 'its text encoder')} (~${pEnc ? pEnc.size : '?'})`);
-    sub.textContent = T('settings.recommended_for_your_first_video', 'Recommended for your first video. ') + parts.join(' and ')
-      + T('settings.download_once_then_make_videos', '. Download once, then make videos locally. Images and songs have their own models.');
-    setActions(`<button onclick="downloadFirstVideo()">${T('settings.download_video_models', 'Download video models')}</button>`
+    const needGb = [needBase && pBase, needEnc && pEnc].filter(Boolean).reduce((sum, p) => sum + (Number(p.size_gb) || 0), 0);
+    // Nothing of it here (a new install that chose something else): plain words, no
+    // engineering pack names. A half-finished install keeps naming what is missing.
+    sub.textContent = s.base_absent
+      ? T('settings.video_first_plain', 'Video with sound is not on this Mac yet. Download it once, then make videos on your Mac. Pictures and songs have their own models.')
+      : T('settings.recommended_for_your_first_video', 'Recommended for your first video. ') + parts.join(' and ')
+        + T('settings.download_once_then_make_videos', '. Download once, then make videos locally. Images and songs have their own models.');
+    const downloadLabel = needGb
+      ? T('settings.download_video_size', 'Download ({size} GB)', {size: needGb.toLocaleString(document.documentElement.lang || 'en', {maximumFractionDigits: 1})})
+      : T('settings.download_video_models', 'Download video models');
+    setActions(`<button onclick="downloadFirstVideo()">${downloadLabel}</button>`
       + `<button class="ghost" onclick="setMode('image')">${T('settings.try_images', 'Try images')}</button>`
       + `<button class="ghost" onclick="openModelsModal()">${T('settings.all_models', 'All models')}</button>`);
     return;
@@ -1036,6 +1211,8 @@ async function openSettingsModal() {
   const presets = _settingsCache.presets;
   try { window._settingsVersionState = await (await fetch('/version')).json(); } catch (e) {}
   renderAutomaticUpdates(cur);
+  if (document.getElementById('settingsVersions')?.open) renderEarlierVersions();
+  else fetch('/version/rollback').then(r => r.json()).then(renderRolledBackLine).catch(() => {});
   renderNotifyState(cur || {});
   applyAppearance();
   // Render preset cards (Standard, Video production, Web, Custom).
@@ -1126,6 +1303,7 @@ async function openSettingsModal() {
       if (h3s.bf16_fits === false && ditSelect.value === 'bf16') ditSelect.value = 'auto';
     }
   }
+  renderH3SourceRow();
 
   renderGroupBaseline();
   renderTokenRows(cur);
@@ -2545,7 +2723,72 @@ async function resetOutputsFolder() {
   } catch (e) { st.textContent = e.message || String(e); }
 }
 
+// The 41 GB full-precision H3 copy (smaller installs, 17 Nov 2026). One row,
+// one button: "Free 41 GB" while the server says it is removable, "Download
+// again" once it is gone (only needed for Full (bf16)). The server decides
+// every condition (h3_source_retire_status); this only draws it.
+function renderH3SourceRow() {
+  const row = document.getElementById('settingsH3SourceRow');
+  const text = document.getElementById('settingsH3SourceText');
+  const btn = document.getElementById('settingsH3SourceBtn');
+  if (!row || !text || !btn) return;
+  const h3s = (LAST_STATUS && LAST_STATUS.h3) || {};
+  const r = h3s.source_retire || null;
+  row.hidden = true;
+  if (!h3s.available || !r) return;
+  const dl = r.download || {};
+  if (r.state === 'running' || dl.state === 'running') {
+    row.hidden = false;
+    btn.hidden = true;
+    text.textContent = r.state === 'running'
+      ? T('settings.h3_source_freeing', 'Checking the Compact engine, then freeing the space…')
+      : T('settings.h3_source_downloading', 'Downloading the full-precision copy (41 GB)…');
+    return;
+  }
+  btn.hidden = false;
+  if (r.available) {
+    const gb = Math.round((r.bytes || 0) / 1e9);
+    row.hidden = false;
+    text.textContent = T('settings.h3_source_kept', 'The {gb} GB full-precision copy is only used by Full (bf16). Removing it does not change Compact videos.', {gb});
+    btn.textContent = T('settings.h3_source_free_btn', 'Free {gb} GB', {gb});
+    btn.onclick = () => h3SourceRetire();
+  } else if (r.reason === 'retired' || r.reason === 'no_source') {
+    const gb = Math.round((r.source_bytes || 0) / 1e9);
+    row.hidden = false;
+    text.textContent = T('settings.h3_source_gone', 'The full-precision copy is not on this Mac. Full (bf16) needs it: {gb} GB download.', {gb});
+    btn.textContent = T('settings.h3_source_download_btn', 'Download it');
+    btn.onclick = () => h3SourceDownload();
+  }
+}
+
+async function h3SourceRetire() {
+  try {
+    const r = await fetch('/h3/source/retire', { method: 'POST', body: new URLSearchParams({}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'refused');
+  } catch (e) {
+    const t = document.getElementById('settingsH3SourceText');
+    if (t) t.textContent = String(e.message || e);
+  }
+}
+
+async function h3SourceDownload() {
+  if (typeof openLicence === 'function') {
+    const ok = await openLicence('h3', { force: false });
+    if (!ok) return;
+  }
+  try {
+    const r = await fetch('/h3/source/download', { method: 'POST', body: new URLSearchParams({}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'refused');
+  } catch (e) {
+    const t = document.getElementById('settingsH3SourceText');
+    if (t) t.textContent = String(e.message || e);
+  }
+}
+
 Object.assign(globalThis, {
+  renderH3SourceRow, h3SourceRetire, h3SourceDownload,
   proSpeedRender,
   refreshOutputsFolder, setOutputsFolder, pickOutputsFolder, resetOutputsFolder, outputsFolderSentence, proSpeedChanged, proDraftRender,
   crisperRender, crisperChanged, crisperPrepare, mingSpeedRender, mingSpeedChanged,
@@ -2557,6 +2800,7 @@ Object.assign(globalThis, {
   appearanceGet, applyAppearance, setAppearance,
   renderNotifyState, toggleNotify, askNotifyPermission,
   renderAutomaticUpdates, settingsAutomaticUpdatesChange, settingsUpdateNow, settingsUpdatesWhatsNew,
+  renderEarlierVersions, renderRolledBackLine, settingsUseVersion, settingsBackToLatest,
   updateModelsCard, dismissModelsCard, applyTierGates, openTierModal,
   closeTierModal, openBugModal, closeBugModal, submitBugReport, copyBugDiagnostics, emailBugDiagnostics, bugWhatInput,
   openSettingsModal, renderModelsDriveRows, renderGroupDirty, undoRenderSettings, settingsProOpen,
@@ -2577,3 +2821,5 @@ async function downloadFirstVideo() {
     poll();
   } catch (e) { phosToast(e.message || String(e), {kind: 'danger'}); }
 }
+
+// The first-run chooser and Manage models live in webapp/js/models.js (the Models page).

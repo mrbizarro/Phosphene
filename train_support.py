@@ -458,7 +458,10 @@ def _train_install_dev_transformer(push_log) -> dict:
     if hf_bin is None:
         return {"ok": False, "error": "hf CLI not found on PATH."}
 
-    cmd = [str(hf_bin), "download", repo_id,
+    # hf_command(): a tool whose own Python path went stale (Mac app update,
+    # ticket ZV43XMXP) is started with the Python beside it.
+    hf_cmd = P.hf_command() if (P.HF_BIN is not None and hasattr(P, "hf_command")) else [str(hf_bin)]
+    cmd = [*hf_cmd, "download", repo_id,
            "--include", "transformer-dev.safetensors",
            "--local-dir", str(local_dir)]
 
@@ -474,8 +477,14 @@ def _train_install_dev_transformer(push_log) -> dict:
         P.DOWNLOAD["repo_id"] = repo_id
         P.DOWNLOAD["started_ts"] = time.time()
         P.DOWNLOAD["last_line"] = ""
+        P.DOWNLOAD["error"] = ""
+        P.DOWNLOAD["failed_key"] = None
 
     def _runner():
+        # A failure used to reach the log only: the Train tab kept waiting
+        # with nothing on screen. The reason is kept for /status and the tab.
+        failed = ""
+        tail: list[str] = []
         try:
             push_log(f"[hf] dev transformer download started "
                      f"({repo_id} / transformer-dev.safetensors, ~21 GB — "
@@ -498,6 +507,7 @@ def _train_install_dev_transformer(push_log) -> dict:
                     if line:
                         with P.DOWNLOAD_LOCK:
                             P.DOWNLOAD["last_line"] = line[:200]
+                        tail = (tail + [line])[-12:]
                         push_log(f"[hf:dev] {line[:300]}")
                 else:
                     buf += ch
@@ -506,10 +516,18 @@ def _train_install_dev_transformer(push_log) -> dict:
                 push_log("[hf] dev transformer downloaded successfully.")
             else:
                 push_log(f"[hf] dev transformer download exited with code {rc}.")
+                with P.DOWNLOAD_LOCK:
+                    cancelled = bool(P.DOWNLOAD.get("cancelled"))
+                if not cancelled:
+                    failed = P.model_download_failure_message(" ".join(tail))
         except Exception as exc:
             push_log(f"[hf] dev transformer crashed: {exc}")
+            failed = P.model_download_failure_message(str(exc))
         finally:
             with P.DOWNLOAD_LOCK:
+                if failed:
+                    P.DOWNLOAD["error"] = failed
+                    P.DOWNLOAD["failed_key"] = "ltx_dev_transformer"
                 P.DOWNLOAD["active"] = False
                 P.DOWNLOAD["key"] = None
                 P.DOWNLOAD["repo_id"] = None

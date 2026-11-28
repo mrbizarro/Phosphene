@@ -257,3 +257,55 @@ ships. Among them: the webapp files are served correctly, the inline
 `<script>` stays exactly one line (the BOOT seam), no markup creeps into
 the server Python, no JS function or HTML id is declared twice, and no
 route goes back into a `do_GET`/`do_POST` chain.
+
+
+### Explicit model choices
+
+`model_choices.py` owns the first-run catalog, disk quote and serialized download
+queue. `panel/routes_models.py` exposes `GET/POST /models/choices`; `settings.js`
+controls the dialog in `index.html`. Existing model installers, licence gates,
+hardware predicates and progress remain authoritative. `prepare_model_choices.py`
+marks only new Pinokio installs; the Mac bootstrap writes the same marker after
+new setup. `model_choices.json` records consent and progress. A restarted or
+failed selection queue resumes from Resume / Try again; a queue that was
+downloading when the Studio quit carries on at startup (`resume(boot=True)` in
+`__main__`), a paused one stays paused. Existing per-feature download buttons
+and Settings > Models remain available after Skip.
+
+The same window says where the models go and shows the downloads themselves:
+`drives()` lists this Mac and every browsable `/Volumes` drive from
+`getfsstat(MNT_NOWAIT)` (never statfs: a hung or sleeping drive must not freeze
+the page), flags read-only, FAT32, network and exFAT drives, and `recommend()`
+picks a roomy Mac-formatted drive when this Mac is short. `POST
+/models/choices/speed` times a 128 MB uncached write/read on a listed drive
+(25 s cap). The move itself is never done in Python: in the Mac app the page
+posts `modelsDrive` to the app (NativeBridge), which runs the Settings > Move
+to another drive checks and link switch (ModelStore.swift) and answers with
+`phosModelsDriveDone`. Pinokio keeps every app's models in its own fs.link
+folder, so there the drive is shown, not chosen. `progress_items()` gives per
+model bytes, speed (30 s window), time left and drive; `POST
+/models/choices/pause|resume` stop and restart the queue. Card samples live in
+`webapp/media/choose/` (real outputs of each model).
+
+
+### Model Center
+
+The header Models button, Settings > Models and legacy `openModelsModal()` links
+open the chooser in management mode. The first-run request keeps the original
+chooser response; `GET /models/choices?center=1` adds `model_center.py` inventory,
+on-disk bytes, drive state, registered library packs and H3 feature adapters.
+`settings.js` reuses the chooser cards and download actions. Management downloads
+append to the existing queue so paused choices survive. Feature rows delegate to
+their existing installers and licence gates; this module does not download files.
+
+`POST /models/choices/remove` accepts only server-owned catalog IDs. Removal takes
+the GPU gate and job lock, refuses active jobs/installers, takes pack writer locks,
+and deletes declared files for shared directories. Directory drive links survive.
+Disk totals deduplicate inodes; the models-drive bar excludes bytes on other drives.
+
+FLUX 3's six cache variants are derived from `data/flux3_models.json`; their
+`/models/choices/hub` actions reuse the chooser's `hub_start` worker and
+`scripts/hf_source.py`. They use pinned snapshots, the existing FLUX 3 licence,
+the same disk reserve, and Hugging Face's per-blob writer locks for removal and
+repair. `center_hub` in the chooser state retains paused requests across restart;
+opening the center never starts a download.

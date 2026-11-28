@@ -5195,6 +5195,7 @@ async function poll() {
   try { renderIntegrityBanner(mergeIntegrity(s.model_integrity, s.deep_verify)); } catch (_) {}
   try { renderEngineEnvBanner(s.engine_env); } catch (_) {}
   try { noteH3EnvRepair(s.h3_env); } catch (_) {}
+  try { noteH3SourceRetire(s.h3); renderH3SourceRow(); } catch (_) {}
   try { renderDeepVerifyStatus(s.deep_verify); } catch (_) {}
 
   // Memory
@@ -5322,16 +5323,20 @@ async function poll() {
       ? `<span class="dot"></span>${T('queue.models', 'models ✓')}`
       : baseOk
       ? `<span class="dot"></span>models ✓ (${missingOptional} optional not installed)`
+      : s.base_absent
+      ? `<span class="dot"></span>${T('queue.models_manage', 'Models')}`
       : `<span class="dot"></span>models ${ready}/${total}`;
-    mp.className = 'pill ' + (!baseOk ? 'pill-warn' : (q8Ok ? 'pill-good' : ''));
+    // No video model at all is a choice (the first-run chooser, a removal),
+    // not a fault: the pill stays calm and opens Manage models. A partly
+    // downloaded one keeps the warning and the raw count.
+    mp.className = 'pill ' + (!baseOk ? (s.base_absent ? '' : 'pill-warn') : (q8Ok ? 'pill-good' : ''));
     mp.title = !baseOk
-      ? T('queue.base_models_incomplete_on_disk', 'Base models incomplete ({ready}/{total} on disk) — click to download', {ready, total})
+      ? s.base_absent
+        ? T('queue.video_model_not_downloaded', 'The video model is not downloaded. Click to manage models.')
+        : T('queue.base_models_incomplete_on_disk', 'Base models incomplete ({ready}/{total} on disk) — click to download', {ready, total})
       : (q8Ok ? T('queue.all_models_on_disk', 'All models on disk') : T('queue.q8_not_installed_optional_needed', 'Q8 not installed (optional — needed for High quality + FFLF)'));
   }
-  // If the modal is open, refresh its rows on each poll so progress updates.
-  if (document.getElementById('modelsModal').style.display !== 'none') {
-    refreshModelsModal({ silent: true });
-  }
+  // The Models page polls its own rows while it is open (webapp/js/models.js).
   // Inline models card — top-of-form, big, can't miss it. State logic
   // lives in updateModelsCard so we don't bloat poll() further.
   updateModelsCard(s);
@@ -6332,6 +6337,18 @@ function applyPackIncompleteGate(s) {
   // mid-render, after Gemma has already loaded). Check this FIRST, ahead
   // of the q8-specific logic below, since a missing base pack blocks
   // every quality, not one tier.
+  if (!s.base_available && s.base_absent) {
+    // Nothing of the video model here is a choice (a new install that picked
+    // something else, or a removal), not a half-finished download: no file names.
+    note.innerHTML = escapeHtml(T('queue.video_model_not_here_yet', 'Video with sound is not on this Mac yet.'))
+      + ` <a href="#" onclick="openModelsModal();return false;">${T('queue.open_models_2', 'Open Models →')}</a>`;
+    note.hidden = false;
+    note.dataset.packNote = '1';
+    genBtn.disabled = true;
+    genBtn.title = T('queue.video_model_not_here_yet', 'Video with sound is not on this Mac yet.');
+    genBtn.dataset.packBlocked = '1';
+    return;
+  }
   if (!s.base_available) {
     const missing = s.base_missing || [];
     const names = missing.map(f => String(f).split('/').pop());
@@ -10936,6 +10953,14 @@ async function queueBatch() {
         && _h3RefsOfferDownloadModal(e.message, { resume: Number(e.body.have_gb || 0) > 0.5 })) {
       return;
     }
+    if (e && e.code === 'pack_missing' && e.body && e.body.what === 'image_model'
+        && _imageModelOfferDownloadModal(e.message, e.body, async () => {
+          fd.set('download_ok', '1');
+          try { const again = await api('/queue/batch', 'POST', fd); if (again && again.error) alert(T('queue.batch_error', 'Batch error: ') + again.error); }
+          catch (e2) { alert(T('queue.batch_error', 'Batch error: ') + ((e2 && e2.message) || e2)); }
+        })) {
+      return;
+    }
     if (e && e.code === 'pack_missing' && e.body && e.body.what === 'base_models'
         && _videoModelOfferDownloadModal(e.message, { downloading: !!e.body.downloading })) {
       return;
@@ -11457,6 +11482,14 @@ document.getElementById('genForm').addEventListener('submit', async e => {
           && _h3RefsOfferDownloadModal(e.message, { resume: Number(e.body.have_gb || 0) > 0.5 })) {
         return;
       }
+      if (e.code === 'pack_missing' && e.body && e.body.what === 'image_model'
+          && _imageModelOfferDownloadModal(e.message, e.body, async () => {
+            fd.set('download_ok', '1');
+            try { _queueAddNote(await api('/queue/add', 'POST', fd)); }
+            catch (e2) { if (typeof phosToast === 'function') phosToast((e2 && e2.message) || String(e2), {kind: 'danger'}); }
+          })) {
+        return;
+      }
       if (e.code === 'pack_missing' && e.body && e.body.what === 'base_models'
           && _videoModelOfferDownloadModal(e.message, { downloading: !!e.body.downloading })) {
         return;
@@ -11846,7 +11879,52 @@ function proHintDismiss(job) {
   document.querySelectorAll('.pro-hint-row').forEach(el => { if (el.dataset.proHint === job) el.remove(); });
 }
 
+// A picture job on the starter model that is not on this Mac: say so, with
+// the size on the button. One click starts it in Manage models' own queue.
+function _imageModelOfferDownloadModal(bodyText, body, retry) {
+  if (typeof _phModalShow !== 'function') return false;
+  // Any other picture model: nothing is fetched until the person says yes with the
+  // size in front of them; then the same picture is sent again and the render
+  // downloads the model first.
+  if (body && body.consent) {
+    if (typeof retry !== 'function') return false;
+    const name = body.name || T('queue.this_picture_model', 'This picture model');
+    return _phModalShow({
+      kicker: T('queue.needs_a_download', 'Needs a download'),
+      title: T('queue.picture_model_not_here_title', '{name} is not on this Mac yet', {name}),
+      body: body.size
+        ? T('queue.picture_model_consent_body', '{name} needs a {size} download first. The picture is made as soon as it finishes. Your other models stay as they are.', {name, size: body.size})
+        : T('queue.picture_model_consent_body_nosize', '{name} needs a large download first. The picture is made as soon as it finishes. Your other models stay as they are.', {name}),
+      primaryLabel: body.size
+        ? T('queue.download_size_and_make', 'Download ({size}) and make it', {size: body.size})
+        : T('queue.download_and_make', 'Download and make it'),
+      onPrimary: () => retry(),
+      secondaryLabel: T('queue.not_now', 'Not now'),
+    });
+  }
+  const downloading = !!(body && body.downloading);
+  return _phModalShow({
+    kicker: T('queue.needs_a_download', 'Needs a download'),
+    title: T('queue.picture_model_not_downloaded_title', 'Quick pictures is not downloaded yet'),
+    body: bodyText,
+    primaryLabel: downloading ? T('queue.open_models', 'Open Models')
+      : T('queue.download_size', 'Download ({size})', {size: (body && body.size) || ''}),
+    onPrimary: downloading ? () => openModelsModal() : async () => {
+      try {
+        const r = await fetch('/models/choices', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                                                   body: 'selected=' + encodeURIComponent((body && body.model) || 'flux2') + '&center=1'});
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok && typeof licenceHandle === 'function' && r.status === 451) { openModelsModal(); return; }
+        if (!r.ok) { openModelsModal(); return; }
+        phosToast(T('queue.picture_model_downloading', 'Downloading Quick pictures. Generate again when it finishes.'));
+        if (typeof initModelChoiceChip === 'function') initModelChoiceChip();
+      } catch (_) { openModelsModal(); }
+    },
+    secondaryLabel: T('queue.not_now', 'Not now'),
+  });
+}
 function _videoModelOfferDownloadModal(bodyText, opts) {
+  if (opts && opts.body && opts.body.what === 'image_model') return _imageModelOfferDownloadModal(bodyText, opts.body);
   if (typeof _phModalShow !== 'function') return false;
   const downloading = !!(opts && opts.downloading);
   const canStart = !downloading && typeof downloadFirstVideo === 'function';
@@ -11868,7 +11946,7 @@ Object.assign(globalThis, {proHintSee, proHintDismiss});
 Object.assign(globalThis, {h3AppInstallStart, h3AppInstallStop, h3AppInstallRender});
 Object.assign(globalThis, {_h3RefsUpdate, _h3RefsRestore, h3RefsGet, h3RefsChanged, _h3RefsEtaMin,
   _h3RefsFocusGet, _h3RefsOfferDownloadModal, h3RefsSubmitBlock,
-  _videoModelOfferDownloadModal});
+  _videoModelOfferDownloadModal, _imageModelOfferDownloadModal});
 
 
 // ===== Re-voice (Pro) =====

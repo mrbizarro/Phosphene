@@ -40,6 +40,31 @@ function h3Capable() {
   }
 }
 
+// MiniMax-H3-Image (pictures on the H3 engine): the panel's _image_engine_fit(H3IMAGE_PEAK_GB),
+// 28.5 GB measured peak + 4 GB, against total RAM in GiB. A 36 GB Mac fits, a 32 GB one does not
+// (test_h3_pictures_menu.py holds this to the panel's numbers).
+const H3_PICTURES_MIN_BYTES = Math.ceil((28.5 + 4) * 1024 * 1024 * 1024)
+function h3PicturesCapable() {
+  try { return os.totalmem() >= H3_PICTURES_MIN_BYTES } catch (e) { return false }
+}
+
+// Install sizes from install_components.json, the one manifest the panel, the chooser and the
+// installers read (install_components.totals, mirrored: `have` costs nothing, a compact engine
+// still to build brings its source download, a build-only source is not kept).
+function icTotals(installRoot, kind, have) {
+  try {
+    const m = JSON.parse(fs.readFileSync(path.join(installRoot, "install_components.json"), "utf8"))
+    const spec = m.installs[kind].after, comps = m.components
+    const needs = spec.needs || [], build = spec.build_only || []
+    const skip = new Set(have || [])
+    const sources = build.filter(s => needs.some(n => comps[n].built_from === s && !skip.has(n)))
+    const dl = c => skip.has(c) ? 0 : Number(comps[c].download_bytes)
+    const disk = c => skip.has(c) ? 0 : Number(comps[c].disk_bytes)
+    return { download: needs.reduce((a, c) => a + dl(c), 0) + sources.reduce((a, c) => a + dl(c), 0),
+             kept: needs.reduce((a, c) => a + disk(c), 0) }
+  } catch (e) { return null }
+}
+
 function musicCapable() {
   // Same floor as MUSIC_MIN_RAM_GB (16 GB since 4.19.12). A "16 GB" Mac reports
   // 17179869184 bytes, so the decimal 16e9 admits it and nothing smaller.
@@ -330,15 +355,6 @@ module.exports = {
     // panel said installed and this said not, so Pinokio offered a 75 GB
     // install for weights already on disk. Two consumers, one manifest, and now
     // one resolution rule.
-    const h3_weights = (capH3.models || []).every(rel =>
-      (capH3.model_roots || []).some(root => h3Resolves(root + "/" + rel)))
-    const h3_ready = h3_venv && h3_runner && h3_weights
-    // Weights on disk but the code/venv gone → a REPAIR, not a 75 GB install.
-    // install_h3.js is idempotent and skips every intact weight, so the same
-    // script serves both; only the label changes, because telling a user to
-    // "install ~75 GB" when they already have the 75 GB is the thing that
-    // made this look like data loss.
-    const h3_repair = h3_weights && !h3_ready
     // The compact Q8 engine, built locally at the end of install_h3.js. A 16-59
     // GB Mac cannot render H3 without it (the panel's h3_capable()), and once
     // the weights are complete `h3_ready` is true — so the only entry left was
@@ -348,11 +364,15 @@ module.exports = {
     // (non-empty). "At least one shard" let a pack missing four of five read as
     // built, hiding the Build entry that repairs it (Codex H3-04). A pack with
     // no index predates it and keeps the one-shard rule.
-    const h3_q8 = (capH3.model_roots || []).some(root => {
+    // `requireMarker`: also demand h3_build_q8.sh's `.built_ok` (written only
+    // after load_dit() passed in a fresh process) - the test for a pack that may
+    // stand in for a removed source (panel: _h3_q8_pack_validated).
+    const h3Q8At = (requireMarker) => (capH3.model_roots || []).some(root => {
       try {
         const dir = h3Path(root + "/h3-dit-q8")
         if (!fs.existsSync(path.join(dir, "config.json"))
             || !fs.existsSync(path.join(dir, "quant_config.json"))) return false
+        if (requireMarker && !fs.existsSync(path.join(dir, ".built_ok"))) return false
         const idx = path.join(dir, "model.safetensors.index.json")
         if (!fs.existsSync(idx)) {
           return fs.readdirSync(dir).some(n => /^model-.*\.safetensors$/.test(n))
@@ -363,6 +383,35 @@ module.exports = {
         })
       } catch (e) { return false }
     })
+    const h3_q8 = h3Q8At(false)
+    const h3_q8_validated = h3Q8At(true)
+    // The source (capH3.dit) may be replaced by a validated compact engine: the
+    // panel renders the pack on every Mac, and a user may free the 41 GB after
+    // the build (17 Nov 2026). Without this the menu offered a 75 GB "Repair".
+    const h3_weights = (capH3.models || []).every(rel =>
+      (capH3.model_roots || []).some(root => h3Resolves(root + "/" + rel))
+      || (rel === capH3.dit && h3_q8_validated))
+    const h3_ready = h3_venv && h3_runner && h3_weights
+    // Weights on disk but the code/venv gone → a REPAIR, not a 75 GB install.
+    // install_h3.js is idempotent and skips every intact weight, so the same
+    // script serves both; only the label changes, because telling a user to
+    // "install ~75 GB" when they already have the 75 GB is the thing that
+    // made this look like data loss.
+    const h3_repair = h3_weights && !h3_ready
+    // PICTURE-ONLY (17 Nov 2026): MiniMax-H3-Image needs the engine + venv and the shared text
+    // encoder (capabilities.h3_pictures), not the video files above. Same root rule as the
+    // panel's h3_text_paths(): every text file beneath ONE root.
+    const capPics = ((required.capabilities || {}).h3_pictures) || {}
+    const h3_text = (capPics.models || []).length > 0 && (capPics.model_roots || []).some(root =>
+      capPics.models.every(rel => h3Resolves(root + "/" + rel)))
+    const h3_pictures_ready = h3_venv && h3_text && (capPics.paths || []).every(h3Resolves)
+    const picSizes = icTotals(installRoot, "h3_pictures", [])
+    const H3_PICTURES_TEXT = "Install Hailuo H3 pictures only (MiniMax-H3-Image" + (picSizes
+      ? `, ~${Math.round(picSizes.download / 1e9)} GB download, ~${Math.round(picSizes.kept / 1e9)} GB kept)` : ")")
+    // The video part on its own once the text encoder is here: the panel's
+    // h3_add_video_menu_text() states the same number (h3_video minus h3_text).
+    const addVideo = icTotals(installRoot, "h3_video", ["h3_text"])
+    const H3_ADD_VIDEO_TEXT = `Add Hailuo H3 video (~${addVideo ? Math.round(addVideo.download / 1e9) : 47} GB more; the text encoder is kept)`
     let h3_small = false
     try { h3_small = os.totalmem() < H3_BF16_BYTES } catch (e) {}
     const h3_needs_build = h3_ready && !h3_q8 && h3_small && h3Capable()
@@ -377,14 +426,25 @@ module.exports = {
     const h3Offer = () => {
       if (!h3Capable()) return []
       if (!h3_ready) {
-        return [h3_repair
+        if (h3_repair) {
           // Quoted verbatim by the panel (H3_REPAIR_MENU_TEXT) -- change both.
-          ? { icon: "fa-solid fa-screwdriver-wrench", text: "Repair Hailuo H3 (weights kept — no re-download)", href: "install_h3.js" }
+          return [{ icon: "fa-solid fa-screwdriver-wrench", text: "Repair Hailuo H3 (weights kept — no re-download)", href: "install_h3.js" }]
+        }
+        const m = [h3_text
+          // A picture-only install is here: video is only the missing video files
+          // (install_h3.js -> h3_fetch_weights sees the text encoder and keeps it).
+          ? { icon: "fa-solid fa-comments", text: H3_ADD_VIDEO_TEXT, href: "install_h3.js" }
           // ENGINES ARE PEERS: "optional" told a user that half the panel's
           // video capability was a side dish. The entry names what it IS.
           // The panel's install card quotes this string verbatim -- change both
           // (H3_INSTALL_MENU_TEXT in mlx_ltx_panel.py).
           : { icon: "fa-solid fa-comments", text: "Install Hailuo H3 (second video engine, ~75 GB)", href: "install_h3.js" }]
+        // Pictures without the video model: engine + shared text encoder now, the picture
+        // pack from the Image Studio after. The panel's h3image hint quotes this entry.
+        if (!h3_pictures_ready && h3PicturesCapable()) {
+          m.push({ icon: "fa-solid fa-image", text: H3_PICTURES_TEXT, href: "install_h3_pictures.js" })
+        }
+        return m
       }
       if (h3_needs_build) {
         // Quoted verbatim by the panel (H3_BUILD_MENU_TEXT) -- change both.
@@ -566,6 +626,7 @@ module.exports = {
       sharp:      info.running("install_sharp.js"),
       qwen:       info.running("install_qwen.js"),
       h3:         info.running("install_h3.js"),
+      h3pics:     info.running("install_h3_pictures.js"),
       music:      info.running("install_music.js"),
     }
 
@@ -578,6 +639,7 @@ module.exports = {
     if (running.qwen)       return [{ default: true, icon: "fa-solid fa-images", text: "Installing Qwen-Image-Edit (multi-ref)", href: "install_qwen.js" }]
     if (running.music) return [{ default: true, icon: "fa-solid fa-music", text: "Installing the music engine (~11 GB)", href: "install_music.js" }]
     if (running.h3)         return [{ default: true, icon: "fa-solid fa-comments", text: "Installing Hailuo H3 (~75 GB)", href: "install_h3.js" }]
+    if (running.h3pics)     return [{ default: true, icon: "fa-solid fa-image", text: "Installing Hailuo H3 for pictures", href: "install_h3_pictures.js" }]
 
     // No env at all → fresh install path. Recovery shortcuts to user content
     // folders if a previous install left files behind.
@@ -682,6 +744,11 @@ module.exports = {
       // only the sharp/Q8 offers). install_h3.js is idempotent: runner
       // refresh, weights untouched.
       baseMenu.push({ icon: "fa-solid fa-rotate", text: "Update Hailuo H3 runner (weights kept — no re-download)", href: "install_h3.js" })
+    }
+    if (!h3_ready && h3_pictures_ready) {
+      // A picture-only install's runner refresh (the panel's engine_too_old note names this
+      // entry): install_h3_pictures.js re-pins the engine and fetches nothing it already has.
+      baseMenu.push({ icon: "fa-solid fa-rotate", text: "Update Hailuo H3 runner (weights kept — no re-download)", href: "install_h3_pictures.js" })
     }
     baseMenu.push(
       { icon: "fa-solid fa-rotate", text: "Update", href: "update.js" },

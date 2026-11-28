@@ -1945,13 +1945,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// ====== Models modal ======
-// Opens to /models snapshot. While open, the main poll() refreshes the
-// list every cycle so download progress appears live. Each row shows:
-//   ✓ ready (green)             — all repo files present
-//   ◐ partial (amber)           — some files there, some missing (e.g. interrupted)
-//   ⊘ missing (red)             — nothing on disk
-//   ↻ downloading (blue, anim)  — hf is currently fetching this repo
+// Legacy Models links open the shared Model Center in settings.js.
 // A refusal that names a file Pinokio already has (res.pinokio): the server's sentence, then two
 // actions - use it from Pinokio first, download second.
 function pinokioReuseToast(res, retry) {
@@ -1981,244 +1975,12 @@ async function reuseFromPinokio(key, btn) {
   }
   refreshModelsModal();
 }
-function openModelsModal() {
-  // SYS-19: the health popover's Models row opens this modal too (the
-  // real #modelsPill element is relocated into the popover by
-  // _hcRelocate) -- same under-the-popover overlap as the Tier modal.
-  if (typeof closeHealthPop === 'function') closeHealthPop();
-  document.getElementById('modelsModal').style.display = 'flex';
-  if (typeof renderModelsDriveRows === 'function') renderModelsDriveRows();
-  refreshModelsModal();
-}
+// Every "Models" door opens the Models page (webapp/js/models.js publishes openModelsModal).
 function closeModelsModal() {
-  document.getElementById('modelsModal').style.display = 'none';
+  skipModelChoices();
 }
-async function refreshModelsModal({ silent = false } = {}) {
-  const list = document.getElementById('modelsList');
-  const hint = document.getElementById('modelsHint');
-  const foot = document.getElementById('modelsFoot');
-  let data;
-  try { data = await api('/models'); }
-  catch (e) {
-    if (!silent) hint.textContent = T('preview.failed_to_load_models_panel', 'Failed to load models. Panel might be restarting — try again.');
-    return;
-  }
-  // SYS-17: the modal listed repos in registry order, which put the
-  // PREVIOUS-generation LTX-2.3 Q4 first (red border, unmet) and the
-  // engine this build actually renders with (LTX-2.5 base) 8th. Sorted
-  // client-side into the groups the fix asked for: installed/required
-  // for the active generation, then this generation's add-ons, then
-  // previous-generation rows last (still shown -- training needs them --
-  // just not leading with the one thing that reads as broken on a
-  // perfectly healthy install).
-  const repos = (data.repos || []).slice().sort((a, b) => {
-    const rank = (r) => {
-      if (!r.active) return 3;                          // previous generation
-      if (r.kind !== 'optional' && r.complete) return 0;  // required, installed
-      if (r.complete) return 1;                          // optional, installed
-      return 2;                                          // this generation, not yet fetched
-    };
-    return rank(a) - rank(b);
-  });
-  const active = data.active_download;
-  hint.innerHTML = data.hf_available
-    ? `${T('preview.each_row_shows_what_s', 'Each row shows what\'s on disk. Click')} <b>${T('preview.download', 'Download')}</b> ${T('preview.to_fetch_the_missing_files', 'to fetch the missing files; progress streams to the log at the bottom of the page. Everything is resumable and checksum-verified.')}`
-    : `<span style="color:var(--warning,#d29922)"><svg class="ph" aria-hidden="true" style="margin-right:4px;vertical-align:-2px"><use href="#ph-warning-fill"/></svg>${T('preview.the_download_tool_is_missing', 'The download tool is missing.')}</span> ` + distText(
-        T('preview.press_update_in_pinokio_then', 'Press Update in Pinokio, then come back.'),
-        T('preview.quit_phosphene_and_open_it', 'Quit Phosphene and open it again to repair it, then come back.'))
-      + T('preview.the_ltx_2_5_models_still', ' The LTX-2.5 models still download without it.');
-  // A row whose HOST pack is missing cannot usefully be downloaded: the add-on
-  // lands INSIDE that pack's directory and loads from there by name, so
-  // fetching it alone produces a folder holding two files and nothing else. The
-  // dependency is STATED, not enforced silently.
-  const completeByKey = {};
-  repos.forEach(r => { completeByKey[r.key] = !!r.complete; });
-  // 4.20: packs a fresh install queued for after Start. While the background
-  // fetcher holds the slot, a click on one of them moves it up the queue, so
-  // its button stays live; only a CLICKED download blocks the others.
-  const queuedKeys = new Set(data.deferred_pending || []);
-  const slotBlocked = !!(active && !active.background);
-  const rows = repos.map(r => {
-    let cls, icon, statusText, btnHtml;
-    // Per ROW, not per install. The 2.5 packs download from a GitHub release
-    // and need no `hf` at all — gating them on it disabled a button that would
-    // have worked, on the exact install the modal's own header tells to go
-    // ahead. `needs_hf` is derived from the registry's mirror block.
-    const hfOk = (data.hf_available ?? true) || (r.needs_hf === false);
-    const hostMissing = r.host_key && !completeByKey[r.host_key];
-    if (r.availability === 'unavailable' || (r.availability === 'read_only' && !r.complete)) {
-      cls = 'missing'; icon = '<svg class="ph" aria-hidden="true"><use href="#ph-x-circle"/></svg>';
-      statusText = escapeHtml(r.path_message);
-      btnHtml = '<button class="ghost" onclick="refreshModelsModal()">Check again</button>';
-    } else if (r.app_owned) {
-      // Mac app: the app is fetching this pack itself (app_models.json) - no
-      // second Download here; the server refuses one too.
-      cls = 'downloading';
-      icon = '<svg class="ph" aria-hidden="true"><use href="#ph-arrow-clockwise-bold"/></svg>';
-      statusText = (data.app_models && data.app_models.state === 'paused')
-        ? T('preview.download_paused', 'Download paused') : T('preview.downloading_in_the_background', 'Downloading in the background');
-      btnHtml = '';
-    } else if (active && active.key === r.key) {
-      cls = 'downloading';
-      icon = '<svg class="ph" aria-hidden="true"><use href="#ph-arrow-clockwise-bold"/></svg>';
-      const elapsed = Math.max(0, Math.round((Date.now()/1000) - (active.started_ts || 0)));
-      const last = active.last_line ? `<div class="progress">${escapeHtml(active.last_line)}</div>` : '';
-      statusText = `${active.background ? T('preview.downloading_in_the_background', 'Downloading in the background') : T('preview.downloading_2', 'Downloading')} · ${elapsed}s${last}`;
-      btnHtml = `<button class="ghost" onclick="cancelDownload()">${active.background ? T('preview.skip', 'Skip') : T('preview.cancel', 'Cancel')}</button>`;
-    } else if (r.complete) {
-      cls = 'ready'; icon = '<svg class="ph" aria-hidden="true"><use href="#ph-check-bold"/></svg>';
-      // `where: 'hf_cache'` means the files were resolved from
-      // ~/.cache/huggingface/ rather than the canonical mlx_models/
-      // dir. Common on manual / dev installs that pre-existed Pinokio
-      // and pulled the model via `huggingface-cli` or first-run helper.
-      const tag = r.availability === 'read_only' ? 'read-only' : (r.where === 'hf_cache' ? T('preview.hf_cache', 'HF cache') : 'local');
-      statusText = `Ready · ${r.total_files} files · ~${r.size_gb || '?'} GB · ${tag}`;
-      btnHtml = `<button class="ghost" disabled>${T('preview.installed_2', 'Installed')}</button>`;
-    } else if (r.present_files > 0) {
-      cls = 'partial'; icon = '<svg class="ph" aria-hidden="true"><use href="#ph-download-simple"/></svg>';
-      const left = r.total_files - r.present_files;
-      statusText = queuedKeys.has(r.key)
-        ? `Queued · downloads in the background after setup · ${r.present_files}/${r.total_files} files so far`
-        : `Partial · ${r.present_files}/${r.total_files} files · ${left} missing — resume to finish`;
-      btnHtml = hostMissing
-        ? `<button disabled title="${TA('preview.install_the_q8_weights_first', 'Install the Q8 weights first — the add-on lives inside that folder.')}">${T('preview.needs_q8', 'Needs Q8')}</button>`
-        : hfOk
-        ? `<button onclick="startDownload('${escapeHtml(r.key)}')" ${slotBlocked || (active && !queuedKeys.has(r.key)) ? 'disabled' : ''}>${queuedKeys.has(r.key) && active ? T('preview.download_next', 'Download next') : T('preview.resume', 'Resume')}</button>`
-        : `<button disabled>${T('preview.resume', 'Resume')}</button>`;
-    } else {
-      cls = 'missing'; icon = '<svg class="ph" aria-hidden="true"><use href="#ph-x-circle"/></svg>';
-      statusText = queuedKeys.has(r.key)
-        ? `Queued · downloads in the background after setup · ~${r.size_gb || '?'} GB`
-        : `Not installed · ~${r.size_gb || '?'} GB`;
-      btnHtml = hostMissing
-        ? `<button disabled title="${TA('preview.install_the_q8_weights_first', 'Install the Q8 weights first — the add-on lives inside that folder.')}">${T('preview.needs_q8', 'Needs Q8')}</button>`
-        : hfOk
-        ? `<button onclick="startDownload('${escapeHtml(r.key)}')" ${slotBlocked || (active && !queuedKeys.has(r.key)) ? 'disabled' : ''}>${queuedKeys.has(r.key) && active ? T('preview.download_next', 'Download next') : T('preview.download', 'Download')}</button>`
-        : `<button disabled>${T('preview.download', 'Download')}</button>`;
-    }
-    // Next update: Pinokio already holds this pack whole - reuse it first (no download, no extra
-    // disk), download second. Shown only while the pack is missing here.
-    if (r.pinokio && !r.complete && !r.app_owned && !(active && active.key === r.key)) {
-      const pk = r.pinokio, gb = pk.bytes ? ` (${(pk.bytes / 1e9).toFixed(1)} GB)` : '';
-      statusText += `<div style="color:#c9b8ff;margin-top:2px">${T('preview.it_is_already_in_your', 'It is already in your Pinokio install{gb}. Reuse it: no download{v}.', {gb, v: pk.same_volume ? T('preview.no_extra_disk', ', no extra disk') : ''})}</div>`;
-      const _dl = (hostMissing ? '' : btnHtml.replace(/>(Download|Resume)([^<]*)</, '>Download instead<').replace(/^<button onclick/, '<button class="ghost" onclick'));
-      btnHtml = '<span style="display:flex;flex-direction:column;gap:6px;align-items:stretch">' + (pk.same_volume
-        ? `<button onclick="reuseFromPinokio('${escapeHtml(r.key)}', this)">${T('preview.reuse_from_pinokio', 'Reuse from Pinokio')}</button>`
-        : `<button disabled title="${TA('preview.pinokio_is_on_another_drive', 'Pinokio is on another drive; reusing would copy the model here. Download it instead.')}">${T('preview.reuse_from_pinokio', 'Reuse from Pinokio')}</button>`)
-        + _dl + '</span>';
-    }
-    // "required" means required BY THIS BUILD. A base pack from the retired
-    // generation is neither required nor optional — it is previous, and saying
-    // so is the difference between an inventory and a claim.
-    const kindBadge = (r.active === false)
-      ? `<span style="color:var(--muted)">${T('preview.previous_generation', 'previous generation')}</span>`
-      // 4.20: queued by a fresh install for after Start - not something the
-      // renderer is waiting on, whatever its registry kind says.
-      : queuedKeys.has(r.key)
-      ? `<span style="color:var(--muted)">${T('preview.arrives_after_setup', 'arrives after setup')}</span>`
-      : r.kind === 'optional'
-      ? `<span style="color:var(--muted)">optional</span>`
-      : `<span style="color:var(--success,#3fb950)">required</span>`;
-    // SYS-42: this row used to lead with "dgrauet/ltx-2.3-mlx-q4 ->
-    // mlx_models/ltx-2.3-mlx-q4" — a repo id and a filesystem path, always
-    // visible, ahead of the one thing a non-engineer can act on (what this
-    // pack unlocks, how big it is, whether it's here). The report's own fix:
-    // "one line per pack ... Put the path and repo behind 'Details'." The
-    // outcome line now leads; repo_id/local_dir move into a closed
-    // <details> that opens the same info for anyone who does want it
-    // (debugging a mis-pointed LTX_Q8_LOCAL, filing an issue, etc).
-    return `
-      <li class="${cls}">
-        <span class="icon">${icon}</span>
-        <div class="meta">
-          <span class="ttl">${escapeHtml(r.name)} · ${kindBadge}</span>
-          <span class="sub">${statusText}${r.blurb ? ' · ' + escapeHtml(r.blurb) : ''}</span>
-          <details class="model-row-details">
-            <summary>${T('preview.details', 'Details')}</summary>
-            <span class="sub">${escapeHtml(r.repo_id)} → ${escapeHtml(r.local_dir)}</span>
-          </details>
-        </div>
-        ${btnHtml}
-      </li>`;
-  }).join('');
-  // Hailuo H3 — an optional PACK, not an `hf download` repo (clone + its own
-  // venv + ~75 GB of weights), so it can't come from the manifest loop above.
-  // It still belongs in this list: this is where users look for "what else can
-  // I install". Rendered from the live /status snapshot, with a button that
-  // routes to the same install card the engine pill opens.
-  let h3Row = '';
-  {
-    const h3 = (LAST_STATUS && LAST_STATUS.h3) || (typeof H3 === 'object' ? H3 : null);
-    if (h3 && h3.capable) {
-      const ready = !!h3.available;
-      const cls = ready ? 'ready' : 'missing';
-      const icon = ready
-        ? '<svg class="ph" aria-hidden="true"><use href="#ph-check-bold"/></svg>'
-        : '<svg class="ph" aria-hidden="true"><use href="#ph-x-circle"/></svg>';
-      const statusText = ready
-        ? distText(`Ready · engine picker unlocked · ${escapeHtml(h3.root || '')}`,
-                   T('preview.ready_engine_picker_unlocked', 'Ready · engine picker unlocked'))
-        : h3.preparing
-        ? T('preview.getting_ready_on_this_mac', 'Getting ready on this Mac')
-        : distText(T('preview.available_to_install_one_click', 'Available to install · one click in the Pinokio sidebar'),
-                   (h3.app_install && h3.app_install.supported && h3.app_install.ram_ok)
-                     ? (h3.app_install.active ? T('preview.downloading_on_this_mac', 'Downloading on this Mac') : T('preview.ready_to_download_one_click', 'Ready to download · one click'))
-                     : T('preview.not_available_on_this_mac', 'Not available on this Mac'));
-      const btn = ready
-        ? `<button class="ghost" disabled>${T('preview.installed_2', 'Installed')}</button>`
-        : h3.preparing ? ''
-        : `<button onclick="openH3InstallCard()">${distText(T('preview.how_to_install', 'How to install'), (h3.app_install && h3.app_install.supported && h3.app_install.ram_ok) ? T('preview.download', 'Download') : T('preview.about_h3', 'About H3'))}</button>`;
-      h3Row = `
-        <li class="${cls}">
-          <span class="icon">${icon}</span>
-          <div class="meta">
-            <span class="ttl">${T('preview.hailuo_h3_minimax_h3_fl2va', 'Hailuo H3 (MiniMax-H3 FL2VA) ·')} <span style="color:var(--muted)">${T('preview.second_video_engine', 'second video engine')}</span></span>
-            <span class="sub">${T('preview.a_peer_of_ltx_one', 'A peer of LTX — one prompt in, video + synced dialogue + sound out')}</span>
-            <span class="sub">${statusText} · ${escapeHtml(h3.size_note || '')}</span>
-          </div>
-          ${btn}
-        </li>`;
-    }
-  }
-  let musicRow = '';
-  const music = (LAST_STATUS && LAST_STATUS.music) || BOOT.music;
-  if (music && music.capable) {
-    const inst = (LAST_STATUS && LAST_STATUS.music_install) || {};
-    const statusText = music.available
-      ? T('preview.ready_compose_unlocked_in_the', 'Ready · Compose unlocked in the Audio tab · {v}', {v: escapeHtml(music.root || '')})
-      : inst.active ? `Installing… ${inst.percent || 1}% · ${escapeHtml(inst.step_label || '')}`
-      : music.repairable ? distText(T('preview.weights_on_disk_engine_needs', 'Weights on disk · engine needs repair'), T('preview.weights_on_disk_needs_a', 'Weights on disk · needs a quick setup'))
-      : T('preview.available_to_install_one_click_2', 'Available to install · one click here or in Audio → Compose · ~11 GB · needs {min_ram_gb} GB unified memory', {min_ram_gb: music.min_ram_gb});
-    musicRow = `<li class="${music.available ? 'ready' : 'missing'}">
-      <span class="icon">♪</span><div class="meta">
-        <span class="ttl">${T('preview.yue2_music_engine', 'YuE2 · music engine')}</span>
-        <span class="sub">${T('preview.lyrics_and_a_style_description', 'Lyrics and a style description in, a finished song out — vocals and arrangement together')}</span>
-        <span class="sub">${statusText}</span></div>
-      ${music.available ? '<button class="ghost" disabled>Installed</button>'
-        : `<button onclick="openMusicInstallCard()">${inst.active ? T('preview.progress', 'Progress') : music.repairable ? T('preview.repair', 'Repair') : T('preview.install', 'Install')}</button>`}
-    </li>`;
-  }
-  const html = (rows + h3Row + musicRow) || `<li class="empty-state">No model manifest found — required_files.json is missing or unreadable.</li>`;
-  if (list._html !== html) {
-    const active = document.activeElement;
-    const action = list.contains(active) ? active.getAttribute('onclick') : null;
-    list._html = html;
-    list.innerHTML = html;
-    if (action) Array.from(list.querySelectorAll('button')).find(b => b.getAttribute('onclick') === action)?.focus();
-  }
-  // Footer summarises required vs optional counts.
-  // Count only what THIS BUILD needs. 2.3's two base rows were inside
-  // "Required: N/M ready", which made §7.1's first-visit contract
-  // ("Required: 2/2 ready") unreachable on any machine that also has 2.3.
-  const reqRepos = repos.filter(r => r.kind !== 'optional' && r.active !== false);
-  const optRepos = repos.filter(r => r.kind === 'optional' && r.active !== false);
-  const prevRepos = repos.filter(r => r.active === false);
-  const reqReady = reqRepos.filter(r => r.complete).length;
-  const optReady = optRepos.filter(r => r.complete).length;
-  foot.innerHTML = `
-    <div>Required: ${reqReady}/${reqRepos.length} ready &nbsp;·&nbsp; Optional: ${optReady}/${optRepos.length} ready${
-      prevRepos.length ? ` &nbsp;·&nbsp; <span style="color:var(--muted)">${prevRepos.length} from a previous generation (Settings → Storage)</span>` : ''}</div>
-    <div style="margin-top:4px">Tip: downloads resume on retry — closing this dialog mid-download keeps it running in the background.</div>`;
+async function refreshModelsModal() {
+  return refreshModelChoices();
 }
 async function startDownload(key) {
   let res;
@@ -2291,7 +2053,7 @@ Object.assign(globalThis, {
   _applyStgRowVisibility, _civitaiContextMeta, openCivitaiModal, civitaiRenderFamilyPills,
   spicyModeEnabled, renderSpicyAccess, civitaiNsfwRequested, renderCivitaiAuthBanner,
   closeCivitaiModal, civitaiSearch, civitaiLoadMore, renderCivitaiGrid,
-  openModelsModal, closeModelsModal, refreshModelsModal, startDownload,
+  closeModelsModal, refreshModelsModal, startDownload,
   cancelDownload, packNeededToast, pinokioReuseToast, reuseFromPinokio,
   // inline-handler targets: generated markup resolves these through the
   // global scope (the v4.9.0 regression, PR #69)

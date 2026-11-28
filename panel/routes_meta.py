@@ -365,6 +365,42 @@ def post_star_click(h, path, qs, ctype) -> None:
     h._json({"ok": True}); return
 
 
+@get("/version/rollback")
+def get_version_rollback(h, parsed) -> None:
+    # Settings > Updates > Earlier versions (version_rollback.py): the releases of the last 10 days,
+    # the running one marked, the rolled-back line and what blocks a switch right now.
+    lang = (parse_qs(parsed.query).get("lang") or [""])[0][:16] or None
+    h._json(P._version_rollback.view(lang))
+
+
+@post("/version/rollback")
+def post_version_rollback(h, path, qs, ctype) -> None:
+    # {tag, when}: when=now switches (Pinokio) or hands the tag to the Mac app; when=after_queue
+    # waits for the running render and the queue; when=cancel drops a waiting switch.
+    _rb = h._read_form_body()
+    if _rb is None:
+        return
+    _body, form = _rb
+    def _f(k):
+        v = form.get(k, [""])
+        return str((v[0] if isinstance(v, list) else v) or "").strip()
+    when = _f("when") or "now"
+    if when == "cancel":
+        h._json(P._version_rollback.cancel()); return
+    if when == "after_queue":
+        code, payload = P._version_rollback.schedule(_f("tag"))
+    else:
+        code, payload = P._version_rollback.start(_f("tag"))
+    h._json(payload, code)
+
+
+@post("/version/rollback/latest")
+def post_version_rollback_latest(h, path, qs, ctype) -> None:
+    # Back to latest: one event, then the page runs the normal Update (Pinokio) or asks the app.
+    P._version_rollback.back_to_latest_noted()
+    h._json({"ok": True, "install": "mac-app" if P._dist.is_mac_app() else "pinokio"})
+
+
 @post("/version/finish")
 def post_version_finish(h, path, qs, ctype) -> None:
     # Retry resumes the pinned transaction, including an interrupted fetch.

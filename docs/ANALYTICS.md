@@ -984,6 +984,27 @@ Nothing else; the usual super properties (edition, chip family, RAM) ride along.
 as every event. Every plan button opens the same page with the same tags as before
 (`utm_campaign=get-pro`, `utm_content=pro-modal`), so the site funnel reads them as one door.
 
+### `version_rollback`
+
+(Owner, 28 Nov 2026: "somebody was in mid-work, and they cannot go back to the previous version".)
+Settings > Updates > **Earlier versions** (`version_rollback.py`). One event when someone switches the
+Studio to another release from the last 10 days, and one when they press **Update to latest** while
+rolled back. It tells us which release hurts people: many switches away from 5.0.x means 5.0.x broke
+something. Closed fields and version labels only:
+
+| prop | type | values | why |
+|---|---|---|---|
+| `from_version` | string | `"5.0.90"` | The release they left (a version label, at most 16 characters) |
+| `to_version` | string | `"5.0.89"` | The release they chose; on `direction: latest`, the newest release they go back to |
+| `direction` | string | `back`, `forward`, `latest` | `back`/`forward`: a chosen release older/newer than the running one; `latest`: Update to latest pressed while rolled back |
+| `install` | string | `pinokio`, `mac-app` | Where the switch happens (the Studio moves its own checkout, or hands the tag to the app) |
+| `outcome` | string | `ok`, `handed_to_app`, `pressed`, `not_found`, `not_released`, `already_there`, `update_running`, `git_failed` | `ok`: the Pinokio checkout moved; `handed_to_app`: the Mac app got the tag (the app reports the rest); `pressed`: Update to latest; the others are the closed reasons a switch did not happen |
+
+No path, no git output, no commit id, no file name. Same opt-out as every event.
+
+The Mac app (5.0.91+ app build with the rollback) sends the same event name from its own side once the
+switch really happens or is refused: `install: mac-app`, `direction` `back` or `latest`, versions only.
+
 ### `pro_hint`
 
 (5.0.7; rebuilt around Fast draft in 5.0.20.) The one quiet "Pro would have made this clip in
@@ -1062,3 +1083,30 @@ wall clocks are omitted; M1–M3, M4 and M4 Pro, and other engines are unchanged
 consent and sanitization still apply. No prompt, file, licence or identity fields
 are added. Compare the same app version, OS and workload after collecting a
 switched-off baseline on this build. Old timing buckets cannot prove a small gain.
+
+### Model choices (16 Nov 2026, candidate)
+
+`model_choices` is emitted by `POST /models/choices` after validation and
+licence acceptance, when the choice is saved. It uses the existing analytics
+consent switch and normal install/distribution context. No event on opening,
+failed validation, unknown card IDs, insufficient space or rejected licences.
+
+Closed event-specific vocabulary:
+
+| Property | Values |
+| --- | --- |
+| `choice_schema` | integer `1` |
+| `choice_action` | `continue`, `skip` |
+| `choice_ltx` | boolean |
+| `choice_flux2` | boolean |
+| `choice_h3` | boolean |
+| `choice_pictures` | boolean |
+| `choice_music` | boolean |
+| `choice_voice` | boolean |
+
+These are checked cards, not successful downloads. Picture dependencies do not
+turn `choice_h3` on unless that card was also checked. Skip records all false.
+Repeated explicit submissions are separate choice events; use the latest per
+install for a selection funnel. Existing download/completion events still
+measure success. Paths, disk names, free-space values, prompts and arbitrary
+client properties are never accepted into this event.

@@ -271,6 +271,32 @@ function _phModalShow(opts) {
   return true;
 }
 
+// Smaller installs (17 Nov 2026): once the compact H3 engine is built and
+// validated, the 41 GB full-precision copy it was built from is used only by
+// the explicit Full (bf16) choice. Ask ONCE: the server remembers any answer
+// but yes (h3_source_retire_dismiss), never asks during a render, and checks
+// the compact engine again before it removes anything. Settings keeps the
+// same action for later.
+window._h3RetireAsked = false;
+function noteH3SourceRetire(h3) {
+  const r = h3 && h3.source_retire;
+  if (!r || !r.offer || window._h3RetireAsked || window._phModalOpen) return;
+  if (typeof LAST_STATUS !== 'undefined' && LAST_STATUS && LAST_STATUS.current) return;
+  window._h3RetireAsked = true;
+  const gb = Math.round((r.bytes || 0) / 1e9);
+  const keep = () => { fetch('/h3/source/retire/dismiss', { method: 'POST', body: new URLSearchParams({}) }).catch(() => {}); };
+  _phModalShow({
+    kicker: T('health.h3_free_kicker', 'Hailuo H3'),
+    title: T('health.h3_free_title', 'Free {gb} GB on this Mac?', {gb}),
+    body: T('health.h3_free_body', 'Hailuo H3 renders with its Compact engine. The {gb} GB full-precision copy it was built from is no longer used, and removing it does not change your videos. If you ever choose Full (bf16), Settings can download it again.', {gb}),
+    primaryLabel: T('health.h3_free_yes', 'Free {gb} GB', {gb}),
+    secondaryLabel: T('health.h3_free_keep', 'Keep it'),
+    onPrimary: () => { fetch('/h3/source/retire', { method: 'POST', body: new URLSearchParams({}) }).catch(() => {}); },
+    onSecondary: keep,
+    onCancel: keep,
+  });
+}
+
 function _phModalClose() {
   const wrap = document.getElementById('phModalWrap');
   if (wrap) wrap.hidden = true;
@@ -1506,6 +1532,7 @@ setInterval(refreshVersionPill, 5 * 60 * 1000);
 // Inline handlers in the markup and the other files resolve these through
 // the global scope; everything NOT listed here is private to this module.
 Object.assign(globalThis, {
+  noteH3SourceRetire,
   renderVersionPill, updateHealthChip, versionPillClick, versionDoPull, _uiEvent, armFirstUseReport,
   // SYS-19: closeHealthPop wasn't published -- openTierModal (settings.js)
   // and openModelsModal (preview.js) need it so clicking a health-popover

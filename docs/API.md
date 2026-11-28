@@ -1124,6 +1124,21 @@ packages, weights) is not installed by it. Since 4.17.4 the panel installs a
 missing Lip-sync voice separator itself at the next start (see
 `/a2v/separator`).
 
+### `GET /version/rollback`, `POST /version/rollback`, `POST /version/rollback/latest`
+
+Settings > Updates > Earlier versions (`version_rollback.py`). `GET ?lang=de` lists the releases of the
+last 10 days (at least 10), newest first: `{version, tag, date, line, silent, current, blocked}`, plus
+`current`, `latest`, `rolled_back` (`{from, to, latest, at}` while the running version is the one rolled
+back to), `refusal` (`{code, can_wait}` or null), `pending` and `install` (`pinokio` | `mac-app`).
+`POST tag=v5.0.89&when=now` switches: Pinokio moves its checkout's main back to that public release tag
+(fetched from GitHub, our server or GitLab; never over local edits), runs that release's dependency step
+when its pins differ and restarts by itself; the Mac app answers `{handoff: "app"}` and the page passes
+the tag to the app (bridge `versionSwitch`). `409 {code}` when it cannot happen now (`render_running`,
+`queue_waiting`, `download_running`, `update_running`, `local_edits`, `not_main`, `data_newer`, ...).
+`when=after_queue` waits for the render and the queue; `when=cancel` drops that. The settings file is
+copied to `state/backups/` first. `/version/rollback/latest` records Update to latest (the page then runs
+the normal Update).
+
 ### `POST /engine/repair`
 
 Re-runs only the engine-environment step (`scripts/pinokio/ltx_engine_env.sh`,

@@ -73,18 +73,21 @@ Every render also writes a small sidecar file beside it with its settings. That 
 
 [[pinokio]]
 Start appears once the runtime is ready. No models download before the app opens. Setup needs about 18 GB free, including 15 GB kept free for your work.
-
-For video, click **Download video models**. The default is **LTX-2.5 Q4**, about 27.5 GB with its prompt encoder. It supports your first text or image video without the larger Q8 pack. Both parts download in order, with progress in the panel. **Stop download** keeps partial files; click the download button again to resume.
-
-You can also choose **Images** or **Audio**. They have their own models, and do not need the video download. Enhance, the Storyboard planner and optional adapters offer a download when you use them. Nothing else starts downloading just because you opened the app.
 [[/pinokio]]
 [[mac-app]]
-The base set is about 28 GB: the LTX-2.5 engine, its text encoder and the preview decoder. Before anything downloads, the app shows every item and its size, the space needed and your free space. If the studio fits but the models don't, you can set up the studio now and download models later from inside it.
-
-Gemma 3 (what **Enhance** and the **Storyboard planner** run on) and the adapters for **Upscale & Face Fix**, **Control**, **Ingredients** and **Colorize** download when a feature first needs them: the feature says so and offers **Download now**.
+The app sets up the Studio first. No models download before you pick them.
 [[/mac-app]]
 
-Updating an existing install downloads and removes nothing.
+**Choose your models on first run.** A new install opens on **What do you want to make?**. It shows the models for video, pictures and sound with the size of each download, and the ones that suit this Mac's memory and free disk are already ticked. A card that cannot run here says **Not on this Mac**; one that needs the memory to itself says **Works best with other apps closed**. Untick what you don't need and press **Download**. While your models download, **Keep working** takes you to the Studio; when they are done the button reads **Start making**.
+
+### The Models page {#models}
+
+**Models** in the left rail lists every model and add-on, its download size, the memory it needs and the space it takes. Tabs sort them (**All**, **Installed**, **Video**, **Image**, **Audio**, **Add-ons**, **Community**), **Search models…** finds one by name, and **Fits this Mac** hides what cannot run here. A model with several versions has one row with a version menu: pick a version, then **Download**. Each download has its own **Pause**, **Resume** and **Retry**; an installed model offers **Repair** and **Remove**, and the **Installed** tab lists everything on disk, largest first. Come back here any time to add a model you skipped or free space.
+
+Enhance, the Storyboard planner and the optional adapters (**Upscale & Face Fix**, **Control**, **Ingredients**, **Colorize**) still download when a feature first needs them: the feature says so and offers a download. Nothing starts downloading just because you opened the app.
+
+
+Updating an existing install downloads and removes nothing, and does not show the first-run screen again.
 
 ## Updating {#update}
 
@@ -99,6 +102,20 @@ Updating an existing install downloads and removes nothing.
 - The version pill shows your version and commit. Click it to copy your build details for a bug report.
 - Updates come only from **Phosphene → Check for Updates…**. Your queue, settings, models and finished work are kept.
 - To repair the music engine, open **Audio → Compose** and click **Repair music engine**. Download Hailuo H3 from its card in the engine switch.
+[[/mac-app]]
+
+### Earlier versions {#earlier-versions}
+
+Something broke after an update? Open **Settings** and unfold **Earlier versions**. It lists every release from the last 10 days, newest first, with a line on what each one changed; the one you run is marked **This version**. Press **Use** on a row (for example **Use 5.0.92**) and the Studio restarts into that version by itself. To come back to the latest, update as usual: the older version shows its normal update offer. (Versions from 5.0.94 on also show *"You're on 5.0.92 (rolled back)"* with **Update to latest**.)
+
+- Your library, renders, characters, LoRAs, models and settings stay as they are. Your settings are also copied before every switch.
+- It waits while a render runs or jobs are queued (it offers **After the queue finishes**), during any model download or set-up, or while an update is being finished.
+- If Hailuo H3 on this Mac uses only its Compact engine (the full copy was freed or never downloaded), versions before 5.0.94 are not offered: they would ask for the full download again.
+[[pinokio]]
+- It refuses when the Studio folder has code edits of your own, so nothing of yours is overwritten.
+[[/pinokio]]
+[[mac-app]]
+- Pro members on the Mac app stay on the latest version for now: going back is not open to Pro there yet, and Phosphene keeps your Pro version.
 [[/mac-app]]
 
 ## The thank-you card {#star}

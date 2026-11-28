@@ -1,0 +1,277 @@
+{
+ "schema": 1,
+ "_comment": "Per-component download and kept sizes, and which components each install type needs. ONE source for the installers, the first-run chooser and the size report. 'exact' false = an estimate from the converter's byte forecast (validated exactly on the video pack). 'build_only' = downloaded to build a compact engine, then offered for removal (never forced). 'on_first_use' = fetched the first time a mode needs it. 'before' is the install as of 5.0.31, kept for the report. 'pro' true = a Pro add-on: listed for the size report and the Pro add-on rows, never counted in a Free install type's totals.",
+ "components": {
+  "h3_video_source": {
+   "label": "H3 video full-precision source",
+   "download_bytes": 41399442656,
+   "disk_bytes": 41399442656,
+   "exact": true,
+   "files": [
+    "deepbeep-pruned-bf16/MiniMax-H3-FL2VA-pruned_bf16.safetensors"
+   ],
+   "note": "Only needed to build the compact engine, or for the explicit full-precision choice."
+  },
+  "h3_video_q8": {
+   "label": "H3 video compact engine",
+   "download_bytes": 0,
+   "disk_bytes": 21704046956,
+   "exact": true,
+   "built_from": "h3_video_source",
+   "files": [
+    "h3-dit-q8/"
+   ],
+   "note": "Built on the Mac from the source; never downloaded (licence: no rehosting)."
+  },
+  "h3_text": {
+   "label": "H3 shared text encoder",
+   "download_bytes": 28234256541,
+   "disk_bytes": 28234256541,
+   "exact": true,
+   "files": [
+    "ddalcu-q8/text_encoder.safetensors",
+    "ddalcu-q8/config.json",
+    "ddalcu-q8/tokenizer.json",
+    "ddalcu-q8/tokenizer_config.json",
+    "ddalcu-q8/vocab.json",
+    "ddalcu-q8/merges.txt",
+    "ddalcu-q8/LICENSE",
+    "ddalcu-q8/NOTICE",
+    "ddalcu-q8/MODIFICATIONS.md",
+    "upstream-meta/FL2VA/text_encoder/config.json",
+    "upstream-meta/FL2VA/model_index.json"
+   ],
+   "note": "Shared by H3 video and H3 pictures: one copy."
+  },
+  "h3_video_vae": {
+   "label": "H3 video decoder",
+   "download_bytes": 5207808496,
+   "disk_bytes": 5207808496,
+   "exact": true,
+   "files": [
+    "ddalcu-q8/video_vae.safetensors"
+   ]
+  },
+  "h3_audio_vae": {
+   "label": "H3 sound decoder",
+   "download_bytes": 605254808,
+   "disk_bytes": 605254808,
+   "exact": true,
+   "files": [
+    "ddalcu-q8/audio_vae.safetensors"
+   ]
+  },
+  "h3_turbo_v10": {
+   "label": "H3 Turbo adapter",
+   "download_bytes": 1383677808,
+   "disk_bytes": 1956165254,
+   "exact": true,
+   "files": [
+    "turbo-lora/"
+   ],
+   "use": "turbo"
+  },
+  "h3_turbo_v13": {
+   "label": "H3 Turbo adapter (newer)",
+   "download_bytes": 1383677808,
+   "disk_bytes": 1956165376,
+   "exact": true,
+   "files": [
+    "turbo-lora/"
+   ],
+   "use": "turbo"
+  },
+  "h3_tae": {
+   "label": "H3 quick-draft decoder",
+   "download_bytes": 22709752,
+   "disk_bytes": 22709752,
+   "exact": true,
+   "files": [
+    "tae/taeh3.safetensors"
+   ],
+   "use": "draft"
+  },
+  "h3image_pack": {
+   "label": "H3 pictures engine",
+   "download_bytes": 68628441216,
+   "disk_bytes": 23844108128,
+   "exact": false,
+   "transient_bytes": 5839159904,
+   "note": "12 source shards are converted one at a time and removed; kept size is the estimated Q8 pack with its decoder and heads."
+  },
+  "yue2_default": {
+   "label": "Music engine (8-bit planner, acoustic model, decoder)",
+   "download_bytes": 6118775451,
+   "disk_bytes": 6118775451,
+   "exact": true
+  },
+  "yue2_ar_bf16": {
+   "label": "Music BF16 generator (acoustic conditioning)",
+   "download_bytes": 4331951136,
+   "disk_bytes": 4331951136,
+   "exact": true,
+   "files": [
+    "generator/ar-bf16.safetensors"
+   ],
+   "note": "Needed by EVERY song, not only the bf16 precision setting: the pinned engine (yue2-mlx 9253ed1, lyra/pipeline.py _load_model(for_nar=True)) loads the BF16 AR for the acoustic stage's conditioning prefill, and verify_conversion requires the file at start-up. Not deferrable without an engine change that changes output."
+  },
+  "h3_refs_source": {
+   "label": "References model source (Pro, Hailuo H3)",
+   "download_bytes": 41399442656,
+   "disk_bytes": 41399442656,
+   "exact": true,
+   "files": [
+    "h3-ref2va-source/MiniMax-H3-Ref2VA-pruned_bf16.safetensors"
+   ],
+   "pro": true,
+   "note": "Pro add-on, fetched only when a Pro member presses Get References (MiniMax's reference model, pinned revision). Built into h3_refs_q8, then removed."
+  },
+  "h3_refs_q8": {
+   "label": "References compact model (Pro, Hailuo H3)",
+   "download_bytes": 0,
+   "disk_bytes": 21704046956,
+   "exact": false,
+   "built_from": "h3_refs_source",
+   "files": [
+    "h3-ref2va-q8/"
+   ],
+   "pro": true,
+   "note": "Built on the Mac by the Free quantizer; same shape as h3_video_q8 (measured 20.2 GiB on 17 Nov 2026)."
+  },
+  "h3_refs_adapter": {
+   "label": "References speed adapter (Pro, Hailuo H3)",
+   "download_bytes": 1383677808,
+   "disk_bytes": 1383677808,
+   "exact": true,
+   "files": [
+    "h3-ref2va/h3_refs_speed_r128.safetensors"
+   ],
+   "pro": true,
+   "note": "Re-laid out on the Mac at the same size."
+  }
+ },
+ "installs": {
+  "h3_video": {
+   "label": "H3 video",
+   "before": {
+    "needs": [
+     "h3_video_source",
+     "h3_video_q8",
+     "h3_text",
+     "h3_video_vae",
+     "h3_audio_vae",
+     "h3_turbo_v10",
+     "h3_turbo_v13",
+     "h3_tae"
+    ]
+   },
+   "after": {
+    "needs": [
+     "h3_video_q8",
+     "h3_text",
+     "h3_video_vae",
+     "h3_audio_vae",
+     "h3_tae"
+    ],
+    "build_only": [
+     "h3_video_source"
+    ],
+    "on_first_use": [
+     "h3_turbo_v10",
+     "h3_turbo_v13"
+    ]
+   }
+  },
+  "h3_pictures": {
+   "label": "H3 pictures",
+   "before": {
+    "needs": [
+     "h3_video_source",
+     "h3_video_q8",
+     "h3_text",
+     "h3_video_vae",
+     "h3_audio_vae",
+     "h3_turbo_v10",
+     "h3_turbo_v13",
+     "h3_tae",
+     "h3image_pack"
+    ]
+   },
+   "after": {
+    "needs": [
+     "h3_text",
+     "h3image_pack"
+    ]
+   }
+  },
+  "h3_both": {
+   "label": "H3 video and pictures",
+   "before": {
+    "needs": [
+     "h3_video_source",
+     "h3_video_q8",
+     "h3_text",
+     "h3_video_vae",
+     "h3_audio_vae",
+     "h3_turbo_v10",
+     "h3_turbo_v13",
+     "h3_tae",
+     "h3image_pack"
+    ]
+   },
+   "after": {
+    "needs": [
+     "h3_video_q8",
+     "h3_text",
+     "h3_video_vae",
+     "h3_audio_vae",
+     "h3_tae",
+     "h3image_pack"
+    ],
+    "build_only": [
+     "h3_video_source"
+    ],
+    "on_first_use": [
+     "h3_turbo_v10",
+     "h3_turbo_v13"
+    ]
+   }
+  },
+  "music": {
+   "label": "Music",
+   "before": {
+    "needs": [
+     "yue2_default",
+     "yue2_ar_bf16"
+    ]
+   },
+   "after": {
+    "needs": [
+     "yue2_default",
+     "yue2_ar_bf16"
+    ]
+   }
+  },
+  "h3_references": {
+   "label": "Hailuo H3 References (Pro add-on, needs H3 video)",
+   "pro": true,
+   "after": {
+    "needs": [
+     "h3_refs_q8",
+     "h3_refs_adapter"
+    ],
+    "build_only": [
+     "h3_refs_source"
+    ],
+    "on_first_use": []
+   },
+   "before": {
+    "needs": [
+     "h3_refs_source",
+     "h3_refs_q8",
+     "h3_refs_adapter"
+    ]
+   }
+  }
+ }
+}

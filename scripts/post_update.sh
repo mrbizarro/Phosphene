@@ -300,7 +300,10 @@ echo 'Installing/refreshing the mflux image-engine pack (Ideogram 4 + Qwen-Edit)
 # unconditionally would create a 2.3 directory holding exactly one 1 GB file —
 # which the Models modal would then report "partial" and Storage would offer to
 # reclaim. A self-heal must not conjure the thing it heals.
-if [ -d "$ROOT/mlx_models/ltx-2.3-mlx-q4" ]; then
+# 5.0.87: the folder alone is not "installed". Manage models' Remove keeps the
+# folder and deletes the weights, and an Update must never re-download a model
+# the person removed: the self-heal runs only beside the 2.3 transformer itself.
+if [ -f "$ROOT/mlx_models/ltx-2.3-mlx-q4/transformer-distilled.safetensors" ]; then
   echo 'Ensuring the Q4 spatial upscaler is present (mosaic fix)…'
   defang "$HF" download dgrauet/ltx-2.3-mlx-q4 --local-dir "$ROOT/mlx_models/ltx-2.3-mlx-q4" --include 'spatial_upscaler_x2_v1_1.safetensors' \
     || echo 'WARN: spatial upscaler fetch failed — open the panel and click Repair to retry (fixes the mosaic).'
@@ -339,7 +342,10 @@ echo 'Choose new model downloads inside Phosphene.'
 H3_MODELS_ROOT="${LTX_H3_MODELS:-$ROOT/mlx_models/hailuo-h3}"
 H3_CHECKOUT="${LTX_H3_ROOT:-$ROOT/minimax-h3-mlx}"
 H3_DIT_REL='deepbeep-pruned-bf16/MiniMax-H3-FL2VA-pruned_bf16.safetensors'
-if { [ -f "$H3_MODELS_ROOT/models/$H3_DIT_REL" ] || [ -f "$H3_MODELS_ROOT/$H3_DIT_REL" ]; } \
+# A Q8-only install (source removed after a validated compact build) is an
+# installed H3 too: it still needs its checkout pinned and its venv on the set.
+if { [ -f "$H3_MODELS_ROOT/models/$H3_DIT_REL" ] || [ -f "$H3_MODELS_ROOT/$H3_DIT_REL" ] \
+     || [ -f "$H3_MODELS_ROOT/models/h3-dit-q8/.built_ok" ] || [ -f "$H3_MODELS_ROOT/h3-dit-q8/.built_ok" ]; } \
    && [ -d "$H3_CHECKOUT" ]; then
   # #74: the build script needs the v2 engine tree. Installs cloned before it
   # sat on the old branch and this step built against that forever. Move the

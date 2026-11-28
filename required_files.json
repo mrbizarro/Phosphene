@@ -22,7 +22,7 @@
     "enhance": {
       "label": "Prompt Enhance and the Storyboard planner",
       "blocking": false,
-      "_comment": "Gemma 3 runs these WHICHEVER generation renders, which is why it is still fetched on a fresh install -- but a missing or half-downloaded planner model costs you Enhance and the planner, not the renderer.",
+      "_comment": "Gemma 3 runs these WHICHEVER generation renders, and no install fetches it any more (the features offer it) -- a missing or half-downloaded planner model costs you Enhance and the planner, not the renderer.",
       "repos": [
         "gemma"
       ]
@@ -82,6 +82,8 @@
         "mlx_models/hailuo-h3/models",
         "mlx_models/hailuo-h3"
       ],
+      "_dit_comment": "`dit` is the 41 GB full-precision source. Its only jobs are building the compact engine (h3-dit-q8) and the explicit full-precision choice, so a VALIDATED compact engine (config + quant_config + .built_ok + every indexed shard) stands in for it in both consumers once the user freed that space (17 Nov 2026; panel _h3_holds_dit, pinokio.js h3_weights).",
+      "dit": "deepbeep-pruned-bf16/MiniMax-H3-FL2VA-pruned_bf16.safetensors",
       "models": [
         "deepbeep-pruned-bf16/MiniMax-H3-FL2VA-pruned_bf16.safetensors",
         "ddalcu-q8/text_encoder.safetensors",
@@ -90,6 +92,31 @@
         "upstream-meta/FL2VA/text_encoder/config.json"
       ],
       "_venv_comment": "INTERPRETERS ONLY. `bin/activate` was listed here and Pinokio accepted it, so a broken venv read as ready on one side and not the other. uv creates bin/python as a symlink chain into a shared managed interpreter, and installing another pack can move it -- leaving activate in place beside a dangling python. That is the v3.4.0 'installed other packs and Hailuo H3 vanished' report. Both consumers resolve the symlink (fs.existsSync / Path.exists both follow), so a dangling chain is false."
+    },
+    "h3_pictures": {
+      "label": "Hailuo H3 for pictures (MiniMax-H3-Image)",
+      "blocking": false,
+      "_comment": "Picture-only install (17 Nov 2026). MiniMax-H3-Image needs the H3 engine + venv and the SHARED text encoder below, NOT the video files capabilities.h3 lists (the 41 GB source, the video and audio decoders). pinokio.js offers install_h3_pictures.js when these are missing, and 'Add Hailuo H3 video' (install_h3.js, only the missing video files) once they are here. Every file under `models` is required beneath ONE of `model_roots` (the panel's h3_text_paths()). The picture pack itself is fetched by the panel's Image Studio.",
+      "paths": [
+        "minimax-h3-mlx/scripts/generate_h3_image.py"
+      ],
+      "venv_any": [
+        "minimax-h3-mlx/.venv/bin/python3.11",
+        "minimax-h3-mlx/.venv/bin/python"
+      ],
+      "model_roots": [
+        "mlx_models/hailuo-h3/models",
+        "mlx_models/hailuo-h3"
+      ],
+      "models": [
+        "ddalcu-q8/text_encoder.safetensors",
+        "ddalcu-q8/config.json",
+        "ddalcu-q8/tokenizer.json",
+        "ddalcu-q8/tokenizer_config.json",
+        "ddalcu-q8/vocab.json",
+        "ddalcu-q8/merges.txt",
+        "upstream-meta/FL2VA/text_encoder/config.json"
+      ]
     }
   },
   "install": {
@@ -136,8 +163,9 @@
       "_sidecars_comment": "Loader sidecars (2026-10-30, fleet #206): the latent upscalers are built from <stem>_config.json BEFORE their weights load, and a missing config builds the module with the library default (mid_channels 512) while the x2 weights are 1024 wide - the render dies with 'Expected shape (512,3,3,3,128) but received (1024,...) initial_conv.weight'. These small JSONs were fetched by the *.json include / the release manifest but never CHECKED, so a pack missing one read complete. Every completeness check now requires each sidecar present and non-empty (JSON files are below min_size_bytes, so they are checked here and not in files)."
     },
     {
+      "_kind_comment": "optional since the first-run chooser (25 Nov 2026). It read `base` (required) long after anything required it: nothing renders with it on the active generation, no install fetches it (install.before_start is empty), and capabilities.enhance is non-blocking. Enhance and the Storyboard planner offer it when they need it.",
       "key": "gemma",
-      "kind": "base",
+      "kind": "optional",
       "name": "Gemma 3 12B (4-bit text encoder)",
       "blurb": "LTX-2.3's text encoder — and what Enhance and the Storyboard planner run on, whichever generation renders.",
       "repo_id": "mlx-community/gemma-3-12b-it-4bit",

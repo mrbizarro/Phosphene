@@ -87,6 +87,13 @@ if { [ -f "$H3_MODELS_ROOT_PF/h3-dit-q8/.built_ok" ] || [ -f "$H3_MODELS_ROOT_PF
   # venv — a few GB, not a 22 GB build (4.17 Codex H3-6).
   NEED_GB=5
   NEED_WHY='a runner / environment refresh (weights and the compact engine are already built)'
+elif { [ -f "$H3_MODELS_ROOT_PF/h3-dit-q8/.built_ok" ] || [ -f "$H3_MODELS_ROOT_PF/models/h3-dit-q8/.built_ok" ]; } \
+   && { [ -f "$H3_MODELS_ROOT_PF/ddalcu-q8/text_encoder.safetensors" ] || [ -f "$H3_MODELS_ROOT_PF/models/ddalcu-q8/text_encoder.safetensors" ]; }; then
+  # Compact engine built, source removed to free space: nothing is rebuilt and
+  # the source is not fetched again (h3_fetch_weights) - a refresh, at most the
+  # two small decoders.
+  NEED_GB=11
+  NEED_WHY='a runner / environment refresh (the compact engine is built; its source is not downloaded again)'
 elif [ -f "$H3_MODELS_ROOT_PF/$H3_DIT_REL_PF" ] || [ -f "$H3_MODELS_ROOT_PF/models/$H3_DIT_REL_PF" ]; then
   NEED_GB=25
   NEED_WHY='the compact Q8 engine build (weights already on disk)'

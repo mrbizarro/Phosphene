@@ -60,7 +60,7 @@ const H3_BRANCH = "codex/h3-engine-v2"
 // one "FATAL error: <reason + what to do>" line when it fails - before this,
 // the preflight refused the download and the install carried on and started it.
 // `h3_enter` replaces the inline `cd`: a missing checkout used to end the `&&`
-// chain in silence. The two optional fetches (Turbo, TAE) never say "error:".
+// chain in silence. The optional TAE fetch never says "error:".
 // scripts/check_pinokio_scripts.js fails the build for a call that cannot stop.
 const RH3 = ". scripts/pinokio/h3_roots.sh && h3_enter && "
 
@@ -278,58 +278,18 @@ module.exports = {
       }
     },
 
-    // ---- Turbo v1.0: fetched from UPSTREAM, re-laid out on this Mac --------
-    // Target: lightx2v_v1.0_768p_ourlayout.safetensors - the runner-layout
-    // repack (SHA-256 d51d626fe0845da7e5845a47c323cf3f29086d44d24cb1a4b980882488746197).
-    // 4.19.8: Phosphene no longer hosts this file. It is a MiniMax H3 Model
-    // Derivative, and the H3 licence only allows distribution inside its
-    // Applicable Territory, so scripts/fetch_h3_turbo.py fetches the ORIGINAL
-    // from lightx2v/Minimax-h3-Turbo
-    // (minimax_h3_fl2v_turbo_4step_v1.0_768p_bf16.safetensors, pinned commit,
-    // source SHA-256 1bdabc2e9fce20b1db563b96bcf6e46adcad4c1964f423676436bf266cc7416c),
-    // re-lays it out locally (pure byte moves, no maths) and installs it only
-    // when the result matches the digest above - byte-identical to the file
-    // installs used to download, so Turbo behaves exactly as before. An
-    // install that already has the file is left alone.
-    // Do not substitute the raw v0.1 file
-    // `minimax_h3_fl2v_turbo_4step_v0.1.safetensors`: its alpha/rank scale
-    // lives OUTSIDE the checkpoint and at `--lora ...:1.0` it renders
-    // coloured noise. The ONLY accepted v0.1 fallback is the alpha-folded
-    // `lightx2v_v0.1_ourlayout_alpha8.safetensors`.
-    //
-    // BEST-EFFORT ON PURPOSE: the panel's /h3/turbo/install endpoint fetches
-    // the managed Turbo adapter on demand, so a transient network failure here
-    // must not fail a 75 GB install that is otherwise complete. The script
-    // resumes partials, verifies both digests and renames into place only
-    // after the check - a corrupt transfer is deleted, never installed. (One
-    // short line per command: Pinokio 8.0.x wedges its shell on ~350+
-    // character lines.)
-    {
-      method: "shell.run",
-      params: {
-        message: [
-          RH3 + ".venv/bin/python \"$APP_ROOT/scripts/fetch_h3_turbo.py\" --dir \"$H3_LAYOUT/turbo-lora\" || echo 'TURBO FETCH FAILED - panel offers a one-click retry'"
-        ]
-      }
-    },
-
-    // ---- lightx2v v1.3 (Best on High): fetched from UPSTREAM, built here ----
-    // Target: lightx2v_v1.3_768p_phosphene.safetensors (SHA-256
-    // 45ee324a31beacef7a2fbef019b99e16b35d80586dc4e0d60fecf6ca679751d8),
-    // built by scripts/fetch_h3_v13.py from LightX2V's original
-    // minimax_h3_fl2v_turbo_4step_v1.3_768p_bf16.safetensors (pinned commit,
-    // source SHA-256 97b775707bb5732e01dba0cf3833d3fe2947c953859d4d05ea3bd74894c43d2b).
-    // Never hosted by Phosphene: an H3 Model Derivative (MiniMax H3 Community
-    // License; LightX2V's code is Apache-2.0). BEST-EFFORT, like Turbo: the
-    // Speed row's "Get it" button runs the same script on demand.
-    {
-      method: "shell.run",
-      params: {
-        message: [
-          RH3 + ".venv/bin/python \"$APP_ROOT/scripts/fetch_h3_v13.py\" --dir \"$H3_LAYOUT/turbo-lora\" --licence-state \"${LTX_STATE_DIR:-$APP_ROOT/state}\" || echo 'V13 FETCH FAILED - the Speed row offers a retry'"
-        ]
-      }
-    },
+    // ---- Turbo v1.0 and lightx2v v1.3: fetched on FIRST USE, not here --------
+    // Until 5.0.32 this script built both LightX2V adapters here
+    // (scripts/fetch_h3_turbo.py -> lightx2v_v1.0_768p_ourlayout.safetensors,
+    // scripts/fetch_h3_v13.py -> lightx2v_v1.3_768p_phosphene.safetensors):
+    // 1.38 GB downloaded and 1.96 GB kept EACH (install_components.json:
+    // h3_turbo_v10, h3_turbo_v13), best-effort, whether or not the user ever
+    // picked Turbo or Best at High. The Mac app's own H3 install never fetched
+    // them. Now the first render that needs one fetches it with the SAME
+    // script (same pinned upstream source, same output digest), with a
+    // progress line in the job log: _h3_fetch_adapter_for_render in
+    // mlx_ltx_panel.py. The Speed row's "Get it" button still fetches v1.3 at
+    // any time. Phosphene hosts neither file (H3 Model Derivatives).
 
     // ---- TAE: the fast draft decoder (~23 MB) ------------------------------
     // H3's video decoder is a 36-layer ViT and it is the biggest FIXED cost in

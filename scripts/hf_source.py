@@ -379,10 +379,12 @@ class Rejected(Exception):
 
 
 def fetch_verified(url: str, dest: Path, size: int, sha256: str, *, part: "Path | None" = None,
-                   timeout: float = 60.0, attempts: int = 4, log=None, progress=None) -> None:
+                   timeout: float = 60.0, attempts: int = 4, log=None, progress=None,
+                   stop_event=None) -> None:
     """Download `url` into `dest`: grow `part` (resuming from its size), check the size and
     the SHA-256, then rename into place. Raises Rejected on a wrong file (the part is
-    removed), or the last network error."""
+    removed), InterruptedError if stop_event is set (keeping `part` for resume), or the
+    last network error."""
     dest = Path(dest)
     # Never "<name>.incomplete": that is huggingface_hub's own partial file, which it resumes
     # from Hugging Face and promotes by size alone; a mirror prefix must never get there.
@@ -390,6 +392,8 @@ def fetch_verified(url: str, dest: Path, size: int, sha256: str, *, part: "Path 
     dest.parent.mkdir(parents=True, exist_ok=True)
     last: "BaseException | None" = None
     for attempt in range(1, attempts + 1):
+        if stop_event is not None and stop_event.is_set():
+            raise InterruptedError("paused")
         have = part.stat().st_size if part.exists() else 0
         if have > size:
             part.unlink()
@@ -402,6 +406,8 @@ def fetch_verified(url: str, dest: Path, size: int, sha256: str, *, part: "Path 
                         have = 0               # the server sent the whole file: start over
                     with open(part, "ab" if have else "wb") as fh:
                         while True:
+                            if stop_event is not None and stop_event.is_set():
+                                raise InterruptedError("paused")
                             b = resp.read(CHUNK)
                             if not b:
                                 break
@@ -411,6 +417,8 @@ def fetch_verified(url: str, dest: Path, size: int, sha256: str, *, part: "Path 
                                 break
                             if progress:
                                 progress(have, size)
+                            if stop_event is not None and stop_event.is_set():
+                                raise InterruptedError("paused")
             got = part.stat().st_size if part.exists() else 0
             if got < size:
                 last = IOError(f"download interrupted at {got} of {size} bytes; kept for resume")
@@ -421,7 +429,7 @@ def fetch_verified(url: str, dest: Path, size: int, sha256: str, *, part: "Path 
                 raise Rejected(f"{dest.name} did not match its pinned size and checksum")
             os.replace(part, dest)
             return
-        except Rejected:
+        except (Rejected, InterruptedError):
             raise
         except urllib.error.HTTPError as e:
             if e.code in (401, 403, 404, 410, 429):
@@ -476,6 +484,22 @@ def hub_complete(repo_id: str, hub_root: Path, catalog: "dict | None" = None) ->
     if not entry:
         return False
     return _snapshot_sizes_ok(_repo_dir(hub_root, repo_id) / "snapshots" / entry["revision"], entry)
+
+
+def hub_installed(repo_id: str, hub_root: Path, catalog: "dict | None" = None) -> bool:
+    """True only when refs/main points to a complete cache snapshot holding every
+    catalog file at its exact size (never true for partial files or unlinked blobs)."""
+    entry = catalog_repo(repo_id, catalog)
+    if not entry:
+        return False
+    rdir = _repo_dir(hub_root, repo_id)
+    try:
+        cur = (rdir / "refs" / "main").read_text(encoding="utf-8").strip()
+    except OSError:
+        cur = ""
+    if not cur:
+        return False
+    return _snapshot_sizes_ok(rdir / "snapshots" / cur, entry)
 
 
 def _snapshot_sizes_ok(snap: Path, entry: dict) -> bool:
@@ -566,8 +590,98 @@ class _BlobLock:
             os.close(self.fd)
 
 
+def hub_remaining_bytes(repo_id: str, hub_root: Path, catalog: "dict | None" = None) -> int:
+    """Bytes still to download for a catalog repo (total minus complete files and in-flight partials)."""
+    entry = catalog_repo(repo_id, catalog)
+    if not entry:
+        return 0
+    rdir = _repo_dir(hub_root, repo_id)
+    snap = rdir / "snapshots" / str(entry["revision"])
+    # Also honour an already-complete snapshot at refs/main (same rule as seed_hub_cache).
+    try:
+        cur = (rdir / "refs" / "main").read_text(encoding="utf-8").strip()
+    except OSError:
+        cur = ""
+    if cur and _snapshot_sizes_ok(rdir / "snapshots" / cur, entry):
+        return 0
+    blobs = rdir / "blobs"
+    left = 0
+    for f in entry["files"]:
+        size = int(f["size"])
+        blob_name = str(f.get("blob") or f.get("sha256") or "")
+        done = 0
+        try:
+            if (snap / f["path"]).stat().st_size == size:
+                done = size
+        except OSError:
+            pass
+        if done < size and blob_name:
+            blob = blobs / blob_name
+            try:
+                if blob.is_file() and blob.stat().st_size == size:
+                    done = size
+            except OSError:
+                pass
+        if done < size and blob_name:
+            # Unverified partial files show download progress but never drive
+            # remaining bytes to 0 before verify, rename, symlinks and refs/main.
+            cap = max(0, size - 1) if size > 0 else 0
+            for cand in (blobs / (blob_name + ".phosphene-mirror-part"),
+                         blobs / (blob_name + ".incomplete")):
+                try:
+                    if cand.is_file():
+                        done = max(done, min(cap, cand.stat().st_size))
+                except OSError:
+                    pass
+        left += max(0, size - done)
+    return left
+
+
+def hub_repair_clean(repo_id: str, hub_root: Path, catalog: "dict | None" = None) -> int:
+    """Remove partial or damaged files for a catalog repo, keeping intact verified blobs.
+    Returns the number of files removed."""
+    entry = catalog_repo(repo_id, catalog)
+    if not entry:
+        return 0
+    rdir = _repo_dir(hub_root, repo_id)
+    blobs = rdir / "blobs"
+    removed = 0
+    # Clear the cached verification memo so every remaining blob is checked fresh.
+    vf = rdir / VERIFIED_FILE
+    if vf.exists():
+        try:
+            vf.unlink()
+        except OSError:
+            pass
+    if not blobs.is_dir():
+        return 0
+    expected = {str(f.get("blob") or f["sha256"]): (int(f["size"]), str(f["sha256"]).lower())
+                for f in entry["files"]}
+    for p in list(blobs.iterdir()):
+        name = p.name
+        if name.endswith((".phosphene-mirror-part", ".phosphene-part", ".incomplete", ".tmp")):
+            try:
+                p.unlink()
+                removed += 1
+            except OSError:
+                pass
+        elif name in expected:
+            size, sha = expected[name]
+            try:
+                ok = p.is_file() and p.stat().st_size == size and file_digest(p) == sha
+            except OSError:
+                ok = False
+            if not ok:
+                try:
+                    p.unlink()
+                    removed += 1
+                except OSError:
+                    pass
+    return removed
+
+
 def seed_hub_cache(repo_id: str, hub_root: Path, *, log=None, catalog: "dict | None" = None,
-                   progress=None, pinned: bool = False) -> bool:
+                   progress=None, pinned: bool = False, stop_event=None) -> bool:
     """Put every catalog file of `repo_id` into the Hugging Face cache, from the source this
     session uses, verified, laid out the way huggingface_hub itself lays it out (blobs/,
     snapshots/<commit>/, refs/main). Afterwards the engines load it offline. Returns True when
@@ -609,6 +723,8 @@ def seed_hub_cache(repo_id: str, hub_root: Path, *, log=None, catalog: "dict | N
     total = sum(int(f["size"]) for f in entry["files"])
     done = 0
     for f in sorted(entry["files"], key=lambda x: int(x["size"])):
+        if stop_event is not None and stop_event.is_set():
+            raise InterruptedError("paused")
         path, size, sha = str(f["path"]), int(f["size"]), str(f["sha256"]).lower()
         blob_name = str(f.get("blob") or sha)
         link = snap / path
@@ -626,13 +742,18 @@ def seed_hub_cache(repo_id: str, hub_root: Path, *, log=None, catalog: "dict | N
                 part = blob.with_name(blob_name + ".phosphene-mirror-part")
                 try:
                     fetch_verified(url, blob, size, sha, part=part,
-                                   progress=(lambda h, s, d=done: progress(d + h, total)) if progress else None)
+                                   progress=(lambda h, s, d=done: progress(d + h, total)) if progress else None,
+                                   stop_event=stop_event)
+                except InterruptedError:
+                    raise
                 except Exception as e:  # noqa: BLE001
                     if src == HF and _switch_after(e):
                         src = mirror_base()
                         announce(log)
                         url = f"{src}/{repo_id}/resolve/{rev}/{urllib.parse.quote(path)}"
-                        fetch_verified(url, blob, size, sha, part=part)
+                        fetch_verified(url, blob, size, sha, part=part,
+                                       progress=(lambda h, s, d=done: progress(d + h, total)) if progress else None,
+                                       stop_event=stop_event)
                     else:
                         raise
                 st = blob.stat()
@@ -650,7 +771,11 @@ def seed_hub_cache(repo_id: str, hub_root: Path, *, log=None, catalog: "dict | N
     _verified_save(rdir, record)
     refs.mkdir(parents=True, exist_ok=True)
     if current != rev:
-        (refs / "main").write_text(rev)
+        # Atomic: a quit mid-write must never leave an empty or half refs/main
+        # (the snapshot would read complete while nothing can resolve "main").
+        tmp = refs / f".main.{os.getpid()}.tmp"
+        tmp.write_text(rev)
+        os.replace(tmp, refs / "main")
     return True
 
 

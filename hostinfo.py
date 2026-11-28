@@ -155,6 +155,11 @@ def pressure_level() -> int:
 
 def chip_brand() -> str:
     """'Apple M1 Max' style string, or '' when unknown."""
+    # TEST ONLY, like PHOSPHENE_TEST_RAM_GB: a scratch panel that should look
+    # like another chip (the chooser walk for an 'M4, 16 GB'). Never set by a launcher.
+    fake = (os.environ.get("PHOSPHENE_TEST_CHIP") or "").strip()
+    if fake:
+        return fake if fake.startswith("Apple ") else "Apple " + fake
     if IS_MAC:
         return _sysctl("machdep.cpu.brand_string")
     for compat in _device_tree("compatible"):
