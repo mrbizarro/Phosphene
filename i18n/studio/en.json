@@ -14394,7 +14394,7 @@
    "where": "index.html:7543"
   },
   "proCompare.a_third_less_waiting": {
-   "text": "<0>A third less waiting.</0> M4 Max with 64 GB, same prompt and seed. Mac app, 36 GB or more. Longer H3 clips run at Free speed for now. LTX-2.5: about a quarter less waiting on a 5-second clip, on every Mac from 16 GB.",
+   "text": "<0>A third less waiting.</0> M4 Max with 64 GB, same prompt and seed. Mac app, 36 GB or more. Longer H3 clips run at Free speed for now. LTX-2.5: about a quarter less waiting on a 5-second Balanced clip, on Macs from 16 GB.",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
    "where": "index.html:7546"
   },
@@ -14548,12 +14548,12 @@
    "where": "index.html:7554"
   },
   "proModal.faster_ltx_video_on": {
-   "text": "Faster LTX video on every Mac from 16 GB",
+   "text": "Faster Balanced LTX video, on Macs from 16 GB",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
    "where": "index.html:7508"
   },
   "proModal.faster_ltx_video_on_2": {
-   "text": "Faster LTX video on every Mac from 16 GB",
+   "text": "Faster Balanced LTX video, on Macs from 16 GB",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
    "where": "index.html:7525"
   },

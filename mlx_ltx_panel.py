@@ -9530,7 +9530,11 @@ def _select_generation_profile(total_ram_gb: float, tier_key: str) -> dict:
             "ram_gb": round(float(total_ram_gb or 0), 1),
             "tier": tier_key,
             "compact": True,
-            "max_dim": 1024,
+            # 0 = no resolution cap. Lifted 28 Nov 2026 (card #1346): the 1024 cap
+            # came from a swap thrash on LONG native 24 fps clips, which
+            # auto_temporal_after_frames below still guards; the 16 Aug 2026
+            # 48 GB report ran the full size with no swap or slowdown.
+            "max_dim": 0,
             "auto_temporal_after_frames": 241,
             "warn_loras": 6,
             "note": (
