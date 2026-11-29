@@ -332,6 +332,222 @@ def owned_measure(p, paths):
     return on_disk, (0 if elsewhere else frees), elsewhere
 
 
+# ---- who else holds the same bytes ------------------------------------------
+# "Frees about 0 GB" was true but useless (owner, 29 Nov 2026): the Mac app's
+# first run clones a Pinokio install's models (pinokio_reuse), so both copies
+# point at the same blocks and removing one gives nothing back. The page has to
+# name the other copy, so the person knows where to remove it too.
+def clone_id(path):
+    """APFS clone family of one file (ATTR_CMNEXT_CLONEID), or None."""
+    if _GETATTRLIST is None:
+        return None
+    try:
+        request = _AttrList(5, 0, 0x80000000, 0, 0, 0, 0x00000100)
+        buf = ctypes.create_string_buffer(64)
+        if _GETATTRLIST(os.fsencode(str(path)), ctypes.byref(request), buf, 64, ctypes.c_ulong(0x21)) != 0:
+            return None
+        if not struct.unpack_from("5I", buf, 4)[4] & 0x100:
+            return None
+        return struct.unpack_from("Q", buf, 24)[0] or None
+    except Exception:                                              # noqa: BLE001
+        return None
+
+
+def _own_home(p):
+    try:
+        if model_choices._is_mac_app(p):
+            return Path(p._app_home()).resolve()
+    except Exception:                                              # noqa: BLE001
+        pass
+    return Path(p.ROOT).resolve() if getattr(p, 'ROOT', None) else None
+
+
+def _pinokio_homes_here(env, me, own):
+    """pinokio_reuse.pinokio_homes without its sweep of every drive under /Volumes: only
+    the configured homes, ~/pinokio, and a /Volumes home on the drive this copy is on."""
+    import json as _json
+    env = os.environ if env is None else env
+    found = []
+    if env.get('PHOSPHENE_PINOKIO_HOME'):
+        found.append(Path(env['PHOSPHENE_PINOKIO_HOME']))
+    for cfg in (me / '.pinokio/config.json', me / 'Library/Application Support/pinokio/config.json'):
+        try:
+            h = _json.loads(cfg.read_text()).get('home')
+            if h:
+                found.append(Path(h))
+        except (OSError, ValueError, AttributeError):
+            pass
+    found.append(me / 'pinokio')
+    own_drive = own.parts[2] if own and own.parts[:2] == ('/', 'Volumes') and len(own.parts) > 2 else None
+    out = []
+    for h in found:
+        parts = Path(h).parts
+        if parts[:2] == ('/', 'Volumes') and (len(parts) < 3 or parts[2] != own_drive):
+            continue
+        try:
+            r = Path(h).resolve()
+        except OSError:
+            continue
+        if r not in out and r.is_dir():
+            out.append(r)
+    return out
+
+
+def sibling_copies(p, env=None, home=None):
+    """[(code, [folders])] for every OTHER Phosphene copy on this Mac: each
+    Pinokio install (phosphene*.git) as 'pinokio:<folder>' and the Mac app's home
+    as 'mac_app'."""
+    me = Path(home) if home else Path.home()
+    own = _own_home(p)
+    # A clone lives on the same volume as its source: other drives are never walked
+    # (and an external drive that stopped answering cannot hold up the page).
+    try:
+        device = own.stat().st_dev if own else None
+    except OSError:
+        device = None
+
+    def same_volume(path):
+        try:
+            return device is None or path.stat().st_dev == device
+        except OSError:
+            return False
+    out = []
+    pinokio = []
+    for h in _pinokio_homes_here(env, me, own):
+        try:
+            pinokio.extend(sorted((h / 'api').glob('phosphene*.git')))
+        except OSError:
+            pass
+    for app in pinokio:
+        try:
+            r = app.resolve()
+        except OSError:
+            continue
+        if r == own or not (r / 'mlx_models').is_dir() or not same_volume(r):
+            continue
+        # One code per copy; the page words it in the reader's language.
+        out.append(('pinokio:' + r.name, [r / 'mlx_models', r / 'cache']))
+    mac = me / 'Library' / 'Application Support' / 'Phosphene'
+    try:
+        if mac.is_dir() and mac.resolve() != own and same_volume(mac):
+            out.append(('mac_app', [mac / 'models', mac / 'cache']))
+    except OSError:
+        pass
+    return out
+
+
+_SIBLINGS = {"at": -1e9, "key": None, "index": None}
+_SIBLINGS_LOCK = threading.Lock()
+SIBLINGS_MAX_AGE = 300.0
+
+
+def _sibling_index(p):
+    """(file name, size) -> [(label, path)] across the other copies, rebuilt
+    every few minutes. Symlinks are not followed (a drive link is not a copy)."""
+    with _SIBLINGS_LOCK:
+        own = str(_own_home(p))
+        if _SIBLINGS["index"] is not None and _SIBLINGS["key"] == own \
+                and time.monotonic() - _SIBLINGS["at"] < SIBLINGS_MAX_AGE:
+            return _SIBLINGS["index"]
+    index = {}
+    for label, folders in sibling_copies(p):
+        for folder in folders:
+            for dirpath, _dirs, names in os.walk(folder):
+                for name in names:
+                    path = Path(dirpath) / name
+                    try:
+                        st = path.lstat()
+                    except OSError:
+                        continue
+                    if st.st_size < 1_000_000 or not os.path.isfile(path) or path.is_symlink():
+                        continue
+                    index.setdefault((name, st.st_size), []).append((label, path))
+    with _SIBLINGS_LOCK:
+        _SIBLINGS.update(at=time.monotonic(), key=own, index=index)
+    return index
+
+
+def siblings_changed():
+    with _SIBLINGS_LOCK:
+        _SIBLINGS["at"] = -1e9
+
+
+def shared_with(p, paths, limit=4):
+    """The other Phosphene copies that hold the same blocks as the biggest shared
+    files of this model, as codes (plain_copies); [] when nothing is shared or the
+    other holder is not a Phosphene copy we know."""
+    files = []
+    pending = list(map(Path, paths))
+    while pending and len(files) < 5000:
+        path = pending.pop()
+        try:
+            if disconnected(path):
+                continue
+            if path.is_dir():
+                pending.extend(path.iterdir())
+            elif path.is_file():
+                files.append((path.stat().st_size, path))
+        except OSError:
+            pass
+    files.sort(key=lambda item: -item[0])
+    index = None
+    labels = []
+    for size_b, path in files[:limit]:
+        real = path.resolve()
+        private = private_bytes(real)
+        if private is None or private >= size_b * 0.5:
+            continue
+        cid = clone_id(real)
+        if cid is None:
+            continue
+        if index is None:
+            index = _sibling_index(p)
+        for label, other in index.get((path.name, size_b), []):
+            if label not in labels and other.resolve() != real and clone_id(other) == cid:
+                labels.append(label)
+    return plain_copies(labels)
+
+
+def plain_copies(labels):
+    """Codes for the page, one per copy: 'pinokio' for each Pinokio install (the page
+    says "2 copies of Phosphene in Pinokio"), 'mac_app' for the Mac app."""
+    return ['pinokio' if x.startswith('pinokio:') else x for x in labels]
+
+
+def where_stored(paths):
+    """Where a model kept outside this install really lives: the drive's name
+    and the folder, for the line that tells the person where to remove it."""
+    for path in map(Path, paths):
+        try:
+            if not (path.exists() or path.is_symlink()):
+                continue
+            r = path.resolve()
+        except OSError:
+            continue
+        drive = r.parts[2] if r.parts[:2] == ('/', 'Volumes') and len(r.parts) > 2 else ''
+        folder = r if r.is_dir() else r.parent
+        home = Path.home()
+        if drive:
+            shown = str(Path(*folder.parts[3:])) if len(folder.parts) > 3 else drive
+        else:
+            shown = '~/' + str(folder.relative_to(home)) if home in folder.parents else str(folder)
+        return {'drive': drive, 'folder': shown}
+    return None
+
+
+def share_facts(p, paths, disk, frees, elsewhere):
+    """The extra facts a row's Remove button needs to tell the truth."""
+    out = {'shared_with': [], 'stored_at': None}
+    if elsewhere:
+        out['stored_at'] = where_stored(paths)
+    elif disk and (disk - frees > 100_000_000 or frees < disk * 0.1):
+        try:
+            out['shared_with'] = shared_with(p, paths)
+        except Exception:                                          # noqa: BLE001
+            out['shared_with'] = []
+    return out
+
+
 _STORAGE = {"at": 0.0, "value": None, "busy": False}
 _STORAGE_LOCK = threading.Lock()
 STORAGE_MAX_AGE = 45.0
@@ -413,6 +629,7 @@ def inventory(p, plan):
         paths = targets(p, card['id'])
         offline = any(disconnected(x) for x in paths)
         card['disk_bytes'], card['frees_bytes'], card['shared_elsewhere'] = owned_measure(p, paths)
+        card.update(share_facts(p, paths, card['disk_bytes'], card['frees_bytes'], card['shared_elsewhere']))
         card['path'] = str(paths[0].resolve().parent) if paths else ''
         try:
             card['drive'] = model_choices.volume(paths[0])[1]
@@ -441,7 +658,9 @@ def inventory(p, plan):
         path = Path(row['location']) if row.get('where') == 'hf_cache' else Path(p.repo_dir(repo))
         if not path.is_absolute():
             path = p.ROOT / path
-        row['disk_bytes'], row['frees_bytes'], row['shared_elsewhere'] = owned_measure(p, [path / f for f in repo.get('files', [])])
+        files = [path / f for f in repo.get('files', [])]
+        row['disk_bytes'], row['frees_bytes'], row['shared_elsewhere'] = owned_measure(p, files)
+        row.update(share_facts(p, files, row['disk_bytes'], row['frees_bytes'], row['shared_elsewhere']))
         row['drive'] = str(path.resolve())
         row['state'] = 'disconnected' if disconnected(path) else ('installed' if row['complete'] else 'not_installed')
         if row['key'] in bad and row['state'] != 'disconnected':
@@ -466,6 +685,7 @@ def inventory(p, plan):
             state='disconnected' if offline else 'downloading' if installing else
                   'installed' if installed else 'failed' if err else 'not_installed',
             disk_bytes=disk_b, frees_bytes=frees_b, shared_elsewhere=shared_e, bytes=total_b,
+            reason=status.get('reason') or '', **share_facts(p, paths, disk_b, frees_b, shared_e),
             drive=model_choices.volume(paths[0])[1] if paths and not offline else '',
             path=str(paths[0].resolve()) if paths else '',
             progress=dict(done=min(disk_b, total_b), total=total_b, speed=None, eta=None) if installing and total_b else None))
@@ -489,9 +709,11 @@ def inventory(p, plan):
         elif state == 'downloading':
             state = 'paused'  # restart preserves bytes; no implicit new consent
         speed = model_choices._speed(key, done) if state == 'downloading' else None
+        disk_b, frees_b, shared_e = owned_measure(p, paths)
         plan['features'].append(dict(id=key, name='FLUX 3 [klein] ' + variant,
             endpoint='/models/choices/hub', hub=True, pro=False, enabled=True,
-            state=state, disk_bytes=owned_measure(p, paths)[0], frees_bytes=owned_measure(p, paths)[1], shared_elsewhere=shared_elsewhere(p, paths), bytes=total,
+            state=state, disk_bytes=disk_b, frees_bytes=frees_b, shared_elsewhere=shared_e, bytes=total,
+            **share_facts(p, paths, disk_b, frees_b, shared_e),
             drive=model_choices.volume(paths[0])[1] if not offline else '', path=str(paths[0].resolve()),
             progress=dict(done=done, total=total, speed=speed,
                           eta=int(left / speed) if speed else None)))
@@ -548,6 +770,7 @@ def community_rows(p, table, free, cards=None):
         rows.append(dict(id=cid, name=e['name'], line=e['what'], author=e['author'], licence=e['licence'],
                          source=e['source'], engine=e['repo'], bytes=total, size=total, state=state, installed=on,
                          disk_bytes=disk, frees_bytes=frees, shared_elsewhere=elsewhere, trigger=e.get('trigger'),
+                         **share_facts(p, paths, disk, frees, elsewhere),
                          base=e['base'], base_installed=bool(base.get('installed')), fit_row=fit,
                          progress=dict(done=job.get('done', 0), total=total, speed=None, eta=None) if job else None))
     return rows
@@ -636,7 +859,11 @@ def _remove_idle(p, key):
                 if fd is None:
                     return {'error': 'A download is using this model.'}, 409
                 locks.append(fd)
-            freed = measure(paths)[1]
+            disk_before, freed = measure(paths)
+            try:
+                others = shared_with(p, paths) if disk_before - freed > 100_000_000 else []
+            except Exception:                                      # noqa: BLE001
+                others = []
             for path in paths:
                 # Resolve directory links explicitly: keep the link and its working destination.
                 if path.is_dir():
@@ -668,7 +895,8 @@ def _remove_idle(p, key):
             state.setdefault('decided', True)
             model_choices.save(p, state)
             storage_changed()
+            siblings_changed()
             getattr(p, 'h3_status_invalidate', lambda: None)()
-            return {'ok': True, 'freed': freed}, 200
+            return {'ok': True, 'freed': freed, **({'shared_with': others} if others else {})}, 200
         finally:
             p.pack_folder_unlock(locks)

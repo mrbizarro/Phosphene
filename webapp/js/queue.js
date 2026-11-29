@@ -4678,6 +4678,26 @@ function nowCardFailureActions(last, info) {
       `<svg class="ph" aria-hidden="true"><use href="#ph-arrow-clockwise"/></svg>` +
       `<span>${T('queue.setup_finish', 'Finish setup')}</span></button>` + dismiss;
   }
+  // 29 Nov 2026: Hailuo H3 refused because other apps held the memory (16 GB
+  // Macs: about half of those who tried H3). Not a dead end any more: Make it
+  // smaller re-queues the first smaller shape the Studio found to fit what is
+  // free now (job.h3_smaller), Try anyway starts it regardless (the person's call).
+  if (last && last.refused_reason === 'memory_low' && (last.params || {}).engine === 'h3') {
+    const sm = last.h3_smaller && last.h3_smaller.h3_tier ? last.h3_smaller : null;
+    return (sm
+        ? `<button type="button" class="now-card-retry" data-action="retry-h3-smaller" data-tier="${escapeHtml(sm.h3_tier)}" ` +
+          `title="${escapeHtml(T('queue.h3_smaller_title', 'Make it again at a smaller size that fits the memory free now') + ': ' + (sm.label || ''))}">` +
+          `<svg class="ph" aria-hidden="true"><use href="#ph-arrow-clockwise"/></svg>` +
+          `<span>${T('queue.h3_make_smaller', 'Make it smaller')}</span></button>`
+        : '') +
+      `<button type="button" class="now-card-retry" data-action="retry-anyway" ` +
+      `title="${escapeHtml(T('queue.h3_try_anyway_title', 'Start it now. macOS may make room by compressing memory; it can be slower, and stops if the Mac runs out.'))}">` +
+      (sm ? '' : `<svg class="ph" aria-hidden="true"><use href="#ph-arrow-clockwise"/></svg>`) +
+      `<span>${T('queue.h3_try_anyway', 'Try anyway')}</span></button>` +
+      `<button type="button" class="now-card-retry" data-action="retry" ` +
+      `title="${escapeHtml(T('queue.retry_after_quitting', 'Retry after quitting some apps'))}">` +
+      `<span>${T('queue.retry', 'Retry')}</span></button>` + dismiss;
+  }
   // 4.17.5: a size refused because macOS's GPU watchdog stopped it (even in
   // short GPU steps) has one way forward - smaller. Retry as is would only be
   // refused again.

@@ -1744,7 +1744,7 @@ function _starCardBurst(card) {
   if (!ctx) return false;
   ctx.scale(dpr, dpr);
   const ox = b.left - rect.left + b.width / 2, oy = b.top - rect.top + b.height / 2;
-  const colors = ['#ffd391', '#ffe5b4', '#5eeaff', '#b14aff', '#f4f4f5'];
+  const colors = ['#ff2e9f', '#e2369a', '#5eeaff', '#b14aff', '#f4f4f5'];
   const parts = [];
   for (let i = 0; i < 44; i++) {
     const a = (Math.PI * 2 * i) / 44 + Math.random() * 0.3;

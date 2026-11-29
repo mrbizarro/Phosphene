@@ -1114,6 +1114,8 @@ async function refreshStorageSection() {
   const button = document.getElementById('storageCleanup');
   button.textContent = `Free up ${d.reclaimable_label}`;
   button.disabled = !d.reclaimable;
+  // Nothing superseded: no "Free up 0 GB" button (owner, 29 Nov 2026).
+  button.hidden = !d.reclaimable;
 
 }
 
@@ -2108,7 +2110,9 @@ _applyHdrPillAvailability();
 let proReturnFocus = null;
 // `where` names the door it was opened from, a closed slug (PRO_HINT_WHERE in mlx_ltx_panel.py, docs/ANALYTICS.md):
 // topbar, remote_hint, your_pro, feature_gate (a locked Pro feature; the default for any caller that names none).
-const PRO_OPEN_WHERE = ['topbar', 'remote_hint', 'your_pro', 'feature_gate', 'ming_speed'];
+const PRO_OPEN_WHERE = ['topbar', 'remote_hint', 'your_pro', 'feature_gate', 'ming_speed', 'settings'];
+// Doors that are about a licence someone already has: the window opens on the licence row, not the sales top.
+const PRO_LICENCE_DOORS = ['remote_hint', 'your_pro', 'settings'];
 function proUiEvent(props) {
   // The Studio top bar retains its selected-layout click tag (bar=v1).
   if (props && props.where === 'topbar' && globalThis.topbarTag) props = {...props, bar: globalThis.topbarTag};
@@ -2137,18 +2141,69 @@ function openProModal(opener = null, where = null, plan = null) {
   if (modal.style.display !== 'none') return;
   proReturnFocus = opener || document.activeElement;
   const oid = opener && opener.id;
-  if (!PRO_OPEN_WHERE.includes(where)) where = oid === 'proBtn' ? 'topbar' : oid === 'rmWaitSettings' ? 'remote_hint' : 'feature_gate';
+  if (!PRO_OPEN_WHERE.includes(where)) where = oid === 'proBtn' ? 'topbar' : oid === 'rmWaitSettings' ? 'remote_hint' : oid === 'settingsProBtn' ? 'settings' : 'feature_gate';
   proUiEvent({where, action: 'open'});
   modal.style.display = 'flex';
+  proFoldReset();
+  proLicenceFrom = 'row';
   proFoundingRing(plan === 'founding' || plan === 'founding_cny' || (opener && opener.dataset && opener.dataset.proPlan === 'founding'));
   proCheckoutHrefs();
   proCnyApply();
   proWindowLoad();
   proFeatureListRender();
-  proLicenceLoad();
+  // A licence door (Settings > Pro, Your Pro's "Your licence", Remote's "Open Pro settings") and a saved key that
+  // stopped working (the offline pass ran out, the paid period ended) land on the licence row, field focused.
+  const toLicence = PRO_LICENCE_DOORS.includes(where);
+  proLicenceLoad().then(l => { if (!toLicence && l && l.licensed && !l.pro) proGoLicence('entry'); });
   proMediaWatch();
-  (modal.querySelector('.dlg') || modal.querySelector('button')).focus({preventScroll: true});
+  if (toLicence) proGoLicence('entry');
+  else (modal.querySelector('.dlg') || modal.querySelector('button')).focus({preventScroll: true});
 }
+// ---- The short window (fix, owner 29 Nov 2026): plans + licence row first, the value behind one opener ----------
+let proLicenceFrom = 'row';                 // which way someone reached the field: row, topbar, entry, paste
+function proFoldReset() {
+  const more = document.getElementById('proMore'), btn = document.getElementById('proMoreBtn');
+  if (more) more.hidden = true;
+  if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.closest('.pro-more-open').hidden = false; }
+  const body = document.querySelector('#proModal .dlg-body'); if (body) body.scrollTop = 0;
+}
+function proExpand() {
+  const more = document.getElementById('proMore'), btn = document.getElementById('proMoreBtn');
+  if (!more || !more.hidden) return;
+  more.hidden = false;
+  if (btn) { btn.setAttribute('aria-expanded', 'true'); btn.closest('.pro-more-open').hidden = true; }
+  proUiEvent({where: 'pro_modal', action: 'expand'});
+  // behavior 'auto' follows the CSS: the window's body scrolls smoothly, and not at all with reduced motion.
+  more.scrollIntoView({behavior: 'auto', block: 'start'});
+}
+function proBackToPlans() {
+  const plans = document.getElementById('proPlans');
+  if (plans) plans.scrollIntoView({behavior: 'auto', block: 'start'});
+}
+// The top bar's "I have a licence", the licence doors and a saved key that stopped: scroll to the row, focus the field.
+function proGoLicence(from = 'topbar') {
+  proLicenceFrom = from;
+  if (from === 'topbar') proUiEvent({where: 'pro_modal', action: 'licence'});
+  const sec = document.getElementById('proLicence'), inp = document.getElementById('proLicenceKey');
+  // Focus first: the one-Mac / 3-day line opens under the row on focus, so the scroll then shows all of it.
+  if (inp && !inp.closest('[hidden]')) inp.focus({preventScroll: true});
+  if (sec) sec.scrollIntoView({block: 'nearest'});
+}
+// A licence key pasted anywhere in the window (focus on the page, Cmd+V) goes into the field. Only a single
+// token that looks like a key (8 to 128 letters, digits, dashes, dots or underscores; not a link) is taken.
+const PRO_KEY_SHAPE = /^[A-Za-z0-9][A-Za-z0-9_.-]{6,126}[A-Za-z0-9]$/;
+document.addEventListener('paste', e => {
+  const modal = document.getElementById('proModal');
+  if (!modal || modal.style.display === 'none') return;
+  const inp = document.getElementById('proLicenceKey');
+  if (!inp || inp.closest('[hidden]') || e.target === inp) return;
+  if (e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) return;
+  const text = ((e.clipboardData && e.clipboardData.getData('text')) || '').trim();
+  if (!PRO_KEY_SHAPE.test(text) || !/\d/.test(text)) return;
+  e.preventDefault();
+  inp.value = text;
+  proGoLicence('paste');
+});
 // The PRO mark: one GET /pro/status at boot. Free is the default state of the page; nothing nags.
 async function proStatusRefresh() {
   let st = null;
@@ -2708,6 +2763,9 @@ function proLicenceShow(doc) {
   if (!msg) msg = pro ? (via === 'app' ? T('settings.pro_is_on_through_the', 'Pro is on through the Phosphene Mac app on this Mac.') : T('settings.pro_is_on_for_this', 'Pro is on for this Mac.')) : T('settings.free_paste_the_licence_key', 'Free. Paste the licence key from your purchase email to turn Pro on.');
   st.textContent = msg;
   st.dataset.on = pro ? '1' : '';
+  // The short window's licence row asks "Already have a licence?" itself; the plain Free line is not repeated
+  // above it. An answer (a refused key, a stopped pass, Pro on) is always shown.
+  st.hidden = !pro && !lic.licensed && !(doc && doc.message) && !lic.note;
   if (doc && (Object.prototype.hasOwnProperty.call(doc, 'renewal_notice') || Object.prototype.hasOwnProperty.call(lic, 'renewal_notice'))) {
     globalThis.proRenewalNotice = doc.renewal_notice || lic.renewal_notice || null;
     proRenewalNoticeRender(globalThis.proRenewalNotice);
@@ -2719,7 +2777,8 @@ function proLicenceShow(doc) {
   document.getElementById('proLicenceActions').hidden = !own;
 }
 async function proLicenceLoad() {
-  try { const r = await fetch('/pro/licence', { cache: 'no-store' }); if (r.ok) { const l = await r.json(); proLicenceShow({ licence: l }); } } catch (_) {}
+  try { const r = await fetch('/pro/licence', { cache: 'no-store' }); if (r.ok) { const l = await r.json(); proLicenceShow({ licence: l }); return l; } } catch (_) {}
+  return null;
 }
 async function proLicencePost(path, body) {
   const go = document.getElementById('proLicenceGo'); if (go) go.disabled = true;
@@ -2735,7 +2794,11 @@ async function proLicenceActivate(ev) {
   const inp = document.getElementById('proLicenceKey'); const key = inp.value.trim(); if (!key) return;
   proUiEvent({where: 'pro_modal', action: 'key'});
   const d = await proLicencePost('/pro/activate', 'key=' + encodeURIComponent(key));
-  if (d && d.ok) inp.value = '';
+  if (d && d.ok) {
+    inp.value = '';
+    // Which way the key came in (fixed words only, never the key): row, topbar, entry or paste.
+    proUiEvent({where: 'pro_modal', action: 'activated', from: proLicenceFrom});
+  }
 }
 const proLicenceRefresh = () => proLicencePost('/pro/refresh');
 const proLicenceDeactivate = () => proLicencePost('/pro/deactivate');
@@ -3108,7 +3171,7 @@ Object.assign(globalThis, {
   downloadFirstVideo,
   openProModal, closeProModal, proStatusRefresh, proAddonText, proAddonGetReady,
   openYourPro, closeYourPro, proMarksApply, proSpotText, proNoteHtml,
-  proLicenceActivate, proLicenceRefresh, proLicenceDeactivate,
+  proLicenceActivate, proLicenceRefresh, proLicenceDeactivate, proExpand, proBackToPlans, proGoLicence,
   pushSubscription, pushToggle, pushTest,
   appearanceGet, applyAppearance, setAppearance,
   renderNotifyState, toggleNotify, askNotifyPermission,

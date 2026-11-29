@@ -914,7 +914,7 @@ function renderLorasList() {
         (sum, r) => sum + Math.abs(Number(r.strength) || 0), 0);
       const level = total > 2.5 ? 'high' : total > 1.5 ? 'mid' : 'ok';
       const color = level === 'high' ? 'var(--danger,#f85149)'
-        : level === 'mid' ? 'var(--warn,#e8b341)' : 'var(--muted)';
+        : level === 'mid' ? 'var(--warning)' : 'var(--muted)';
       const stackNote = (modeTag === 'video:h3')
         ? T('loras.h3_stacks_every_active_lora', ' — H3 stacks every active LoRA into one render')
         : '';
@@ -1009,7 +1009,7 @@ function loraRowHtml(r, modeTag) {
     familyBadges.push(`<span class="badge" title="${TA('loras.unknown_lora_family_sidecar_didn', 'Unknown LoRA family — sidecar didn\'t list a base_model. May or may not fire on this engine.')}">?</span>`);
   }
   if (familyMismatch) {
-    familyBadges.push(`<span class="badge" style="background:rgba(232,179,65,0.15);color:var(--warn,#e8b341)" title="This LoRA was trained for a different family (${tags.join(', ')}) — it will be passed to mflux but probably won't influence the output. Switch the Engine dropdown to a matching family, or remove this LoRA."><svg class="ph" aria-hidden="true"><use href="#ph-warning-fill"/></svg></span>`);
+    familyBadges.push(`<span class="badge" style="background:color-mix(in srgb, var(--text) 8%, transparent);color:var(--warning)" title="This LoRA was trained for a different family (${tags.join(', ')}) — it will be passed to mflux but probably won't influence the output. Switch the Engine dropdown to a matching family, or remove this LoRA."><svg class="ph" aria-hidden="true"><use href="#ph-warning-fill"/></svg></span>`);
   }
   // H3 lane: a file whose KEY LAYOUT the runner can't read (diffusers /
   // kohya). Shown rather than hidden, with the reason on the badge, because

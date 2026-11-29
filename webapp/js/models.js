@@ -449,14 +449,39 @@ function modelsStatusText(row, st) {
     const need = f.need_ram || row.min_ram_gb;
     return need ? T('models.needs_memory', 'Needs {gb} GB of memory', {gb: modelChoiceNum(need, 0)}) : T('choose.st_cannot_plain', 'Cannot run on this Mac');
   }
-  if (st === 'disk') return T('models.needs_space', 'Needs {size} more free space', {size: modelChoiceBytes(f.short_bytes)});
+  if (st === 'disk') return T('models.needs_space_free_up', 'Free up {size} to download', {size: modelChoiceBytes(f.short_bytes)});
   if (st === 'off') {
     // An add-on for Hailuo H3 waits for Hailuo H3 itself; say that, not "unavailable".
     if (row.base === 'h3' && !modelsCard(M.plan, 'h3')?.installed) return T('models.needs_h3', 'Download {model} first', {model: MODELS_NAME.h3});
+    // The installer's own reason, in words (29 Nov 2026: "Installer unavailable in this
+    // setup" was shown to a Pro member whose Pro was not switched on in the app).
+    const reason = modelsOffReason(row);
+    if (reason) return reason;
     return T('choose.unavailable', 'Installer unavailable in this setup');
   }
   if (st === 'tight') return T('models.tight', 'Works best with other apps closed');
   return '';
+}
+// Why an add-on cannot download here, from its installer's own status reason.
+function modelsOffReason(row) {
+  switch (row.reason) {
+    case 'pro_required': return T('models.off_pro', 'Part of Pro. Pro is not switched on in this app.');
+    case 'pro_setup': return T('models.off_pro_setup', 'Pro is still setting up. Quit and reopen Phosphene if this stays.');
+    case 'decoder_missing': return T('models.needs_first', 'Download {model} first', {model: MODELS_PH3});
+    case 'h3_missing': return T('models.needs_h3', 'Download {model} first', {model: MODELS_NAME.h3});
+    case 'runner': case 'runner_too_old': case 'engine_too_old':
+      return T('models.off_update', 'Needs a newer {model}. Update Phosphene.', {model: MODELS_NAME.h3});
+    case 'not_in_this_install': return T('models.off_not_here', 'Not part of this version of Phosphene.');
+    default: return '';
+  }
+}
+// The disk line under "Free up …": why the number is more than size minus free space.
+function modelsDiskWhy(row) {
+  const f = row.fit_row || {};
+  const size = Number(row.size || row.bytes || 0);
+  const reserve = Number(M.plan?.reserve || 15e9);
+  if (!size || !f.short_bytes) return '';
+  return T('models.needs_space_why', '{size} download, plus {reserve} kept free for your videos.', {size: modelChoiceBytes(size), reserve: modelChoiceBytes(reserve)});
 }
 
 // ------------------------------------------------ the guided version (first run)
@@ -1116,6 +1141,11 @@ function modelsTabSpecs(catalog) {
   ];
 }
 
+// "All 22" added models, add-ons and community into one number; "Community 0" read as broken.
+function modelsTabCount(spec) {
+  if (spec.id === 'all' || !spec.count) return '';
+  return String(spec.count);
+}
 function modelsBuildControlBar(catalog) {
   const bar = modelsEl('div', 'mdl-ctrl-bar');
   const tabs = modelsEl('div', 'mdl-tabs');
@@ -1127,7 +1157,7 @@ function modelsBuildControlBar(catalog) {
     btn.dataset.tab = spec.id;
     if (spec.kind) btn.dataset.kind = spec.kind;
     btn.setAttribute('role', 'tab');
-    btn.append(modelsEl('span', 'mdl-tab-label', spec.label), modelsEl('span', 'mdl-tab-count', String(spec.count)));
+    btn.append(modelsEl('span', 'mdl-tab-label', spec.label), modelsEl('span', 'mdl-tab-count', modelsTabCount(spec)));
     btn.addEventListener('click', () => {
       M.tab = spec.id;
       if (M.plan) modelsRender(M.plan);
@@ -1176,7 +1206,7 @@ function modelsUpdateControlBar(bar, catalog) {
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
     if (spec) {
       const cnt = btn.querySelector('.mdl-tab-count');
-      if (cnt) cnt.textContent = String(spec.count);
+      if (cnt) cnt.textContent = modelsTabCount(spec);
       btn.classList.toggle('has-items', spec.count > 0);
     }
   }
@@ -1226,7 +1256,7 @@ function modelsRenderCatalog(container, catalog, plan) {
       if (M.fitOnly && ['no', 'off'].includes(modelsRowStatus(r))) return false;
       return modelsMatchesSearch([r.name, r.line, r.author, r.licence, r.engine], q);
     });
-    if (comm.length || (!q && !M.fitOnly && (M.tab === 'all' || M.tab === 'community'))) {
+    if (comm.length || (!q && !M.fitOnly && M.tab === 'community')) {
       parts.push(modelsCommunity(comm, plan));
     }
   }
@@ -1302,7 +1332,8 @@ function modelsFamilySection(kind, families, plan) {
   h.id = id;
   sec.setAttribute('aria-labelledby', id);
   const head = modelsEl('div', 'mdl-group-head');
-  const installedCount = families.reduce((n, f) => n + f.installedVersions.length, 0);
+  // Families with something installed: "2 models · 4 installed" read as more models than shown.
+  const installedCount = families.filter(f => f.installedVersions.length).length;
   const countBits = [TP('models.n_models', families.length, {one: '{count} model', other: '{count} models'})];
   if (installedCount) countBits.push(TP('models.n_installed', installedCount, {one: '{count} installed', other: '{count} installed'}));
   head.append(h, modelsEl('span', 'mdl-group-count', countBits.join(' · ')));
@@ -1415,7 +1446,13 @@ function modelsFamilyRow(fam, plan) {
   const installed = active.installed || state === 'installed';
   const hasNeeds = (f.needs || []).length > 0;
   const ownBytes = hasNeeds ? (active.own_bytes ?? active.size) : active.size;
-  if (installed && active.disk_bytes) {
+  // Several versions installed: the Size column says what the family takes on disk in
+  // all (29 Nov 2026: it showed one version's 27.5 GB with three on disk).
+  const onDisk = fam.installedVersions.reduce((a, v) => a + Number(v.disk_bytes || 0), 0);
+  if (fam.installedVersions.length > 1 && onDisk) {
+    sizeCol.append(modelsEl('span', 'mdl-num-main', modelChoiceBytes(onDisk)),
+      modelsEl('span', 'mdl-num-sub', TP('models.on_disk_versions', fam.installedVersions.length, {one: 'On disk', other: 'On disk · {count} versions'})));
+  } else if (active.disk_bytes && (installed || !ownBytes)) {
     sizeCol.append(modelsEl('span', 'mdl-num-main', modelChoiceBytes(active.disk_bytes)),
       modelsEl('span', 'mdl-num-sub', T('models.on_disk', 'On disk')));
   } else if (ownBytes) {
@@ -1561,7 +1598,9 @@ function modelsAddonRow(row, plan, opts = {}) {
 
   const installed = row.installed || state === 'installed';
   const sizeCol = modelsEl('div', 'mdl-ctrl-num');
-  if (installed && row.disk_bytes) {
+  // Files on disk show their size even when the add-on cannot be used right now
+  // (a Pro add-on with Pro switched off): the row offers Remove for them.
+  if (row.disk_bytes && (installed || !row.size)) {
     sizeCol.append(modelsEl('span', 'mdl-num-main', modelChoiceBytes(row.disk_bytes)),
       modelsEl('span', 'mdl-num-sub', T('models.on_disk', 'On disk')));
   } else if (row.size) {
@@ -1610,7 +1649,9 @@ function modelsRenderStorage(plan) {
   box.hidden = false;
   const st = plan.storage;
   const drive = (plan.drives || []).find(d => d.current);
-  const free = st && st.models_free != null ? st.models_free : drive && drive.free;
+  // One free-space number on the page: the same as the "Your Mac" line above (the
+  // footprint is measured less often and showed a second, different figure).
+  const free = drive && drive.free != null ? drive.free : st && st.models_free != null ? st.models_free : null;
   const where = st && st.models_drive && st.models_drive !== '/' ? st.models_drive : T('choose.this_mac_title', 'This Mac');
   const lead = modelsEl('div', 'mdl-st-lead');
   const big = modelsEl('p', 'mdl-st-free');
@@ -1651,7 +1692,15 @@ function modelsRenderStorage(plan) {
     legend.append(d);
   }
   parts.push(bar, legend);
-  if (st.shared > 1e9) parts.push(modelsEl('p', 'mdl-st-sub', T('center.shared_note', '{size} of the models is shared with another copy of Phosphene on this Mac. Removing those here frees less than their size; each Remove button shows what really comes back.', {size: modelChoiceBytes(st.shared)})));
+  if (st.shared > 1e9) {
+    // The most copies any one model has, named once for the whole page.
+    const codes = modelsRows(plan).map(r => Array.isArray(r.shared_with) ? r.shared_with : [])
+      .reduce((best, c) => c.length > best.length ? c : best, []);
+    const names = modelsCopyNames(codes);
+    parts.push(modelsEl('p', 'mdl-st-sub', names.length
+      ? T('center.shared_note_named', '{size} of these models is the same files as in {others}, stored once. That space comes back only when both copies are removed.', {size: modelChoiceBytes(st.shared), others: modelsList(names)})
+      : T('center.shared_note_plain', '{size} of these models is the same files as another copy on this Mac, stored once. That space comes back only when both copies are removed.', {size: modelChoiceBytes(st.shared)})));
+  }
   box.replaceChildren(...parts);
 }
 
@@ -1707,6 +1756,8 @@ function modelsStateLine(row, st, state) {
   const text = st === 'no' ? T('models.not_here', 'Not on this Mac') : modelsStatusText(row, st);
   if (text) { box.classList.add('is-' + st); box.textContent = text; }
   if (st === 'no') box.title = modelsStatusText(row, st);
+  const why = st === 'disk' ? modelsDiskWhy(row) : '';
+  if (why) box.append(modelsEl('span', 'mdl-st-why', why));
   return box;
 }
 
@@ -1728,9 +1779,15 @@ function modelsRowActions(row, plan, st) {
     actions.append(b); return b;
   };
   const removable = () => {
-    if (row.disk_bytes && row.shared_elsewhere) actions.append(modelsEl('span', 'mdl-shared', T('center.shared_elsewhere', 'Stored in a folder another app uses. Remove it there.')));
-    else if (row.disk_bytes) add(modelCenterRemoveLabel(row), b => modelCenterRemove(row.kind === 'library' ? 'repo:' + row.repoKey : row.id, row.name, row, b), 'is-remove');
+    if (row.disk_bytes && row.shared_elsewhere) actions.append(modelsEl('span', 'mdl-shared', modelCenterStoredAt(row)));
+    else if (row.disk_bytes) {
+      add(modelCenterRemoveLabel(row), b => modelCenterRemove(row.kind === 'library' ? 'repo:' + row.repoKey : row.id, row.name, row, b), 'is-remove');
+      const note = modelCenterSharedNote(row);
+      if (note) actions.append(modelsEl('span', 'mdl-shared', note));
+    }
   };
+  // Repair is for a model that is damaged or stopped, not a button on every healthy row.
+  const needsRepair = ['damaged', 'failed'].includes(row.state);
   if (row.state === 'disconnected') return actions;
   if (row.kind === 'queue') {
     if (['waiting', 'downloading'].includes(row.state)) add(T('choose.pause', 'Pause'), b => modelChoiceItemAction('pause', row.id, b));
@@ -1739,15 +1796,14 @@ function modelsRowActions(row, plan, st) {
       if (row.state === 'failed') add(T('choose.retry', 'Retry'), b => modelChoiceItemAction('resume', row.id, b));
       add(T('choose.repair', 'Repair'), b => modelChoiceItemAction('repair', row.id, b), 'is-repair');
     } else if (!row.installed && !blocked && !['paused', 'failed', 'damaged'].includes(row.state)) add(T('models.download', 'Download'), b => modelsDownloadOne(row, b), 'is-download');
-    if (row.installed && !blocked && !['waiting', 'downloading'].includes(row.state)) add(T('choose.repair', 'Repair'), b => modelChoiceItemAction('repair', row.id, b));
     if (!['waiting', 'downloading'].includes(row.state)) removable();
     return actions;
   }
   if (row.kind === 'community') {
     if (row.state === 'downloading') add(T('choose.pause', 'Pause'), () => modelsCommunityAction(row, 'pause'));
     else if (row.state !== 'installed' && !blocked) add(row.state === 'paused' ? T('choose.resume', 'Resume') : T('models.download', 'Download'), () => modelsCommunityAction(row, 'download'), row.state === 'paused' ? '' : 'is-download');
-    if (row.installed && !blocked && row.state !== 'downloading') add(T('choose.repair', 'Repair'), () => modelsCommunityAction(row, 'repair'));
-    if (row.disk_bytes && row.state !== 'downloading') add(modelCenterRemoveLabel(row), b => modelCenterRemove(row.id, row.name, row, b), 'is-remove');
+    if (row.installed && needsRepair && !blocked) add(T('choose.repair', 'Repair'), () => modelsCommunityAction(row, 'repair'));
+    if (row.state !== 'downloading') removable();
     return actions;
   }
   if (row.kind === 'hub') {
@@ -1759,7 +1815,7 @@ function modelsRowActions(row, plan, st) {
     if (row.state === 'downloading') add(T('choose.pause', 'Pause'), () => hub('pause'));
     else {
       if (row.state !== 'installed' && !blocked) add(row.state === 'paused' ? T('choose.resume', 'Resume') : row.state === 'failed' ? T('choose.retry', 'Retry') : T('models.download', 'Download'), () => hub('resume'), row.state === 'not_installed' || !row.state ? 'is-download' : '');
-      if (row.disk_bytes && !row.shared_elsewhere && !blocked) add(T('choose.repair', 'Repair'), () => hub('repair'));
+      if (row.disk_bytes && !row.shared_elsewhere && needsRepair && !blocked) add(T('choose.repair', 'Repair'), () => hub('repair'));
       removable();
     }
     return actions;
@@ -1833,21 +1889,77 @@ async function modelsCommunityAction(row, action) {
 function modelCenterFrees(row) {
   return Math.max(0, Number(row.frees_bytes != null ? row.frees_bytes : row.disk_bytes) || 0);
 }
+// What a Remove really gives back (owner, 29 Nov 2026: never "frees about 0 GB").
+// A model whose files are APFS clones of another Phosphene copy frees almost nothing
+// here; the button says Remove and the line under it names the other copy.
+const MODELS_FREES_NOTHING = 100e6;
+function modelCenterShare(row) {
+  const disk = Number(row.disk_bytes) || 0;
+  const frees = Math.min(disk, modelCenterFrees(row));
+  if (!disk) return {kind: 'none', disk, frees};
+  // Almost nothing comes back: under 100 MB of a big model, or under a tenth of a small one.
+  if (disk >= MODELS_FREES_NOTHING ? frees < MODELS_FREES_NOTHING : frees < disk * 0.1) return {kind: 'shared', disk, frees};
+  if (disk - frees > Math.max(MODELS_FREES_NOTHING, disk * 0.1)) return {kind: 'partly', disk, frees};
+  return {kind: 'own', disk, frees};
+}
+// The server names the other copies by code, one per copy: 'pinokio', 'mac_app'.
+function modelsCopyNames(codes) {
+  const list = Array.isArray(codes) ? codes.filter(Boolean) : [];
+  const pinokio = list.filter(c => c === 'pinokio').length;
+  const names = [];
+  if (pinokio) names.push(TP('center.copies_pinokio', pinokio, {one: 'Phosphene in Pinokio', other: '{count} copies of Phosphene in Pinokio'}));
+  if (list.includes('mac_app')) names.push(T('center.copy_mac_app', 'the Phosphene Mac app'));
+  return names;
+}
+function modelCenterOthers(row) {
+  const names = modelsCopyNames(row.shared_with);
+  return names.length ? modelsList(names) : '';
+}
 function modelCenterRemoveLabel(row) {
-  return T('center.remove_frees', 'Remove · frees about {size}', {size: modelChoiceBytes(modelCenterFrees(row))});
+  const s = modelCenterShare(row);
+  if (s.kind === 'shared' || s.kind === 'none') return T('center.remove', 'Remove');
+  if (s.kind === 'partly') return T('center.remove_frees_of', 'Remove · frees {size} of {disk}', {size: modelChoiceBytes(s.frees), disk: modelChoiceBytes(s.disk)});
+  return T('center.remove_frees_size', 'Remove · frees {size}', {size: modelChoiceBytes(s.frees)});
+}
+function modelCenterSharedNote(row) {
+  const s = modelCenterShare(row);
+  if (s.kind !== 'shared' && s.kind !== 'partly') return '';
+  const others = modelCenterOthers(row);
+  if (s.kind === 'shared') {
+    return others
+      ? T('center.shared_named', 'Same files as {others}: remove it there too to get the space back.', {others})
+      : T('center.shared_unnamed', 'Same files as another copy on this Mac: frees space only once that copy is gone too.');
+  }
+  return others ? T('center.partly_named', 'Part of it is also used by {others}.', {others}) : '';
+}
+// A model kept outside Phosphene's own folders: say which drive and folder.
+function modelCenterStoredAt(row) {
+  const at = row.stored_at || {};
+  const size = modelChoiceBytes(row.disk_bytes);
+  if (at.drive && at.folder) return T('center.stored_on_drive', 'Kept on {drive} in the folder {folder}. Delete it there to free {size}.', {drive: at.drive, folder: at.folder, size});
+  if (at.folder) return T('center.stored_in_folder', 'Kept in {folder}, outside Phosphene. Delete it there to free {size}.', {folder: at.folder, size});
+  return T('center.shared_elsewhere', 'Stored in a folder another app uses. Remove it there.');
 }
 async function modelCenterRemove(id, name, row, button) {
-  const frees = modelCenterFrees(row);
-  const disk = Number(row.disk_bytes) || 0;
+  const s = modelCenterShare(row);
+  const others = modelCenterOthers(row);
   let message = T('center.confirm_remove', 'Remove {name}? Anything that needs it will offer the download again. Your videos and pictures stay.', {name});
-  message += ' ' + (disk - frees > 1e9
-    ? T('center.confirm_shared', 'It takes {disk} here, but another copy of Phosphene on this Mac uses the same files, so this frees about {size}.', {disk: modelChoiceBytes(disk), size: modelChoiceBytes(frees)})
-    : T('center.confirm_frees', 'Frees about {size}.', {size: modelChoiceBytes(frees)}));
+  message += ' ' + (s.kind === 'shared'
+    ? (others
+      ? T('center.confirm_shared_named', '{others} uses the same files, so this frees almost no space until you remove it there too.', {others})
+      : T('center.confirm_shared_unnamed', 'Another copy on this Mac uses the same files, so this frees almost no space until that copy is gone too.'))
+    : s.kind === 'partly'
+    ? (others
+      ? T('center.confirm_partly_named', 'It takes {disk} here, but {others} uses part of the same files, so this frees about {size}.', {disk: modelChoiceBytes(s.disk), others, size: modelChoiceBytes(s.frees)})
+      : T('center.confirm_partly_unnamed', 'It takes {disk} here, but another copy on this Mac uses part of the same files, so this frees about {size}.', {disk: modelChoiceBytes(s.disk), size: modelChoiceBytes(s.frees)}))
+    : T('center.confirm_frees', 'Frees about {size}.', {size: modelChoiceBytes(s.frees)}));
   if (!await modelCenterConfirm(message)) return;
   button.disabled = true;
   try {
     const r = await api('/models/choices/remove', 'POST', 'model=' + encodeURIComponent(id));
     if (r.error) phosToast(r.error, {kind: 'danger'});
+    // Whatever the row said before, a Remove that gave back almost nothing never reports "About 0 GB freed".
+    else if (Number(r.freed) < MODELS_FREES_NOTHING && (s.kind === 'shared' || Number(r.freed) < s.disk * 0.1)) phosToast(T('center.removed_shared', 'Removed {name}. Its space comes back once no other copy uses the same files.', {name}), {kind: 'success'});
     else phosToast(T('center.removed', 'Removed {name}. About {size} freed.', {name, size: modelChoiceBytes(r.freed)}), {kind: 'success'});
     await modelsRefresh();
   } finally { button.disabled = false; }

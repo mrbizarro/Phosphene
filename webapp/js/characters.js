@@ -769,9 +769,9 @@ async function audioStudioUploadAudio(file) {
     if (sceneEl) sceneEl.checked = false;
     audioStudioRenderSlots();
     audioStudioDurationFromFile();
-    if (status) status.textContent = '';
+    audioStudioSay('');
   } catch (e) {
-    if (status) status.textContent = T('characters.audio_upload_failed', 'Audio upload failed: ') + (e.message || 'unknown');
+    audioStudioSay(T('characters.audio_upload_failed', 'Audio upload failed: ') + (e.message || 'unknown'), 'danger');
   }
 }
 
@@ -859,7 +859,7 @@ function audioStudioMouthCheck(path) {
       if (current !== path) return;
       if (!res.ok || !res.measured) { warn.style.display = 'none'; warn.innerHTML = ''; return; }
       if (res.open) {
-        warn.style.color = 'var(--warn,#c98a2b)';
+        warn.style.color = 'var(--warning)';
         warn.innerHTML = T('characters.this_picture_s_mouth_looks', 'This picture’s mouth looks open — lip-sync tends to ')
           + T('characters.freeze_on_an_open_mouth', 'freeze on an open-mouth start frame. A closed-mouth, face-forward ')
           + T('characters.picture_works_better', 'picture works better.');
@@ -1585,21 +1585,48 @@ async function _a2vSplitChain(capSec, totalDur, fromSec, n) {
   }
 }
 
+// ZB8XPWA6 (29 Nov 2026): "press Generate, it flashes, back to the Generate
+// button, no task starts". Every early return used to write ONE grey line in
+// #audioStudioStatus, which sits ~430 px above the button: on a laptop it is
+// off-screen while the button is on it, so a refused submit looked like a
+// click that did nothing. Now every refusal says so in three places: the
+// status line, a line right beside the Generate button, and a toast.
+function audioStudioSay(msg, kind) {
+  const status = document.getElementById('audioStudioStatus');
+  if (status) status.textContent = msg || '';
+  const near = document.getElementById('audioStudioFooterMsg');
+  if (near) {
+    near.textContent = msg || '';
+    near.hidden = !msg;
+    near.classList.toggle('is-error', kind === 'danger');
+  }
+  if (msg && kind && typeof phosToast === 'function') {
+    phosToast(msg, { kind, duration: kind === 'danger' ? 7000 : 4000 });
+  }
+}
+// An EMPTY prompt box is not refused any more: the box's grey placeholder
+// reads like a written prompt (in every language), so an empty box is the
+// common case, not a mistake. The server gives an empty Lip-sync prompt a
+// standard singing performance (A2V_DEFAULT_PROMPT in mlx_ltx_panel.py - a
+// model prompt, so it stays English there) and the status line says so.
+
 async function audioStudioGenerate(opts) {
   opts = opts || {};
   const draft = !!opts.draft;
-  if (AUDIO_STUDIO.busy) return;
+  if (AUDIO_STUDIO.busy) {
+    audioStudioSay(T('characters.a2v_still_sending', 'Still sending the last one — wait a moment, then check Now.'), 'info');
+    return;
+  }
   const status = document.getElementById('audioStudioStatus');
   const btn = document.getElementById(draft ? 'audioStudioDraftBtn' : 'audioStudioGenBtn');
-  const prompt = (document.getElementById('audioStudioPrompt').value || '').trim();
+  const promptEl = document.getElementById('audioStudioPrompt');
+  let prompt = (promptEl.value || '').trim();
   if (!AUDIO_STUDIO.audioPath) {
-    if (status) status.textContent = T('characters.audio_file_is_required', 'Audio file is required.');
+    audioStudioSay(T('characters.a2v_needs_audio', 'Add the audio first: drop a WAV, MP3, M4A or FLAC (or a video with sound) into the Audio box above.'), 'danger');
     return;
   }
-  if (!prompt) {
-    if (status) status.textContent = T('characters.prompt_is_required', 'Prompt is required.');
-    return;
-  }
+  const usedDefaultPrompt = !prompt;
+  audioStudioSay('');
   // Width / height from free-form inputs; snap to 32 px multiple
   // (LTX latent grid requirement).
   const w = Math.max(32, Math.round(parseInt(document.getElementById('audioStudioWidth').value || '1024', 10) / 32) * 32);
@@ -1631,8 +1658,8 @@ async function audioStudioGenerate(opts) {
   // refuse it the same way the missing-audio / missing-prompt checks do,
   // rather than spend 10-25 minutes finding out.
   if (AUDIO_STUDIO.audioDuration != null && audioStart >= AUDIO_STUDIO.audioDuration) {
-    if (status) status.textContent = T('characters.start_at', 'Start at (') + audioStart.toFixed(1)
-      + T('characters.s_is_past_the_end', ' s) is past the end of this file (') + AUDIO_STUDIO.audioDuration.toFixed(1) + ' s).';
+    audioStudioSay(T('characters.start_at', 'Start at (') + audioStart.toFixed(1)
+      + T('characters.s_is_past_the_end', ' s) is past the end of this file (') + AUDIO_STUDIO.audioDuration.toFixed(1) + ' s).', 'danger');
     return;
   }
   const _onH3Pre = typeof a2vEngineActive === 'function' && a2vEngineActive() === 'h3';
@@ -1646,7 +1673,7 @@ async function audioStudioGenerate(opts) {
           { avail: _avail.toFixed(1), start: audioStart.toFixed(1) })
       );
       if (!ok) {
-        if (status) status.textContent = T('characters.h3_a2v_trim_cancelled', 'Not queued — your audio selection is unchanged.');
+        audioStudioSay(T('characters.h3_a2v_trim_cancelled', 'Not queued — your audio selection is unchanged.'), 'info');
         return;
       }
       _h3TrimConfirmed = true;
@@ -1662,7 +1689,7 @@ async function audioStudioGenerate(opts) {
   const _sepInst = (_sepWaits && ((A2V_SEPARATOR.last || {}).install)) || {};
   if (_sepWaits && !_sepInst.active && _sepInst.state === 'failed') {
     audioStudioRenderSeparator();
-    if (status) status.textContent = T('characters.vocal_separation_did_not_install', 'Vocal separation did not install - press Try again just above, or untick \u201cListen to the voice only\u201d.');
+    audioStudioSay(T('characters.vocal_separation_did_not_install', 'Vocal separation did not install - press Try again just above, or untick \u201cListen to the voice only\u201d.'), 'danger');
     return;
   }
 
@@ -1730,7 +1757,7 @@ async function audioStudioGenerate(opts) {
           r = await fetch('/queue/add', { method: 'POST', body: fd });
           if (!r.ok) txt = await r.text();
         } else {
-          if (status) status.textContent = T('characters.h3_a2v_trim_cancelled', 'Not queued — your audio selection is unchanged.');
+          audioStudioSay(T('characters.h3_a2v_trim_cancelled', 'Not queued — your audio selection is unchanged.'), 'info');
           return;
         }
       }
@@ -1743,10 +1770,12 @@ async function audioStudioGenerate(opts) {
       }
     }
     if (status) {
+      audioStudioSay('');
       status.textContent = (draft
         ? T('characters.draft_queued_3s_same_seed', 'Draft queued (~3s, same seed) — check the mouth, then Generate the full clip.')
         : T('characters.submitted_watch_now_recent', 'Submitted. Watch Now / Recent.'))
-        + (_sepWaits ? T('characters.it_starts_when_vocal_separation', ' It starts when vocal separation finishes installing.') : '');
+        + (_sepWaits ? T('characters.it_starts_when_vocal_separation', ' It starts when vocal separation finishes installing.') : '')
+        + (usedDefaultPrompt ? ' ' + T('characters.a2v_used_default_prompt', 'The prompt box was empty, so a standard singing performance was used \u2014 edit it and Generate again to direct it.') : '');
     }
     if (_sepWaits) audioStudioRefreshSeparator();
     if (typeof phosToast === 'function') {
@@ -1760,11 +1789,7 @@ async function audioStudioGenerate(opts) {
       setTimeout(() => nowTab.classList.remove('flash'), 1200);
     }
   } catch (e) {
-    if (status) status.textContent = T('characters.submit_failed', 'Submit failed: ') + (e.message || 'unknown');
-    if (typeof phosToast === 'function') {
-      phosToast(T('characters.a2v_submit_failed', 'A2V submit failed: ') + (e.message || 'unknown'),
-                { kind: 'danger', duration: 5000 });
-    }
+    audioStudioSay(T('characters.a2v_not_started', 'Not started: ') + (e.message || 'unknown'), 'danger');
   } finally {
     AUDIO_STUDIO.busy = false;
     if (btn) btn.disabled = false;

@@ -289,7 +289,23 @@ def hub_start(p, repo, *, pinned=False):
         _FLUX2_STOP.clear()
         _FLUX2_STATE.update(active=True, state="downloading", error="", repo=repo)
 
+    # download_step (29 Nov 2026): started / finished / failed / gave up for this lane too.
+    # No 25/50/75: the Hub fetcher reports no running byte count to read.
+    steps = getattr(p, "DL_STEPS", None)
+
+    def _step(call, *args):
+        if steps is not None:
+            try:
+                getattr(steps, call)(*args)
+            except Exception:                                      # noqa: BLE001
+                pass
+
     def worker():
+        try:
+            left = _flux2_left(p)
+        except Exception:                                          # noqa: BLE001
+            left = 0
+        _step("start", "flux2", "flux2", left)
         try:
             from scripts import hf_source                          # noqa: PLC0415
             hub = _flux2_hub_root(p)
@@ -298,13 +314,16 @@ def hub_start(p, repo, *, pinned=False):
             with _FLUX2_LOCK:
                 _FLUX2_STATE.update(active=False, state="done" if ok else "failed",
                                     error="" if ok else "download")
+            _step("finish", "flux2", "ok" if ok else "failed")
         except InterruptedError:
             with _FLUX2_LOCK:
                 _FLUX2_STATE.update(active=False, state="paused", error="")
+            _step("finish", "flux2", "cancelled")
         except Exception as exc:                                   # noqa: BLE001
             with _FLUX2_LOCK:
                 _FLUX2_STATE.update(active=False, state="paused" if _FLUX2_STOP.is_set() else "failed",
                                     error=str(exc)[:160])
+            _step("finish", "flux2", "cancelled" if _FLUX2_STOP.is_set() else "failed")
 
     threading.Thread(target=worker, daemon=True, name="flux2-chooser-fetch").start()
     return 202, {"ok": True}
@@ -1070,6 +1089,52 @@ def quote(p, ids):
                 items=progress_items(p, state, parts) if state.get("actions") else [])
 
 
+SHOWN_FILE = "model_choices_shown.json"
+
+
+def h3_offer(plan) -> dict:
+    """How the chooser presented Hailuo H3 on this Mac, in closed values:
+    offered (a card the person could tick now), fit (ok | tight | too_big),
+    why (memory | disk | ""), recommended (pre-ticked), installed."""
+    card = next((c for c in (plan or {}).get("cards") or [] if c.get("id") == "h3"), None)
+    if card is None:
+        return {"h3_offered": False, "h3_fit": "absent", "h3_why": "", "h3_recommended": False,
+                "h3_installed": False}
+    fit = str(card.get("fit") or "ok")
+    return {"h3_offered": bool(card.get("enabled")) and fit != "too_big" and not card.get("installed"),
+            "h3_fit": fit if fit in ("ok", "tight", "too_big") else "ok",
+            "h3_why": str(card.get("fit_why") or "") if card.get("fit_why") in ("memory", "disk") else "",
+            "h3_recommended": "h3" in ((plan or {}).get("recommended_ids") or []),
+            "h3_installed": bool(card.get("installed"))}
+
+
+def shown_event(p, plan) -> bool:
+    """`model_choices_shown` (29 Nov 2026): the first-run chooser opened, and how it
+    offered Hailuo H3. Once per install for each distinct offer (a Mac that frees disk
+    later and sees H3 become offerable sends a second one), never per tick. Returns
+    True when an event was handed to analytics."""
+    offer = h3_offer(plan)
+    sig = json.dumps(offer, sort_keys=True)
+    path = Path(getattr(p, "STATE_DIR", ".")) / SHOWN_FILE
+    try:
+        seen = json.loads(path.read_text(encoding="utf-8"))
+        seen = seen if isinstance(seen, list) else []
+    except (OSError, ValueError):
+        seen = []
+    if sig in seen:
+        return False
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps((seen + [sig])[-8:]), encoding="utf-8")
+    except OSError:
+        return False
+    try:
+        p._analytics_capture("model_choices_shown", {"choice_schema": 1, **offer})
+    except Exception:                                              # noqa: BLE001
+        return False
+    return True
+
+
 def _runtime_shared(p) -> bool:
     """True when the app's runtime packages (parts["runtime"], on p.ROOT) sit on the same
     volume as the models, so their space counts against the models' drive, as quote() does."""
@@ -1187,8 +1252,11 @@ def submit(p, ids, skip=False, append=False):
                    for a in old_actions}, **item_states}
         save(p, state)
         # Closed vocabulary only. No path, drive label, prompt or arbitrary text.
+        offer = h3_offer(plan)
         p._analytics_capture("model_choices", {"choice_schema": 1, "choice_action": "skip" if skip else "continue",
-                                              **{"choice_" + key: key in ids for key in IDS}})
+                                              **{"choice_" + key: key in ids for key in IDS},
+                                              "h3_offered": offer["h3_offered"],
+                                              "h3_recommended": offer["h3_recommended"]})
         if ids:
             if not _start(p, state):
                 state["state"] = "failed"

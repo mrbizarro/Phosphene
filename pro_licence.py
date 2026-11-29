@@ -15,15 +15,15 @@ thing the app does, against the same server, with the same rules:
   so activating here never invalidates the Mac app (and the other way round). The Mac app's token
   file is still read when this Studio has no licence of its own (Pro perks work), but only a licence
   of its own can download Remote's components and renew by itself while the app is closed.
-* The server answers every validate with a token (valid <= 14 days). It is written next to the
+* The server answers every validate with a token (valid <= 3 days). It is written next to the
   record and read by pro_token.py, which verifies the signature and the device on every call.
   Nothing here grants Pro: a hand-written record or token file is checked like any other.
 * Offline: a network error or a 5xx/429 is never an answer about the licence. The last token
-  keeps working until its own expiry (the 14-day offline grace), then the Studio reads Free.
+  keeps working until its own expiry (the 3-day offline grace; it was 14 days before 29 Nov 2026), then the Studio reads Free.
 * Revoked / refunded / expired / deactivated elsewhere: an explicit answer, the token file is
   removed at once and the Studio reads Free.
 * Renewal: at start and every 6 hours the Studio validates again when the last good check is
-  older than a day or the token has under 7 days left. A licence that was off (expired, refused)
+  older than a day or the token has under 36 hours left. A licence that was off (expired, refused)
   is asked again with a bounded back-off, so a paid renewal turns Pro back on without any action.
   Identity changes (activate, deactivate) are serialised; a server reply that arrives after the
   identity changed is discarded, never written.
@@ -54,7 +54,7 @@ import licence_store
 import pro_token
 
 PRODUCTION = "https://phosphene.video/api"
-RENEW_BELOW = 7 * 86400          # renew a token with less than this left
+RENEW_BELOW = 36 * 3600         # renew a token with less than this left (tokens live 3 days; daily checks keep 2+ days in hand)
 REVALIDATE_EVERY = 24 * 3600     # and at least this often while online
 TICK = 6 * 3600                  # how often the background renewal looks
 TIMEOUT = 15
@@ -68,7 +68,7 @@ MESSAGES = {
     "other_mac": "This licence was activated on another Mac. Deactivate it there, or use a key for this Mac.",
     "revoked": "This licence has been disabled. Contact support for help.",
     "expired": "This licence has expired. Renew it to keep Pro.",
-    "grace_over": "The licence could not be checked for two weeks. Your key is still saved: connect to the internet and press Check now.",
+    "grace_over": "The licence could not be checked for three days. Your key is still saved: connect to the internet and press Check now.",
     "clock": "This Mac's clock looks wrong (the Pro pass is dated in the future). Fix the date and time, then press Check now.",
     "pass_unsaved": "Your licence is active, but this Mac could not save its Pro pass (is the disk full or the folder read-only?). Free some space, then press Check now. Your key is kept.",
     "record_unsaved": "The licence could not be saved on this Mac (is the disk full or the folder read-only?). Nothing was changed. Fix that and try again.",
@@ -492,7 +492,7 @@ def validate(opener=None, now=None) -> dict:
         _save(rec)
         msg = _human(r.get("error")) if r.get("error") else MESSAGES["revoked"]
         if not gone:
-            msg += " (The old Pro pass could not be removed from this Mac; it lapses by itself within two weeks.)"
+            msg += " (The old Pro pass could not be removed from this Mac; it lapses by itself within three days.)"
         return {"ok": False, "refused": True, "message": msg, **status()}
 
 
@@ -521,7 +521,7 @@ def deactivate(opener=None) -> dict:
         msg = "This Mac is deactivated. Its place on the key is free; you can activate another Mac now."
         if out.get("pro"):
             # the Mac app's own pass is a separate file; it is released by the same deactivation on the server
-            # and lapses at its next check (open the Mac app while online), at the latest in 14 days
+            # and lapses at its next check (open the Mac app while online), at the latest in 3 days
             msg += " Pro can still show here for a short while from the Mac app's last pass; it ends at the app's next check."
         return {"ok": True, "message": msg, **out}
 

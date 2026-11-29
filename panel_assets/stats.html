@@ -58,7 +58,7 @@
       --accent-bright: #58a6ff;
       --accent-dim:    rgba(47, 129, 247, 0.18);
       --success:       #3fb950;
-      --warning:       #d29922;
+      --warning:       #e4e4e7;
       --danger:        #f85149;
       /* Signature gradient — pink → purple → cyan. Used only on
          the wordmark + one hero KPI to keep it special. */
@@ -336,7 +336,7 @@
       -webkit-text-fill-color: initial;
       color: var(--muted, #8b93a7);
     }
-    .kpi.is-unknown .delta { color: var(--warn, #d29922); }
+    .kpi.is-unknown .delta { color: var(--warning); }
     .kpi .deltas {
       display: flex; gap: 10px; flex-wrap: wrap;
       margin-top: 8px;
@@ -374,7 +374,7 @@
       box-shadow: 0 0 0 0 currentColor;
     }
     .pulse-dot.good { background: var(--success); color: rgba(63,185,80,0.6); animation: pulseRing 2.4s ease-out infinite; }
-    .pulse-dot.warn { background: var(--warning); color: rgba(210,153,34,0.6); }
+    .pulse-dot.warn { background: var(--warning); color: color-mix(in srgb, var(--text) 30%, transparent); }
     .pulse-dot.bad  { background: var(--danger);  color: rgba(248,81,73,0.6);  animation: pulseRing 2.4s ease-out infinite; }
     @keyframes pulseRing {
       0%   { box-shadow: 0 0 0 0   currentColor; }
@@ -751,7 +751,7 @@
       padding: 2px 7px; border-radius: var(--r-pill);
       background: var(--accent-dim); color: var(--accent-bright);
     }
-    .usage-note.is-local .src { background: rgba(210,153,34,0.16); color: var(--warning); }
+    .usage-note.is-local .src { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--warning); }
     .usage-alert {
       display: flex; align-items: center; gap: 9px;
       margin: 14px 0 0; padding: 11px 13px;
@@ -1418,7 +1418,7 @@
             Traffic · per day
             <span class="legend">
               <span><i class="swatch" style="background:#3fb950"></i>clones</span>
-              <span><i class="swatch" style="background:#d29922"></i>views</span>
+              <span><i class="swatch" style="background:#ff7ac2"></i>views</span>
             </span>
           </h3>
           <div class="chart-wrap">
@@ -1576,7 +1576,7 @@
     pink:      '#FF2E9F',
     cyan:      '#5EEAFF',
     green:     '#3fb950',
-    amber:     '#d29922',
+    pink:      '#ff7ac2',
     red:       '#f85149',
     text:      '#f4f4f5',
     muted:     '#b4b4bb',
@@ -1933,7 +1933,7 @@
         yday: vDay ? pointOn(vAll, isoDaysAgo(1, vDay))?.count : null,
         wk: vDay ? pointOn(vAll, isoDaysAgo(7, vDay))?.count : null,
         rangeAgo: (vDay && rangeDays) ? pointOn(vAll, isoDaysAgo(rangeDays, vDay))?.count : null,
-        spark: viewsS.map(p => p.count), color: C.amber,
+        spark: viewsS.map(p => p.count), color: C.pink,
       },
       {
         key: 'work', label: 'Open issues + PRs',
@@ -2543,7 +2543,7 @@
           {
             label: 'views',
             data: dates.map(d => vMap.get(d) ?? 0),
-            backgroundColor: C.amber + 'cc',
+            backgroundColor: C.pink + 'cc',
             borderRadius: 2,
             categoryPercentage: 0.8, barPercentage: 0.95,
           },

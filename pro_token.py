@@ -1,7 +1,7 @@
 """Is Phosphene Pro active on this Mac: the studio's own check of the signed capability token.
 
 The licence server issues a short-lived capability token for a Pro licence on every successful
-validate (at most 15 days: the 14-day offline grace). The Mac app keeps it with the licence and
+validate (at most 3 days: the 3-day offline grace). The Mac app keeps it with the licence and
 passes it to the studio it starts (PHOSPHENE_PRO_TOKEN, and PHOSPHENE_PRO_TOKEN_FILE, which the
 app rewrites on every renewal). The sealed Pro modules check the same token themselves; this
 module lets the open studio ask the same question for the things it gates in the open (the PRO

@@ -1370,7 +1370,7 @@ async function _mvPlanRequest(opts) {
   const btn = _el('mvPlanBtn');
   MV.busy = true;
   if (btn) { btn.disabled = true; btn.textContent = T('music.reading_the_song', 'Reading the song…'); }
-  mvSay(T('music.reading_the_beat_and_writing', 'Reading the beat and writing the shot list…'));
+  mvSay(T('music.listening_for_the_singing', 'Listening for the singing and writing the shot list… about half a minute the first time for each song.'));
   try {
     const fd = new URLSearchParams();
     fd.set('song', MV.song);
@@ -1380,6 +1380,9 @@ async function _mvPlanRequest(opts) {
     fd.set('title', MV.songName || 'Music video');
     if (opts.sections) fd.set('sections', JSON.stringify(opts.sections));
     if (opts.planAnyway) fd.set('plan_anyway', '1');
+    // "Every shot sings": the person's word that the whole song is sung.
+    const allSing = _el('mvAllSing');
+    if (allSing && allSing.checked) fd.set('all_sing', '1');
     // FILM-43: re-planning inside the SAME session (marking sections,
     // adjusting the cast, pressing Plan again) updates the board this pane
     // already made instead of minting an identically-named duplicate of

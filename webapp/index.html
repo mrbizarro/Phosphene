@@ -1453,7 +1453,7 @@
             <!-- Shown only on a generation where the adapter is not native.
                  The sentence is LTX_CONTROL_GENERATION_NOTE, server-owned —
                  painted by _paintControlGenNote() at boot. -->
-            <div class="hint" id="controlGenNote" style="margin-top:6px;display:none;padding:7px 9px;border-left:2px solid var(--warn,#e0a94a);background:rgba(224,169,74,.07);border-radius:6px"></div>
+            <div class="hint" id="controlGenNote" style="margin-top:6px;display:none;padding:7px 9px;border-left:2px solid var(--warning);background:color-mix(in srgb, var(--text) 4%, transparent);border-radius:6px"></div>
           </div>
         </div>
 
@@ -1609,7 +1609,7 @@
             <input type="checkbox" id="hdr" name="hdr">
             <span class="toggle-dot"></span>
             <span>HDR</span>
-            <span class="experimental-tag" style="margin-left:4px;font-size:9px;padding:1px 5px;border-radius:6px;background:rgba(255,180,80,0.18);color:#ffb450;letter-spacing:0.4px;text-transform:uppercase;">new</span>
+            <span class="experimental-tag" style="margin-left:4px;font-size:9px;padding:1px 5px;border-radius:6px;background:color-mix(in srgb, var(--text) 8%, transparent);color:var(--muted);letter-spacing:0.4px;text-transform:uppercase;">new</span>
           </label>
           -->
           <!-- "No music" is the one composer tool that survives BOTH engines,
@@ -2730,7 +2730,7 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
                      sound AFTER the video renders, so a mouth that happens
                      to move does not move to THIS file. Only lip-sync
                      (audio-conditioned generation) can make that true. -->
-                <div class="hint" style="margin-top:6px;color:var(--warn,#c98a2b)" data-i18n="audioSection.the_mouth_will_not">
+                <div class="hint" style="margin-top:6px;color:var(--warning)" data-i18n="audioSection.the_mouth_will_not">
                   The mouth will not follow this file — the video is generated first, and this audio replaces its sound afterward. To make a face talk or sing to your audio, use
                   <a href="#" onclick="event.preventDefault();openLipSyncEntry();">Lip-sync</a> instead.
                 </div>
@@ -4692,6 +4692,16 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
         </div>
       </div>
 
+      <!-- 29 Nov 2026 (tickets ZB8XPWA6, PZWH2VYA): the person's own word
+           that the whole song is sung. Left off, the plan listens to the
+           separated voice and makes only the parts with no singing B-roll;
+           either way every shot has a Sings / B-roll switch in Storyboard. -->
+      <div class="pa-check-row"><label class="mf-cell" style="margin-top:8px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <input type="checkbox" id="mvAllSing" style="width:auto;margin:0;">
+        <span data-i18n="mvAllSing.every_shot_sings">Every shot sings</span>
+      </label><button type="button" class="help-dot" data-help="mvAllSingHelp" aria-expanded="false" aria-label="More info" data-i18n-aria-label="pagesA.more_info">?</button></div>
+      <div class="help-pop" id="mvAllSingHelp" hidden data-i18n="mvAllSing.every_shot_sings_help">Tick this when the whole song is sung: every shot lip-syncs, cut between lines. Left off, Phosphene listens to the singer alone and makes only the parts with no singing B-roll. Either way, each shot in Storyboard has a Sings / B-roll switch you can flip before rendering.</div>
+
       <div class="studio-status-row" style="margin: 6px 0 -4px;">
         <span id="mvStatus" class="hint" role="status"></span>
       </div>
@@ -4710,7 +4720,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
           <button type="button" class="primary" id="mvPlanBtn" onclick="mvPlan()" data-i18n="mvPlanBtn.plan_the_video">Plan the video</button>
           <button type="button" class="help-dot" data-help="mvPlanHelp" aria-expanded="false" aria-label="More info" data-i18n-aria-label="pagesA.more_info">?</button>
         </div>
-        <div class="help-pop" id="mvPlanHelp" hidden data-i18n="mvFooter.planning_is_instant_and">Planning is instant and costs nothing — it reads the beat, writes the shot list, and opens it in Storyboard. Render all, then Film with the song.</div>
+        <div class="help-pop" id="mvPlanHelp" hidden data-i18n="mvFooter.planning_listens_for_the">Planning renders nothing — it listens for the singing (about half a minute the first time for each song), writes the shot list, and opens it in Storyboard. Render all, then Film with the song.</div>
       </div>
 
       <details class="cz-section" id="mvOneShotDetails">
@@ -4800,7 +4810,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
                    freezes the performance open-mouthed for the whole clip.
                    Populated by audioStudioMouthCheck() on every a2v_image
                    pick (queue.js's pickerSetImage calls it). -->
-              <div class="hint" id="audioStudioMouthWarn" style="margin-top:6px;display:none;color:var(--warn,#c98a2b)"></div>
+              <div class="hint" id="audioStudioMouthWarn" style="margin-top:6px;display:none;color:var(--warning)"></div>
               <!-- VA-04: LoRAs picked on the Video tab ride into this render
                    with nothing on screen to say so — a face LoRA left over
                    from a character render quietly changed identity on a
@@ -4827,7 +4837,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
                strips these words and appends the sync contract before a
                render (a2v_prompt in run_job_inner), so this is purely a
                heads-up + one-click fix, not the safety net itself. -->
-          <div class="hint" id="audioStudioPromptWarn" style="margin-top:6px;display:none;color:var(--warn,#c98a2b)"></div>
+          <div class="hint" id="audioStudioPromptWarn" style="margin-top:6px;display:none;color:var(--warning)"></div>
         </div>
 
         <div class="studio-status-row" style="margin: 6px 0 -4px;">
@@ -4934,6 +4944,9 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
         </details>
 
         <div class="form-action-footer" id="audioStudioFooter">
+          <!-- ZB8XPWA6: why Generate did not start, said beside the button
+               (the status line above is off-screen on a laptop). -->
+          <div class="hint a2v-footer-msg" id="audioStudioFooterMsg" role="alert" aria-live="assertive" hidden></div>
           <div class="dock-line">
             <span class="qchip-derived" id="audioStudioEstimate"></span>
           </div>
@@ -5748,6 +5761,13 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
         </div>
         <!-- One-time hint: drafts first, then Make final (painted by sbRenderDraftHint). -->
         <div class="sb-draft-hint" id="sbDraftHint" hidden></div>
+        <!-- 29 Nov 2026: a board planned in Music video. Each shot card has a
+             Sings / B-roll switch and a length that moves one cut; this bar
+             makes every shot sing in one press (tickets ZB8XPWA6, PZWH2VYA). -->
+        <div class="sb-mv-bar" id="sbMvBar" hidden>
+          <span class="hint" data-i18n="sbMvBar.each_shot_has_a">Music video: each shot has a Sings / B-roll switch and its own length. Changing one never moves the others off the song.</span>
+          <button type="button" class="ghost-btn" id="sbEveryShotSingsBtn" onclick="sbEveryShotSings()" data-i18n="sbMvBar.every_shot_sings">Every shot sings</button>
+        </div>
         <ol class="sb-shots" id="sbShots"></ol>
         <div class="sb-addrow"><button type="button" class="ghost-btn" onclick="sbAddShot()" data-i18n="sbPlan.add_a_shot">+ Add a shot</button></div>
 
@@ -7535,7 +7555,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
 
 <div id="proModal" class="models-modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="proTitle" onclick="if(event.target===this)closeProModal()">
   <div class="models-card dlg pro-card" tabindex="-1">
-    <header class="dlg-head"><span class="dlg-kicker">Phosphene Pro</span><button type="button" class="dlg-x" aria-label="Close" title="Close" onclick="closeProModal()" data-i18n-title="proModal.title.close" data-i18n-aria-label="proModal.aria-label.close"><svg class="ph" aria-hidden="true"><use href="#ph-x"/></svg></button></header>
+    <header class="dlg-head"><span class="dlg-kicker">Phosphene Pro</span><span class="pro-head-r"><button type="button" class="pro-head-licence pro-free-only" id="proHeadLicence" onclick="proGoLicence('topbar')" data-i18n="proModal.i_have_a_licence">I have a licence</button><button type="button" class="dlg-x" aria-label="Close" title="Close" onclick="closeProModal()" data-i18n-title="proModal.title.close" data-i18n-aria-label="proModal.aria-label.close"><svg class="ph" aria-hidden="true"><use href="#ph-x"/></svg></button></span></header>
     <div class="dlg-body">
     <!-- Pro window v3 (Mr Bizarro, 28 Nov 2026): the plans first, visible without scrolling at 1280x800, then the
          value: Hailuo H3 faster (the race and its two Pro drafts), LTX faster, what only Pro has (each with our own
@@ -7670,7 +7690,32 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
         </div>
       </section>
     </div>
-    <p class="pro-plan-facts pro-free-only" data-i18n="proModal.plan_facts_pro">14-day refund, no questions · Key by email in about a minute · Whop handles any tax at checkout</p>
+    <p class="pro-plan-facts pro-free-only" data-i18n="proModal.plan_facts_pro">14-day refund, no questions · Your key right after purchase, and by email · Whop handles any tax at checkout</p>
+    <!-- Fix (owner, 29 Nov 2026): "a more restricted page (like we had before, with the activation on it and an
+         opportunity to push), so it opens all the benefits below in case somebody is really willing to read the whole
+         thing." The window opens short: headline, note, plans, then this licence row, all inside 1280x800; the value
+         below waits behind "See everything Pro does". Every door about activating (proGoLicence) lands here, and a key
+         pasted anywhere in the window goes into the field. A member sees the same section as "Your licence". -->
+    <section class="pro-licence" id="proLicence" aria-label="Your Pro licence" data-i18n-aria-label="proLicence.aria-label.your_pro_licence">
+      <p class="lights-on-eyebrow pro-member-only" data-i18n="proLicence.your_licence">YOUR LICENCE</p>
+      <p class="pro-licence-state" id="proLicenceState" role="status"></p>
+      <p class="pro-renew-notice" id="proLicenceRenew" hidden></p>
+      <div class="pro-licence-row">
+        <label class="pro-licence-ask pro-free-only" for="proLicenceKey" data-i18n="proLicence.already_have_a_licence">Already have a licence?</label>
+        <form class="pro-licence-form" id="proLicenceForm" onsubmit="proLicenceActivate(event)">
+          <span class="pro-key-glow"><span class="pro-key-spin" aria-hidden="true"></span><input type="password" id="proLicenceKey" autocomplete="off" spellcheck="false" placeholder="Paste your licence key" aria-label="Licence key" data-i18n-placeholder="proLicenceKey.placeholder.paste_your_licence_key" data-i18n-aria-label="proLicenceKey.aria-label.licence_key"></span>
+          <button type="submit" class="ghost-btn" id="proLicenceGo" data-i18n="proLicenceGo.turn_on_pro">Turn on Pro</button>
+        </form>
+        <a class="pro-licence-restore" id="proLicenceRestore" href="mailto:support@phosphene.video?subject=Restore%20my%20Phosphene%20Pro%20key" data-pro-action="restore" title="We email your key again, to the address you bought it with." data-i18n-title="proLicenceRestore.title.we_email_your_key" data-i18n="proLicenceRestore.restore_pro">Restore Pro</a>
+      </div>
+      <div class="pro-licence-actions" id="proLicenceActions" hidden>
+        <button type="button" class="ghost-btn" onclick="proLicenceRefresh()" data-i18n="proLicenceActions.check_again">Check again</button>
+        <button type="button" class="ghost-btn" onclick="proLicenceDeactivate()" data-i18n="proLicenceActions.deactivate_this_mac">Deactivate this Mac</button>
+      </div>
+      <p class="pro-licence-note" data-i18n="proLicence.one_mac_3_days">One Mac per licence. Phosphene checks it once a day while you are online and keeps working for 3 days without internet. Your licence stays on this Mac if you delete and reinstall Phosphene.</p>
+    </section>
+    <p class="pro-more-open pro-free-only"><button type="button" class="pro-more-btn pro-more-lead" id="proMoreBtn" aria-expanded="false" aria-controls="proMore" onclick="proExpand()"><span class="pro-more-ink"><span data-i18n="proModal.see_everything_pro_does">See everything Pro does</span> <span aria-hidden="true">↓</span></span></button></p>
+    <div class="pro-more pro-free-only" id="proMore" hidden>
 
     <!-- The value (v3, Mr Bizarro 28 Nov 2026): Hailuo H3 first (the race, then its two Pro drafts), LTX second,
          then what only Pro has, each with a picture or clip of our own output, then the iPhone app.
@@ -7732,25 +7777,12 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
     </dl>
     <ul class="pro-safe pro-free-only" aria-label="Before you buy" data-i18n-aria-label="proModal.aria-label.before_you_buy">
       <li><b data-i18n="proModal.14_day_refund_no">14-day refund, no questions</b><span data-i18n="proModal.email_us_within_14">Email us within 14 days of your first purchase and you get it all back.</span></li>
-      <li><b data-i18n="proModal.your_key_arrives_in">Your key arrives in about a minute</b><span data-i18n="proModal.by_email_after_whop">By email, after you pay on Whop by card, Apple Pay or Google Pay; Whop handles any tax at checkout. Paste it below and Pro turns on.</span></li>
+      <li><b data-i18n="proModal.your_key_arrives_in">Your key arrives in about a minute</b><span data-i18n="proModal.by_email_after_whop_box">By email, after you pay on Whop by card, Apple Pay or Google Pay; Whop handles any tax at checkout. Paste it in the licence box under the plans and Pro turns on.</span></li>
       <li><b data-i18n="proModal.no_surprises_later">No surprises later</b><span data-i18n="proModal.cancel_monthly_or_yearly">Cancel monthly or yearly anytime. Founding is one payment and never renews.</span></li>
     </ul>
     <p class="pro-all-plans pro-free-only"><a href="https://phosphene.video/pricing/" data-utm-campaign="get-pro" data-utm-content="pro-modal" target="_blank" rel="noopener" data-i18n="proModal.see_all_plans">See all plans and compare <span aria-hidden="true">↗</span></a></p>
-    <section class="pro-licence" id="proLicence" aria-label="Your Pro licence" data-i18n-aria-label="proLicence.aria-label.your_pro_licence">
-      <p class="lights-on-eyebrow" data-i18n="proLicence.your_licence">YOUR LICENCE</p>
-      <p class="pro-licence-state" id="proLicenceState" role="status"></p>
-      <p class="pro-renew-notice" id="proLicenceRenew" hidden></p>
-      <form class="pro-licence-form" id="proLicenceForm" onsubmit="proLicenceActivate(event)">
-        <input type="password" id="proLicenceKey" autocomplete="off" spellcheck="false" placeholder="Paste your licence key" aria-label="Licence key" data-i18n-placeholder="proLicenceKey.placeholder.paste_your_licence_key" data-i18n-aria-label="proLicenceKey.aria-label.licence_key">
-        <button type="submit" class="ghost-btn" id="proLicenceGo" data-i18n="proLicenceGo.turn_on_pro">Turn on Pro</button>
-      </form>
-      <p class="pro-licence-restore" id="proLicenceRestore" data-i18n="proLicenceRestore.already_paid_restore_pro">Already paid? <a href="mailto:support@phosphene.video?subject=Restore%20my%20Phosphene%20Pro%20key" data-pro-action="restore">Restore Pro</a>: we email your key again, to the address you bought it with.</p>
-      <div class="pro-licence-actions" id="proLicenceActions" hidden>
-        <button type="button" class="ghost-btn" onclick="proLicenceRefresh()" data-i18n="proLicenceActions.check_again">Check again</button>
-        <button type="button" class="ghost-btn" onclick="proLicenceDeactivate()" data-i18n="proLicenceActions.deactivate_this_mac">Deactivate this Mac</button>
-      </div>
-      <p class="pro-licence-note" data-i18n="proLicence.one_mac_per_licence">One Mac per licence. Phosphene checks it once a day while you are online and keeps working for two weeks without internet. Your licence stays on this Mac if you delete and reinstall Phosphene.</p>
-    </section>
+    <p class="pro-more-back"><button type="button" class="pro-more-btn" onclick="proBackToPlans()"><span data-i18n="proModal.back_to_plans">Back to plans</span> <span aria-hidden="true">↑</span></button></p>
+    </div>
     </div>
     <footer class="dlg-foot"><div class="dlg-foot-r">
       <button type="button" class="ghost-btn" onclick="closeProModal()" data-i18n="proModal.close">Close</button>

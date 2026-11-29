@@ -150,6 +150,21 @@ FPS = storyboard.LTX_FPS
 SINGING_WINDOW = (10, 20)
 BROLL_WINDOW = (3, 7)
 
+#: HOW A SUNG STRETCH IS CUT INTO SINGING SHOTS (29 Nov 2026). The window
+#: above used to be a hard floor: a singing shot was at least 10 s, so a sung
+#: line shorter than that - or the last 6 s of a 16 s phrase - became a B-roll
+#: shot with a closed mouth, and the first shot of every film was 10 s
+#: whatever the song did. Now every second of a sung stretch is a singing
+#: shot. A stretch longer than the longest cell is cut, preferably in the
+#: breath between two lines, into shots near SING_TARGET_S long and no
+#: shorter than SING_SPLIT_MIN_S; a stretch that fits in one shot is one shot,
+#: however short.
+SING_TARGET_S = 7.0
+SING_SPLIT_MIN_S = 2.0
+#: What a cut in the middle of a sung line costs against one in a breath,
+#: in the same units as the length penalty (a shot 7 s off target costs 1).
+MIDLINE_CUT_COST = 0.6
+
 #: Phrase length when the song has no score to read: eight bars is the unit
 #: nearly all of this material is written in, and a phrase that straddles a
 #: real section edge is fixed by the energy classifier, not by the grid.
@@ -161,6 +176,43 @@ PHRASE_BARS = 8
 #: film. The threshold is a ratio so it is level-independent.
 VOCAL_BAND_HZ = (1000.0, 4000.0)
 VOCAL_BAND_RATIO = 0.18
+#: Below this share of energy in the voice band a phrase has no voice in it
+#: at all (silence, a bass line, a click). Used only when no phrase clears
+#: VOCAL_BAND_RATIO: on a real mix the bass and the drums hold most of the
+#: energy, and a song sung from the first bar to the last measured 0.01-0.04
+#: (29 Nov 2026, tickets ZB8XPWA6 / PZWH2VYA) - every phrase "instrumental".
+VOCAL_BAND_FLOOR = 0.005
+
+# ---------------------------------------------------------------------------
+# THE VOICE ALONE - where somebody is actually singing
+# ---------------------------------------------------------------------------
+# The band ratio above guesses at a voice INSIDE the mix. The app already has
+# the better ear: the vocal separator "Listen to the voice only" uses. On the
+# separated voice, singing is simply where there is sound, so the analysis is
+# a loudness envelope and nothing more. Measured on real songs (29 Nov 2026):
+# a 40 s verse + chorus sung throughout came back as six sung lines with 2 to
+# 3.6 s breaths between them, and a song with a 30 s intro came back sung
+# from 0:31 only - the same span Whisper heard, without Whisper's invented
+# "I love you" in the intro.
+VOICE_HOP_S = 0.05
+#: A frame is voiced when it is within this many dB of the voice's own loud
+#: frames (95th percentile) and above an absolute floor.
+VOICE_REL_DB = -30.0
+VOICE_FLOOR_DB = -50.0
+#: Two voiced stretches closer than this are one line (consonants, vibrato).
+VOICE_JOIN_S = 0.6
+#: A voiced stretch shorter than this is a breath or a bleed, not a line.
+VOICE_MIN_ON_S = 0.25
+#: A gap in the singing at least this long is a real break - an intro, a
+#: solo, an outro - and becomes B-roll. Anything shorter is a breath between
+#: two lines and stays INSIDE a singing shot: the mouth closes by itself
+#: between lines, and a 2 s cutaway in the middle of a verse is the "only two
+#: of my six shots sing" the customers reported.
+INSTRUMENTAL_MIN_S = 4.0
+#: A sung stretch starts a little before the first syllable (the breath in)
+#: and ends a little after the last (the note rings).
+VOICE_LEAD_S = 0.3
+VOICE_TAIL_S = 0.4
 
 
 class MusicVideoError(Exception):
@@ -363,10 +415,111 @@ def _vocal_ratio(x, sr: int, t0: float, start: float, end: float) -> float:
     return band / total
 
 
+def voice_spans(vocal_path, *, span=None, hop: float = VOICE_HOP_S,
+                rel_db: float = VOICE_REL_DB, floor_db: float = VOICE_FLOOR_DB,
+                join: float = VOICE_JOIN_S,
+                min_on: float = VOICE_MIN_ON_S) -> list[list[float]]:
+    """`[[start, end], ...]` - where the SEPARATED VOICE has sound, in seconds
+    into the file (`span[0]` added back when a span is given).
+
+    One decode, one RMS per `hop`. The level is relative to the voice's own
+    loud frames, so a quiet ballad and a shouted chorus are read the same way;
+    the absolute floor keeps a near-silent separation (an instrumental, where
+    the separator leaves only bleed) from calling its bleed "singing".
+    """
+    import numpy as np                                         # noqa: PLC0415
+    t0 = float((span or (0.0,))[0]) if span else 0.0
+    x = _decode(vocal_path, 16000, span).astype(np.float32)
+    sr = 16000
+    h = max(1, int(sr * hop))
+    n = x.size // h
+    if n <= 0:
+        return []
+    fr = x[:n * h].reshape(n, h)
+    db = 20.0 * np.log10(np.sqrt((fr ** 2).mean(axis=1) + 1e-12) + 1e-9)
+    ref = float(np.percentile(db, 95))
+    if ref < floor_db:
+        return []                       # the voice track is silence
+    on = db > max(ref + rel_db, floor_db)
+    spans: list[list[float]] = []
+    i = 0
+    while i < n:
+        if on[i]:
+            j = i
+            while j < n and on[j]:
+                j += 1
+            spans.append([i * hop, j * hop])
+            i = j
+        else:
+            i += 1
+    joined: list[list[float]] = []
+    for a, b in spans:
+        if joined and a - joined[-1][1] < join:
+            joined[-1][1] = b
+        else:
+            joined.append([a, b])
+    return [[round(t0 + a, 3), round(t0 + b, 3)]
+            for a, b in joined if b - a >= min_on]
+
+
+def sections_from_spans(spans, t0: float, duration: float, *,
+                        instrumental_min: float = INSTRUMENTAL_MIN_S,
+                        lead: float = VOICE_LEAD_S,
+                        tail: float = VOICE_TAIL_S) -> list[dict]:
+    """Sung stretches -> sections that tile `t0 .. t0 + duration`.
+
+    A gap shorter than `instrumental_min` between two lines is a breath and
+    stays inside the sung section, written down in that section's `cuts` (the
+    middle of each breath) so the planner can cut a long verse into shots
+    THERE rather than mid-word. A longer gap - and an intro or outro at least
+    that long - is an instrumental section. A short intro or outro is part of
+    the singing next to it: a 2 s B-roll shot before the first line is a cut
+    nobody asked for.
+    """
+    end_t = t0 + duration
+    lines = sorted([max(t0, float(a)), min(end_t, float(b))]
+                   for a, b in (spans or []) if float(b) > float(a))
+    lines = [ln for ln in lines if ln[1] - ln[0] > 1e-3]
+    if not lines:
+        return [{"start": t0, "end": end_t, "kind": "instrumental",
+                 "name": "no singing", "source": "voice"}]
+    # Group lines into sung stretches; a breath stays inside its stretch.
+    groups: list[list[list[float]]] = [[lines[0]]]
+    for ln in lines[1:]:
+        if ln[0] - groups[-1][-1][1] < instrumental_min:
+            groups[-1].append(ln)
+        else:
+            groups.append([ln])
+    rows: list[dict] = []
+    cursor = t0
+    for k, g in enumerate(groups):
+        start = max(t0, g[0][0] - lead)
+        stop = min(end_t, g[-1][1] + tail)
+        if start - cursor < instrumental_min:
+            start = cursor                  # a short lead-in sings with it
+        elif rows or start > t0:
+            rows.append({"start": cursor, "end": start,
+                         "kind": "instrumental",
+                         "name": "intro" if not rows else "break",
+                         "source": "voice"})
+        cuts = [round((a[1] + b[0]) / 2.0, 3) for a, b in zip(g, g[1:])]
+        rows.append({"start": start, "end": stop, "kind": "vocal",
+                     "name": f"sung {k + 1}", "source": "voice",
+                     "cuts": [c for c in cuts if start < c < stop]})
+        cursor = stop
+    if end_t - cursor >= instrumental_min:
+        rows.append({"start": cursor, "end": end_t, "kind": "instrumental",
+                     "name": "outro", "source": "voice"})
+    else:
+        rows[-1]["end"] = end_t             # a short tail rings out on the last line
+    return rows
+
+
 def song_sections(audio_path, *, lyrics=None, score_abc=None,
                   beats=None, span=None, meter: int = 4,
                   phrase_bars: int = PHRASE_BARS,
-                  vocal_ratio: float = VOCAL_BAND_RATIO) -> list[dict]:
+                  vocal_ratio: float = VOCAL_BAND_RATIO,
+                  vocal_track=None, all_vocal: bool = False) -> list[dict]:
     """The song's sections — `[{start, end, kind, name, source}]`.
 
     `kind` is "vocal" or "instrumental"; `start`/`end` are seconds into the
@@ -391,6 +544,13 @@ def song_sections(audio_path, *, lyrics=None, score_abc=None,
     pulled to 0.0 and the last pushed to the end of the file, because a music
     video that starts 300 ms late plays the song against the wrong pictures
     from the first bar.
+
+    `vocal_track` is the SAME song with only the voice left in it (the app's
+    vocal separator). When there is no score to read, it decides where the
+    singing is (`voice_spans` -> `sections_from_spans`, source "voice") and
+    the band guess is not used at all. `all_vocal=True` is the person saying
+    "every shot sings": every section comes back vocal, the breaths between
+    lines still marking where a long verse is best cut.
     """
     import storyboard_edit as sedit                            # noqa: PLC0415
     bm = beats if isinstance(beats, dict) and beats.get("downbeats") else \
@@ -431,9 +591,21 @@ def song_sections(audio_path, *, lyrics=None, score_abc=None,
     elif score_rows and tags:
         # Bars we cannot convert to seconds: share the run out over the tags.
         rows = _even_sections(tags, t0, duration)
+    elif vocal_track:
+        rows = sections_from_spans(
+            voice_spans(vocal_track, span=span), t0, duration)
     else:
         rows = _phrase_sections(downbeats, t0, duration, phrase_bars, bar)
         rows = _classify(rows, audio_path, t0, duration, vocal_ratio)
+
+    if all_vocal:
+        # One sung stretch, the whole song; every cut point any row knew of
+        # (its own breaths, and the edges between rows) is a place to cut.
+        cuts = sorted({float(c) for r in rows for c in (r.get("cuts") or [])}
+                      | {float(r["start"]) for r in rows[1:]})
+        rows = [{"start": t0, "end": end_t, "kind": "vocal",
+                 "name": "every shot sings", "source": "given",
+                 "cuts": [c for c in cuts if t0 < c < end_t]}]
 
     # ---- the boundaries land where a cut can land ----------------------
     out: list[dict] = []
@@ -450,9 +622,13 @@ def song_sections(audio_path, *, lyrics=None, score_abc=None,
             start = out[-1]["end"]          # no gaps, ever
             if stop - start < 1e-3:
                 continue
-        out.append({"start": round(start, 6), "end": round(stop, 6),
-                    "kind": r["kind"], "name": r["name"],
-                    "source": r["source"]})
+        row = {"start": round(start, 6), "end": round(stop, 6),
+               "kind": r["kind"], "name": r["name"],
+               "source": r["source"]}
+        if r.get("cuts"):
+            row["cuts"] = [round(float(c), 3) for c in r["cuts"]
+                           if start + 1e-3 < float(c) < stop - 1e-3]
+        out.append(row)
     if not out:
         raise MusicVideoError("that song is too short to cut into sections")
     out[0]["start"] = round(t0, 6)
@@ -601,9 +777,20 @@ def _classify(rows: list[dict], audio_path, t0: float, duration: float,
     ratios = [_vocal_ratio(x, 16000, t0, r["start"], r["end"]) for r in rows]
     live = sorted(v for v in ratios if v > 0)
     median = live[len(live) // 2] if live else 0.0
+    readable = any(v >= threshold for v in ratios)
     for r, v in zip(rows, ratios):
-        r["kind"] = "vocal" if (v >= threshold and v >= median * 0.85) \
-            else "instrumental"
+        if readable:
+            vocal = v >= threshold and v >= median * 0.85
+        else:
+            # A REAL MIX: the band never clears the threshold anywhere, so
+            # the threshold says nothing about this song (a song sung from
+            # the first bar measured 0.01-0.04 in every phrase). Only a
+            # phrase with no voice-band energy at all is instrumental; the
+            # rest is sung - a mouth that sings a bar too long reads far
+            # better than four shots of closed lips over the lyrics, and the
+            # storyboard lets the person flip any shot to B-roll.
+            vocal = v >= VOCAL_BAND_FLOOR
+        r["kind"] = "vocal" if vocal else "instrumental"
         r["vocal_ratio"] = round(v, 4)
     return rows
 
@@ -970,15 +1157,30 @@ def plan_music_video(sections, images, *, style: str, bpm_grid,
         shots.append(shot)
         cursor += dur
 
+    # The longest singing shot this canvas renders: the biggest cell inside
+    # the singing window (10 s on Standard, 20 s on Quick).
+    sing_hi = max((float(c[0]) for c in cells if float(c[0]) <= sing_max + 1e-6),
+                  default=sing_max)
+
     for sec in rows:
         target = float(sec["end"])
         if sec.get("kind") == "vocal" and singers:
-            while target - cursor >= sing_min - 1e-6:
-                cell = _cell_for(min(sing_max, target - cursor), cells)
-                if cell is None:
-                    break
+            # EVERY SECOND OF A SUNG STRETCH SINGS (29 Nov 2026). The ends come
+            # from `_sing_cuts`, preferring the breath between two lines; the
+            # frame count is taken from where the CURSOR really is, so the
+            # 8k+1 rounding of one shot is absorbed by the next and the last
+            # one lands on the section's end.
+            for end in _sing_cuts(cursor, target, sec.get("cuts") or (),
+                                  lo=SING_SPLIT_MIN_S, hi=sing_hi):
+                span = end - cursor
+                if span < MIN_SHOT_S - 1e-6:
+                    if shots:
+                        _stretch_last(shots, span)
+                        cursor = shots[-1]["music_video"]["film_end"]
+                        continue
+                    span = MIN_SHOT_S
                 emit(singers[singer_turn % len(singers)], "singing",
-                     cell[1], sec)
+                     _frames_for(span), sec)
                 singer_turn += 1
         for span in _broll_spans(cursor, target, window=(broll_min, broll_max),
                                  grid=grid, bar=bar):
@@ -988,15 +1190,13 @@ def plan_music_video(sections, images, *, style: str, bpm_grid,
             # words by the difference (Codex review, 2026-09-20). A scrap is
             # folded into the B-roll shot before it; only when there is none
             # does it become a one-second shot of its own.
-            if span < MIN_SHOT_S - 1e-6 and shots and shots[-1]["music_video"]["kind"] == "broll":
-                last = shots[-1]
-                old_dur = last["music_video"]["frames"] / float(FPS)
-                frames = _frames_for(old_dur + span)
-                new_dur = frames / float(FPS)
-                last["music_video"]["frames"] = frames
-                last["duration_s"] = round(new_dur, 4)
-                last["music_video"]["film_end"] = round(last["music_video"]["film_start"] + new_dur, 4)
-                cursor += new_dur - old_dur
+            # 29 Nov 2026: folded into a SINGING shot too. Singing shots now
+            # end on the section's own end, give or take the 8-frame grid
+            # (a third of a second), so the scrap after one is routine - and
+            # a 1 s B-roll there was a closed mouth between two sung lines.
+            if span < MIN_SHOT_S - 1e-6 and shots:
+                _stretch_last(shots, span)
+                cursor = shots[-1]["music_video"]["film_end"]
                 continue
             frames = max(_frames_for(max(span, MIN_SHOT_S)), _frames_for(MIN_SHOT_S))
             emit(ring[broll_turn % len(ring)], "broll", frames, sec,
@@ -1329,3 +1529,277 @@ def _snap_between(t: float, grid, tol: float, lo: float, hi: float) -> float:
         if dist is None or d < dist:
             best, dist = float(g), d
     return best if best is not None else t
+
+
+def _sing_cuts(a: float, b: float, cuts, *, lo: float, hi: float,
+               target: float = SING_TARGET_S,
+               midline: float = MIDLINE_CUT_COST,
+               step: float = 0.5) -> list[float]:
+    """Where the singing shots of the sung stretch `a..b` END, in order.
+
+    A stretch that fits in one shot is one shot, whatever its length - a 4 s
+    line is a 4 s singing shot, never a B-roll. A longer one is cut by a small
+    shortest-path over candidate cut points: the breaths in `cuts` cost
+    nothing, a point every `step` seconds inside a line costs `midline`, and
+    every shot pays for its distance from `target`. Every shot stays within
+    `lo..hi`, so none is longer than the canvas renders.
+    """
+    a, b = float(a), float(b)
+    if b - a <= 1e-6:
+        return []
+    if b - a <= hi + 1e-6:
+        return [b]
+    free = sorted({round(float(c), 3) for c in (cuts or ())
+                   if a + lo - 1e-6 <= float(c) <= b - lo + 1e-6})
+    points = [(a, 0.0)] + [(c, 0.0) for c in free]
+    k = 1
+    while a + k * step < b - 1e-6:
+        t = round(a + k * step, 3)
+        if all(abs(t - c) > step / 2.0 for c in free):
+            points.append((t, midline))
+        k += 1
+    points.append((b, 0.0))
+    points.sort()
+    inf = float("inf")
+    best = [inf] * len(points)
+    prev = [-1] * len(points)
+    best[0] = 0.0
+    for i in range(1, len(points)):
+        ti, ci = points[i]
+        for j in range(i - 1, -1, -1):
+            d = ti - points[j][0]
+            if d > hi + 1e-6:
+                break
+            if d < lo - 1e-6 or best[j] == inf:
+                continue
+            cost = best[j] + ci + ((d - target) / target) ** 2
+            if cost < best[i]:
+                best[i], prev[i] = cost, j
+    if best[-1] == inf:
+        # No way to keep every shot inside lo..hi (cannot happen for lo <=
+        # hi / 2, which the planner guarantees) - fall back to even shots.
+        n = int(math.ceil((b - a) / hi - 1e-9))
+        return [a + (b - a) * q / n for q in range(1, n + 1)]
+    ends, i = [], len(points) - 1
+    while i > 0:
+        ends.append(points[i][0])
+        i = prev[i]
+    return sorted(ends)
+
+
+def _stretch_last(shots: list[dict], extra: float) -> None:
+    """Fold a scrap of `extra` seconds into the last shot, keeping the tiling.
+
+    The board writer normalises every shot to at least a second, so a scrap
+    left as its own shot would push every later shot off its words. The last
+    shot simply runs that much longer; its start, and so its
+    `audio_start_time`, does not move.
+    """
+    last = shots[-1]
+    block = last["music_video"]
+    old = block["frames"] / float(FPS)
+    frames = _frames_for(old + extra)
+    new = frames / float(FPS)
+    block["frames"] = frames
+    last["duration_s"] = round(new, 4)
+    block["film_end"] = round(block["film_start"] + new, 4)
+
+
+
+# ---------------------------------------------------------------------------
+# PART C — the person's own word on a planned board (29 Nov 2026)
+# ---------------------------------------------------------------------------
+# Whatever the ear decides, the person with the song has the last word: a
+# shot can be flipped between Sings and B-roll, every shot can be made to
+# sing, and the cut between two shots can be moved. NONE of it moves the
+# tiling of the rest of the film - a flip changes who is in frame and what
+# the model listens to, a moved cut changes only the two shots that share it
+# - so every other singing shot stays on its own words.
+
+KINDS = ("singing", "broll")
+
+
+def _reset_take(shot: dict) -> None:
+    """The shot must be rendered again: the clip it has is not this shot any
+    more. Kept on `stale_output` under the "old take" wash, never deleted -
+    the same rule the storyboard's own rewrite follows."""
+    old = shot.get("final_output") or shot.get("draft_output")
+    if old:
+        shot["stale_output"] = old
+    shot["status"] = "pending"
+    shot["grade"] = None
+    for k in ("draft_output", "final_output", "draft_job_id", "final_job_id",
+              "error", "output_dims"):
+        shot.pop(k, None)
+
+
+def _shot_busy(shot: dict) -> bool:
+    return str(shot.get("status") or "") in ("rendering", "queued")
+
+
+def _find_shot(board: dict, n=None, uid=None) -> dict:
+    for s in board.get("shots") or []:
+        if not isinstance(s, dict) or not isinstance(s.get("music_video"), dict):
+            continue
+        if uid and s.get("uid") == uid:
+            return s
+        if not uid and n is not None and int(s.get("n") or 0) == int(n):
+            return s
+    raise MusicVideoError("that shot is not part of this music video")
+
+
+def set_shot_kind(board: dict, n=None, kind: str = "singing", *,
+                  uid=None) -> dict:
+    """Flip ONE shot of a planned music video between Sings and B-roll.
+
+    Returns the shot. A singing shot gets a Singer picture (its own when it
+    already is one, else the cast's singers in turn, else - nobody was tagged
+    Singer - its own picture: the person asked for this mouth to sing), the
+    song from its own `film_start`, and the a2v prompt; a B-roll shot drops
+    the audio and gets the still-picture direction. Frames, start and end are
+    untouched.
+    """
+    kind = str(kind or "").strip().lower()
+    if kind not in KINDS:
+        raise MusicVideoError("a shot either sings or is B-roll")
+    mvb = board.get("music_video") if isinstance(board.get("music_video"), dict) else None
+    if not mvb:
+        raise MusicVideoError("that board was not planned as a music video")
+    shot = _find_shot(board, n, uid)
+    if _shot_busy(shot):
+        raise MusicVideoError("that shot is rendering - wait for it to finish, "
+                              "then change it")
+    block = shot["music_video"]
+    if block.get("kind") == kind:
+        return shot
+    style = str(mvb.get("style") or board.get("style") or "")
+    cast = [c for c in (mvb.get("images") or []) if isinstance(c, dict) and c.get("path")]
+    image = next((c for c in cast if c.get("path") == block.get("image")),
+                 {"path": block.get("image") or shot.get("still") or "",
+                  "role": block.get("role") or "room"})
+    if kind == "singing" and image.get("role") != "singer":
+        singers = [c for c in cast if c.get("role") == "singer"]
+        if singers:
+            turn = sum(1 for s in board.get("shots") or []
+                       if isinstance(s, dict) and int(s.get("n") or 0) < int(shot.get("n") or 0)
+                       and (s.get("music_video") or {}).get("kind") == "singing")
+            image = singers[turn % len(singers)]
+    if not image.get("path"):
+        raise MusicVideoError("that shot has no picture to film")
+    start = float(block.get("film_start") or 0.0)
+    if kind == "singing":
+        # The person said this shot sings; a section list that disagrees is
+        # the analysis being overruled, so the mouth is told to sing, not to
+        # keep its lips closed.
+        prompt = _prompt_for(image, "singing", style, silent=False)
+        shot["mode"] = "a2v"
+        shot["audio"] = str(mvb.get("song") or "")
+        if mvb.get("vocal_stem"):
+            shot["audio_stem"] = str(mvb["vocal_stem"])
+        shot["audio_start_time"] = round(start, 4)
+        block["panel_mode"] = "a2v"
+    else:
+        prompt = _prompt_for(image, "broll", style,
+                             variant=int(shot.get("n") or 0))
+        shot["mode"] = "text"
+        for k in ("audio", "audio_stem", "audio_start_time"):
+            shot.pop(k, None)
+        block["panel_mode"] = "i2v"
+    if not block.get("prompt_override"):
+        shot["prompt"] = prompt
+    else:
+        # The person's own line for this shot survives the flip; only the
+        # a2v contract on its end changes with the kind.
+        line = str(shot.get("prompt") or "")
+        for tail in (storyboard.a2v_prompt("", silent=False, max_words=None),
+                     storyboard.a2v_prompt("", silent=True, max_words=None)):
+            tail = tail.strip()
+            if tail and line.endswith(tail):
+                line = line[: -len(tail)].rstrip(" ,.")
+        shot["prompt"] = _sing_prompt(line, "", kind, silent=False)
+    shot["still"] = image["path"]
+    shot["still_source"] = "user"
+    shot["title"] = f"S{int(shot.get('n') or 0):02d} {kind}"
+    block.update({"kind": kind, "image": image["path"],
+                  "role": image.get("role") or block.get("role"),
+                  "user_kind": True})
+    _reset_take(shot)
+    return shot
+
+
+def set_every_shot(board: dict, kind: str = "singing") -> list[int]:
+    """Every shot that is not already `kind` (and not rendering) becomes it.
+    Returns the shot numbers that changed."""
+    changed = []
+    for s in list(board.get("shots") or []):
+        if not isinstance(s, dict) or not isinstance(s.get("music_video"), dict):
+            continue
+        if s["music_video"].get("kind") == kind or _shot_busy(s):
+            continue
+        set_shot_kind(board, uid=s.get("uid"), n=s.get("n"), kind=kind)
+        changed.append(int(s.get("n") or 0))
+    return changed
+
+
+#: The longest shot a moved cut may make. Above this the canvas cannot hold
+#: one take (the 20 s cell is Quick-only and not offered here).
+MOVE_CUT_MAX_S = 10.0
+
+
+def move_cut(board: dict, n=None, seconds: float = 0.0, *, uid=None) -> list[int]:
+    """Make shot `n` `seconds` long by moving the cut it shares with the NEXT
+    shot (the previous one, for the last shot of the film). Returns the shot
+    numbers that changed.
+
+    The neighbour absorbs the difference: its start moves, and when it sings
+    its `audio_start_time` moves with it, so both shots stay on their own
+    words and nothing else in the film moves at all.
+    """
+    shot = _find_shot(board, n, uid)
+    shots = [s for s in board.get("shots") or []
+             if isinstance(s, dict) and isinstance(s.get("music_video"), dict)]
+    i = next(k for k, s in enumerate(shots) if s is shot)
+    if len(shots) < 2:
+        raise MusicVideoError("a film with one shot has no cut to move")
+    try:
+        want = float(seconds)
+    except (TypeError, ValueError):
+        raise MusicVideoError("the length must be a number of seconds") from None
+    nb = shots[i + 1] if i + 1 < len(shots) else shots[i - 1]
+    if _shot_busy(shot) or _shot_busy(nb):
+        raise MusicVideoError("one of those shots is rendering - wait for it "
+                              "to finish, then change the length")
+    a, b = (shot, nb) if nb is not shot and shots.index(nb) > i else (nb, shot)
+    fa = int(a["music_video"]["frames"])
+    fb = int(b["music_video"]["frames"])
+    total = fa + fb
+    lo = _frames_for(MIN_SHOT_S)
+    hi = _frames_for(MOVE_CUT_MAX_S)
+    new_self = _frames_for(want)
+    if new_self < lo or new_self > hi:
+        raise MusicVideoError(f"a shot here is {MIN_SHOT_S:g} to "
+                              f"{MOVE_CUT_MAX_S:g} seconds long")
+    # The neighbour keeps the rest of the pair. Two 8k+1 counts sum to
+    # 8k+2, so the rest is itself on the 8k+1 grid and the pair's total -
+    # where the shot after it starts - does not move by a single frame.
+    new_other = total - new_self
+    if new_other < lo or new_other > hi:
+        raise MusicVideoError(
+            f"the shot next to it would be {new_other / FPS:.1f} s - a shot "
+            f"here is {MIN_SHOT_S:g} to {MOVE_CUT_MAX_S:g} seconds long")
+    fa_new, fb_new = (new_self, new_other) if a is shot else (new_other, new_self)
+    if fa_new == fa and fb_new == fb:
+        return []
+    start = float(a["music_video"]["film_start"])
+    for s, f in ((a, fa_new), (b, fb_new)):
+        d = f / float(FPS)
+        blk = s["music_video"]
+        blk["frames"] = f
+        blk["film_start"] = round(start, 4)
+        blk["film_end"] = round(start + d, 4)
+        s["duration_s"] = round(d, 4)
+        if blk.get("kind") == "singing":
+            s["audio_start_time"] = round(start, 4)
+        _reset_take(s)
+        start += d
+    return [int(a.get("n") or 0), int(b.get("n") or 0)]

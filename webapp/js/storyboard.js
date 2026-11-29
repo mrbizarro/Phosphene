@@ -1432,6 +1432,8 @@ function sbRenderPlan(r) {
   }
   if (r.h3_available && mode !== 'auto') engText += T('storyboard.change_it_in_re_plan', ' Change it in Re-plan.');
   sbEl('sbEngineNoteText').innerHTML = engText;
+  const mvBar = sbEl('sbMvBar');
+  if (mvBar) mvBar.hidden = !(typeof sbMusicVideoBlock === 'function' && sbMusicVideoBlock());
 
   // --- run bar / action bar ---
   sbRenderRunBar(r);
@@ -1777,19 +1779,40 @@ function sbShotCard(s, r, errs) {
     ? `<span class="sb-chip sb-chip-singing" title="${TA('storyboard.singing_shots_are_locked_to', 'Singing shots are locked to the song — mode, length and order can\'t change here.')}">
          Singing${mv.section ? ' · ' + escapeHtml(mv.section) : ''} · ${sbFmtClock(mv.film_start || 0)}
        </span>` : '';
+  // 29 Nov 2026 (tickets ZB8XPWA6, PZWH2VYA): THE PERSON HAS THE LAST WORD
+  // on which shots sing. Every music-video shot carries a Sings / B-roll
+  // switch; flipping it keeps the shot's place in the song (the server swaps
+  // the picture, the audio and the prompt, never the timing).
+  const mvBusy = s.status === 'rendering' || s.status === 'queued';
+  const mvKindSeg = mv ? `
+      <div class="sb-seg sb-mv-kind" role="group" aria-label="${TA('storyboard.mv_sings_or_broll', 'Sings or B-roll')}">
+        <button type="button" class="sb-seg-btn ${mv.kind === 'singing' ? 'active' : ''}" data-act="mvkind" data-kind="singing" ${mvBusy ? 'disabled' : ''}
+                title="${TA('storyboard.mv_sings_title', 'Lip-syncs to the song from this shot\'s own second of it')}">${T('storyboard.mv_sings', 'Sings')}</button>
+        <button type="button" class="sb-seg-btn ${mv.kind === 'broll' ? 'active' : ''}" data-act="mvkind" data-kind="broll" ${mvBusy ? 'disabled' : ''}
+                title="${TA('storyboard.mv_broll_title', 'A picture with a slow move — nobody sings in it')}">${T('storyboard.mv_broll', 'B-roll')}</button>
+      </div>` : '';
+  // A music-video shot's LENGTH moves the cut it shares with the next shot,
+  // so nothing else in the film slides off the song (the old select changed
+  // one shot and pushed every later singing shot off its words, which is why
+  // singing shots were locked at whatever the plan said - "the first shot
+  // is always 10 s and can't be changed").
+  const mvLen = mv ? `<label class="sb-mv-len" title="${TA('storyboard.mv_length_title', 'Seconds. Changing it moves the cut with the next shot, so the rest of the film stays on the song.')}">
+        <input type="number" class="sb-select sb-shot-dur" data-act="mvlen" min="1" max="10" step="0.5"
+               value="${Number(s.duration_s || 0).toFixed(1)}" aria-label="${TA('storyboard.length', 'Length')}" ${mvBusy ? 'disabled' : ''}> s</label>` : '';
 
   return `<li class="sb-shot ${mine.length ? 'has-error' : ''} ${locked ? 'is-locked' : ''}"
       data-n="${n}" draggable="${locked || singingLocked ? 'false' : 'true'}" tabindex="0">
     <div class="sb-shot-head">
       <span class="sb-shot-n">${String(n).padStart(2, '0')}</span>
-      ${singingLocked ? singingChip : `
+      ${mvKindSeg}
+      ${singingLocked ? singingChip : mv ? '' : `
       <div class="sb-seg" role="group" aria-label="${TA('storyboard.shot_type', 'Shot type')}">
         <button type="button" class="sb-seg-btn ${isChar ? '' : 'active'}" data-act="mode" data-mode="text" ${locked ? 'disabled' : ''}>${T('storyboard.text', 'Text')}</button>
         <button type="button" class="sb-seg-btn ${isChar ? 'active' : ''}" data-act="mode" data-mode="character"
                 ${locked || noCast ? 'disabled' : ''} ${noCast ? 'title="No trained characters on this Mac yet — train one in the Train tab."' : ''}>${T('storyboard.character', 'Character')}</button>
       </div>`}
       <select class="sb-select sb-shot-char" data-act="char" aria-label="${TA('storyboard.who_s_in_this_shot', 'Who\'s in this shot')}" ${locked ? 'disabled' : ''} ${noCast ? 'hidden' : ''}>${opts}</select>
-      <select class="sb-select sb-shot-dur" data-act="dur" aria-label="${TA('storyboard.length', 'Length')}" ${locked || singingLocked ? 'disabled' : ''} ${singingLocked ? 'title="Locked to the song — its length is the words it sings."' : ''}>${durOpts}</select>
+      ${mv ? mvLen : `<select class="sb-select sb-shot-dur" data-act="dur" aria-label="${TA('storyboard.length', 'Length')}" ${locked || singingLocked ? 'disabled' : ''} ${singingLocked ? 'title="Locked to the song — its length is the words it sings."' : ''}>${durOpts}</select>`}
       ${sbEngineChip(engine)}
       ${isChar && /<d>\s*(?!<\/\s*d\s*>)\S/i.test(s.prompt || '')
         ? `<span class="sb-chip sb-chip-voice" title="${TA('storyboard.this_shot_has_spoken_lines', 'This shot has spoken lines, so the character\'s voice loads.')}">voice</span>`
@@ -2193,6 +2216,15 @@ function sbShotAction(n, act, el, ev) {
       break;
     }
     case 'dur': s.duration_s = Number(el.value); break;
+    case 'mvkind':
+      sbMusicVideoEdit('/music/video/shot', { uid: s.uid || '', n: String(n), kind: el.dataset.kind });
+      return;
+    case 'mvlen':
+      // The click that focuses the field reaches here too; only a finished
+      // edit (change: Enter or leaving the field) moves the cut.
+      if (!ev || ev.type !== 'change') return;
+      sbMusicVideoEdit('/music/video/shot_length', { uid: s.uid || '', n: String(n), seconds: String(el.value) });
+      return;
     case 'prompt': s.prompt = el.value; break;
     case 'seed': s.seed = el.value === '' ? -1 : Number(el.value); break;
     case 'seedtoggle': {
@@ -2538,6 +2570,34 @@ function sbMusicVideoBlock() {
   const board = ((SB.payload || {}).board) || {};
   const mv = board.music_video;
   return (mv && typeof mv === 'object' && mv.song) ? mv : null;
+}
+
+// 29 Nov 2026: the per-shot music-video controls (Sings / B-roll, a length
+// that moves one cut, Every shot sings). They edit the board ON THE SERVER,
+// which owns the tiling, so a save still waiting in this page is sent first -
+// otherwise it would land after the edit and put the old shot back.
+async function sbMusicVideoEdit(url, fields) {
+  if (SB.saveTimer) { clearTimeout(SB.saveTimer); SB.saveTimer = null; await sbFlushSave(); }
+  const bid = SB.id;
+  const fd = new URLSearchParams();
+  fd.set('board_id', bid);
+  Object.keys(fields || {}).forEach(k => fd.set(k, fields[k]));
+  let r;
+  try { r = await (await fetch(url, { method: 'POST', body: fd })).json(); }
+  catch (e) { r = { ok: false, error: String(e) }; }
+  if (!r || !r.ok) {
+    phosToast((r && r.error) || T('storyboard.mv_edit_failed', 'That change could not be saved.'), { kind: 'danger', duration: 6000 });
+  } else if (r.changed && r.changed.length && typeof fields.kind === 'string' && url.indexOf('every_shot') >= 0) {
+    phosToast(TP('storyboard.mv_every_shot_sings_done', r.changed.length,
+      {one: '{count} more shot sings now — render it to see the mouth move.', other: '{count} more shots sing now — render them to see the mouths move.'},
+      {count: r.changed.length}), { kind: 'success' });
+  }
+  if (bid === SB.id) await sbLoad(bid, true);
+}
+
+async function sbEveryShotSings() {
+  if (!sbMusicVideoBlock()) return;
+  await sbMusicVideoEdit('/music/video/every_shot', { kind: 'singing' });
 }
 
 // Join the shots and lay the song under them, unbroken. The lip-sync survives
@@ -3112,7 +3172,7 @@ Object.assign(globalThis, {
   sbSetStage, sbPlayBoard, sbSetShotView, sbGridTileOpen, sbRenderPlan, sbRenderRemaining, sbAddShot,
   sbTitleSave, sbRenderDrafts, sbFinish, sbRewrite, sbDismissDraftHint, sbMakeFinal,
   sbStopShot, sbStopFilm, sbExport, sbFilmOpen,
-  sbMusicVideoBlock, sbFilmWithTheSong,
+  sbMusicVideoBlock, sbFilmWithTheSong, sbEveryShotSings,
   sbFilmPaint, sbBoardChip, sbRowAction, sbAddActiveToBoard,
   sbOpenFromClip, sbPollHook,
   // inline-handler targets: generated markup resolves these through the

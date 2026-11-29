@@ -526,7 +526,11 @@ def post_queue_retry(h, path, qs, ctype) -> None:
             h._json({"error": "overrides must be JSON"}, 400); return
         if not isinstance(overrides, dict):
             h._json({"error": "overrides must be a JSON object"}, 400); return
-        allowed = {"quality", "frames", "pro_speedup_choice", "pro_fast_draft"}
+        # 29 Nov 2026: the H3 memory-refusal card's two buttons. `h3_tier` = Make it
+        # smaller (a cell the Studio itself found to fit, job["h3_smaller"]);
+        # `h3_mem_override` = Try anyway (h3_try_anyway).
+        allowed = {"quality", "frames", "pro_speedup_choice", "pro_fast_draft",
+                   "h3_tier", "h3_mem_override"}
         unknown = set(overrides) - allowed
         if unknown:
             h._json({"error": f"overrides may only set {sorted(allowed)}, "
@@ -543,6 +547,17 @@ def post_queue_retry(h, path, qs, ctype) -> None:
                 overrides["frames"] = int(overrides["frames"])
             except (TypeError, ValueError):
                 h._json({"error": "frames override must be an int"}, 400); return
+        if "h3_mem_override" in overrides and overrides["h3_mem_override"] not in ("on", "off"):
+            h._json({"error": "h3_mem_override must be on or off"}, 400); return
+        if "h3_tier" in overrides:
+            cell = P.H3_TIERS.get(str(overrides["h3_tier"] or ""))
+            if cell is None or (src_params.get("engine") or "") != "h3":
+                h._json({"error": f"unknown Hailuo H3 size {overrides['h3_tier']!r}"}, 400); return
+            # The cell decides the whole shape: drop the stored geometry so the
+            # render resolves width, height, length and steps from it.
+            for k in ("width", "height", "frames", "steps", "h3_chain_windows", "h3_window_frames"):
+                new_params.pop(k, None)
+            overrides = {**overrides, "h3_quality": cell["quality"], "h3_length": cell["length"]}
         new_params.update(overrides)
     # Defense-in-depth: re-queuing a historical job with character_id
     # + balanced quality (or a raw train_character LoRA + non-high

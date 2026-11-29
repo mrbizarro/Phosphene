@@ -17,6 +17,8 @@ Same shape as the other route modules: `h` is the handler, `P` the panel.
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 import time
 import uuid
 from pathlib import Path
@@ -688,6 +690,67 @@ def _board_title_from_song(raw) -> str:
     t = _re.sub(r"^music_\d{8}_\d{6}_", "", t)
     return t.replace("_", " ").strip()
 
+
+#: How long planning waits for the voice to be separated. CPU only, about
+#: 25 s for a 40 s song on an M-series Mac and cached after the first time
+#: (the same cache Lip-sync's "Listen to the voice only" uses), so a re-plan
+#: is instant. Past this the plan goes ahead without it.
+MV_VOICE_TIMEOUT_S = 300
+MV_NO_SEPARATOR_NOTE = (
+    "Vocal separation is not installed on this Mac, so I could not listen "
+    "for the singing on its own and every part with sound is planned as "
+    "singing. Flip any shot to B-roll on its card before you render.")
+MV_SEPARATION_FAILED_NOTE = (
+    "I could not separate the voice from this song, so every part with "
+    "sound is planned as singing. Flip any shot to B-roll on its card "
+    "before you render.")
+
+
+def _music_video_voice(song) -> tuple[str, str]:
+    """(the song's separated voice, or "", a note when there is none).
+
+    WHY PLANNING SEPARATES THE VOICE (29 Nov 2026). The old ear measured how
+    much of the MIX sits in the voice band. On a real song the bass and drums
+    hold most of the energy, so a song sung from the first bar to the last
+    read as 0.01-0.04 against a 0.18 bar: "only 2 of my 6 shots sing", and
+    on our own test song, none. On the voice alone, singing is simply where
+    there is sound.
+
+    Not `_a2v_separate_vocals`: that one registers its process under the
+    RUNNING JOB's Stop key, and a plan made while a render is going would
+    take Stop away from that render. Same runner, same cache file, its own
+    scratch folder.
+    """
+    try:
+        cached = P._a2v_stem_cache_path(str(song))
+    except Exception:                                          # noqa: BLE001
+        return "", MV_SEPARATION_FAILED_NOTE
+    if cached.is_file() and cached.stat().st_size > 44:
+        return str(cached), ""
+    sep = P._a2v_separator_command()
+    if not sep:
+        return "", MV_NO_SEPARATOR_NOTE
+    work = cached.parent / f"plan-{uuid.uuid4().hex[:8]}"
+    try:
+        work.mkdir(parents=True, exist_ok=True)
+        out = work / "vocals.wav"
+        proc = subprocess.run(
+            [*sep, "--in", str(song), "--out", str(out)],
+            capture_output=True, text=True, errors="replace",
+            timeout=MV_VOICE_TIMEOUT_S, env=P._a2v_separator_env())
+        if proc.returncode != 0 or not out.is_file() or out.stat().st_size <= 44:
+            tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-1:]
+            P.push(f"[music video] voice separation failed: {' '.join(tail)[:200]}")
+            return "", MV_SEPARATION_FAILED_NOTE
+        if not (cached.is_file() and cached.stat().st_size > 44):
+            shutil.move(str(out), str(cached))
+        return str(cached), ""
+    except (OSError, subprocess.SubprocessError) as exc:
+        P.push(f"[music video] voice separation failed: {exc}")
+        return "", MV_SEPARATION_FAILED_NOTE
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
 @post("/music/video/plan")
 def post_music_video_plan(h, path, qs, ctype) -> None:
     """Song + pictures -> a storyboard board, and the shot list to show.
@@ -767,11 +830,25 @@ def post_music_video_plan(h, path, qs, ctype) -> None:
                 start=float((beats.get("span") or [0.0])[0]))
             notes.extend(given)
         else:
+            # "Every shot sings" (29 Nov 2026): the person's own word that
+            # the whole song is sung - the ear still says where the breaths
+            # are, so a long verse is cut between lines, never mid-word.
+            all_sing = _one(form, "all_sing").strip().lower() in ("1", "on", "true", "yes")
+            has_score = bool((lyrics.strip() or meta.get("lyrics"))
+                             and (score_abc.strip() or meta.get("score_abc")))
+            voice, voice_note = ("", "") if has_score else _music_video_voice(song)
+            if voice_note:
+                notes.append(voice_note)
+            if voice and not vocal_stem:
+                # The voice that told us WHERE the singing is also tells each
+                # singing shot's mouth WHAT is sung: the model listens to it,
+                # the film still plays the record.
+                vocal_stem = Path(voice)
             sections = mv.song_sections(
                 str(song),
                 lyrics=lyrics if lyrics.strip() else meta.get("lyrics"),
                 score_abc=score_abc if score_abc.strip() else meta.get("score_abc"),
-                beats=beats)
+                beats=beats, vocal_track=voice or None, all_vocal=all_sing)
             # FILM-12: a real 40 s vocal track with a Singer picture cast
             # planned "0 singing shots · 8 identical B-roll" and said
             # nothing — the band-energy classifier is crude (one ratio
@@ -790,6 +867,7 @@ def post_music_video_plan(h, path, qs, ctype) -> None:
             no_lyrics_or_score = not (lyrics.strip() or score_abc.strip()
                                       or meta.get("lyrics") or meta.get("score_abc"))
             if (has_singer and no_lyrics_or_score and not plan_anyway
+                    and not all_sing
                     and not any(str(r.get("kind") or "").strip().lower() == "vocal"
                                for r in sections)):
                 h._json({
@@ -901,6 +979,85 @@ def post_music_video_plan(h, path, qs, ctype) -> None:
              "film_seconds": out["film_seconds"],
              "sections": out["board"]["music_video"]["sections"],
              "shots": _shot_rows(out["shots"])})
+
+
+def _music_video_shot_edit(h, edit) -> None:
+    """Load a music-video board, apply `edit(mv, board, form)`, save it.
+
+    One shape for the three per-shot controls below. Held under the lock the
+    render route claims its slot with, and refused while the board renders:
+    a shot whose job is already queued cannot change what it is.
+    """
+    _rb = h._read_form_body()
+    if _rb is None:
+        return
+    _body, form = _rb
+    bid = _one(form, "board_id").strip()
+    mv, _sedit = _planner()
+    with P._SB_LOCK:
+        try:
+            board = P.storyboard.load_storyboard(P.STATE_DIR, bid)
+        except Exception as exc:                               # noqa: BLE001
+            h._json({"error": str(exc)}, 404)
+            return
+        if not isinstance(board.get("music_video"), dict):
+            h._json({"error": "that board was not planned as a music video"}, 409)
+            return
+        busy = P._sb_board_busy_reason(bid, board)
+        if busy:
+            h._json({"error": busy, "busy": True}, 409)
+            return
+        try:
+            changed = edit(mv, board, form)
+        except mv.MusicVideoError as exc:
+            h._json({"error": str(exc)}, 400)
+            return
+        P._sb_normalize(board)
+        P.storyboard.save_storyboard(P.STATE_DIR, board)
+    n_sing = sum(1 for s in board.get("shots") or []
+                 if (s.get("music_video") or {}).get("kind") == "singing")
+    h._json({"ok": True, "board_id": bid, "changed": changed,
+             "singing": n_sing, "shots": len(board.get("shots") or [])})
+
+
+def _shot_ref(form) -> dict:
+    uid = _one(form, "uid").strip()
+    n = _one(form, "n").strip()
+    return {"uid": uid or None, "n": int(n) if n.isdigit() else None}
+
+
+@post("/music/video/shot")
+def post_music_video_shot(h, path, qs, ctype) -> None:
+    """Sings / B-roll for ONE shot of a planned music video (29 Nov 2026).
+
+    The ear can be wrong, and the person with the song is not: this flips
+    the shot's kind before (or after) a render, leaving its place in the
+    song exactly where it was.
+    """
+    def edit(mv, board, form):
+        shot = mv.set_shot_kind(board, kind=_one(form, "kind"), **_shot_ref(form))
+        return [int(shot.get("n") or 0)]
+    _music_video_shot_edit(h, edit)
+
+
+@post("/music/video/every_shot")
+def post_music_video_every_shot(h, path, qs, ctype) -> None:
+    """"Every shot sings" (or every shot B-roll) on a planned music video."""
+    def edit(mv, board, form):
+        return mv.set_every_shot(board, _one(form, "kind", "singing") or "singing")
+    _music_video_shot_edit(h, edit)
+
+
+@post("/music/video/shot_length")
+def post_music_video_shot_length(h, path, qs, ctype) -> None:
+    """A music-video shot's length, by moving the cut it shares with the next
+    shot (the previous one for the last). Nothing else in the film moves, so
+    every singing shot stays on its own words - which is why a singing
+    shot's length could not be edited at all before (FILM-21): the plain
+    duration control slides every later shot off the song."""
+    def edit(mv, board, form):
+        return mv.move_cut(board, seconds=_one(form, "seconds"), **_shot_ref(form))
+    _music_video_shot_edit(h, edit)
 
 
 @post("/music/video/film")

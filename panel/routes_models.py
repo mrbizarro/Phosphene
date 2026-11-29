@@ -662,6 +662,9 @@ def get_model_choices(h, parsed):
         plan = model_choices.quote(P, selected.split(",") if selected else [])
         if parse_qs(parsed.query).get("center") == ["1"]:
             plan = model_center.inventory(P, plan)
+        else:
+            # The first-run chooser: was Hailuo H3 offered here (once per offer, not per tick).
+            model_choices.shown_event(P, plan)
         h._json(plan)
     except ValueError:
         h._json({"error_code": "selection"}, 400)

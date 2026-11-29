@@ -6954,7 +6954,7 @@ function sbePaintWave(span, width) {
   if (p.duration > 0) {
     const x = Math.round(sbePx(p.duration - off)) + 0.5;
     if (x < width) {
-      g.strokeStyle = 'rgba(210,153,34,0.6)';
+      g.strokeStyle = 'rgba(228,228,231,0.6)';
       g.lineWidth = 1;
       g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
     }

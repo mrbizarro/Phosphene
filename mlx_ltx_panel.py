@@ -84,6 +84,7 @@ import pro_speed as _pro_speed   # the Pro window's per-Mac Free -> Pro times (p
 # 4.20: what install.js fetches before Start and what the panel fetches after
 # (required_files.json -> install). Stdlib only; install.js runs it too.
 import install_plan
+import download_events as _dl_events
 
 # Agent-facing Ideogram 4 caption builder + validator (pure stdlib). Powers
 # the GET /image/agent/schema + POST /image/agent endpoints — a clean JSON
@@ -8332,6 +8333,9 @@ def _download_thread(repo: dict, only_files: list[str] | None = None) -> str:
 
     failure_lines = []
     served_by: dict = {}          # fetcher's "[fetch] sources" line: kind -> file count
+    dl_slot = "pack:" + str(repo.get("key") or repo_id)
+    dl_started = False            # download_step "started" once the fetcher really runs
+    dl_next_look = time.time() + DL_STEP_POLL_S
     with DOWNLOAD_LOCK:
         DOWNLOAD["error"] = ""
         DOWNLOAD["failed_key"] = None
@@ -8371,6 +8375,16 @@ def _download_thread(repo: dict, only_files: list[str] | None = None) -> str:
                 push(f"[{dl_tag}] {dl_label} cancelled.")
                 outcome = "cancelled"
                 break
+            if not dl_started:
+                # After the spawn, not before: the event's first send reads the
+                # machine class (a sysctl), and nothing may run ahead of the fetcher.
+                dl_started = True
+                try:
+                    _prog = model_download_progress(repo)
+                except Exception:                                  # noqa: BLE001
+                    _prog = {"bytes_done": 0, "bytes_total": float(repo.get("size_gb") or 0) * 1e9}
+                DL_STEPS.start(dl_slot, _dl_step_pack(repo.get("key")), _prog["bytes_total"],
+                               _prog["bytes_done"], repair=bool(only))
             # Stream every line. hf emits a tqdm progress bar with carriage
             # returns; we split on \r as well as \n so progress updates show
             # up live in the panel log instead of being buffered until done.
@@ -8389,6 +8403,14 @@ def _download_thread(repo: dict, only_files: list[str] | None = None) -> str:
                         with DOWNLOAD_LOCK:
                             DOWNLOAD["last_line"] = line[:200]
                         push(f"[{dl_tag}:{repo['key']}] {line[:300]}")
+                        if time.time() >= dl_next_look:
+                            dl_next_look = time.time() + DL_STEP_POLL_S
+                            try:
+                                _prog = model_download_progress(repo)
+                                DL_STEPS.progress(dl_slot, _dl_events.percent_of(
+                                    _prog["bytes_done"], _prog["bytes_total"]))
+                            except Exception:                      # noqa: BLE001
+                                pass
                 else:
                     buf += ch
             if buf.strip():
@@ -8441,6 +8463,7 @@ def _download_thread(repo: dict, only_files: list[str] | None = None) -> str:
     finally:
         if is_release_mirror and outcome in ("ok", "failed"):
             _analytics_model_download(str(repo.get("key") or ""), outcome, served_by)
+        DL_STEPS.finish(dl_slot, outcome)
         with DOWNLOAD_LOCK:
             if outcome == "failed":
                 DOWNLOAD["error"] = model_download_failure_message(" ".join(failure_lines))
@@ -8515,6 +8538,30 @@ def _analytics_model_download(key: str, outcome: str, served: dict) -> None:
         })
     except Exception:
         pass
+
+
+# ---- download_step (29 Nov 2026): started / 25-50-75% / finished / failed / gave up ----
+# model_download above says only how a pack download ENDED. The churn study (28 Nov) found
+# 302 good Macs that waited ~44 minutes on the ready screen and left: a quit mid-download
+# sent nothing. download_events.py keeps the in-flight lanes in state/download_inflight.json
+# and reports a quit as gave_up(how=quit) on the next start (DL_STEPS.sweep() at boot).
+DL_STEPS = _dl_events.DownloadSteps(lambda: STATE_DIR, lambda e, props: _analytics_capture(e, props))
+#: Fixed `pack` words for the lanes that are not a required_files.json pack.
+DL_STEP_PACKS = ("h3", "music", "voice", "flux2")
+#: Seconds between progress looks inside a download's output loop (each look stats files).
+DL_STEP_POLL_S = 5.0
+
+
+def _dl_step_pack(key: str) -> str:
+    """The closed `pack` word: a registry key, one of DL_STEP_PACKS, else "other"."""
+    key = str(key or "")
+    if key in DL_STEP_PACKS:
+        return key
+    try:
+        known = {str(r.get("key")) for r in (_load_required_files().get("repos") or [])}
+    except Exception:                                              # noqa: BLE001
+        known = set()
+    return key if key in known else "other"
 
 
 def model_download_failure_message(detail: str) -> str:
@@ -22062,6 +22109,9 @@ def _music_install_kill(pgid: int, grace: float = 8.0) -> None:
 def _music_install_thread() -> None:
     env = _music_install_env()
     error = None
+    from scripts.pinokio.music_fetch import PACK_BYTES as _music_pack_bytes
+    DL_STEPS.start("music", "music", _music_pack_bytes, min(_music_install_bytes(), _music_pack_bytes))
+    dl_next_look = time.time() + DL_STEP_POLL_S
     for idx, (key, label, _w, command) in enumerate(MUSIC_INSTALL_STEPS):
         if _MUSIC_INSTALL_STOP.is_set():
             break
@@ -22094,6 +22144,9 @@ def _music_install_thread() -> None:
                     with MUSIC_INSTALL_LOCK:
                         MUSIC_INSTALL["log"].append(line[:300])
                         MUSIC_INSTALL["last_line"] = line[:300]
+                    if time.time() >= dl_next_look:
+                        dl_next_look = time.time() + DL_STEP_POLL_S
+                        DL_STEPS.progress("music", music_install_status().get("percent"))
             rc = proc.wait()
         finally:
             with MUSIC_INSTALL_LOCK:
@@ -22131,6 +22184,7 @@ def _music_install_thread() -> None:
         MUSIC_INSTALL.update(active=False, finished_ts=time.time(), pgid=None,
                              state="stopped" if stopped else "done" if ok else "failed",
                              error=None if (stopped or ok) else error)
+    DL_STEPS.finish("music", "cancelled" if stopped else "ok" if ok else "failed")
     push("[music-install] " + ("stopped — Install again resumes where it left off" if stopped
                                else "done — Audio → Compose is ready" if ok else f"failed: {error}"))
 
@@ -22939,6 +22993,9 @@ def _speech_install_thread() -> None:
     env = _music_install_env()   # Pinokio's tool folders in front of PATH (uv)
     env = {k: v for k, v in env.items() if k not in speech_engine.ENV_STRIP}
     error = None
+    from scripts.speech.speech_fetch import PACK_BYTES as _speech_pack_bytes
+    DL_STEPS.start("voice", "voice", _speech_pack_bytes, min(_speech_install_bytes(), _speech_pack_bytes))
+    dl_next_look = time.time() + DL_STEP_POLL_S
     for idx, (key, label, _w, command) in enumerate(SPEECH_INSTALL_STEPS):
         if _SPEECH_INSTALL_STOP.is_set():
             break
@@ -22971,6 +23028,9 @@ def _speech_install_thread() -> None:
                     with SPEECH_INSTALL_LOCK:
                         SPEECH_INSTALL["log"].append(line[:300])
                         SPEECH_INSTALL["last_line"] = line[:300]
+                    if time.time() >= dl_next_look:
+                        dl_next_look = time.time() + DL_STEP_POLL_S
+                        DL_STEPS.progress("voice", speech_install_status().get("percent"))
             rc = proc.wait()
         finally:
             with SPEECH_INSTALL_LOCK:
@@ -23002,6 +23062,7 @@ def _speech_install_thread() -> None:
         SPEECH_INSTALL.update(active=False, finished_ts=time.time(), pgid=None,
                               state="stopped" if stopped else "done" if ok else "failed",
                               error=None if (stopped or ok) else error)
+    DL_STEPS.finish("voice", "cancelled" if stopped else "ok" if ok else "failed")
     push("[speech-install] " + ("stopped — Install again resumes where it left off" if stopped
                                 else "done — Audio → Speech is ready" if ok else f"failed: {error}"))
 
@@ -23323,8 +23384,8 @@ ENGINES: tuple[dict, ...] = (
          "capability": "images.qwen_edit"},
         {"id": "ideogram4", "label": "Ideogram 4", "sublabel": "typography",
          "tagline": "words in the picture, placed where you want them: posters, titles, layouts",
-         "mark": "eng-mark-img-ideogram", "accent": "#FF8A3D",
-         "accent_dim": "rgba(255,138,61,0.14)", "accent_soft": "rgba(255,138,61,0.42)",
+         "mark": "eng-mark-img-ideogram", "accent": "#FF5FB4",
+         "accent_dim": "rgba(255,95,180,0.14)", "accent_soft": "rgba(255,95,180,0.42)",
          "modes": ("t2i", "edit"), "serves_label": "Text and Edit",
          "image_engines": ("ideogram4_inline",), "capability": "images.ideogram4"},
         {"id": "p_h3_image", "label": "P-H3-Image", "sublabel": "exact text",
@@ -23343,8 +23404,8 @@ ENGINES: tuple[dict, ...] = (
          "capability": "images.h3_image"},
         {"id": "h3_restyle", "label": "Restyle", "sublabel": "same scene, new style",
          "tagline": "your picture back in the style you name (clay, flat vector, pixel art, felt), on MiniMax H3",
-         "mark": "eng-mark-img-h3r", "accent": "#F5A623",
-         "accent_dim": "rgba(245,166,35,0.14)", "accent_soft": "rgba(245,166,35,0.42)",
+         "mark": "eng-mark-img-h3r", "accent": "#D58CFF",
+         "accent_dim": "rgba(213,140,255,0.14)", "accent_soft": "rgba(213,140,255,0.42)",
          "modes": ("edit",), "serves_label": "Edit", "preview": True,
          "image_engines": ("h3restyle_inline",),
          "capability": "images.h3_restyle"},
@@ -24780,6 +24841,9 @@ def _h3_app_install_thread() -> None:
     env = _h3_app_install_env()
     cmds = _h3_app_install_commands()
     error = None
+    _plan = h3_app_install_plan()
+    DL_STEPS.start("h3", "h3", _plan.get("total_bytes") or 0, _plan.get("done_bytes") or 0)
+    dl_next_look = time.time() + DL_STEP_POLL_S
     for idx, (key, label, _w) in enumerate(H3_APP_INSTALL_STEPS):
         if _H3_APP_INSTALL_STOP.is_set():
             break
@@ -24820,6 +24884,12 @@ def _h3_app_install_thread() -> None:
                     with H3_APP_INSTALL_LOCK:
                         H3_APP_INSTALL["log"].append(line[:300])
                         H3_APP_INSTALL["last_line"] = line[:300]
+                    if time.time() >= dl_next_look:
+                        dl_next_look = time.time() + DL_STEP_POLL_S
+                        try:
+                            DL_STEPS.progress("h3", h3_app_install_status().get("percent"))
+                        except Exception:                          # noqa: BLE001
+                            pass
             rc = proc.wait()
         finally:
             with H3_APP_INSTALL_LOCK:
@@ -24863,6 +24933,7 @@ def _h3_app_install_thread() -> None:
         H3_APP_INSTALL.update(active=False, finished_ts=time.time(), pgid=None,
                               state="stopped" if stopped else "done" if ok else "failed",
                               error=None if (stopped or ok) else error)
+    DL_STEPS.finish("h3", "cancelled" if stopped else "ok" if ok else "failed")
     if ok:
         _h3_app_install_record(wanted=False, state="done", finished_at=iso_now())
     elif not stopped:
@@ -25050,6 +25121,9 @@ _ANALYTICS_EVENTS = (
     "model_download",
     # Settings > Updates > Earlier versions (owner, 28 Nov 2026): which release made people go back.
     "version_rollback",
+    # 29 Nov 2026 (churn study): started / 25-50-75% / finished / failed / gave up, per
+    # download lane, and whether the first-run chooser offered Hailuo H3.
+    "download_step", "model_choices_shown",
 )
 
 
@@ -25900,7 +25974,10 @@ PRO_TOPBAR_DESIGNS = ("v1",)
 SUPPORT_CLICK_WHERE = ("topbar_support",)
 # pro_click (docs/ANALYTICS.md): `open` the Pro window opened, `get` a Get Pro / plan link pressed,
 # and inside the window `restore` (Restore Pro), `key` (a licence key submitted; never the key), `close`.
-PRO_CLICK_ACTIONS = ("open", "get", "restore", "key", "close")
+# The short window (29 Nov 2026): `expand` (See everything Pro does), `licence` (the top bar's "I have a licence"),
+# `activated` (a key turned Pro on), which carries `from` (PRO_LICENCE_FROM): which way the key reached the field.
+PRO_CLICK_ACTIONS = ("open", "get", "restore", "key", "close", "expand", "licence", "activated")
+PRO_LICENCE_FROM = ("row", "topbar", "entry", "paste")
 # founding_cny / year_cny_wechat (28 Nov 2026): the Pro window in Chinese sells the yuan plans, as /zh/pricing/ does.
 PRO_CLICK_PLANS = ("monthly", "yearly", "founding", "founding_cny", "year_cny_wechat")
 PRO_HINT_ACTIONS = ("shown", "dismissed", "opened")
@@ -26017,9 +26094,11 @@ def pro_hint_answer(job_id: str, action: str) -> bool:
     return True
 
 
-def pro_click_report(where: str, action: str, plan: str = "", bar: str = "") -> None:
+def pro_click_report(where: str, action: str, plan: str = "", bar: str = "", src: str = "") -> None:
     if where in PRO_HINT_WHERE and action in PRO_CLICK_ACTIONS:
         props = {"where": where, "action": action, "version": running_version()}
+        if action == "activated" and src in PRO_LICENCE_FROM:
+            props["from"] = src
         if bar in PRO_TOPBAR_DESIGNS:
             props["bar"] = bar
         # Which plan button, only on a Get Pro press in the Pro window or on What's new's two price links (L154).
@@ -27020,6 +27099,10 @@ def _analytics_render_event(job: dict) -> None:
         # the prompt-encoding abort fix (WarmHelper.run).
         if job.get("gpu_abort_retry"):
             props["gpu_abort_retry"] = True
+        # 29 Nov 2026: an H3 render the person started with Try anyway after a memory
+        # refusal - whether those finish is the evidence for loosening the check itself.
+        if job.get("mem_override"):
+            props["mem_override"] = True
         if isinstance(job.get("helper_warm"), bool):
             props["helper_warm"] = job["helper_warm"]
         # #206: macOS memory pressure level (1/2/4) and available memory, in
@@ -42251,7 +42334,12 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
     prompt = override_prompt if override_prompt is not None else f("prompt", "")
     # Upscale ×2 keeps an empty prompt: its worker falls back to the source
     # clip's own prompt, which a generic filler here would shadow.
-    if not prompt and mode_in != "upscale":
+    # Lip-sync gets a PERFORMANCE, not a scene (29 Nov 2026, ZB8XPWA6): the
+    # form used to refuse an empty box with a grey line far above Generate,
+    # and a customer read that as "Generate does nothing".
+    if not prompt and mode_in == "a2v":
+        prompt = A2V_DEFAULT_PROMPT
+    elif not prompt and mode_in != "upscale":
         prompt = "A cinematic atmospheric scene"
     # Resolve a character token BEFORE reading the quality cell. The two
     # character surfaces submit ``quality_choice`` (draft/pro/high/high720),
@@ -46005,6 +46093,12 @@ H3_A2V_CONTRACT = ("The speaker lip-syncs every syllable to the supplied "
                    "soundtrack, exactly as it is.")
 
 
+#: What an empty Lip-sync prompt box renders (make_job): a performance in the
+#: LTX lip-sync recipe's own words - name the sync, never the stillness.
+A2V_DEFAULT_PROMPT = ("A person sings to camera, eyebrows lifting on the high "
+                      "notes, breathing between lines")
+
+
 def h3_a2v_prompt(prompt: str) -> str:
     """The lip-sync prompt with its sync contract, added once.
 
@@ -46419,16 +46513,140 @@ def h3_admission_check(cmd: list[str], env: dict | None, cwd: str | None = None)
 
 
 def h3_busy_refusal_message(need_gib, free_gib, apps: list[tuple[str, float]],
-                            *, longer: bool = False) -> str:
+                            *, longer: bool = False, smaller_label: str | None = None) -> str:
     need, free = _h3_mem_pair_words(need_gib, free_gib)
     top = (f" The apps using the most right now: {_memory_top_apps_words(apps)}."
            if apps else "")
-    shorter = (" Or make a 5 s clip (needs about 3 GB less memory)."
-               if longer else "")
+    if smaller_label:
+        # 29 Nov 2026: the card offers it as a button (job["h3_smaller"]).
+        shorter = f" {smaller_label} fits the memory free now: press Make it smaller."
+    elif longer:
+        shorter = " Or make a 5 s clip (needs about 3 GB less memory)."
+    else:
+        shorter = ""
     return (f"Not enough free memory to start this Hailuo H3 clip: it needs {need}{free} "
             f"on this {SYSTEM_RAM_GB:.0f} GB Mac, and other apps kept it for "
             f"{H3_BUSY_WAIT_S / 60:.0f} minutes.{top} Quit some of them (browsers with "
-            f"many tabs, games, other AI apps), then press Retry.{shorter}")
+            f"many tabs, games, other AI apps), then press Retry, or Try anyway.{shorter}")
+
+
+# ---- After the wait: "Make it smaller" and "Try anyway" (29 Nov 2026) --------------------
+# Fleet, 14 days to 29 Nov (owner Macs out): 126 memory_low refusals on 30 16 GB Macs, while
+# 37 made an H3 video. At those refusals macOS reported 8-16 GB available at normal pressure,
+# the same buckets 574 finished 16 GB H3 renders started in - the runner's "free now" (free +
+# inactive + purgeable + speculative) leaves out what macOS frees by compressing. That is a
+# hint, not proof that a refused clip would finish, so the check itself is NOT loosened here.
+# The refusal stops being a dead end instead:
+#   * Make it smaller - the Studio asks the runner (admission only, nothing loads) about the
+#     next smaller shapes of the same clip and offers the first one that fits what is free now;
+#   * Try anyway - the person's own choice: the run is told to count the memory as free
+#     (H3_SIMULATE_AVAILABLE_GB, the pinned engine's own override, so no engine pin moves).
+#     Its outcome rides on the render event as mem_override=true: that is the evidence a
+#     later change to the check itself needs.
+H3_SMALLER_MAX_PROBES = 6
+#: Modes whose argv the probe can reshape (no references, no extend / audio plans).
+_H3_SMALLER_MODES = ("t2v", "i2v")
+_H3_CHAIN_FLAGS = ("--chain-windows", "--chain-total-frames", "--chain-prompts",
+                   "--chain-context-frames", "--seam-colour-frames")
+
+
+def _argv_set(cmd: list[str], flag: str, value) -> None:
+    if flag in cmd:
+        i = cmd.index(flag)
+        if i + 1 < len(cmd):
+            cmd[i + 1] = str(value)
+
+
+def _argv_drop(cmd: list[str], flag: str) -> list[str]:
+    if flag not in cmd:
+        return cmd
+    i = cmd.index(flag)
+    return cmd[:i] + cmd[i + 2:]
+
+
+def h3_smaller_candidates(tier_key: str) -> list[str]:
+    """Smaller cells of the same clip, most like it first: the same length on a smaller
+    canvas, then a shorter length on the same canvas, then shorter and smaller. Only cells
+    this install offers and can render (h3_cell_gate); never Fast HD or the lab dense pass."""
+    cell = H3_TIERS.get(tier_key)
+    if not cell:
+        return []
+    q_order = float((H3_QUALITIES.get(cell["quality"]) or {}).get("order", 99))
+    secs = int(H3_LENGTHS[cell["length"]]["seconds"])
+    lower_q = [q["key"] for q in sorted(
+        (q for q in H3_QUALITIES.values()
+         if q["offered"] and not q.get("fast_hd") and float(q["order"]) < q_order),
+        key=lambda q: float(q["order"]), reverse=True)]
+    shorter = [ln["key"] for ln in sorted(
+        (ln for ln in H3_LENGTHS.values()
+         if ln["offered"] and not ln["dense"] and int(ln["seconds"]) < secs),
+        key=lambda ln: int(ln["seconds"]), reverse=True)]
+    order = ([f"{q}_{cell['length']}" for q in lower_q]
+             + [f"{cell['quality']}_{ln}" for ln in shorter]
+             + [f"{q}_{ln}" for ln in shorter for q in lower_q])
+    out = []
+    for key in order:
+        cand = H3_TIERS.get(key)
+        if cand and key not in out and h3_cell_gate(cand)[0]:
+            out.append(key)
+    return out
+
+
+def h3_argv_for_cell(cmd: list[str], cell: dict) -> list[str]:
+    """The same runner argv reshaped to another cell (canvas, window frames, chain)."""
+    out = list(cmd)
+    _argv_set(out, "--width", cell["width"])
+    _argv_set(out, "--height", cell["height"])
+    _argv_set(out, "--frames", cell["window_frames"])
+    windows = int(cell.get("chain_windows") or 1)
+    if windows <= 1:
+        for flag in _H3_CHAIN_FLAGS:
+            out = _argv_drop(out, flag)
+    else:
+        _argv_set(out, "--chain-windows", windows)
+        _argv_set(out, "--chain-total-frames", cell["frames"])
+    return out
+
+
+def h3_smaller_fit(job: dict | None, cmd: list[str], env: dict | None,
+                   cwd: str | None = None, check=None) -> dict | None:
+    """The first smaller cell the runner admits with the memory free now, as
+    {h3_tier, label, need_gib}; None when nothing smaller fits or the job's shape
+    cannot be reshaped (references, extend, audio plans)."""
+    p = (job or {}).get("params") or {}
+    if str(p.get("mode") or "t2v") not in _H3_SMALLER_MODES or p.get("h3_refs"):
+        return None
+    if "--width" not in cmd or "--frames" not in cmd or "h3_refs_run.py" in " ".join(cmd):
+        return None
+    cur = (h3_compose_tier(p.get("h3_quality"), p.get("h3_length"))
+           or h3_resolve_tier(p.get("h3_tier")))
+    check = check or h3_admission_check
+    for key in h3_smaller_candidates(cur or "")[:H3_SMALLER_MAX_PROBES]:
+        cell = H3_TIERS[key]
+        verdict = check(h3_argv_for_cell(cmd, cell), env, cwd)
+        if verdict.get("verdict") == "ok":
+            return {"h3_tier": key, "label": cell["label"], "need_gib": verdict.get("need_gib")}
+    return None
+
+
+def h3_try_anyway(job: dict | None, cmd: list[str], env: dict, cwd: str | None = None) -> bool:
+    """The person pressed Try anyway on a memory refusal: when the runner would say
+    "busy", tell it the memory it needs is free (H3_SIMULATE_AVAILABLE_GB) so it starts.
+    "cannot" (the Mac can never hold it) is left alone: the run refuses in its own words.
+    Returns True when the override was applied."""
+    if "--low-memory" not in cmd or not _h3_runner_has_flag("--admission-only"):
+        return False
+    check = h3_admission_check(cmd, env, cwd)
+    if check.get("verdict") != "busy" or check.get("need_gib") is None:
+        return False
+    env["H3_SIMULATE_AVAILABLE_GB"] = f"{float(check['need_gib']) + 0.25:.2f}"
+    if job is not None:
+        job["mem_override"] = True
+    need, free = _h3_mem_pair_words(check["need_gib"], check["free_gib"])
+    push(f"[h3] Try anyway: starting with {free.strip(' and') or 'less memory free'} "
+         f"(it needs {need}). macOS may make room by compressing memory; the render "
+         "can be slower, and stops if the Mac runs out.")
+    return True
 
 
 def h3_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
@@ -46452,8 +46670,16 @@ def h3_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
             _raise_if_cancelled(job, "the H3 render")
             apps = memory_top_apps()
             if clock() - t0 >= H3_BUSY_WAIT_S:
+                smaller = None
+                try:
+                    smaller = h3_smaller_fit(job, cmd, env, cwd)
+                except Exception:                                  # noqa: BLE001
+                    smaller = None
+                if job is not None and smaller:
+                    job["h3_smaller"] = {"h3_tier": smaller["h3_tier"], "label": smaller["label"]}
                 raise RenderRefused("memory_low", h3_busy_refusal_message(
-                    check["need_gib"], check["free_gib"], apps, longer=longer))
+                    check["need_gib"], check["free_gib"], apps, longer=longer,
+                    smaller_label=(smaller or {}).get("label")))
             if job is not None:
                 need, free = check["need_gib"], check["free_gib"]
                 if need is not None and free is not None:
@@ -47657,7 +47883,10 @@ def run_h3_job_inner(job: dict) -> None:
     # above (the companion fetch, the reference crop) ends the job here.
     _raise_if_cancelled(job, "the H3 render")
     # A small Mac whose memory other apps hold right now waits here (Now card
-    # says what to quit) instead of failing this job and the queue behind it.
+    # says what to quit) instead of failing this job and the queue behind it -
+    # unless the person pressed Try anyway on that refusal (h3_try_anyway).
+    if str(p.get("h3_mem_override") or "") == "on":
+        h3_try_anyway(job, cmd, env, str(H3_ROOT))
     h3_memory_hold(job, cmd, env, str(H3_ROOT))
     if h3_gpu_steps_env(env):
         _gpu_steps_note(job)
@@ -58240,6 +58469,12 @@ if __name__ == "__main__":
     # still holding 40 GiB of the same GPU.
     reap_orphan_subprocesses()
     _sb_boot_reconcile()
+    # Before any download lane can start again: downloads the last run was in the
+    # middle of when it quit become one gave_up(quit) each (download_events.py).
+    DL_STEPS.sweep()
+    # Registered here, after every module-level atexit hook, so it runs FIRST at exit
+    # (LIFO): the install threads' own Stop-at-exit must read as a quit, not a cancel.
+    atexit.register(DL_STEPS.quitting)
     load_hidden()
     load_queue()
     # Optional separator packages install from the Lip-sync form.

@@ -314,6 +314,7 @@ including image and training jobs.
 | `helper_warm` | bool | `false` | 4.19.6 — LTX renders that ran in the warm engine process: `true` when the (last) run started in a process that had already finished a render, `false` when it started fresh. Absent for engines that do not use it. Tells whether prompt-encoding GPU aborts follow a warm process |
 | `mem_pressure` | int | `1` | 4.19.16 — LTX and (5.0.79+) Hailuo H3 renders: macOS's memory pressure level when the render started (`1` normal, `2` warning, `4` critical). Absent when unread. Tells memory pressure apart from the render itself in small-Mac kills and refusals |
 | `mem_avail_gb` | int | `8` | 4.19.16 — LTX and (5.0.79+) Hailuo H3 renders: the memory the kernel reported available when the render started, as the lower edge of `0, 2, 4, 6, 8, 12, 16, 24, 32, 64` GB. Absent when unread |
+| `mem_override` | bool | `true` | 29 Nov 2026 — Hailuo H3 only, present only when the person pressed **Try anyway** on a "not enough free memory" refusal, so the run started although the memory check said other apps held the memory. Whether these finish (`render_completed`) or fail (`render_failed`, e.g. `metal_oom`) is what decides whether the check itself can be loosened |
 | `source` | string | `"storyboard"` | v4.9.7 — which surface queued the job. **Closed vocabulary**: `form`, `batch`, `storyboard`, `characters`, `image_studio`, `retry`, `api`, `chain` (an Upscale ×2 queued automatically behind an H3 draft), `bench` (a Phosphene Bench step, see [`bench_result`](#bench_result)), `unknown`. Makes "how much of the rendering is Storyboard" a one-click breakdown |
 
 ### `render_failed`
@@ -631,6 +632,50 @@ in a local file (`state/download_sources.jsonl`) and the Studio sends them once 
 starts, then deletes the file. With analytics off nothing is sent.
 
 No address, no file name, no path, nothing about you.
+
+### `download_step` (29 Nov 2026)
+
+`model_download` only says how a download ended. People who quit while a model was still
+downloading sent nothing, so the wait before a first video could not be seen. `download_step`
+sends each download's beats: it started, it passed 25 / 50 / 75 %, and how it ended.
+
+Lanes: every model pack the Studio downloads (Settings -> Models, the first-run chooser, the
+background downloads after install, a repair), Hailuo H3 (the in-app download), the music
+engine, Speech and the quick picture model (FLUX.2). The Mac app's own first-setup download is
+reported by the app (`mac_setup`), not here. MiniMax-H3-Image is not covered yet.
+
+| Field | Type | Example |
+|---|---|---|
+| `pack` | string | `"ltx25_q4"`: a key from required_files.json, `"h3"`, `"music"`, `"voice"` or `"flux2"`, else `"other"` |
+| `step` | string | `started`, `p25`, `p50`, `p75`, `finished`, `failed` or `gave_up` |
+| `size` | string | what the whole download weighs: `<1`, `1-5`, `5-20`, `20-50`, `50+` GB, or `unknown` |
+| `resumed` | bool | it carried on from files already on disk; a resumed download does not send again the milestones it had already passed |
+| `repair` | bool | present only on a repair (only the missing or damaged files) |
+| `minutes` | string | on `p25`..`p75`, `finished`, `failed` and `gave_up`: time since it started, `<1`, `1-5`, `5-15`, `15-30`, `30-60`, `60-120`, `120+` |
+| `reached` | int | on `failed` and `gave_up`: the last milestone passed, `0`, `25`, `50` or `75` |
+| `how` | string | on `gave_up` only: `cancel` (Stop or Pause was pressed, sent at once) or `quit` (Phosphene closed, crashed or the Mac restarted mid-download; sent on the next start) |
+
+The downloads in progress are listed in `state/download_inflight.json` (pack word, start time,
+milestone) so a quit can be reported on the next start; the file is removed when nothing is
+downloading. A download handed over to another fetcher (the Mac app writing the same pack)
+sends no end beat. With analytics off nothing is sent, and the file holds nothing else.
+
+### `model_choices_shown` (29 Nov 2026)
+
+Sent when the first-run model chooser opens (not Model Center), once per install for each
+different way it offered Hailuo H3, never per tick. It answers "was H3 offered" next to
+`model_choices` ("was it chosen").
+
+| Field | Type | Example |
+|---|---|---|
+| `choice_schema` | int | `1` |
+| `h3_offered` | bool | the H3 card could be ticked now (fits this Mac's memory and disk, and is not installed) |
+| `h3_fit` | string | `ok`, `tight`, `too_big`, or `absent` |
+| `h3_why` | string | when tight or too big: `memory` or `disk`; else empty |
+| `h3_recommended` | bool | the chooser pre-ticked H3 |
+| `h3_installed` | bool | H3 is already usable |
+
+`model_choices` (below) also carries `h3_offered` and `h3_recommended` from 29 Nov 2026.
 
 ### `star_prompt`
 
@@ -977,7 +1022,8 @@ inside the Pro window. Closed fields only:
 | prop | type | values | why |
 |---|---|---|---|
 | `where` | string | `topbar`, `remote_hint`, `remote_panel`, `pro_modal`, `star_card`, `speedup_line`, `fast_draft_line`, `vertical_hint`, `feature_gate`, `settings`, `whats_new`, `whats_new_speed`, `how_take`, `your_pro`, `china_renew` | The surface. On `action: open` it is the door the window was opened from: `topbar` (the header Pro button), `remote_hint` (Remote Control's "Open Pro settings"), `your_pro` (Your Pro's "Your licence" button), `feature_gate` (a locked Pro feature, e.g. AI fill or a Pro engine answering 402). Inside the window it is `pro_modal`. Every `/pricing/` entrance reports `action: get`: `remote_panel`, `star_card`, `fast_draft_line` (finished-clip Fast draft line), `vertical_hint` (Make it vertical), `whats_new`, `whats_new_speed`, `how_take`, `your_pro` and `china_renew` |
-| `action` | string | `open`, `get`, `restore`, `key`, `close` | `open`: the Pro window opened (once per opening). `get`: a Get Pro / See Pro / plan link was pressed. 5.0.24, Pro window only: `restore` (the Restore Pro link), `key` (a licence key was submitted; the key itself never leaves the Mac, and nothing says whether it worked), `close` (the window closed by its X, Close, Escape or a click outside) |
+| `action` | string | `open`, `get`, `restore`, `key`, `close`, `expand`, `licence`, `activated` | `open`: the Pro window opened (once per opening). `get`: a Get Pro / See Pro / plan link was pressed. 5.0.24, Pro window only: `restore` (the Restore Pro link), `key` (a licence key was submitted; the key itself never leaves the Mac, and nothing says whether it worked), `close` (the window closed by its X, Close, Escape or a click outside). Short window (29 Nov 2026), `where: pro_modal`: `expand` (See everything Pro does was pressed; the long part opened), `licence` (the top bar's "I have a licence" link), `activated` (a submitted key turned Pro on; carries `from`) |
+| `from` | string | `row`, `topbar`, `entry`, `paste` | 29 Nov 2026. Only on `action: activated`: how the key reached the field. `row` typed into the licence row under the plans, `topbar` after the "I have a licence" link, `entry` the window opened straight on the licence row (a licence door or a stopped key), `paste` a key pasted anywhere in the window. Together with `open` (its `where` is the door, `settings` = Settings → Pro) and `expand` these answer "does anyone read the long part" |
 | `plan` | string | `monthly`, `yearly`, `founding`, `founding_cny`, `year_cny_wechat` | 5.0.24. Only on `action: get`: on `where: pro_modal` from the window's plan buttons (the footer See all plans link carries none), and (18 Nov 2026) on `where: whats_new` from What's new's two offer links (`monthly`, `founding`). `founding_cny` and `year_cny_wechat` (28 Nov 2026): the yuan plans the window sells when the Studio is in Chinese. Since 28 Nov 2026 a plan button's press is counted by the Studio's `POST /pro/checkout`, which opens that plan's Whop checkout directly |
 | `where` (Studio top bar) | string | `topbar`, `topbar_member` | Selected One line layout (Panel #1218): the Studio Pro control keeps `topbar` (its door id is `topbar` too, staging/pro-attribution/NAMES.md); in the Mac app it opens the app's own Pro window, which also counts `mac_pro` with `where: studio_topbar`. `topbar_member` is the same control pressed by someone who has Pro (opens Your Pro) |
 | `bar` | string | `v1` | With `topbar` / `topbar_member`: the selected One line layout |
@@ -1129,6 +1175,8 @@ Closed event-specific vocabulary:
 | `choice_pictures` | boolean |
 | `choice_music` | boolean |
 | `choice_voice` | boolean |
+| `h3_offered` | boolean (29 Nov 2026: the H3 card could be ticked) |
+| `h3_recommended` | boolean (29 Nov 2026: the chooser pre-ticked H3) |
 
 These are checked cards, not successful downloads. Picture dependencies do not
 turn `choice_h3` on unless that card was also checked. Skip records all false.

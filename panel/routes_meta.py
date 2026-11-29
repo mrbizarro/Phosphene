@@ -641,11 +641,13 @@ def post_analytics_ui(h, path, qs, ctype) -> None:
         where, action = str(_f("where")).strip(), str(_f("action")).strip()
         plan = str(_f("plan")).strip()
         bar = str(_f("bar")).strip()
+        src = str(_f("from")).strip()
         if (where not in P.PRO_HINT_WHERE or action not in P.PRO_CLICK_ACTIONS
                 or (plan and plan not in P.PRO_CLICK_PLANS)
-                or (bar and bar not in P.PRO_TOPBAR_DESIGNS)):
+                or (bar and bar not in P.PRO_TOPBAR_DESIGNS)
+                or (src and src not in P.PRO_LICENCE_FROM)):
             h._json({"ok": False, "error": "unknown pro_click"}, 400); return
-        P.pro_click_report(where, action, plan, bar)
+        P.pro_click_report(where, action, plan, bar, src)
     elif event == "support_click":
         # The Support control of the Studio top bar (webapp/js/topbar.js): which control
         # and which design. Nothing else; the page cannot add a field.

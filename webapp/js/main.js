@@ -84,7 +84,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) poll
 // click that landed mid-rewrite could be lost. A single delegated
 // listener on document survives every rewrite + costs nothing.
 document.addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-action="retry"], [data-action="retry-smaller"], [data-action="dismiss"], [data-action="stop-early"], [data-action="resume"], [data-action="split"], [data-action="reopen"], [data-action="repair-engine"], [data-action="repair-h3"], [data-action="repair-model"]');
+  const btn = e.target.closest('[data-action="retry"], [data-action="retry-smaller"], [data-action="retry-h3-smaller"], [data-action="retry-anyway"], [data-action="dismiss"], [data-action="stop-early"], [data-action="resume"], [data-action="split"], [data-action="reopen"], [data-action="repair-engine"], [data-action="repair-h3"], [data-action="repair-model"]');
   if (!btn) return;
   e.stopPropagation();
   e.preventDefault();
@@ -125,6 +125,12 @@ document.addEventListener('click', (e) => {
     // classes — re-queues one quality rung down at a scaled canvas + roughly
     // half the length, instead of the identical job that just died.
     if (typeof retryJob === 'function') retryJob(id, { smaller: true });
+  } else if (btn.dataset.action === 'retry-h3-smaller') {
+    // 29 Nov 2026: H3 memory refusal - the smaller size the Studio found to fit now.
+    if (typeof retryJob === 'function' && btn.dataset.tier) retryJob(id, { overrides: { h3_tier: btn.dataset.tier } });
+  } else if (btn.dataset.action === 'retry-anyway') {
+    // 29 Nov 2026: H3 memory refusal - start it regardless (the person's choice).
+    if (typeof retryJob === 'function') retryJob(id, { overrides: { h3_mem_override: 'on' } });
   } else {
     window._dismissedFailureId = id;
     if (typeof poll === 'function') poll();
@@ -235,14 +241,14 @@ try { armFirstUseReport(); } catch (e) {}
   else window.addEventListener('load', go, { once: true });
 })();
 // TEST PANELS ONLY: `/?pro=1` opens the Pro window on load (a live preview for Mr Bizarro; `&plan=founding` rings
-// the Founding card). A real install never shows the TEST PANEL badge, so the flag does nothing there.
+// the Founding card; `&where=settings` opens it as Settings > Pro would, on the licence row). A real install never shows the TEST PANEL badge, so the flag does nothing there.
 (() => {
   let q = null;
   try { q = new URLSearchParams(window.location.search); } catch (e) { return; }
   if (!q || q.get('pro') !== '1' || !document.querySelector('.test-badge')) return;
   const go = () => {
     document.querySelectorAll('.models-modal').forEach(m => { if (m.id !== 'proModal') m.style.display = 'none'; });
-    try { if (typeof openProModal === 'function') openProModal(null, 'topbar', q.get('plan') || null); } catch (e) {}
+    try { if (typeof openProModal === 'function') openProModal(null, q.get('where') || 'topbar', q.get('plan') || null); } catch (e) {}
   };
   if (document.readyState === 'complete') setTimeout(go, 1200);
   else window.addEventListener('load', () => setTimeout(go, 1200), { once: true });
