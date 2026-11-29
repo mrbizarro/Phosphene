@@ -80,6 +80,7 @@ import hostinfo
 import h3_loudness
 import pro_perks
 import pro_speedup
+import pro_speed as _pro_speed   # the Pro window's per-Mac Free -> Pro times (pro-speed.json)
 # 4.20: what install.js fetches before Start and what the panel fetches after
 # (required_files.json -> install). Stdlib only; install.js runs it too.
 import install_plan
@@ -19088,7 +19089,7 @@ def ming_engine_config(tier: str = "standard", transparent: bool = False, pro_sp
     t = "high" if str(tier).lower() == "high" else "standard"
     ram = float(SYSTEM_RAM_GB or 0)
     cap = max(8.0, min(38.0, round(ram - max(6.0, ram / 8.0), 1))) if ram > 0 else 10.0
-    pro_script = _ming_pro_script() if (pro_speed and t == "standard" and bool(pro_status().get("active"))) else None
+    pro_script = _ming_pro_script() if (pro_speed and bool(pro_status().get("active"))) else None
     pro_active_run = pro_script is not None and (ram <= 0 or ram >= 24.0)
     return agent_image_engine.ImageEngineConfig(
         kind="ming",
@@ -25900,7 +25901,8 @@ SUPPORT_CLICK_WHERE = ("topbar_support",)
 # pro_click (docs/ANALYTICS.md): `open` the Pro window opened, `get` a Get Pro / plan link pressed,
 # and inside the window `restore` (Restore Pro), `key` (a licence key submitted; never the key), `close`.
 PRO_CLICK_ACTIONS = ("open", "get", "restore", "key", "close")
-PRO_CLICK_PLANS = ("monthly", "yearly", "founding")
+# founding_cny / year_cny_wechat (28 Nov 2026): the Pro window in Chinese sells the yuan plans, as /zh/pricing/ does.
+PRO_CLICK_PLANS = ("monthly", "yearly", "founding", "founding_cny", "year_cny_wechat")
 PRO_HINT_ACTIONS = ("shown", "dismissed", "opened")
 PRO_HINT_LANE = "ltx_fast_draft_5s"
 _PRO_HINT_THIS_RUN = {"shown": False}
@@ -26024,6 +26026,141 @@ def pro_click_report(where: str, action: str, plan: str = "", bar: str = "") -> 
         if plan in PRO_CLICK_PLANS and action == "get" and where in ("pro_modal", "whats_new"):
             props["plan"] = plan
         _analytics_capture("pro_click", props)
+
+
+# ---- The Pro window: "On your Mac", the proof row and the plan buttons (28 Nov 2026) --------------------
+# Numbers come from the website (pro_speed.py reads /data/pro-speed.json and /stats.json, with a cached
+# and a bundled copy); this function only says which ones are true for THIS Mac. Fetched only when the
+# version check may reach the internet (the same switch as the star count), so an offline Studio shows the
+# bundled copy or nothing.
+_PRO_SPEED_SRC = _pro_speed.Source(_pro_speed.URL, STATE_DIR / "pro-speed.json", _pro_speed.BUNDLED)
+_PRO_STATS_SRC = _pro_speed.Source(_pro_speed.STATS_URL, STATE_DIR / "site-stats.json", None,
+                                   check=_pro_speed.validate_stats)
+_PRO_CHECKOUT_FILE = ROOT / "pro_checkout.json"
+PRO_CHECKOUT_PLANS = PRO_CLICK_PLANS
+
+
+def pro_checkout_urls() -> dict:
+    """{plan: Whop checkout link} from pro_checkout.json (a copy of the site's WHOP_CHECKOUT.urls)."""
+    try:
+        doc = json.loads(_PRO_CHECKOUT_FILE.read_text("utf-8"))
+    except (OSError, ValueError):
+        return {}
+    urls = doc.get("urls") if isinstance(doc, dict) else None
+    return {k: v for k, v in (urls or {}).items()
+            if k in PRO_CHECKOUT_PLANS and isinstance(v, str) and v.startswith("https://whop.com/checkout/")}
+
+
+def pro_window_payload(lang: str | None = None) -> dict:
+    """GET /pro/window: what the Pro window shows for this Mac. Every number is from a file, never typed."""
+    import concurrent.futures as _cf
+    online = bool(VERSION_CHECK_ENABLED)
+    with _cf.ThreadPoolExecutor(max_workers=3) as ex:
+        f_speed = ex.submit(_PRO_SPEED_SRC.get, online)
+        f_stats = ex.submit(_PRO_STATS_SRC.get, online)
+        f_stars = ex.submit(star_prompt_stars)
+        speed, source = f_speed.result()
+        stats, _ = f_stats.result()
+        try:
+            stars = f_stars.result()
+        except Exception:  # noqa: BLE001
+            stars = None
+    chip = _pro_speed.chip_class(hostinfo.chip_brand())
+    ram = int(round(SYSTEM_RAM_GB or 0))
+    mac_app = bool(_dist.is_mac_app())
+    perks = pro_perks.perks()
+    rows = _pro_speed.rows_for_mac(speed, perks, chip, ram, mac_app, running_version(),
+                                   name_of=lambda p: pro_perks._word(p, "name", lang))
+    # The measured H3 race clip's numbers and conditions (pro_perks.json h3-faster), for the race block.
+    h3 = pro_perks.perk("h3-faster") or {}
+    h3r = pro_perks.rows("h3-faster")
+    race = None
+    if h3r.get("free_s") and h3r.get("pro_s"):
+        c = _pro_speed.conditions("h3-faster", h3, speed)
+        race = {"free_s": float(h3r["free_s"]), "pro_s": float(h3r["pro_s"]),
+                "machine": str((h3.get("measured") or {}).get("machine") or ""),
+                "min_ram_gb": c["min_ram_gb"], "mac_app_only": c["mac_app_only"],
+                "applies_when": c["applies_when"]}
+    ltx = pro_perks.perk("ltx-faster") or {}
+    return {
+        "mac": {"chip": chip, "ram_gb": ram, "install": "mac-app" if mac_app else "pinokio"},
+        "rows": [{k: r[k] for k in ("perk", "name", "setting", "free_s", "pro_s", "kind", "macs",
+                                    "applies_when")} for r in rows],
+        "asterisk_macs": _pro_speed.asterisk_macs(rows),
+        "source": source, "release": (speed or {}).get("release", ""), "generated": (speed or {}).get("generated", ""),
+        # A test panel previewing with a SAMPLE speed file says so on screen (never a real install's numbers).
+        "sample": bool(not _state_dir_is_native() and (speed or {}).get("sample")),
+        "proof": {"renders": (stats or {}).get("renders"), "macs": ((speed or {}).get("totals") or {}).get("macs"),
+                  "stars": stars},
+        "race": race,
+        # The LTX speed-up's own conditions for the feature list ("on by default" only where it runs).
+        "ltx_applies_when": _pro_speed.conditions("ltx-faster", ltx, speed)["applies_when"],
+        "plans": sorted(pro_checkout_urls()),
+        # The value half (v2): measured LTX and Hailuo H3 pairs and the video speed-ups coming next (pro_perks.json).
+        "value": _pro_speed.value_block(perks, running_version(), speed,
+                                        name_of=lambda p: pro_perks._word(p, "name", lang)),
+        # Every Pro perk released in this Studio (pro_perks.json), in the user's language, with its conditions:
+        # the window adds the ones its own feature list does not show yet, so a new perk is never missing.
+        "perks": [{"id": p["id"], "name": pro_perks._word(p, "name", lang), "now": pro_perks._word(p, "now", lang),
+                   "where": p.get("where") or "", "kind": p.get("kind") or "", **_pro_speed.conditions(p["id"], p, speed)}
+                  for p in perks if _pro_speed.released_by(p, running_version())],
+    }
+
+
+def _pro_checkout_attribution(plan: str) -> dict:
+    """The checkout note's tags, the same words the website's own note carries (site analytics.ts
+    intentBody): which app and button, never who. Empty when analytics is off, as the site does for
+    Do Not Track."""
+    if not _analytics_enabled():
+        return {}
+    tags = {"utm_source": _site_links.SOURCE_APP, "utm_medium": _site_links.medium(),
+            "utm_campaign": "get-pro", "utm_content": "pro-modal", "placement": f"pro_modal.{plan}"}
+    inst = install_source_tags()
+    if inst:
+        tags["install_source"], tags["install_via"] = inst["is"], inst["iv"]
+    return tags
+
+
+def pro_checkout_link(plan: str, post=None) -> dict:
+    """The Whop checkout for a Pro window plan button: {url, minted, plan} or {} for an unknown plan.
+
+    The website joins a payment to the button that led there through a checkout note to its server
+    (POST /api/v1/whop/funnel, stage checkout_started). With mint=true the server answers a one-off
+    checkout carrying the note's id into the payment (an exact join); otherwise it joins on the only
+    click on that plan in the 45 minutes before the payment. That server accepts notes from the
+    website's own origin, so the Studio names it. The note carries no person, address or licence.
+    Waits at most 1.5 s for the minted link; anything else opens the plain plan link."""
+    import uuid
+    base = pro_checkout_urls().get(plan)
+    if not base:
+        return {}
+    attrs = _pro_checkout_attribution(plan)
+    journey = str(uuid.uuid4())
+    body = json.dumps({"stage": "checkout_started", "plan": plan, "journey": journey,
+                       "environment": "production", "mint": True, "attribution": attrs}).encode()
+    url, minted = base, False
+    if VERSION_CHECK_ENABLED:
+        try:
+            if post is None:
+                import urllib.request as _ur
+                req = _ur.Request(_site_links.SITE + "/api/v1/whop/funnel", data=body, method="POST",
+                                  headers={"Content-Type": "application/json", "Origin": _site_links.SITE,
+                                           "User-Agent": "phosphene-studio"})
+                with _ur.urlopen(req, timeout=1.5) as resp:
+                    ans = json.loads(resp.read(64 * 1024).decode("utf-8", "replace"))
+            else:
+                ans = post(body)
+            got = ans.get("url") if isinstance(ans, dict) else None
+            if isinstance(got, str) and got.startswith("https://whop.com/checkout/"):
+                url, minted = got, True
+        except Exception:  # noqa: BLE001 - slow or offline: the plain link still sells
+            pass
+    if not minted and attrs:
+        # Whop keeps utm_* on a checkout link; the note above is what the join reads, these only help.
+        from urllib.parse import urlencode
+        url = base + ("&" if "?" in base else "?") + urlencode(
+            {k: attrs[k] for k in ("utm_source", "utm_medium", "utm_campaign", "utm_content") if k in attrs})
+    return {"url": url, "minted": minted, "plan": plan}
 
 
 def _remote_devices() -> list:
@@ -57809,6 +57946,9 @@ def page(theme: str = "", accept_language: str = "") -> str:
         # {is, iv} once the install source is resolved, else {}: siteLink() adds
         # them to Get Pro / pricing links (docs/ANALYTICS.md "Install source").
         "install": install_source_tags(),
+        # {plan: whop.com/checkout link} from pro_checkout.json: the Pro window's plan buttons carry the
+        # checkout itself as their href (owner, 28 Nov 2026: a plan button never lands on the pricing page).
+        "pro_checkout": pro_checkout_urls(),
         "presets": PRESETS, "aspects": aspect_presets_for_this_mac(),
         "default_image": str(REFERENCE),
         "default_audio": str(AUDIO_DEFAULT),

@@ -99,7 +99,8 @@ function siteLinkApply(a) {
       const cmp = a.dataset.utmCampaign || '';
       const href = a.getAttribute('href') || '';
       const isPricingLink = SITE_PRO_CAMPAIGNS.includes(cmp) || /\/pricing(?:[/?#]|$)/.test(href);
-      if (isPricingLink) {
+      // The Pro window's plan buttons are counted by POST /pro/checkout itself (with their plan), not here.
+      if (isPricingLink && !a.dataset.checkoutPlan) {
         // data-pro-where names the surface when utm_content carries something else (What's new: the version).
         const where = (a.dataset.proWhere || a.dataset.utmContent || '').replace(/-/g, '_');
         // The Pro window's plan buttons and What's new's offer links also say which plan (monthly, yearly, founding);

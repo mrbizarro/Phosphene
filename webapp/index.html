@@ -3281,7 +3281,7 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
         </div>
         <div id="mingSpeedRow" class="field" hidden style="margin:4px 0 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <label class="toggle-pill" id="mingSpeedPill"
-                 title="Faster Ming-Image 0.2 Design at Standard (1 MP), with the same text accuracy." data-i18n-title="mingSpeedPill.title.faster_ming_image_standard">
+                 title="Faster Ming-Image 0.2 Design at Standard (1 MP) and High (4 MP), with the same text accuracy." data-i18n-title="mingSpeedPill.title.faster_ming_image_standard">
             <input type="checkbox" id="imgStudioMingProSpeed" onchange="mingSpeedChanged()" aria-label="Faster Ming-Image" data-i18n-aria-label="imgStudioMingProSpeed.aria-label.faster_ming_image">
             <span class="toggle-dot"></span>
             <span data-i18n="mingSpeedPill.faster">Faster</span>
@@ -7533,98 +7533,209 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
   </div>
 </div>
 
-<div id="proModal" class="models-modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="lightsOnTitle" onclick="if(event.target===this)closeProModal()">
+<div id="proModal" class="models-modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="proTitle" onclick="if(event.target===this)closeProModal()">
   <div class="models-card dlg pro-card" tabindex="-1">
     <header class="dlg-head"><span class="dlg-kicker">Phosphene Pro</span><button type="button" class="dlg-x" aria-label="Close" title="Close" onclick="closeProModal()" data-i18n-title="proModal.title.close" data-i18n-aria-label="proModal.aria-label.close"><svg class="ph" aria-hidden="true"><use href="#ph-x"/></svg></button></header>
     <div class="dlg-body">
-<!-- LIGHTS_ON_HEADER_START -->
-<section class="lights-on-header" aria-labelledby="lightsOnTitle">
-  <div class="lights-on-wash" aria-hidden="true"></div>
-  <svg class="lights-on-lamp" viewBox="0 0 140 156" width="112" height="125" fill="none" aria-hidden="true">
-    <ellipse class="lamp-pool" cx="75" cy="141" rx="54" ry="8" fill="#ffd391"/>
-    <path d="M28 135h69M42 131c0-7 6-11 16-11h17c10 0 16 4 16 11" stroke="#8e8e96" stroke-width="2" stroke-linecap="round"/>
-    <path d="M63 120 36 82 66 43M70 120 43 82 72 46" stroke="#b14aff" stroke-opacity=".72" stroke-width="2" stroke-linejoin="round"/>
-    <path d="m44 87 10-3m-5 10 10-3m-5 10 10-3" stroke="#8e8e96" stroke-width="1.4" stroke-linecap="round"/>
-    <circle cx="39" cy="82" r="6" fill="#121214" stroke="#5eeaff" stroke-opacity=".75" stroke-width="2"/>
-    <circle cx="67" cy="123" r="4" fill="#121214" stroke="#8e8e96" stroke-width="2"/>
-    <path d="M91 134c20 0 6 14 26 14h9" stroke="#8e8e96" stroke-width="1.5" stroke-linecap="round"/>
-    <g class="lamp-head">
-      <path class="lamp-beam" d="m83 62-20 69 75-15-27-65Z" fill="#ffd391"/>
-      <path d="m68 43 14-7" stroke="#5eeaff" stroke-opacity=".75" stroke-width="2"/>
-      <path d="M78 28c8-5 17-3 22 5l14 20c-9 8-21 12-34 10l-3-25c-1-4-1-7 1-10Z" fill="#121214" stroke="#b4b4bb" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M81 32c5-3 10-2 13 3" stroke="#5eeaff" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/>
-      <path class="lamp-rim" d="M80 63c12 1 25-3 34-10" stroke="#ffd391" stroke-width="2" stroke-linecap="round"/>
-      <path class="lamp-bulb" d="M91 63c1 7 12 5 12-3" fill="#ffe5b4" stroke="#ffe5b4" stroke-width="2"/>
-      <path class="lamp-chain" d="m108 59 3 19" stroke="#b4b4bb" stroke-width="1.4" stroke-linecap="round"/>
-      <circle class="lamp-chain" cx="111" cy="81" r="2.5" fill="#b4b4bb"/>
-    </g>
-  </svg>
-  <div class="lights-on-copy">
-    <p class="lights-on-eyebrow" data-i18n="proModal.phosphene_pro">PHOSPHENE PRO</p>
-    <h2 id="lightsOnTitle" data-i18n="lightsOnTitle.pro_keeps_phosphene_free">Pro keeps Phosphene<br>free for everyone.</h2>
-    <p class="lights-on-lead" data-i18n="proModal.phosphene_is_free_and">Phosphene is free and open source, and it stays that way. Pro pays for porting new models and keeping the app working on every Mac. You get faster renders, the iPhone Remote and new features first.</p>
-  </div>
-</section>
-<!-- LIGHTS_ON_HEADER_END -->
-    <!-- What Pro does on THIS Mac: filled from BOOT.tier.ram_gb by proThisMacRender (settings.js); hidden when unknown. -->
-    <p class="pro-this-mac pro-free-only" id="proThisMac" hidden></p>
-    <!-- Plan buttons go to the same pricing page with the same tags as the footer link (campaign get-pro, content
-         pro-modal); data-plan only names the button in the anonymous pro_click count. -->
-    <div class="pro-plans pro-free-only" aria-label="Plans" data-i18n-aria-label="proModal.aria-label.plans">
-      <section class="pro-plan">
-        <h3>Pro</h3>
-        <p class="pro-plan-price" data-i18n="proModal.a_month"><strong>$15</strong> a month</p>
-        <p class="pro-plan-line" data-i18n="proModal.or_120_a_year">or $120 a year, about $10 a month (save $60)</p>
-        <ul class="pro-checks">
-          <li data-i18n="proModal.faster_ltx_video_on">Faster Balanced LTX video, on Macs from 16 GB</li>
-          <li data-i18n="proModal.a_third_less_waiting">A third less waiting on Hailuo H3 video (Mac app, 36 GB or more)</li>
-          <li data-i18n="proModal.iphone_remote_run_your">iPhone Remote: run your Mac from your phone</li>
-          <li data-i18n="proModal.new_features_first_and">New features first, and priority support</li>
-        </ul>
+    <!-- Pro window v3 (Mr Bizarro, 28 Nov 2026): the plans first, visible without scrolling at 1280x800, then the
+         value: Hailuo H3 faster (the race and its two Pro drafts), LTX faster, what only Pro has (each with our own
+         output), the iPhone app; his note last.
+         Every time is filled from GET /pro/window (pro_perks.json measured pairs; "On your Mac" from pro-speed.json). -->
+    <!-- v4 (Mr Bizarro, 29 Nov 2026): "The note from Bizarro should be above, like before, and the lamp lighting on the
+         $200 plan should also be there, similar to the landing page." The note is the site's, word for word, with the
+         same portrait (pricing-page-copy.json hero.note, public/media/pro/bizarro_avatar.webp); its translations are
+         the site's own. The lamp is the site's lamp.svg (canonical copy in the Mac app, ProHeader/lamp.svg), turned
+         the way the site's A4 turns it: head swung onto the Founding card below, a soft beam, a warm glow on that card.
+         Static, no script; the beam is hidden under prefers-reduced-transparency and on narrow windows. -->
+    <section class="pro-top pro-top-lit pro-free-only" aria-labelledby="proTitle">
+      <div class="pro-top-copy">
+        <h2 id="proTitle" data-i18n="proModal.v3_title">Faster renders, and the tools Free does not have.</h2>
+        <p class="pro-top-lead" data-i18n="proModal.v2_lead">Phosphene stays free and open source. Pro pays for its development.</p>
+        <div class="pro-from">
+          <img class="pro-face" translate="no" src="/assets/pro/bizarro_avatar.webp" width="60" height="60" alt="Mr Bizarro" decoding="async">
+          <div class="pro-from-text">
+            <p class="pro-note" data-i18n="proModal.note_solo_dev">I'm Mr Bizarro, a solo developer. I created Phosphene and I maintain it. If Phosphene has earned a place on your Mac, please consider Pro to support its further development.</p>
+          </div>
+        </div>
+      </div>
+      <div class="pro-lamp" aria-hidden="true">
+        <svg class="lo-lamp" width="240" height="262" viewBox="0 0 240 262" fill="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+          <!-- Keep the Lights On: the Phosphene Pro desk lamp. Canonical copy: phosphene app repo, app/Resources/ProHeader/lamp.svg -->
+          <defs>
+            <linearGradient id="lo-arm" gradientUnits="userSpaceOnUse" x1="90" y1="236" x2="160" y2="60"><stop offset="0" stop-color="#ff2e9f"/><stop offset=".55" stop-color="#b14aff"/><stop offset="1" stop-color="#5eeaff"/></linearGradient>
+            <linearGradient id="lo-metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#272728"/><stop offset=".45" stop-color="#151516"/><stop offset="1" stop-color="#0e0e0f"/></linearGradient>
+            <linearGradient id="lo-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1d1e"/><stop offset="1" stop-color="#0e0e0f"/></linearGradient>
+            <radialGradient id="lo-bulb" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#fffaf0"/><stop offset=".45" stop-color="#ffe2b0"/><stop offset="1" stop-color="#ffab4d"/></radialGradient>
+            <radialGradient id="lo-mouth" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6e6"/><stop offset=".55" stop-color="#ffc77e"/><stop offset="1" stop-color="#ff9a3c"/></radialGradient>
+            <radialGradient id="lo-halo"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".9"/><stop offset=".35" stop-color="#ffb866" stop-opacity=".28"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
+          </defs>
+        
+          <!-- cord -->
+          <path class="lo-cord" d="M47 255C30 258 16 262-60 262" stroke="#2a2a2f" stroke-width="2" stroke-linecap="round"/>
+        
+          <!-- weighted base -->
+          <path d="M46 249v7c0 4 20 7 44 7s44-3 44-7v-7" fill="url(#lo-base)" stroke="#2a2a2f" stroke-width="1.2"/>
+          <ellipse cx="90" cy="249" rx="44" ry="8" fill="#181819" stroke="#353536" stroke-width="1.2"/>
+          <path class="lo-lit" d="M58 245.5c18-4.5 46-4.5 64 0" stroke="#ffd9a0" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
+          <rect x="81" y="229" width="18" height="18" rx="4" fill="#181819" stroke="#353536" stroke-width="1.2"/>
+        
+          <!-- springs (behind the rods) -->
+          <path d="M85.2 220.1 74.8 223.7M67.6 169 57.2 172.6M64.8 110.4 60.8 102.4M103 91 98.9 83" stroke="#353536" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M74.8 223.7L76.8 219.8L69.8 219.0L74.9 214.1L67.9 213.4L72.9 208.4L65.9 207.7L71.0 202.8L64.0 202.0L69.0 197.1L62.0 196.4L67.1 191.4L60.0 190.7L65.1 185.8L58.1 185.0L63.2 180.1L56.1 179.3L61.2 174.4L57.2 172.6" stroke="#8e8e96" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M60.8 102.4L64.7 103.3L65.0 97.3L70.1 100.6L70.5 94.5L75.6 97.8L75.9 91.8L81.0 95.0L81.4 89.0L86.5 92.2L86.8 86.2L91.9 89.5L92.3 83.4L97.4 86.7L98.9 83.0" stroke="#8e8e96" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/>
+        
+          <!-- arms: twin rods in the brand gradient -->
+          <g stroke="url(#lo-arm)" stroke-width="2.4" stroke-linecap="round">
+            <path d="M93.4 232.8 53.4 116.8M86.6 235.2 46.6 119.2"/>
+            <path d="M51.5 120.9 157.5 66.9M48.5 115.1 154.5 61.1"/>
+            <path d="M50 118 35 126" stroke-width="3.2"/>
+          </g>
+          <circle cx="33" cy="127" r="4.2" fill="#181819" stroke="#b14aff" stroke-width="1.4"/>
+          <circle cx="90" cy="236" r="5.5" fill="#121214" stroke="#ff2e9f" stroke-width="1.6"/>
+          <circle cx="50" cy="118" r="6.5" fill="#121214" stroke="#b14aff" stroke-width="1.8"/>
+          <circle cx="50" cy="118" r="1.8" fill="#b4b4bb"/>
+          <circle class="lo-joint-pt" cx="156" cy="64" r="1" fill="none"/>
+          <circle class="lo-foot-pt" cx="90" cy="262" r="1" fill="none"/>
+        
+          <!-- the head: rotates about the top joint to aim at the copy -->
+          <g class="lo-head">
+            <g transform="rotate(-55 156 64)">
+              <circle class="lo-lit lo-halo" cx="156" cy="134" r="74" fill="url(#lo-halo)"/>
+              <rect x="152" y="62" width="8" height="19" rx="2.5" fill="#181819" stroke="#353536" stroke-width="1.1"/>
+              <path d="M143 80Q156 71 169 80L197 124Q156 137 115 124Z" fill="url(#lo-metal)" stroke="#353536" stroke-width="1.2" stroke-linejoin="round"/>
+              <path d="M145 80Q156 74.5 167 80" stroke="url(#lo-arm)" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M146 86 122 120" stroke="#f4f4f5" stroke-opacity=".22" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M150 84 140 99" stroke="#5eeaff" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/>
+              <ellipse cx="156" cy="126" rx="41" ry="8.5" fill="#0a0a0b"/>
+              <ellipse class="lo-lit" cx="156" cy="126" rx="41" ry="8.5" fill="url(#lo-mouth)"/>
+              <path class="lo-lit" d="M115 125.5Q156 137 197 125.5" stroke="#fff1d6" stroke-width="1.4" stroke-linecap="round"/>
+              <path d="M145 126a11 11 0 0 0 22 0Z" fill="#282829"/>
+              <path class="lo-lit" d="M145 126a11 11 0 0 0 22 0Z" fill="url(#lo-bulb)"/>
+              <circle cx="156" cy="64" r="5.5" fill="#121214" stroke="#5eeaff" stroke-width="1.6"/>
+              <circle cx="156" cy="64" r="1.6" fill="#b4b4bb"/>
+              <!-- pull chain: always hangs straight down -->
+              <g class="lo-chain-anchor" transform="translate(190 113)">
+                <g class="lo-chain">
+                  <path d="M0 0v30" stroke="#b4b4bb" stroke-width="1.5" stroke-linecap="round" stroke-dasharray=".1 3.4"/>
+                  <circle cx="0" cy="34" r="3.1" fill="#d9b06b" stroke="#fff1d6" stroke-opacity=".4"/>
+                </g>
+              </g>
+            </g>
+          </g>
+        </svg>
+        <i class="pro-cone"></i>
+      </div>
+    </section>
+    <p class="pro-top pro-member-only" id="proTitleMember" data-i18n="proModal.v2_title_member">Your Phosphene Pro</p>
+    <!-- Plan buttons open the Whop checkout directly (owner, 28 Nov 2026: "send them straight to Whop when they
+         decide"). The href is that plan's Whop checkout link, set from BOOT.pro_checkout (pro_checkout.json, the
+         site's own list) when the window opens; POST /pro/checkout adds the checkout note and opens it. The pricing
+         page opens only from "See all plans". -->
+    <div class="pro-plans pro-free-only" id="proPlans" aria-label="Plans" data-i18n-aria-label="proModal.aria-label.plans">
+      <section class="pro-plan pro-plan-cny pro-cny-only" hidden>
+        <span class="pro-plan-badge pro-plan-badge-wechat" data-i18n="proModal.wechat_only_badge">WeChat Pay only</span>
+        <h3 data-i18n="proModal.v2_year_cny_name">Pro for one year</h3>
+        <p class="pro-plan-price" data-i18n="proModal.year_cny_price"><strong>¥668</strong> once</p>
+        <p class="pro-plan-line" data-i18n="proModal.v2_year_cny_line">365 days, WeChat Pay. Nothing renews by itself.</p>
         <div class="pro-plan-ctas">
-          <a class="pro-cta" href="https://phosphene.video/pricing/" data-utm-campaign="get-pro" data-utm-content="pro-modal" data-plan="monthly" target="_blank" rel="noopener" data-i18n="proModal.get_pro_15_a">Get Pro · $15 a month</a>
-          <a class="pro-cta" href="https://phosphene.video/pricing/" data-utm-campaign="get-pro" data-utm-content="pro-modal" data-plan="yearly" target="_blank" rel="noopener" data-i18n="proModal.get_pro_120_a">Get Pro · $120 a year (about $10 a month)</a>
+          <a class="pro-cta" href="#" data-checkout-plan="year_cny_wechat" target="_blank" rel="noopener" data-i18n="proModal.v2_cta_wechat">Pay with WeChat</a>
         </div>
       </section>
-      <section class="pro-plan pro-plan-founding">
+      <section class="pro-plan" id="proPlanMonthly">
+        <h3 data-i18n="proModal.v2_monthly">Monthly</h3>
+        <p class="pro-plan-price" data-i18n="proModal.a_month"><strong>$15</strong> a month</p>
+        <p class="pro-plan-line" data-i18n="proModal.v2_monthly_line">Cancel anytime.</p>
+        <div class="pro-plan-ctas">
+          <a class="pro-cta" href="#" data-checkout-plan="monthly" target="_blank" rel="noopener" data-i18n="proModal.v2_cta_monthly">Get Pro monthly</a>
+        </div>
+      </section>
+      <section class="pro-plan" id="proPlanYearly">
+        <h3 data-i18n="proModal.v2_yearly">Yearly</h3>
+        <p class="pro-plan-price" data-i18n="proModal.v2_a_year"><strong>$120</strong> a year</p>
+        <p class="pro-plan-line" data-i18n="proModal.v2_yearly_line">About $10 a month (save $60).</p>
+        <div class="pro-plan-ctas">
+          <a class="pro-cta" href="#" data-checkout-plan="yearly" target="_blank" rel="noopener" data-i18n="proModal.v2_cta_yearly">Get Pro yearly</a>
+        </div>
+      </section>
+      <section class="pro-plan pro-plan-founding" id="proPlanFounding">
         <span class="pro-plan-badge" data-i18n="proModal.best_value_first_100">Best value · first 100 buyers</span>
         <h3 data-i18n="proModal.founding_3_years_of">Founding <span>3 years of Pro</span></h3>
-        <p class="pro-plan-price" data-i18n="proModal.once"><strong>$199</strong> once</p>
-        <p class="pro-plan-line" data-i18n="proModal.pro_for_3_years">Pro for 3 years, about $6 a month. No renewal, nothing to cancel.</p>
-        <p class="pro-plan-saving" data-i18n="proModal.161_less_than_3">$161 less than 3 years of yearly Pro.</p>
-        <ul class="pro-checks">
-          <li data-i18n="proModal.faster_ltx_video_on_2">Faster Balanced LTX video, on Macs from 16 GB</li>
-          <li data-i18n="proModal.a_third_less_waiting_2">A third less waiting on Hailuo H3 video (Mac app, 36 GB or more)</li>
-          <li data-i18n="proModal.iphone_remote_run_your_2">iPhone Remote: run your Mac from your phone</li>
-          <li data-i18n="proModal.new_features_first_and_2">New features first, and priority support</li>
-        </ul>
+        <p class="pro-plan-price pro-usd-only" data-i18n="proModal.once"><strong>$199</strong> once</p>
+        <p class="pro-plan-price pro-cny-only" hidden data-i18n="proModal.founding_cny_price"><strong>¥1,330</strong> once</p>
+        <p class="pro-plan-line pro-usd-only" data-i18n="proModal.v2_founding_line">About $6 a month. No renewal, nothing to cancel.</p>
+        <p class="pro-plan-line pro-cny-only" hidden data-i18n="proModal.v2_founding_cny_line">WeChat Pay or card. 3 years of Pro, no renewal.</p>
         <div class="pro-plan-ctas">
-          <a class="pro-cta pro-cta-founding" href="https://phosphene.video/pricing/" data-utm-campaign="get-pro" data-utm-content="pro-modal" data-plan="founding" target="_blank" rel="noopener" data-i18n="proModal.become_a_founder_199">Become a Founder · $199</a>
+          <a class="pro-cta pro-cta-founding pro-usd-only" href="#" data-checkout-plan="founding" target="_blank" rel="noopener" data-i18n="proModal.become_a_founder_199">Become a Founder · $199</a>
+          <a class="pro-cta pro-cta-founding pro-cny-only" hidden href="#" data-checkout-plan="founding_cny" target="_blank" rel="noopener" data-i18n="proModal.become_a_founder_cny">Become a Founder · ¥1,330</a>
         </div>
       </section>
     </div>
+    <p class="pro-plan-facts pro-free-only" data-i18n="proModal.plan_facts_pro">14-day refund, no questions · Key by email in about a minute · Whop handles any tax at checkout</p>
+
+    <!-- The value (v3, Mr Bizarro 28 Nov 2026): Hailuo H3 first (the race, then its two Pro drafts), LTX second,
+         then what only Pro has, each with a picture or clip of our own output, then the iPhone app.
+         Every time is filled from GET /pro/window (pro_perks.json; "On your Mac" from pro-speed.json). -->
+    <div class="pro-value pro-free-only" id="proValue">
+      <section class="pro-vcard pro-hero" id="proValueH3" hidden aria-labelledby="proValueH3Title">
+        <div class="pro-sec-head"><span class="pro-num" aria-hidden="true">01</span><h3 id="proValueH3Title" data-i18n="proModal.v3_h3_title">Hailuo H3, with less waiting</h3></div>
+        <div class="pro-hero-grid">
+          <figure class="pro-vfig pro-hero-fig">
+            <video id="proCompareVideo" data-src="/assets/whats_new/speed_h3_free_vs_pro.mp4" poster="/assets/whats_new/speed_h3_free_vs_pro.jpg" muted loop playsinline preload="none" aria-label="The same 5-second clip rendering on Free and on Pro, clocks side by side" data-i18n-aria-label="proCompareVideo.aria-label.the_same_5_second"></video>
+            <figcaption data-i18n="proCompare.the_race_side_by">The race, side by side. The clock is sped up.</figcaption>
+          </figure>
+          <div class="pro-hero-text">
+            <div class="pro-vpairs" id="proValueH3Pairs"></div>
+            <p class="pro-vnote" id="proValueH3Note"></p>
+          </div>
+        </div>
+        <div class="pro-drafts" id="proH3Drafts" hidden>
+          <p class="pro-drafts-h" data-i18n="proModal.v3_drafts_title">Two Pro drafts, to check a shot before the real take</p>
+          <ul class="pro-draft-list" id="proH3DraftList"></ul>
+          <p class="pro-vnote" id="proH3DraftNote" hidden></p>
+        </div>
+        <p class="pro-vnote" data-i18n="proModal.v2_flex_turbo">In Pinokio: Faster Flex Turbo, about 1.5× faster than Flex on Free, on Macs with 36 GB or more.</p>
+      </section>
+      <section class="pro-vcard" id="proValueLtx" hidden aria-labelledby="proValueLtxTitle">
+        <div class="pro-sec-head"><span class="pro-num" aria-hidden="true">02</span><h3 id="proValueLtxTitle" data-i18n="proModal.v2_ltx_title">LTX clips, faster</h3></div>
+        <div class="pro-vpairs" id="proValueLtxPairs"></div>
+        <p class="pro-vnote" id="proValueLtxNote"></p>
+        <div class="pro-next" id="proValueNext" hidden>
+          <p class="pro-drafts-h" data-i18n="proModal.v2_next_title">Speed-ups we are finishing</p>
+          <ul class="pro-next-list" id="proValueNextList"></ul>
+          <p class="pro-vnote" data-i18n="proModal.v2_next_note">Not in this version yet. Times from our own tests on an M4 Max with 64 GB; they arrive in an update, included in Pro.</p>
+        </div>
+      </section>
+      <p class="pro-ym-foot" id="proYourMacFoot" hidden></p>
+      <section class="pro-vcard pro-only" id="proValueOnly" aria-labelledby="proValueOnlyTitle">
+        <div class="pro-sec-head"><span class="pro-num" aria-hidden="true">03</span><h3 id="proValueOnlyTitle" data-i18n="proModal.v3_only_title">What only Pro can do</h3></div>
+        <div id="proFeatureList"></div>
+      </section>
+      <section class="pro-vcard pro-vcard-phone" id="proValuePhone" aria-labelledby="proValuePhoneTitle">
+        <figure class="pro-phone" aria-hidden="true">
+          <video data-src="/assets/remote/remote-film.mp4" poster="/assets/remote/remote-film.webp" muted loop playsinline preload="none"></video>
+        </figure>
+        <div class="pro-vcard-text">
+          <div class="pro-sec-head"><span class="pro-num" aria-hidden="true">04</span><h3 id="proValuePhoneTitle" translate="no">Phosphene Remote</h3></div>
+          <p class="pro-vline" data-i18n="proModal.v2_phone_line">Start renders from your iPhone and watch them finish while your Mac does the work. Works on every Mac with Pro.</p>
+          <p class="pro-vline"><a href="https://apps.apple.com/app/id6827562294" target="_blank" rel="noopener" data-i18n="proModal.v2_phone_store">Free on the App Store <span aria-hidden="true">↗</span></a></p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Real numbers only, filled from GET /pro/window (renders: phosphene.video/stats.json; Macs: pro-speed.json
+         totals, rounded down like the site; stars: the star card's count). A number that cannot be read is hidden. -->
+    <dl class="pro-proof pro-free-only" id="proProof">
+      <div data-proof="renders" hidden><dd></dd><dt data-i18n="proModal.proof_renders">renders made with Phosphene</dt></div>
+      <div data-proof="macs" hidden><dd></dd><dt data-i18n="proModal.proof_macs">Macs in our speed measurements</dt></div>
+      <div data-proof="stars" hidden><dd></dd><dt data-i18n="proModal.proof_stars">stars on GitHub</dt></div>
+      <div data-proof="open"><dd translate="no">MIT</dd><dt data-i18n="proModal.proof_open">open source, runs offline</dt></div>
+    </dl>
     <ul class="pro-safe pro-free-only" aria-label="Before you buy" data-i18n-aria-label="proModal.aria-label.before_you_buy">
       <li><b data-i18n="proModal.14_day_refund_no">14-day refund, no questions</b><span data-i18n="proModal.email_us_within_14">Email us within 14 days of your first purchase and you get it all back.</span></li>
-      <li><b data-i18n="proModal.your_key_arrives_in">Your key arrives in about a minute</b><span data-i18n="proModal.by_email_after_you">By email, after you pay by card, Apple Pay or Google Pay. Paste it below and Pro turns on.</span></li>
+      <li><b data-i18n="proModal.your_key_arrives_in">Your key arrives in about a minute</b><span data-i18n="proModal.by_email_after_whop">By email, after you pay on Whop by card, Apple Pay or Google Pay; Whop handles any tax at checkout. Paste it below and Pro turns on.</span></li>
       <li><b data-i18n="proModal.no_surprises_later">No surprises later</b><span data-i18n="proModal.cancel_monthly_or_yearly">Cancel monthly or yearly anytime. Founding is one payment and never renews.</span></li>
     </ul>
-    <section class="pro-compare" id="proCompare" aria-labelledby="proCompareTitle">
-      <p class="dlg-sec-h" id="proCompareTitle" data-i18n="proCompareTitle.measured_the_same_5">Measured: the same 5-second Hailuo H3 video</p>
-      <div class="pro-race" role="img" aria-label="Free 14 minutes 57 seconds, Pro 10 minutes 2 seconds: a third less waiting" data-i18n-aria-label="proCompare.aria-label.free_14_minutes_57">
-        <div class="pro-race-row"><span class="pro-race-name">Free</span><span class="pro-race-bar"><i style="width:100%"></i></span><span class="pro-race-time" data-i18n="proCompare.14_min_57_s">14 min 57 s</span></div>
-        <div class="pro-race-row pro-race-pro"><span class="pro-race-name">Pro</span><span class="pro-race-bar"><i style="width:67.1%"></i></span><span class="pro-race-time" data-i18n="proCompare.10_min_02_s">10 min 02 s</span></div>
-      </div>
-      <p class="pro-race-note" data-i18n="proCompare.a_third_less_waiting"><b>A third less waiting.</b> M4 Max with 64 GB, same prompt and seed. Mac app, 36 GB or more. Longer H3 clips run at Free speed for now. LTX-2.5: about a quarter less waiting on a 5-second Balanced clip, on Macs from 16 GB.</p>
-      <figure class="dlg-fig">
-        <video class="dlg-media" id="proCompareVideo" src="/assets/whats_new/speed_h3_free_vs_pro.mp4" poster="/assets/whats_new/speed_h3_free_vs_pro.jpg" muted loop playsinline preload="metadata" aria-label="The same 5-second clip rendering on Free and on Pro, clocks side by side" data-i18n-aria-label="proCompareVideo.aria-label.the_same_5_second"></video>
-        <figcaption><span data-i18n="proCompare.the_race_side_by">The race, side by side. The clock is sped up.</span></figcaption>
-      </figure>
-    </section>
-    <section class="pro-benefits">
-      <!-- What Pro turns on in this version: filled from PRO_FEATURES (settings.js), the same list as Your Pro. -->
-      <p class="dlg-sec-h" data-i18n="proModal.everything_pro_adds_in">Everything Pro adds in this version</p>
-      <div id="proFeatureList"></div>
-    </section>
+    <p class="pro-all-plans pro-free-only"><a href="https://phosphene.video/pricing/" data-utm-campaign="get-pro" data-utm-content="pro-modal" target="_blank" rel="noopener" data-i18n="proModal.see_all_plans">See all plans and compare <span aria-hidden="true">↗</span></a></p>
     <section class="pro-licence" id="proLicence" aria-label="Your Pro licence" data-i18n-aria-label="proLicence.aria-label.your_pro_licence">
       <p class="lights-on-eyebrow" data-i18n="proLicence.your_licence">YOUR LICENCE</p>
       <p class="pro-licence-state" id="proLicenceState" role="status"></p>
@@ -7643,7 +7754,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
     </div>
     <footer class="dlg-foot"><div class="dlg-foot-r">
       <button type="button" class="ghost-btn" onclick="closeProModal()" data-i18n="proModal.close">Close</button>
-      <a class="primary pro-free-only" href="https://phosphene.video/pricing/" data-utm-campaign="get-pro" data-utm-content="pro-modal" target="_blank" rel="noopener" data-i18n="proModal.get_pro">Get Pro <span aria-hidden="true">↗</span></a>
+      <a class="primary pro-free-only" href="https://phosphene.video/pricing/" data-utm-campaign="get-pro" data-utm-content="pro-modal" target="_blank" rel="noopener" data-i18n="proModal.see_all_plans_short">See all plans <span aria-hidden="true">↗</span></a>
     </div></footer>
   </div>
 </div>

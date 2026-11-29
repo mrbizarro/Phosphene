@@ -4,15 +4,80 @@
   "pro_url": "https://phosphene.video/pricing/",
   "perks": [
     {
+      "id": "h3-fast-draft",
+      "kind": "speed-up",
+      "name": "Hailuo H3 Fast draft",
+      "now": "Sharper Hailuo H3 drafts in under 2 minutes: 5 seconds at a bigger draft size, to judge faces and detail before the real take.",
+      "gain": "under 2 minutes for 5 seconds",
+      "where": "Hailuo H3, Fast draft",
+      "min_ram_gb": 36,
+      "since": null,
+      "measured": {
+        "machine": "M4 Max 64 GB",
+        "clip": "5 s picture to video, 640x384, kitchen scene, same picture, prompt and seed",
+        "rows": {
+          "pro_s": 102
+        },
+        "source": "25 Nov 2026 lab run, M4 Max 64 GB: 1 min 42 s cold, 1 min 27 s warm for the 5-second draft. No Free time on the same scene, so no Free/Pro pair."
+      },
+      "i18n": {
+        "de": {
+          "name": "Hailuo H3 Schneller Entwurf",
+          "now": "Schärfere Hailuo-H3-Entwürfe in unter 2 Minuten: 5 Sekunden in größerer Entwurfsgröße, um Gesichter und Details vor der echten Aufnahme zu beurteilen.",
+          "gain": "unter 2 Minuten für 5 Sekunden"
+        },
+        "es": {
+          "name": "Borrador rápido de Hailuo H3",
+          "now": "Borradores de Hailuo H3 más nítidos en menos de 2 minutos: 5 segundos a un tamaño de borrador mayor, para juzgar caras y detalle antes de la toma real.",
+          "gain": "menos de 2 minutos por 5 segundos"
+        },
+        "fr": {
+          "name": "Brouillon rapide Hailuo H3",
+          "now": "Des brouillons Hailuo H3 plus nets en moins de 2 minutes : 5 secondes à une taille de brouillon plus grande, pour juger les visages et les détails avant la vraie prise.",
+          "gain": "moins de 2 minutes pour 5 secondes"
+        },
+        "it": {
+          "name": "Bozza rapida Hailuo H3",
+          "now": "Bozze Hailuo H3 più nitide in meno di 2 minuti: 5 secondi a una dimensione di bozza più grande, per giudicare volti e dettagli prima della ripresa vera.",
+          "gain": "meno di 2 minuti per 5 secondi"
+        },
+        "ja": {
+          "name": "Hailuo H3 高速ドラフト",
+          "now": "よりシャープなHailuo H3ドラフトを2分以内に。大きめのドラフトサイズで5秒、本番の前に顔と細部を確かめられます。",
+          "gain": "5秒を2分以内に"
+        },
+        "ko": {
+          "name": "Hailuo H3 빠른 초안",
+          "now": "더 선명한 Hailuo H3 초안을 2분 안에: 더 큰 초안 크기의 5초로, 본 촬영 전에 얼굴과 디테일을 확인해요.",
+          "gain": "5초에 2분 미만"
+        },
+        "pt": {
+          "name": "Rascunho rápido do Hailuo H3",
+          "now": "Rascunhos do Hailuo H3 mais nítidos em menos de 2 minutos: 5 segundos num tamanho de rascunho maior, para avaliar rostos e detalhes antes da tomada real.",
+          "gain": "menos de 2 minutos para 5 segundos"
+        },
+        "ru": {
+          "name": "Быстрый черновик Hailuo H3",
+          "now": "Более чёткие черновики Hailuo H3 меньше чем за 2 минуты: 5 секунд в большем размере черновика, чтобы оценить лица и детали до настоящего дубля.",
+          "gain": "меньше 2 минут на 5 секунд"
+        },
+        "zh-Hans": {
+          "name": "Hailuo H3 快速草稿",
+          "now": "更清晰的 Hailuo H3 草稿，不到 2 分钟：以更大的草稿尺寸生成 5 秒，在正式生成前看清人脸和细节。",
+          "gain": "5 秒不到 2 分钟"
+        }
+      }
+    },
+    {
       "id": "h3-quick-draft",
       "kind": "speed-up",
-      "name": "Hailuo H3 Quick draft",
+      "name": "Hailuo H3 Ultra-fast draft",
       "now": "Hailuo H3 drafts in about 1 minute instead of 3: a rough 5 seconds to check the framing, the motion and the spoken line before the real take.",
-      "next": "Hailuo H3 Quick draft: a rough 5 seconds in about 1 minute instead of 3, to check the framing, the motion and the spoken line before the real take.",
+      "next": "Hailuo H3 Ultra-fast draft: a rough 5 seconds in about 1 minute instead of 3, to check the framing, the motion and the spoken line before the real take.",
       "gain": "about 2.6x faster",
       "moment": "Pro drafts take 1 minute.",
-      "where": "Hailuo H3, Quick draft",
-      "min_ram_gb": 16,
+      "where": "Hailuo H3, Ultra-fast draft",
+      "min_ram_gb": 36,
       "since": null,
       "measured": {
         "machine": "M4 Max 64 GB",
@@ -25,57 +90,57 @@
       },
       "i18n": {
         "de": {
-          "name": "Hailuo H3 Quick draft",
+          "name": "Hailuo H3 Ultraschneller Entwurf",
           "now": "Hailuo-H3-Entwürfe in etwa 1 Minute statt 3: grobe 5 Sekunden, um Bildausschnitt, Bewegung und gesprochenen Satz vor der echten Aufnahme zu prüfen.",
-          "next": "Hailuo H3 Quick draft: grobe 5 Sekunden in etwa 1 Minute statt 3, um Bildausschnitt, Bewegung und gesprochenen Satz vor der echten Aufnahme zu prüfen.",
+          "next": "Hailuo H3 Ultraschneller Entwurf: grobe 5 Sekunden in etwa 1 Minute statt 3, um Bildausschnitt, Bewegung und gesprochenen Satz vor der echten Aufnahme zu prüfen.",
           "gain": "etwa 2,6× schneller"
         },
         "es": {
-          "name": "Hailuo H3 Quick draft",
+          "name": "Borrador ultrarrápido de Hailuo H3",
           "now": "Borradores de Hailuo H3 en cerca de 1 minuto en lugar de 3: unos 5 segundos rápidos para revisar el encuadre, el movimiento y la frase hablada antes de la toma real.",
-          "next": "Hailuo H3 Quick draft: unos 5 segundos rápidos en cerca de 1 minuto en lugar de 3, para revisar el encuadre, el movimiento y la frase hablada antes de la toma real.",
+          "next": "Borrador ultrarrápido de Hailuo H3: unos 5 segundos rápidos en cerca de 1 minuto en lugar de 3, para revisar el encuadre, el movimiento y la frase hablada antes de la toma real.",
           "gain": "cerca de 2.6× más rápido"
         },
         "fr": {
-          "name": "Hailuo H3 Quick draft",
+          "name": "Brouillon ultra-rapide Hailuo H3",
           "now": "Brouillons Hailuo H3 en 1 minute environ au lieu de 3 : 5 secondes approximatives pour vérifier le cadrage, le mouvement et la réplique avant la vraie prise.",
-          "next": "Hailuo H3 Quick draft : 5 secondes approximatives en 1 minute environ au lieu de 3, pour vérifier le cadrage, le mouvement et la réplique avant la vraie prise.",
+          "next": "Brouillon ultra-rapide Hailuo H3 : 5 secondes approximatives en 1 minute environ au lieu de 3, pour vérifier le cadrage, le mouvement et la réplique avant la vraie prise.",
           "gain": "environ 2,6× plus rapide"
         },
         "it": {
-          "name": "Hailuo H3 Quick draft",
+          "name": "Bozza ultrarapida Hailuo H3",
           "now": "Bozze Hailuo H3 in circa 1 minuto invece di 3: 5 secondi grezzi per controllare inquadratura, movimento e battuta prima della ripresa vera.",
-          "next": "Hailuo H3 Quick draft: 5 secondi grezzi in circa 1 minuto invece di 3, per controllare inquadratura, movimento e battuta prima della ripresa vera.",
+          "next": "Bozza ultrarapida Hailuo H3: 5 secondi grezzi in circa 1 minuto invece di 3, per controllare inquadratura, movimento e battuta prima della ripresa vera.",
           "gain": "circa 2,6× più veloce"
         },
         "ja": {
-          "name": "Hailuo H3 Quick draft",
+          "name": "Hailuo H3 超高速ドラフト",
           "now": "Hailuo H3のドラフトが3分から約1分に。本番の前に、構図・動き・セリフを確かめるためのラフな5秒です。",
-          "next": "Hailuo H3 Quick draft：構図・動き・セリフを本番前に確かめるラフな5秒を、3分ではなく約1分で。",
+          "next": "Hailuo H3 超高速ドラフト：構図・動き・セリフを本番前に確かめるラフな5秒を、3分ではなく約1分で。",
           "gain": "約2.6倍高速"
         },
         "ko": {
-          "name": "Hailuo H3 Quick draft",
+          "name": "Hailuo H3 초고속 초안",
           "now": "Hailuo H3 초안을 3분 대신 약 1분 만에: 본 촬영 전에 구도, 움직임, 대사를 확인하는 거친 5초 영상이에요.",
-          "next": "Hailuo H3 Quick draft: 본 촬영 전에 구도, 움직임, 대사를 확인하는 거친 5초를 3분 대신 약 1분 만에.",
+          "next": "Hailuo H3 초고속 초안: 본 촬영 전에 구도, 움직임, 대사를 확인하는 거친 5초를 3분 대신 약 1분 만에.",
           "gain": "약 2.6배 빠름"
         },
         "pt": {
-          "name": "Hailuo H3 Quick draft",
+          "name": "Rascunho ultrarrápido do Hailuo H3",
           "now": "Rascunhos do Hailuo H3 em cerca de 1 minuto em vez de 3: 5 segundos brutos para conferir o enquadramento, o movimento e a fala antes da tomada real.",
-          "next": "Hailuo H3 Quick draft: 5 segundos brutos em cerca de 1 minuto em vez de 3, para conferir o enquadramento, o movimento e a fala antes da tomada real.",
+          "next": "Rascunho ultrarrápido do Hailuo H3: 5 segundos brutos em cerca de 1 minuto em vez de 3, para conferir o enquadramento, o movimento e a fala antes da tomada real.",
           "gain": "cerca de 2,6× mais rápido"
         },
         "ru": {
-          "name": "Hailuo H3 Quick draft",
+          "name": "Сверхбыстрый черновик Hailuo H3",
           "now": "Черновики Hailuo H3 примерно за 1 минуту вместо 3: грубые 5 секунд, чтобы проверить кадр, движение и реплику перед настоящим дублем.",
-          "next": "Hailuo H3 Quick draft: грубые 5 секунд примерно за 1 минуту вместо 3, чтобы проверить кадр, движение и реплику перед настоящим дублем.",
+          "next": "Сверхбыстрый черновик Hailuo H3: грубые 5 секунд примерно за 1 минуту вместо 3, чтобы проверить кадр, движение и реплику перед настоящим дублем.",
           "gain": "примерно в 2,6 раза быстрее"
         },
         "zh-Hans": {
-          "name": "Hailuo H3 Quick draft",
+          "name": "Hailuo H3 极速草稿",
           "now": "Hailuo H3 草稿约 1 分钟即可完成，不再需要 3 分钟：先出 5 秒粗略版本，在正式生成前检查构图、动作和台词。",
-          "next": "Hailuo H3 Quick draft：约 1 分钟（原来 3 分钟）生成 5 秒粗略版本，在正式生成前检查构图、动作和台词。",
+          "next": "Hailuo H3 极速草稿：约 1 分钟（原来 3 分钟）生成 5 秒粗略版本，在正式生成前检查构图、动作和台词。",
           "gain": "约快 2.6 倍"
         }
       }
@@ -1001,6 +1066,73 @@
           "name": "更快的 Ming-Image 0.2 Design",
           "now": "Pro 版中，Ming-Image 0.2 Design 标准模式（1 MP）速度提升两倍以上：文字密集排版从 96 秒降到约 43 秒（M4 Max 64 GB），文字准确度保持不变。",
           "gain": "1 MP 约快 2.2 倍"
+        }
+      }
+    },
+    {
+      "id": "ming-design-faster-high",
+      "kind": "speed-up",
+      "name": "Faster Ming-Image 0.2 Design at High (4 MP)",
+      "now": "Ming-Image 0.2 Design at High (4 MP) renders about 1.3x faster on Pro: about 4 min 30 s instead of 5 min 45 s on dense layouts (M4 Max 64 GB), with every word Free renders kept.",
+      "gain": "about 1.3x faster at 4 MP",
+      "where": "Images, Ming-Image 0.2 Design, High (4 MP), Faster",
+      "min_ram_gb": 24,
+      "since": "5.0.96",
+      "ratio": 1.28,
+      "measured": {
+        "machine": "M4 Max 64 GB",
+        "clip": "4 dense-text 4 MP design prompts, same seeds",
+        "rows": {
+          "free_s": 345.5,
+          "pro_s": 270.8
+        },
+        "source": "28 Nov 2026, M4 Max 64 GB: 4 hero design layouts at High 4 MP (newspaper, safety card, WAIT dam, specimen cabinet), Free 365.4/379.8/257.3/379.6 s (mean 345.5 s) vs Pro 296.5/287.1/208.7/290.9 s (mean 270.8 s), every word Free renders also on Pro (111/112, 63/63, 68/68 read back; the WAIT dam the same)"
+      },
+      "i18n": {
+        "de": {
+          "name": "Schnelleres Ming-Image 0.2 Design bei Hoch (4 MP)",
+          "now": "Ming-Image 0.2 Design in Hoch (4 MP) rendert mit Pro etwa 1,3× schneller: etwa 4 min 30 s statt 5 min 45 s bei dichten Layouts (M4 Max 64 GB), jedes Wort aus Free bleibt erhalten.",
+          "gain": "etwa 1,3× schneller bei 4 MP"
+        },
+        "es": {
+          "name": "Ming-Image 0.2 Design más rápido en Alta (4 MP)",
+          "now": "Ming-Image 0.2 Design en Alta (4 MP) renderiza unas 1,3 veces más rápido en Pro: unos 4 min 30 s en lugar de 5 min 45 s en diseños con mucho texto (M4 Max 64 GB), con cada palabra que da Free.",
+          "gain": "cerca de 1,3× más rápido a 4 MP"
+        },
+        "fr": {
+          "name": "Ming-Image 0.2 Design plus rapide en Haute (4 MP)",
+          "now": "Ming-Image 0.2 Design en Haute (4 MP) s'exécute environ 1,3× plus vite avec Pro : environ 4 min 30 s au lieu de 5 min 45 s sur des mises en page denses (M4 Max 64 GB), avec chaque mot que donne Free.",
+          "gain": "environ 1,3× plus rapide en 4 MP"
+        },
+        "it": {
+          "name": "Ming-Image 0.2 Design più veloce in Alta (4 MP)",
+          "now": "Ming-Image 0.2 Design in Alta (4 MP) renderizza circa 1,3× più veloce con Pro: circa 4 min 30 s invece di 5 min 45 s sui layout ricchi di testo (M4 Max 64 GB), con ogni parola che rende Free.",
+          "gain": "circa 1,3× più veloce a 4 MP"
+        },
+        "ja": {
+          "name": "高画質（4 MP）のMing-Image 0.2 Designを高速化",
+          "now": "高画質（4 MP）のMing-Image 0.2 DesignがProで約1.3倍高速に：文字の多いレイアウトで5分45秒が約4分30秒（M4 Max 64 GB）、Freeで出る文字はすべてそのままです。",
+          "gain": "4 MPで約1.3倍高速"
+        },
+        "ko": {
+          "name": "고화질(4 MP)에서 더 빠른 Ming-Image 0.2 Design",
+          "now": "Pro에서 고화질(4 MP) Ming-Image 0.2 Design이 약 1.3배 빨라져요: 텍스트가 많은 레이아웃도 5분 45초 대신 약 4분 30초(M4 Max 64 GB), Free에서 나오는 글자는 모두 그대로예요.",
+          "gain": "4 MP에서 약 1.3배 빠름"
+        },
+        "pt": {
+          "name": "Ming-Image 0.2 Design mais rápido em Alta (4 MP)",
+          "now": "Ming-Image 0.2 Design em Alta (4 MP) renderiza cerca de 1,3× mais rápido no Pro: cerca de 4 min 30 s em vez de 5 min 45 s em layouts densos (M4 Max 64 GB), com cada palavra que o Free mostra.",
+          "gain": "cerca de 1,3× mais rápido em 4 MP"
+        },
+        "ru": {
+          "name": "Ускоренный Ming-Image 0.2 Design в режиме Высокое (4 Мп)",
+          "now": "Ming-Image 0.2 Design в режиме Высокое (4 Мп) в Pro работает примерно в 1,3 раза быстрее: около 4 мин 30 с вместо 5 мин 45 с на плотных макетах (M4 Max 64 GB), и каждое слово, которое даёт Free, на месте.",
+          "gain": "примерно в 1,3 раза быстрее при 4 Мп"
+        },
+        "zh-Hans": {
+          "name": "高清模式（400 万像素）更快的 Ming-Image 0.2 Design",
+          "now": "Pro 版中，Ming-Image 0.2 Design 高清模式（400 万像素）快约 1.3 倍：文字密集排版从 5 分 45 秒降到约 4 分 30 秒（M4 Max 64 GB），Free 版能出的每个字都保留。",
+          "gain": "400 万像素约快 1.3 倍"
         }
       }
     }

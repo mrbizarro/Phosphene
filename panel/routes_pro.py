@@ -160,3 +160,38 @@ def post_pro_addon_get_ready(h, path, qs, ctype) -> None:
     Free gets 402 (the page shows what Pro is); a member always gets the add-on's state."""
     st = P.pro_addon_get_ready()
     h._json(st, 402 if st.get("state") == "free" else 200)
+
+
+# The Pro window (28 Nov 2026): this Mac's Free -> Pro times, the proof row and which plans it sells.
+@get("/pro/window")
+def get_pro_window(h, parsed) -> None:
+    from urllib.parse import parse_qs
+    lang = (parse_qs(parsed.query).get("lang") or [""])[0][:12] or None
+    h._json(P.pro_window_payload(lang))
+
+
+# A plan button in the Pro window opens the Whop checkout straight away (owner, 28 Nov 2026: someone who
+# pressed a plan has chosen; a second choice on the pricing page lost them). The Studio opens it with the
+# Mac's own `open`, as /external/open does, so it works the same in the Mac app and in Pinokio's window.
+@post("/pro/checkout")
+def post_pro_checkout(h, path, qs, ctype) -> None:
+    _rb = h._read_form_body()
+    if _rb is None:
+        return
+    _body, form = _rb
+    plan = (form.get("plan", [""])[0] or "").strip()
+    if plan not in P.PRO_CHECKOUT_PLANS:
+        h._json({"ok": False, "error": "unknown plan"}, 400)
+        return
+    link = P.pro_checkout_link(plan)
+    if not link:
+        h._json({"ok": False, "error": "no checkout for this plan"}, 404)
+        return
+    P.pro_click_report("pro_modal", "get", plan)
+    opened = False
+    if form.get("open", ["1"])[0] != "0":
+        try:
+            opened = P.subprocess.run(["open", link["url"]], check=False, timeout=5).returncode == 0
+        except Exception:  # noqa: BLE001 - the page opens it itself
+            opened = False
+    h._json({"ok": True, "opened": opened, **link})

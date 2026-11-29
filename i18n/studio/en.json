@@ -563,273 +563,273 @@
   "benchCardImg.alt.phosphene_bench_result_card": {
    "text": "Phosphene Bench result card",
    "note": "Studio · image description · in Phosphene Bench: a speed test of this Mac",
-   "where": "index.html:7996"
+   "where": "index.html:8107"
   },
   "benchConsent.submitting_sends_every_complete": {
    "text": "Submitting sends every complete PB1 run stored on this Mac, including the suite, step times, memory numbers, canvases, chip, GPU cores, memory size, model identifier, macOS version, power source, Low Power Mode, thermal state, app version, edition and random install ID. It never sends prompts, file names, paths, images or video. The leaderboard uses this Mac's median across those runs, then shows the median of Mac medians for each chip and memory size, keeping suites and editions separate.",
    "note": "Studio · text · in Phosphene Bench: a speed test of this Mac",
-   "where": "index.html:8005"
+   "where": "index.html:8116"
   },
   "benchCopyBtn.copy_results": {
    "text": "Copy results",
    "note": "Studio · button · in Phosphene Bench: a speed test of this Mac · tight space: keep under 20 characters",
-   "where": "index.html:7998",
+   "where": "index.html:8109",
    "max": 20
   },
   "benchHistory.no_bench_runs_yet": {
    "text": "No Bench runs yet.",
    "note": "Studio · text · in Phosphene Bench: a speed test of this Mac",
-   "where": "index.html:8013"
+   "where": "index.html:8124"
   },
   "benchIncomplete.incomplete_a_core_step": {
    "text": "Incomplete: a core step did not finish. This run cannot go on the leaderboard.",
    "note": "Studio · text · in Phosphene Bench: a speed test of this Mac",
-   "where": "index.html:7995"
+   "where": "index.html:8106"
   },
   "benchModal.bench_never_downloads_models": {
    "text": "Bench never downloads models by itself. If a required model is missing, click Install to download it.",
    "note": "Studio · text · in Phosphene Bench: a speed test of this Mac that the user can share",
-   "where": "index.html:7989"
+   "where": "index.html:8100"
   },
   "benchModal.close": {
    "text": "Close",
    "note": "Studio · button · in Phosphene Bench: a speed test of this Mac that the user can share · tight space: keep under 13 characters",
-   "where": "index.html:7974",
+   "where": "index.html:8085",
    "max": 13
   },
   "benchModal.every_mac_uses_the": {
    "text": "Every Mac uses the same fixed prompts, seeds and settings, except Balanced uses 768×448 below 48 GB memory. The result records the canvas.",
    "note": "Studio · text · in Phosphene Bench: a speed test of this Mac that the user can share",
-   "where": "index.html:7987"
+   "where": "index.html:8098"
   },
   "benchModal.how_bench_stays_fair": {
    "text": "How Bench stays fair",
    "note": "Studio · expander title · in Phosphene Bench: a speed test of this Mac that the user can share",
-   "where": "index.html:7985"
+   "where": "index.html:8096"
   },
   "benchModal.no_best_of_submitting": {
    "text": "No best-of: submitting sends every complete PB1 run stored on this Mac. The leaderboard uses this Mac's median.",
    "note": "Studio · text · in Phosphene Bench: a speed test of this Mac that the user can share",
-   "where": "index.html:7990"
+   "where": "index.html:8101"
   },
   "benchModal.past_runs": {
    "text": "Past runs",
    "note": "Studio · heading · in Phosphene Bench: a speed test of this Mac that the user can share",
-   "where": "index.html:8012"
+   "where": "index.html:8123"
   },
   "benchModal.pb1_settings_are_frozen": {
    "text": "PB1 settings are frozen. A settings change gets a new suite name. Different suites are never mixed.",
    "note": "Studio · text · in Phosphene Bench: a speed test of this Mac that the user can share",
-   "where": "index.html:7988"
+   "where": "index.html:8099"
   },
   "benchModal.run_bench_renders_the": {
    "text": "Run Bench renders the PB1 suite on your Mac and records times and memory use. Expect several minutes, or much longer on smaller Macs.",
    "note": "Studio · text · in Phosphene Bench: a speed test of this Mac that the user can share",
-   "where": "index.html:7976"
+   "where": "index.html:8087"
   },
   "benchResult.bench_results": {
    "text": "Bench results",
    "note": "Studio · heading · in Phosphene Bench: a speed test of this Mac",
-   "where": "index.html:7994"
+   "where": "index.html:8105"
   },
   "benchRunBtn.run_bench": {
    "text": "Run Bench",
    "note": "Studio · button · in Phosphene Bench: a speed test of this Mac · tight space: keep under 17 characters",
-   "where": "index.html:7980",
+   "where": "index.html:8091",
    "max": 17
   },
   "benchSaveCard.save_card_as_png": {
    "text": "Save card as PNG",
    "note": "Studio · link · in Phosphene Bench: a speed test of this Mac",
-   "where": "index.html:7999"
+   "where": "index.html:8110"
   },
   "benchSaveJson.save_results_as_json": {
    "text": "Save results as JSON",
    "note": "Studio · link · in Phosphene Bench: a speed test of this Mac",
-   "where": "index.html:8000"
+   "where": "index.html:8111"
   },
   "benchStopBtn.stop_bench": {
    "text": "Stop Bench",
    "note": "Studio · button · in Phosphene Bench: a speed test of this Mac · tight space: keep under 18 characters",
-   "where": "index.html:7981",
+   "where": "index.html:8092",
    "max": 18
   },
   "benchSubmitBtn.submit_to_the_leaderboard": {
    "text": "Submit to the leaderboard",
    "note": "Studio · button · in Phosphene Bench: a speed test of this Mac · tight space: keep under 40 characters",
-   "where": "index.html:8003",
+   "where": "index.html:8114",
    "max": 40
   },
   "benchSubmitConfirm.submit_all_complete_pb1": {
    "text": "Submit all complete PB1 runs",
    "note": "Studio · button · in Phosphene Bench: a speed test of this Mac · tight space: keep under 44 characters",
-   "where": "index.html:8006",
+   "where": "index.html:8117",
    "max": 44
   },
   "benchSuite.pb1": {
    "text": "PB1",
    "note": "Studio · text · in Phosphene Bench: a speed test of this Mac · what it does (its tooltip): “The frozen suite these times belong to”",
-   "where": "index.html:7972"
+   "where": "index.html:8083"
   },
   "benchSuite.title.the_frozen_suite_these": {
    "text": "The frozen suite these times belong to",
    "note": "Studio · tooltip (explains a control on hover) · in Phosphene Bench: a speed test of this Mac",
-   "where": "index.html:7972"
+   "where": "index.html:8083"
   },
   "benchTitle.phosphene_bench": {
    "text": "Phosphene Bench",
    "note": "Studio · heading · in Phosphene Bench: a speed test of this Mac",
-   "where": "index.html:7971"
+   "where": "index.html:8082"
   },
   "boot.avoid": {
    "text": "Avoid −",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles toggle avoid row",
-   "where": "boot.js:883"
+   "where": "boot.js:884"
   },
   "boot.avoid_2": {
    "text": "Avoid +",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles toggle avoid row",
-   "where": "boot.js:883"
+   "where": "boot.js:884"
   },
   "boot.clear": {
    "text": "Clear",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots",
-   "where": "boot.js:273"
+   "where": "boot.js:274"
   },
   "boot.control_gen_short": {
    "text": "On LTX-2.5 the motion carries over; the prompt barely changes the subject.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles paint control gen note",
-   "where": "boot.js:925"
+   "where": "boot.js:926"
   },
   "boot.fflf_needs_q8_it_always": {
    "text": "FFLF needs Q8 — it always renders the Q8 two-stage pass, whatever the Quality pill says. The model interpolates between the first and last frames.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles set keyframe mode",
-   "where": "boot.js:189"
+   "where": "boot.js:190"
   },
   "boot.generated_with_yue2_by_multimodal": {
    "text": "Generated with YuE2 by Multimodal Art Projection · MLX port by vanch007",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles update model credit",
-   "where": "boot.js:818"
+   "where": "boot.js:819"
   },
   "boot.hailuo_h3_compact_q8": {
    "text": "Hailuo H3 · compact (Q8)",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles model credit label",
-   "where": "boot.js:790"
+   "where": "boot.js:791"
   },
   "boot.hailuo_h3_full_bf16": {
    "text": "Hailuo H3 · full (bf16)",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles model credit label",
-   "where": "boot.js:790"
+   "where": "boot.js:791"
   },
   "boot.hailuo_h3_passes_through_every": {
    "text": "Hailuo H3 passes through every still at its At(s) time and lands exactly on the end frame — with the sound and dialogue made around them.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles set keyframe mode",
-   "where": "boot.js:184"
+   "where": "boot.js:185"
   },
   "boot.hailuo_h3_starts_on_the": {
    "text": "Hailuo H3 starts on the start frame and lands exactly on the end frame. The start frame is optional: leave it empty and H3 invents the opening, then arrives at your end frame.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles set keyframe mode",
-   "where": "boot.js:185"
+   "where": "boot.js:186"
   },
   "boot.keyframes_needs_q8_it_always": {
    "text": "{n} Keyframes needs Q8 — it always renders the Q8 two-stage pass, whatever the Quality pill says. Intermediate beats are locked at their At(s) times below.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles set keyframe mode · placeholders {n} are filled in by the app",
-   "where": "boot.js:188"
+   "where": "boot.js:189"
   },
   "boot.kf_all_full": {
    "text": "Every frame has a picture. Drag this one onto the frame to replace.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles keyframe fill next",
-   "where": "boot.js:464"
+   "where": "boot.js:465"
   },
   "boot.kf_at_aria": {
    "text": "{label} at (s)",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots · placeholders {label} are filled in by the app",
-   "where": "boot.js:284"
+   "where": "boot.js:285"
   },
   "boot.kf_at_tip": {
    "text": "{label} at (s): when the clip passes through this picture",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots · placeholders {label} are filled in by the app",
-   "where": "boot.js:284"
+   "where": "boot.js:285"
   },
   "boot.kf_beat_n": {
    "text": "Beat {n}",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots · placeholders {n} are filled in by the app",
-   "where": "boot.js:262"
+   "where": "boot.js:263"
   },
   "boot.kf_beat_tip": {
    "text": "Keyframe {i} of {n}: the clip passes through this picture at its time. Drop a picture, click to browse, or drag one from another frame to swap.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots · placeholders {i} {n} are filled in by the app",
-   "where": "boot.js:266"
+   "where": "boot.js:267"
   },
   "boot.kf_delete_upload": {
    "text": "Delete this imported image",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles keyframe recent render",
-   "where": "boot.js:449"
+   "where": "boot.js:450"
   },
   "boot.kf_drop_or_click": {
    "text": "Drop or click",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots",
-   "where": "boot.js:270"
+   "where": "boot.js:271"
   },
   "boot.kf_frames_tip": {
    "text": "Frames {list}",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles sync keyframe timing · placeholders {list} are filled in by the app",
-   "where": "boot.js:369"
+   "where": "boot.js:370"
   },
   "boot.kf_recent_aria": {
    "text": "Put {name} in the next empty frame",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles keyframe recent render · placeholders {name} are filled in by the app",
-   "where": "boot.js:447"
+   "where": "boot.js:448"
   },
   "boot.kf_remove": {
    "text": "Remove this keyframe",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots",
-   "where": "boot.js:287"
+   "where": "boot.js:288"
   },
   "boot.kf_segments": {
    "text": "Segments {list}",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles sync keyframe timing · placeholders {list} are filled in by the app",
-   "where": "boot.js:368"
+   "where": "boot.js:369"
   },
   "boot.kind_audio": {
    "text": "audio",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs kind word",
-   "where": "boot.js:590"
+   "where": "boot.js:591"
   },
   "boot.kind_photos": {
    "text": "photos",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs kind word",
-   "where": "boot.js:589"
+   "where": "boot.js:590"
   },
   "boot.kind_videos": {
    "text": "videos",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs kind word",
-   "where": "boot.js:589"
+   "where": "boot.js:590"
   },
   "boot.loading": {
    "text": "Loading…",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs load all",
-   "where": "boot.js:616"
+   "where": "boot.js:617"
   },
   "boot.minimax_h3_fl2va": {
    "text": "MiniMax H3 (FL2VA)",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles update model credit",
-   "where": "boot.js:845"
+   "where": "boot.js:846"
   },
   "boot.mlx_port_by_dgrauet": {
    "text": "MLX port by @dgrauet",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles update model credit",
-   "where": "boot.js:845"
+   "where": "boot.js:846"
   },
   "boot.outputs_n": {
    "text": "Outputs · {count}",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs count title · placeholders {count} are filled in by the app",
-   "where": "boot.js:594"
+   "where": "boot.js:595"
   },
   "boot.outputs_n_kind": {
    "text": "Outputs · {count} {kind}",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs count title · placeholders {count} {kind} are filled in by the app",
-   "where": "boot.js:595"
+   "where": "boot.js:596"
   },
   "boot.outputs_n_matches": {
    "text": {
@@ -837,7 +837,7 @@
     "other": "Outputs · {count} matches{kind}"
    },
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs title text · placeholders {count} {kind} are filled in by the app · plural: {count} is the number",
-   "where": "boot.js:583"
+   "where": "boot.js:584"
   },
   "boot.outputs_n_outputs": {
    "text": {
@@ -845,71 +845,71 @@
     "other": "Outputs · {count} outputs"
    },
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs title text · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "boot.js:585"
+   "where": "boot.js:586"
   },
   "boot.recent_uploads_click_to_use": {
    "text": "Recent uploads · click to use",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots",
-   "where": "boot.js:278"
+   "where": "boot.js:279"
   },
   "boot.show_all": {
    "text": "Show all",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs load all",
-   "where": "boot.js:631"
+   "where": "boot.js:632"
   },
   "boot.snapping_to": {
    "text": "snapping to ",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles set mode",
-   "where": "boot.js:968"
+   "where": "boot.js:969"
   },
   "boot.this_clip_was_rendered_with": {
    "text": "This clip was rendered with {label} — {credit}",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles update model credit · placeholders {credit} {label} are filled in by the app",
-   "where": "boot.js:854"
+   "where": "boot.js:855"
   },
   "boot.yue2_mlx_by_vanch007": {
    "text": "YuE2 · MLX by vanch007",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles update model credit",
-   "where": "boot.js:817"
+   "where": "boot.js:818"
   },
   "bottomPane.logs": {
    "text": "Logs",
    "note": "Studio · button · in the panel under the form: Now (the video being made right now), Queue (videos waiting), Recent (finished ones), Logs (technical messages) · this label is the term “Logs”: technical messages from the engine, for troubleshooting · tight space: keep under 12 characters",
-   "where": "index.html:7901",
+   "where": "index.html:8012",
    "max": 12
   },
   "bottomPane.now": {
    "text": "Now",
    "note": "Studio · button · in the panel under the form: Now (the video being made right now), Queue (videos waiting), Recent (finished ones), Logs (technical messages) · this label is the term “Now”: tab showing the video being made right now · tight space: keep under 11 characters",
-   "where": "index.html:7898",
+   "where": "index.html:8009",
    "max": 11
   },
   "bottomPane.queue": {
    "text": "Queue <0/>",
    "note": "Studio · button · in the panel under the form: Now (the video being made right now), Queue (videos waiting), Recent (finished ones), Logs (technical messages) · <0/> = <span> “0” · tight space: keep under 18 characters",
-   "where": "index.html:7899",
+   "where": "index.html:8010",
    "max": 18
   },
   "bottomPane.recent": {
    "text": "Recent",
    "note": "Studio · button · in the panel under the form: Now (the video being made right now), Queue (videos waiting), Recent (finished ones), Logs (technical messages) · this label is the term “Recent”: tab listing the videos finished most recently · tight space: keep under 14 characters",
-   "where": "index.html:7900",
+   "where": "index.html:8011",
    "max": 14
   },
   "bpFoldBtn.aria-label.fold_or_open": {
    "text": "Fold or open the queue",
    "note": "Studio · screen-reader name of a control · in the panel under the form: Now (the video being made right now), Queue (videos waiting), Recent (finished ones), Logs (technical messages)",
-   "where": "index.html:7904"
+   "where": "index.html:8015"
   },
   "bpFoldBtn.title.fold_or_open": {
    "text": "Fold or open the queue",
    "note": "Studio · tooltip (explains a control on hover) · in the panel under the form: Now (the video being made right now), Queue (videos waiting), Recent (finished ones), Logs (technical messages)",
-   "where": "index.html:7904"
+   "where": "index.html:8015"
   },
   "bpLiveDot.title.idle": {
    "text": "Idle",
    "note": "Studio · tooltip (explains a control on hover) · in the panel under the form: Now (the video being made right now), Queue (videos waiting), Recent (finished ones), Logs (technical messages)",
-   "where": "index.html:7896"
+   "where": "index.html:8007"
   },
   "breakerNotice.clear_queue": {
    "text": "Clear queue",
@@ -941,79 +941,79 @@
   "bugCrashLabel.include_latest_crash_reports": {
    "text": "Include latest crash reports (zips up to 5 .ips files)",
    "note": "Studio · text · in the Report a Bug window",
-   "where": "index.html:7865"
+   "where": "index.html:7976"
   },
   "bugModal.close": {
    "text": "Close",
    "note": "Studio · button · in the Report a Bug window · tight space: keep under 13 characters",
-   "where": "index.html:7830",
+   "where": "index.html:7941",
    "max": 13
   },
   "bugModal.opens_a_pre_filled": {
    "text": "Opens a pre-filled GitHub issue in a new tab. Environment info, version, and the recent log (errors first) are filled in for you.",
    "note": "Studio · text · in the Report a Bug window",
-   "where": "index.html:7832"
+   "where": "index.html:7943"
   },
   "bugModalBody.details_optional_and_environment": {
    "text": "Details (optional) and environment <0/>",
    "note": "Studio · field label · in the Report a Bug window · <0/> = a textarea field · tight space: keep under 62 characters",
-   "where": "index.html:7855",
+   "where": "index.html:7966",
    "max": 62
   },
   "bugModalBody.title": {
    "text": "Title <0/>",
    "note": "Studio · field label · in the Report a Bug window · <0/> = a input field · tight space: keep under 18 characters",
-   "where": "index.html:7850",
+   "where": "index.html:7961",
    "max": 18
   },
   "bugModalBody.what_happened_required": {
    "text": "What happened? <0>required</0>",
    "note": "Studio · text · in the Report a Bug window",
-   "where": "index.html:7841"
+   "where": "index.html:7952"
   },
   "bugModalTitle.report_a_bug": {
    "text": "Report a bug",
    "note": "Studio · heading · in the Report a Bug window",
-   "where": "index.html:7829"
+   "where": "index.html:7940"
   },
   "bugSubmitBtn.open_github_issue": {
    "text": "Open GitHub issue",
    "note": "Studio · button · in the Report a Bug window · tight space: keep under 27 characters",
-   "where": "index.html:7879",
+   "where": "index.html:7990",
    "max": 27
   },
   "bugSubmitRow.cancel": {
    "text": "Cancel",
    "note": "Studio · button · in the Report a Bug window · tight space: keep under 14 characters",
-   "where": "index.html:7878",
+   "where": "index.html:7989",
    "max": 14
   },
   "bugSubmitRow.copy_diagnostics": {
    "text": "Copy diagnostics",
    "note": "Studio · button · in the Report a Bug window · tight space: keep under 25 characters",
-   "where": "index.html:7877",
+   "where": "index.html:7988",
    "max": 25
   },
   "bugSubmitRow.no_github_reach_out": {
    "text": "No GitHub? Reach out on X →",
    "note": "Studio · link · in the Report a Bug window",
-   "where": "index.html:7874"
+   "where": "index.html:7985"
   },
   "bugSubmitRow.send_by_email": {
    "text": "Send by email",
    "note": "Studio · button · in the Report a Bug window · tight space: keep under 21 characters",
-   "where": "index.html:7876",
+   "where": "index.html:7987",
    "max": 21
   },
   "bugWhat.placeholder.e_g_i_pressed": {
    "text": "e.g. I pressed Generate on Text to video and it stopped at 40% with \"helper failed to start\".",
    "note": "Studio · placeholder in an empty field · in the Report a Bug window",
-   "where": "index.html:7842"
+   "where": "index.html:7953"
   },
   "bugWhatHint.a_sentence_or_two": {
    "text": "A sentence or two in your own words. The log below is attached for you, but it can't tell us what you saw.",
    "note": "Studio · text · in the Report a Bug window",
-   "where": "index.html:7845"
+   "where": "index.html:7956"
   },
   "carouselTitle.outputs": {
    "text": "Outputs",
@@ -1298,13 +1298,13 @@
   "centerConfirm.close": {
    "text": "Close",
    "note": "Studio · button · in the Studio, the main Phosphene window where the user makes videos, pictures and music · tight space: keep under 13 characters",
-   "where": "index.html:7739",
+   "where": "index.html:7850",
    "max": 13
   },
   "centerConfirm.remove": {
    "text": "Remove",
    "note": "Studio · button · in the Studio, the main Phosphene window where the user makes videos, pictures and music · tight space: keep under 14 characters",
-   "where": "index.html:7740",
+   "where": "index.html:7851",
    "max": 14
   },
   "characters.1080p_export": {
@@ -3755,44 +3755,44 @@
   "docsNav.aria-label.docs_sections": {
    "text": "Docs sections",
    "note": "Studio · screen-reader name of a control · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:8021"
+   "where": "index.html:8132"
   },
   "docsNavToggle.sections": {
    "text": "Sections",
    "note": "Studio · button · in the Studio, the main Phosphene window where the user makes videos, pictures and music · tight space: keep under 16 characters",
-   "where": "index.html:8036",
+   "where": "index.html:8147",
    "max": 16
   },
   "docsPageNav.aria-label.previous_and_next_page": {
    "text": "Previous and next page",
    "note": "Studio · screen-reader name of a control · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:8044"
+   "where": "index.html:8155"
   },
   "docsSearch.aria-label.search_the_docs": {
    "text": "Search the docs",
    "note": "Studio · screen-reader name of a control · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:8028"
+   "where": "index.html:8139"
   },
   "docsSearch.placeholder.search_the_docs": {
    "text": "Search the docs",
    "note": "Studio · placeholder in an empty field · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:8028"
+   "where": "index.html:8139"
   },
   "docsView.close": {
    "text": "Close",
    "note": "Studio · button · in the Studio, the main Phosphene window where the user makes videos, pictures and music · what it does (its tooltip): “Close the Docs (⎋ Esc)” · tight space: keep under 13 characters",
-   "where": "index.html:8040",
+   "where": "index.html:8151",
    "max": 13
   },
   "docsView.title.close_the_docs_esc": {
    "text": "Close the Docs (⎋ Esc)",
    "note": "Studio · tooltip (explains a control on hover) · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:8040"
+   "where": "index.html:8151"
   },
   "docsViewTitle.phosphene_docs": {
    "text": "Phosphene Docs",
    "note": "Studio · text · in the Studio, the main Phosphene window where the user makes videos, pictures and music · what it does (its tooltip): “Docs sections”",
-   "where": "index.html:8024"
+   "where": "index.html:8135"
   },
   "duration.aria-label.duration_in_seconds": {
    "text": "Duration in seconds",
@@ -9033,7 +9033,7 @@
   "formLevel.avoid": {
    "text": "Avoid",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles form level carry · this label is the term “Avoid”: the list of things the user does NOT want in the video (a negative prompt)",
-   "where": "boot.js:1326"
+   "where": "boot.js:1327"
   },
   "formLevel.easy": {
    "text": "Easy",
@@ -9049,22 +9049,22 @@
   "formLevel.face_fix": {
    "text": "Upscale & Face Fix",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles form level carry",
-   "where": "boot.js:1327"
+   "where": "boot.js:1328"
   },
   "formLevel.fast_draft": {
    "text": "Fast draft",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles form level carry",
-   "where": "boot.js:1328"
+   "where": "boot.js:1329"
   },
   "formLevel.n_loras": {
    "text": "{n} LoRAs",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles form level carry · placeholders {n} are filled in by the app",
-   "where": "boot.js:1325"
+   "where": "boot.js:1326"
   },
   "formLevel.one_lora": {
    "text": "1 LoRA",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles form level carry",
-   "where": "boot.js:1325"
+   "where": "boot.js:1326"
   },
   "formLevel.show_them": {
    "text": "Show",
@@ -9075,12 +9075,12 @@
   "formLevel.still_on": {
    "text": "Also on, from Advanced: {list}.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles form level carry · placeholders {list} are filled in by the app",
-   "where": "boot.js:1338"
+   "where": "boot.js:1339"
   },
   "formLevel.window_prompts": {
    "text": "prompts per window",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles form level carry",
-   "where": "boot.js:1334"
+   "where": "boot.js:1335"
   },
   "formMore.aria-label.more": {
    "text": "More",
@@ -11107,13 +11107,13 @@
   "licenceModal.close": {
    "text": "Close",
    "note": "Studio · button · in the Studio, the main Phosphene window where the user makes videos, pictures and music · tight space: keep under 13 characters",
-   "where": "index.html:7731",
+   "where": "index.html:7842",
    "max": 13
   },
   "licenceTitle.model_licence": {
    "text": "Model licence",
    "note": "Studio · heading · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7730"
+   "where": "index.html:7841"
   },
   "licences.acceptable_use_policy": {
    "text": "Acceptable Use Policy",
@@ -11149,11 +11149,6 @@
    "text": "Report misuse",
    "note": "Studio · in model licence screens the user accepts before downloading a model · written by the code that handles open licence",
    "where": "licences.js:85"
-  },
-  "lightsOnTitle.pro_keeps_phosphene_free": {
-   "text": "Pro keeps Phosphene<0/>free for everyone.",
-   "note": "Studio · heading · in the window about Phosphene Pro, the optional paid membership that supports the project · <0/> = line break",
-   "where": "index.html:7564"
   },
   "liveReturnChip.live_return_to_render": {
    "text": "LIVE · return to render",
@@ -11711,11 +11706,11 @@
   },
   "mingSpeedPill.faster": {
    "text": "Faster",
-   "note": "Studio · text · in the Images screen: make or edit pictures from a description · what it does (its tooltip): “Faster Ming-Image 0.2 Design at Standard (1 MP), with the same text accuracy.”",
+   "note": "Studio · text · in the Images screen: make or edit pictures from a description · what it does (its tooltip): “Faster Ming-Image 0.2 Design at Standard (1 MP) and High (4 MP), with the same text accuracy.”",
    "where": "index.html:3287"
   },
   "mingSpeedPill.title.faster_ming_image_standard": {
-   "text": "Faster Ming-Image 0.2 Design at Standard (1 MP), with the same text accuracy.",
+   "text": "Faster Ming-Image 0.2 Design at Standard (1 MP) and High (4 MP), with the same text accuracy.",
    "note": "Studio · tooltip (explains a control on hover) · in the Images screen: make or edit pictures from a description",
    "where": "index.html:3283"
   },
@@ -11808,7 +11803,7 @@
   "modelTag.title.mlx_port_by_dgrauet": {
    "text": "MLX port by @dgrauet",
    "note": "Studio · tooltip (explains a control on hover) · in the panel under the form: Now (the video being made right now), Queue (videos waiting), Recent (finished ones), Logs (technical messages)",
-   "where": "index.html:7903"
+   "where": "index.html:8014"
   },
   "models.all_versions_run": {
    "text": "All {n} run on this Mac",
@@ -13638,17 +13633,17 @@
   "nowCard.aria-label.render_progress": {
    "text": "Render progress",
    "note": "Studio · screen-reader name of a control · in the panel under the form: Now (the video being made right now), Queue (videos waiting), Recent (finished ones), Logs (technical messages)",
-   "where": "index.html:7922"
+   "where": "index.html:8033"
   },
   "nowCard.idle": {
    "text": "Idle",
    "note": "Studio · text · in the panel under the form: Now (the video being made right now), Queue (videos waiting), Recent (finished ones), Logs (technical messages)",
-   "where": "index.html:7921"
+   "where": "index.html:8032"
   },
   "nowDetail.no_job_running": {
    "text": "No job running",
    "note": "Studio · text · in the panel under the form: Now (the video being made right now), Queue (videos waiting), Recent (finished ones), Logs (technical messages)",
-   "where": "index.html:7923"
+   "where": "index.html:8034"
   },
   "oneShotRecoveryBar.join_what_s_done": {
    "text": "Join what's done",
@@ -14151,18 +14146,18 @@
   "outputInfoBody.loading": {
    "text": "Loading…",
    "note": "Studio · text · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7812"
+   "where": "index.html:7923"
   },
   "outputInfoModal.close": {
    "text": "Close",
    "note": "Studio · button · in the Studio, the main Phosphene window where the user makes videos, pictures and music · tight space: keep under 13 characters",
-   "where": "index.html:7809",
+   "where": "index.html:7920",
    "max": 13
   },
   "outputInfoTitle.generation_info": {
    "text": "Generation info",
    "note": "Studio · heading · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7808"
+   "where": "index.html:7919"
   },
   "outputsFolderPath.aria-label.folder_path": {
    "text": "Folder path",
@@ -15467,128 +15462,248 @@
    "note": "Studio · in the live preview while a video forms, model downloads and the CivitAI browser · written by the code that handles hf lora paint",
    "where": "preview.js:1561"
   },
-  "pro.this_mac_fill": {
-   "text": "AI fill for Make it vertical",
-   "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render",
-   "where": "settings.js:2645"
+  "pro.asterisk": {
+   "text": "* Based on real renders from {macs} Macs like yours and our measured Pro speed-up. Your times can differ with settings, clip length, other apps and memory pressure.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render · placeholders {macs} are filled in by the app",
+   "where": "settings.js:2874"
   },
-  "pro.this_mac_flex_turbo": {
-   "text": "Faster Flex Turbo for Hailuo H3",
-   "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render",
-   "where": "settings.js:2644"
+  "pro.asterisk_measured": {
+   "text": "* Measured Pro speed-up on a Mac like yours. Your times can differ with settings, clip length, other apps and memory pressure.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
+   "where": "settings.js:2875"
   },
-  "pro.this_mac_gives": {
-   "text": "Pro gives you {perks}, plus the iPhone Remote, new features first and priority support.",
-   "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render · placeholders {perks} are filled in by the app",
-   "where": "settings.js:2648"
+  "pro.checkout_unavailable": {
+   "text": "The checkout could not open. Check your internet connection, then try again.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro checkout hrefs",
+   "where": "settings.js:2957"
   },
-  "pro.this_mac_h3": {
-   "text": "a third less waiting on Hailuo H3 video",
-   "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render",
-   "where": "settings.js:2644"
+  "pro.free": {
+   "text": "Free",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro bars html",
+   "where": "settings.js:2777"
   },
-  "pro.this_mac_head": {
-   "text": "On this Mac ({gb} GB)",
-   "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render · placeholders {gb} are filled in by the app",
-   "where": "settings.js:2646"
+  "pro.kind_estimate": {
+   "text": "estimate",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro mac line html",
+   "where": "settings.js:2783"
   },
-  "pro.this_mac_join": {
-   "text": ", ",
-   "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «, … Pro is mostly support today: the iPhone Remote, new features first and priority support. The speed-ups need 16 GB or more for now.»",
-   "where": "settings.js:2648"
+  "pro.kind_measured": {
+   "text": "measured",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro mac line html",
+   "where": "settings.js:2783"
   },
-  "pro.this_mac_ltx": {
-   "text": "faster LTX video",
-   "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render",
-   "where": "settings.js:2643"
+  "pro.media_crisper": {
+   "text": "The same LTX-2.5 shot: Free, then Pro with Crisper detail.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
+   "where": "settings.js:2637"
   },
-  "pro.this_mac_support_only": {
-   "text": "Pro is mostly support today: the iPhone Remote, new features first and priority support. The speed-ups need 16 GB or more for now.",
-   "note": "Studio · in the Settings window and the models card · written by the code that handles pro this mac render",
-   "where": "settings.js:2649"
+  "pro.media_references": {
+   "text": "Three pictures in, one Hailuo H3 scene out.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
+   "where": "settings.js:2629"
   },
-  "proCompare.10_min_02_s": {
-   "text": "10 min 02 s",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Free 14 minutes 57 seconds, Pro 10 minutes 2 seconds: a third less waiting”",
-   "where": "index.html:7615"
+  "pro.media_revoice": {
+   "text": "A finished clip, its line in another voice.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
+   "where": "settings.js:2633"
   },
-  "proCompare.14_min_57_s": {
-   "text": "14 min 57 s",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Free 14 minutes 57 seconds, Pro 10 minutes 2 seconds: a third less waiting”",
-   "where": "index.html:7614"
+  "pro.media_sound_off": {
+   "text": "Sound off",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro only list html",
+   "where": "settings.js:2687"
   },
-  "proCompare.a_third_less_waiting": {
-   "text": "<0>A third less waiting.</0> M4 Max with 64 GB, same prompt and seed. Mac app, 36 GB or more. Longer H3 clips run at Free speed for now. LTX-2.5: about a quarter less waiting on a 5-second Balanced clip, on Macs from 16 GB.",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7617"
+  "pro.media_sound_on": {
+   "text": "Sound on",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro only list html",
+   "where": "settings.js:2663"
   },
-  "proCompare.aria-label.free_14_minutes_57": {
-   "text": "Free 14 minutes 57 seconds, Pro 10 minutes 2 seconds: a third less waiting",
-   "note": "Studio · screen-reader name of a control · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7613"
+  "pro.media_vertical": {
+   "text": "A wide clip, painted to full height.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
+   "where": "settings.js:2635"
+  },
+  "pro.media_voices": {
+   "text": "Two characters, each speaking in a saved voice.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
+   "where": "settings.js:2631"
+  },
+  "pro.opening_checkout": {
+   "text": "Opening the secure Whop checkout in your browser…",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro checkout hrefs",
+   "where": "settings.js:2956"
+  },
+  "pro.race_less_short": {
+   "text": "{pct}% less waiting",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render · placeholders {pct} are filled in by the app",
+   "where": "settings.js:2833"
+  },
+  "pro.time_m": {
+   "text": "{m} min",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro fmt time · placeholders {m} are filled in by the app",
+   "where": "settings.js:2753"
+  },
+  "pro.time_m_s": {
+   "text": "{m} min {s} s",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro fmt time · placeholders {m} {s} are filled in by the app",
+   "where": "settings.js:2753"
+  },
+  "pro.time_s": {
+   "text": "{s} s",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro fmt time · placeholders {s} are filled in by the app",
+   "where": "settings.js:2752"
+  },
+  "pro.v2_coming": {
+   "text": "coming",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
+   "where": "settings.js:2852"
+  },
+  "pro.v2_cond_app": {
+   "text": "In the Mac app.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro cond text",
+   "where": "settings.js:2798"
+  },
+  "pro.v2_cond_app_gb": {
+   "text": "In the Mac app, on Macs with {gb} GB or more.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro cond text · placeholders {gb} are filled in by the app",
+   "where": "settings.js:2797"
+  },
+  "pro.v2_cond_gb": {
+   "text": "On Macs with {gb} GB or more.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro cond text · placeholders {gb} are filled in by the app",
+   "where": "settings.js:2799"
+  },
+  "pro.v2_h3_clip": {
+   "text": "5-second picture-to-video clips.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
+   "where": "settings.js:2838"
+  },
+  "pro.v2_h3_longer": {
+   "text": "Longer Hailuo H3 clips run at Free speed for now.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
+   "where": "settings.js:2839"
+  },
+  "pro.v2_ltx_when": {
+   "text": "Faster LTX clips run on Balanced clips up to 10 seconds at 1024x576 or smaller, without characters, added styles, HDR, Inspire or a speed preset. Fast draft makes a different take of the same scene, for trying ideas.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
+   "where": "settings.js:2826"
+  },
+  "pro.v2_mac_pair": {
+   "text": "Free {free}, Pro* {pro}",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro mac line html · placeholders {free} {pro} are filled in by the app",
+   "where": "settings.js:2785"
+  },
+  "pro.v2_measured_prompt": {
+   "text": "Measured on {machine}, same prompt and seed.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render · placeholders {machine} are filled in by the app",
+   "where": "settings.js:2837"
+  },
+  "pro.v2_measured_same": {
+   "text": "Measured on {machine}, same clip and seed.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render · placeholders {machine} are filled in by the app",
+   "where": "settings.js:2827"
+  },
+  "pro.v2_next_pair": {
+   "text": "about {pro} instead of {free}",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render · placeholders {free} {pro} are filled in by the app",
+   "where": "settings.js:2885"
+  },
+  "pro.v2_on_by_default": {
+   "text": "on by default",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
+   "where": "settings.js:2821"
+  },
+  "pro.v2_on_your_mac": {
+   "text": "On your Mac ({chip}, {gb} GB):",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro mac line html · placeholders {chip} {gb} are filled in by the app",
+   "where": "settings.js:2784"
+  },
+  "pro.v2_pinokio_hint": {
+   "text": "You are using Phosphene in Pinokio: this speed-up runs in the Phosphene Mac app.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
+   "where": "settings.js:2809"
+  },
+  "pro.v3_draft_instead": {
+   "text": "instead of {free} for today's draft",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render · placeholders {free} are filled in by the app",
+   "where": "settings.js:2851"
+  },
+  "pro.v3_draft_per_clip": {
+   "text": "for a 5-second draft",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
+   "where": "settings.js:2855"
+  },
+  "pro.v3_drafts_coming": {
+   "text": "A draft marked coming is not in this version yet; it arrives in an update, included in Pro.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
+   "where": "settings.js:2866"
+  },
+  "pro.v3_drafts_measured": {
+   "text": "Times from our own tests on {machine}.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render · placeholders {machine} are filled in by the app",
+   "where": "settings.js:2865"
+  },
+  "pro.v3_in_pro_now": {
+   "text": "in Pro now",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
+   "where": "settings.js:2852"
   },
   "proCompare.the_race_side_by": {
    "text": "The race, side by side. The clock is sped up.",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7620"
-  },
-  "proCompareTitle.measured_the_same_5": {
-   "text": "Measured: the same 5-second Hailuo H3 video",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7612"
+   "where": "index.html:7684"
   },
   "proCompareVideo.aria-label.the_same_5_second": {
    "text": "The same 5-second clip rendering on Free and on Pro, clocks side by side",
    "note": "Studio · screen-reader name of a control · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7619"
+   "where": "index.html:7683"
   },
   "proLicence.aria-label.your_pro_licence": {
    "text": "Your Pro licence",
    "note": "Studio · screen-reader name of a control · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7628"
+   "where": "index.html:7739"
   },
   "proLicence.one_mac_per_licence": {
    "text": "One Mac per licence. Phosphene checks it once a day while you are online and keeps working for two weeks without internet. Your licence stays on this Mac if you delete and reinstall Phosphene.",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Your Pro licence”",
-   "where": "index.html:7641"
+   "where": "index.html:7752"
   },
   "proLicence.your_licence": {
    "text": "YOUR LICENCE",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Your Pro licence”",
-   "where": "index.html:7629"
+   "where": "index.html:7740"
   },
   "proLicenceActions.check_again": {
    "text": "Check again",
    "note": "Studio · button · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Your Pro licence” · tight space: keep under 19 characters",
-   "where": "index.html:7638",
+   "where": "index.html:7749",
    "max": 19
   },
   "proLicenceActions.deactivate_this_mac": {
    "text": "Deactivate this Mac",
    "note": "Studio · button · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Your Pro licence” · tight space: keep under 30 characters",
-   "where": "index.html:7639",
+   "where": "index.html:7750",
    "max": 30
   },
   "proLicenceGo.turn_on_pro": {
    "text": "Turn on Pro",
    "note": "Studio · button · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Your Pro licence” · tight space: keep under 19 characters",
-   "where": "index.html:7634",
+   "where": "index.html:7745",
    "max": 19
   },
   "proLicenceKey.aria-label.licence_key": {
    "text": "Licence key",
    "note": "Studio · screen-reader name of a control · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7633"
+   "where": "index.html:7744"
   },
   "proLicenceKey.placeholder.paste_your_licence_key": {
    "text": "Paste your licence key",
    "note": "Studio · placeholder in an empty field · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7633"
+   "where": "index.html:7744"
   },
   "proLicenceRestore.already_paid_restore_pro": {
    "text": "Already paid? <0>Restore Pro</0>: we email your key again, to the address you bought it with.",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Your Pro licence”",
-   "where": "index.html:7636"
+   "where": "index.html:7747"
   },
   "proMark.title.your_pro_what_your": {
    "text": "Your Pro: what your licence turns on",
@@ -15598,32 +15713,17 @@
   "proModal.14_day_refund_no": {
    "text": "14-day refund, no questions",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Before you buy”",
-   "where": "index.html:7607"
-  },
-  "proModal.161_less_than_3": {
-   "text": "$161 less than 3 years of yearly Pro.",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans”",
-   "where": "index.html:7594"
+   "where": "index.html:7734"
   },
   "proModal.a_month": {
    "text": "<0/> a month",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans” · <0/> = <strong> “$15”",
-   "where": "index.html:7576"
-  },
-  "proModal.a_third_less_waiting": {
-   "text": "A third less waiting on Hailuo H3 video (Mac app, 36 GB or more)",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7580"
-  },
-  "proModal.a_third_less_waiting_2": {
-   "text": "A third less waiting on Hailuo H3 video (Mac app, 36 GB or more)",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7597"
+   "where": "index.html:7646"
   },
   "proModal.aria-label.before_you_buy": {
    "text": "Before you buy",
    "note": "Studio · screen-reader name of a control · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7606"
+   "where": "index.html:7733"
   },
   "proModal.aria-label.close": {
    "text": "Close",
@@ -15633,133 +15733,243 @@
   "proModal.aria-label.plans": {
    "text": "Plans",
    "note": "Studio · screen-reader name of a control · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7573"
+   "where": "index.html:7634"
   },
   "proModal.become_a_founder_199": {
    "text": "Become a Founder · $199",
    "note": "Studio · link · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7602"
+   "where": "index.html:7668"
+  },
+  "proModal.become_a_founder_cny": {
+   "text": "Become a Founder · ¥1,330",
+   "note": "Studio · link · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7669"
   },
   "proModal.best_value_first_100": {
    "text": "Best value · first 100 buyers",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans”",
-   "where": "index.html:7590"
+   "where": "index.html:7661"
   },
-  "proModal.by_email_after_you": {
-   "text": "By email, after you pay by card, Apple Pay or Google Pay. Paste it below and Pro turns on.",
+  "proModal.by_email_after_whop": {
+   "text": "By email, after you pay on Whop by card, Apple Pay or Google Pay; Whop handles any tax at checkout. Paste it below and Pro turns on.",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Before you buy”",
-   "where": "index.html:7608"
+   "where": "index.html:7735"
   },
   "proModal.cancel_monthly_or_yearly": {
    "text": "Cancel monthly or yearly anytime. Founding is one payment and never renews.",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Before you buy”",
-   "where": "index.html:7609"
+   "where": "index.html:7736"
   },
   "proModal.close": {
    "text": "Close",
    "note": "Studio · button · in the window about Phosphene Pro, the optional paid membership that supports the project · tight space: keep under 13 characters",
-   "where": "index.html:7645",
+   "where": "index.html:7756",
    "max": 13
   },
   "proModal.email_us_within_14": {
    "text": "Email us within 14 days of your first purchase and you get it all back.",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Before you buy”",
-   "where": "index.html:7607"
-  },
-  "proModal.everything_pro_adds_in": {
-   "text": "Everything Pro adds in this version",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7625"
-  },
-  "proModal.faster_ltx_video_on": {
-   "text": "Faster Balanced LTX video, on Macs from 16 GB",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7579"
-  },
-  "proModal.faster_ltx_video_on_2": {
-   "text": "Faster Balanced LTX video, on Macs from 16 GB",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7596"
+   "where": "index.html:7734"
   },
   "proModal.founding_3_years_of": {
    "text": "Founding <0>3 years of Pro</0>",
    "note": "Studio · heading · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans”",
-   "where": "index.html:7591"
+   "where": "index.html:7662"
   },
-  "proModal.get_pro": {
-   "text": "Get Pro <0/>",
-   "note": "Studio · link · in the window about Phosphene Pro, the optional paid membership that supports the project · <0/> = <span> “↗”",
-   "where": "index.html:7646"
-  },
-  "proModal.get_pro_120_a": {
-   "text": "Get Pro · $120 a year (about $10 a month)",
-   "note": "Studio · link · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7586"
-  },
-  "proModal.get_pro_15_a": {
-   "text": "Get Pro · $15 a month",
-   "note": "Studio · link · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7585"
-  },
-  "proModal.iphone_remote_run_your": {
-   "text": "iPhone Remote: run your Mac from your phone",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7581"
-  },
-  "proModal.iphone_remote_run_your_2": {
-   "text": "iPhone Remote: run your Mac from your phone",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7598"
-  },
-  "proModal.new_features_first_and": {
-   "text": "New features first, and priority support",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7582"
-  },
-  "proModal.new_features_first_and_2": {
-   "text": "New features first, and priority support",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7599"
+  "proModal.founding_cny_price": {
+   "text": "<0/> once",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans” · <0/> = <strong> “¥1,330”",
+   "where": "index.html:7664"
   },
   "proModal.no_surprises_later": {
    "text": "No surprises later",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Before you buy”",
-   "where": "index.html:7609"
+   "where": "index.html:7736"
+  },
+  "proModal.note_solo_dev": {
+   "text": "I'm Mr Bizarro, a solo developer. I created Phosphene and I maintain it. If Phosphene has earned a place on your Mac, please consider Pro to support its further development.",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7557"
   },
   "proModal.once": {
    "text": "<0/> once",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans” · <0/> = <strong> “$199”",
-   "where": "index.html:7592"
+   "where": "index.html:7663"
   },
-  "proModal.or_120_a_year": {
-   "text": "or $120 a year, about $10 a month (save $60)",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans”",
-   "where": "index.html:7577"
-  },
-  "proModal.phosphene_is_free_and": {
-   "text": "Phosphene is free and open source, and it stays that way. Pro pays for porting new models and keeping the app working on every Mac. You get faster renders, the iPhone Remote and new features first.",
+  "proModal.plan_facts_pro": {
+   "text": "14-day refund, no questions · Key by email in about a minute · Whop handles any tax at checkout",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7565"
+   "where": "index.html:7673"
   },
-  "proModal.phosphene_pro": {
-   "text": "PHOSPHENE PRO",
+  "proModal.proof_macs": {
+   "text": "Macs in our speed measurements",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
-   "where": "index.html:7563"
+   "where": "index.html:7729"
   },
-  "proModal.pro_for_3_years": {
-   "text": "Pro for 3 years, about $6 a month. No renewal, nothing to cancel.",
-   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans”",
-   "where": "index.html:7593"
+  "proModal.proof_open": {
+   "text": "open source, runs offline",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7731"
+  },
+  "proModal.proof_renders": {
+   "text": "renders made with Phosphene",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7728"
+  },
+  "proModal.proof_stars": {
+   "text": "stars on GitHub",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7730"
+  },
+  "proModal.see_all_plans": {
+   "text": "See all plans and compare <0/>",
+   "note": "Studio · link · in the window about Phosphene Pro, the optional paid membership that supports the project · <0/> = <span> “↗”",
+   "where": "index.html:7738"
+  },
+  "proModal.see_all_plans_short": {
+   "text": "See all plans <0/>",
+   "note": "Studio · link · in the window about Phosphene Pro, the optional paid membership that supports the project · <0/> = <span> “↗”",
+   "where": "index.html:7757"
   },
   "proModal.title.close": {
    "text": "Close",
    "note": "Studio · tooltip (explains a control on hover) · in the window about Phosphene Pro, the optional paid membership that supports the project",
    "where": "index.html:7538"
   },
+  "proModal.v2_a_year": {
+   "text": "<0/> a year",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans” · <0/> = <strong> “$120”",
+   "where": "index.html:7654"
+  },
+  "proModal.v2_cta_monthly": {
+   "text": "Get Pro monthly",
+   "note": "Studio · link · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7649"
+  },
+  "proModal.v2_cta_wechat": {
+   "text": "Pay with WeChat",
+   "note": "Studio · link · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7641"
+  },
+  "proModal.v2_cta_yearly": {
+   "text": "Get Pro yearly",
+   "note": "Studio · link · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7657"
+  },
+  "proModal.v2_flex_turbo": {
+   "text": "In Pinokio: Faster Flex Turbo, about 1.5× faster than Flex on Free, on Macs with 36 GB or more.",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7696"
+  },
+  "proModal.v2_founding_cny_line": {
+   "text": "WeChat Pay or card. 3 years of Pro, no renewal.",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans”",
+   "where": "index.html:7666"
+  },
+  "proModal.v2_founding_line": {
+   "text": "About $6 a month. No renewal, nothing to cancel.",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans”",
+   "where": "index.html:7665"
+  },
+  "proModal.v2_lead": {
+   "text": "Phosphene stays free and open source. Pro pays for its development.",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7553"
+  },
+  "proModal.v2_ltx_title": {
+   "text": "LTX clips, faster",
+   "note": "Studio · heading · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7699"
+  },
+  "proModal.v2_monthly": {
+   "text": "Monthly",
+   "note": "Studio · heading · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans”",
+   "where": "index.html:7645"
+  },
+  "proModal.v2_monthly_line": {
+   "text": "Cancel anytime.",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans”",
+   "where": "index.html:7647"
+  },
+  "proModal.v2_next_note": {
+   "text": "Not in this version yet. Times from our own tests on an M4 Max with 64 GB; they arrive in an update, included in Pro.",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7705"
+  },
+  "proModal.v2_next_title": {
+   "text": "Speed-ups we are finishing",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7703"
+  },
+  "proModal.v2_phone_line": {
+   "text": "Start renders from your iPhone and watch them finish while your Mac does the work. Works on every Mac with Pro.",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7719"
+  },
+  "proModal.v2_phone_store": {
+   "text": "Free on the App Store <0/>",
+   "note": "Studio · link · in the window about Phosphene Pro, the optional paid membership that supports the project · <0/> = <span> “↗”",
+   "where": "index.html:7720"
+  },
+  "proModal.v2_title_member": {
+   "text": "Your Phosphene Pro",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7629"
+  },
+  "proModal.v2_year_cny_line": {
+   "text": "365 days, WeChat Pay. Nothing renews by itself.",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans”",
+   "where": "index.html:7639"
+  },
+  "proModal.v2_year_cny_name": {
+   "text": "Pro for one year",
+   "note": "Studio · heading · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans”",
+   "where": "index.html:7637"
+  },
+  "proModal.v2_yearly": {
+   "text": "Yearly",
+   "note": "Studio · heading · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans”",
+   "where": "index.html:7653"
+  },
+  "proModal.v2_yearly_line": {
+   "text": "About $10 a month (save $60).",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans”",
+   "where": "index.html:7655"
+  },
+  "proModal.v3_drafts_title": {
+   "text": "Two Pro drafts, to check a shot before the real take",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7692"
+  },
+  "proModal.v3_h3_title": {
+   "text": "Hailuo H3, with less waiting",
+   "note": "Studio · heading · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7680"
+  },
+  "proModal.v3_only_title": {
+   "text": "What only Pro can do",
+   "note": "Studio · heading · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7710"
+  },
+  "proModal.v3_title": {
+   "text": "Faster renders, and the tools Free does not have.",
+   "note": "Studio · heading · in the window about Phosphene Pro, the optional paid membership that supports the project",
+   "where": "index.html:7552"
+  },
+  "proModal.wechat_only_badge": {
+   "text": "WeChat Pay only",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans”",
+   "where": "index.html:7636"
+  },
+  "proModal.year_cny_price": {
+   "text": "<0/> once",
+   "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Plans” · <0/> = <strong> “¥668”",
+   "where": "index.html:7638"
+  },
   "proModal.your_key_arrives_in": {
    "text": "Your key arrives in about a minute",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project · what it does (its tooltip): “Before you buy”",
-   "where": "index.html:7608"
+   "where": "index.html:7735"
   },
   "proSpeedState.on": {
    "text": "on",
@@ -19321,25 +19531,25 @@
   "recentFilterAll.all": {
    "text": "All",
    "note": "Studio · button · in the list of recently finished videos · tight space: keep under 11 characters",
-   "where": "index.html:7938",
+   "where": "index.html:8049",
    "max": 11
   },
   "recentFilterAudio.audio": {
    "text": "Audio",
    "note": "Studio · button · in the list of recently finished videos · tight space: keep under 13 characters",
-   "where": "index.html:7941",
+   "where": "index.html:8052",
    "max": 13
   },
   "recentFilterPhotos.photos": {
    "text": "Photos",
    "note": "Studio · button · in the list of recently finished videos · tight space: keep under 14 characters",
-   "where": "index.html:7940",
+   "where": "index.html:8051",
    "max": 14
   },
   "recentFilterVideos.videos": {
    "text": "Videos",
    "note": "Studio · button · in the list of recently finished videos · tight space: keep under 14 characters",
-   "where": "index.html:7939",
+   "where": "index.html:8050",
    "max": 14
   },
   "remixSubGroup.colorize_b_w_clip": {
@@ -19795,49 +20005,49 @@
   "retakeModal.cancel": {
    "text": "Cancel",
    "note": "Studio · button · in the Studio, the main Phosphene window where the user makes videos, pictures and music · tight space: keep under 14 characters",
-   "where": "index.html:7797",
+   "where": "index.html:7908",
    "max": 14
   },
   "retakeModal.close": {
    "text": "Close",
    "note": "Studio · button · in the Studio, the main Phosphene window where the user makes videos, pictures and music · tight space: keep under 13 characters",
-   "where": "index.html:7769",
+   "where": "index.html:7880",
    "max": 13
   },
   "retakeModal.from_s": {
    "text": "From (s)",
    "note": "Studio · text · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7778"
+   "where": "index.html:7889"
   },
   "retakeModal.keep_the_original_sound": {
    "text": "Keep the original sound in this stretch <0>(uncheck to let the audio regenerate too)</0>",
    "note": "Studio · text · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7792"
+   "where": "index.html:7903"
   },
   "retakeModal.regenerates_one_stretch_of": {
    "text": "Regenerates one stretch of this clip and keeps the picture outside it as it was. The new stretch uses the same Q8 dev transformer as Extend — a real render, at that lane's speed, not instant.",
    "note": "Studio · text · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7771"
+   "where": "index.html:7882"
   },
   "retakeModal.to_s": {
    "text": "To (s)",
    "note": "Studio · text · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7782"
+   "where": "index.html:7893"
   },
   "retakeModal.what_should_happen_in": {
    "text": "What should happen in that stretch (optional — leave blank to reuse this clip's own prompt) <0/>",
    "note": "Studio · field label · in the Studio, the main Phosphene window where the user makes videos, pictures and music · <0/> = a textarea field",
-   "where": "index.html:7786"
+   "where": "index.html:7897"
   },
   "retakeModalTitle.retake_a_moment": {
    "text": "Retake a moment",
    "note": "Studio · heading · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7768"
+   "where": "index.html:7879"
   },
   "retakeSubmitBtn.retake_this_stretch": {
    "text": "Retake this stretch",
    "note": "Studio · button · in the Studio, the main Phosphene window where the user makes videos, pictures and music · tight space: keep under 30 characters",
-   "where": "index.html:7798",
+   "where": "index.html:7909",
    "max": 30
   },
   "revoice.add_voice": {
@@ -20698,13 +20908,13 @@
   "sbRawModal.close": {
    "text": "Close",
    "note": "Studio · button · in Storyboard: plan a short film shot by shot, then make every shot · tight space: keep under 13 characters",
-   "where": "index.html:8153",
+   "where": "index.html:8264",
    "max": 13
   },
   "sbRawModal.what_the_planner_returned": {
    "text": "What the planner returned",
    "note": "Studio · heading · in Storyboard: plan a short film shot by shot, then make every shot",
-   "where": "index.html:8150"
+   "where": "index.html:8261"
   },
   "sbRenderBtn.render_all_drafts": {
    "text": "Render all drafts",
@@ -20715,39 +20925,39 @@
   "sbReplanModal.cancel": {
    "text": "Cancel",
    "note": "Studio · button · in Storyboard: plan a short film shot by shot, then make every shot · tight space: keep under 14 characters",
-   "where": "index.html:8084",
+   "where": "index.html:8195",
    "max": 14
   },
   "sbReplanModal.engine_who_renders_the": {
    "text": "Engine <0>who renders the shots</0>",
    "note": "Studio · text · in Storyboard: plan a short film shot by shot, then make every shot",
-   "where": "index.html:8078"
+   "where": "index.html:8189"
   },
   "sbReplanModal.loads_the_planner_again": {
    "text": "Loads the planner again (~1 min). Nothing renders while it does.",
    "note": "Studio · text · in Storyboard: plan a short film shot by shot, then make every shot",
-   "where": "index.html:8082"
+   "where": "index.html:8193"
   },
   "sbReplanModal.re_plan": {
    "text": "Re-plan",
    "note": "Studio · button · in Storyboard: plan a short film shot by shot, then make every shot · tight space: keep under 15 characters",
-   "where": "index.html:8085",
+   "where": "index.html:8196",
    "max": 15
   },
   "sbReplanModal.re_plan_this_film": {
    "text": "Re-plan this film",
    "note": "Studio · heading · in Storyboard: plan a short film shot by shot, then make every shot",
-   "where": "index.html:8069"
+   "where": "index.html:8180"
   },
   "sbReplanModal.the_concept_and_the": {
    "text": "The concept and the look stay. Say what was wrong and the planner writes a new shot list. This replaces every shot — clips already rendered stay in your gallery.",
    "note": "Studio · text · in Storyboard: plan a short film shot by shot, then make every shot",
-   "where": "index.html:8070"
+   "where": "index.html:8181"
   },
   "sbReplanNotes.placeholder.too_much_walking_start": {
    "text": "Too much walking. Start inside the gym. Fewer wide shots.",
    "note": "Studio · placeholder in an empty field · in Storyboard: plan a short film shot by shot, then make every shot",
-   "where": "index.html:8071"
+   "where": "index.html:8182"
   },
   "sbResumeBtn.render_remaining": {
    "text": "Render remaining",
@@ -21406,51 +21616,51 @@
   "sbeGenAfter.the_clip_renders_into": {
    "text": "The clip renders into the queue like any other shot. When it lands it appears under the timeline, and you place it — nothing moves your cuts on its own.",
    "note": "Studio · text · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film",
-   "where": "index.html:8117"
+   "where": "index.html:8228"
   },
   "sbeGenGo.queue_the_shot": {
    "text": "Queue the shot",
    "note": "Studio · button · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film · tight space: keep under 22 characters",
-   "where": "index.html:8120",
+   "where": "index.html:8231",
    "max": 22
   },
   "sbeGenModal.cancel": {
    "text": "Cancel",
    "note": "Studio · button · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film · tight space: keep under 14 characters",
-   "where": "index.html:8119",
+   "where": "index.html:8230",
    "max": 14
   },
   "sbeGenModal.length_seconds_of_film": {
    "text": "Length <0>seconds of film</0>",
    "note": "Studio · text · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film",
-   "where": "index.html:8102"
+   "where": "index.html:8213"
   },
   "sbeGenModal.pass_draft_is_cheap": {
    "text": "Pass <0>draft is cheap, delivery is what you keep</0>",
    "note": "Studio · text · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film",
-   "where": "index.html:8106"
+   "where": "index.html:8217"
   },
   "sbeGenPass.delivery": {
    "text": "Delivery",
    "note": "Studio · button · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film · tight space: keep under 16 characters",
-   "where": "index.html:8109",
+   "where": "index.html:8220",
    "max": 16
   },
   "sbeGenPass.draft": {
    "text": "Draft",
    "note": "Studio · button · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film · this label is the term “Draft”: a fast, lower-quality version to check the idea before the final one · tight space: keep under 13 characters",
-   "where": "index.html:8108",
+   "where": "index.html:8219",
    "max": 13
   },
   "sbeGenPrompt.placeholder.a_slow_push_in": {
    "text": "A slow push in on the empty gym, dust in the light.",
    "note": "Studio · placeholder in an empty field · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film",
-   "where": "index.html:8099"
+   "where": "index.html:8210"
   },
   "sbeGenTitle.fill_this_hole": {
    "text": "Fill this hole",
    "note": "Studio · heading · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film",
-   "where": "index.html:8097"
+   "where": "index.html:8208"
   },
   "sbeGutter.add_audio_track": {
    "text": "+ Add audio track",
@@ -21586,34 +21796,34 @@
   "sbeMatchGo.apply": {
    "text": "Apply",
    "note": "Studio · button · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film · tight space: keep under 13 characters",
-   "where": "index.html:8142",
+   "where": "index.html:8253",
    "max": 13
   },
   "sbeMatchModal.cancel": {
    "text": "Cancel",
    "note": "Studio · button · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film · tight space: keep under 14 characters",
-   "where": "index.html:8141",
+   "where": "index.html:8252",
    "max": 14
   },
   "sbeMatchModal.exposure_warmth_and_tint": {
    "text": "Exposure, warmth and tint only — reused from the same maths the film's own seam smoothing uses. Contrast and saturation stay whatever each clip's own grade already says.",
    "note": "Studio · text · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film",
-   "where": "index.html:8139"
+   "where": "index.html:8250"
   },
   "sbeMatchModal.match_colour_across_the": {
    "text": "Match colour across the film",
    "note": "Studio · heading · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film",
-   "where": "index.html:8132"
+   "where": "index.html:8243"
   },
   "sbeMatchModal.strength": {
    "text": "Strength <0/>",
    "note": "Studio · text · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film · <0/> = <span> “100%”",
-   "where": "index.html:8135"
+   "where": "index.html:8246"
   },
   "sbeMatchWhere.reading_one_frame_from": {
    "text": "Reading one frame from every clip…",
    "note": "Studio · text · in the Editor: a video-editing timeline that puts clips, sound and titles together into a film",
-   "where": "index.html:8133"
+   "where": "index.html:8244"
   },
   "sbeMoreBtn.title.drafts_soundtrack_media_pool": {
    "text": "Drafts, soundtrack, media pool, auto-edit, storyboard, close",
@@ -22200,12 +22410,12 @@
   "settings.a_pro_licence_turns_these": {
    "text": "A Pro licence turns these on",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
-   "where": "settings.js:2577"
+   "where": "settings.js:2610"
   },
   "settings.a_quicker_fast_mode_for": {
    "text": "A quicker Fast mode for P-H3-Image: about 22 s for the next picture on a 64 GB M4 Max, at a smaller size. Free keeps its own 56 s default.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2424"
+   "where": "settings.js:2444"
   },
   "settings.a_sentence_or_two_in": {
    "text": "A sentence or two in your own words. The log below is ",
@@ -22215,22 +22425,17 @@
   "settings.about_a_quarter_less_waiting": {
    "text": "About a quarter less waiting on a 5-second LTX-2.5 clip, about a fifth on a 10-second one. Switch it off to render this clip the usual way.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed render",
-   "where": "settings.js:2344"
-  },
-  "settings.about_a_quarter_less_waiting_2": {
-   "text": "about a quarter less waiting on LTX clips, on Macs with 16 GB or more.",
-   "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2413"
+   "where": "settings.js:2360"
   },
   "settings.ai_paints_real_picture_above": {
    "text": "AI paints real picture above and below, as if the clip was shot tall. For Macs with 48 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2436"
+   "where": "settings.js:2456"
   },
   "settings.ai_paints_real_picture_above_2": {
    "text": "AI paints real picture above and below. For Macs with 48 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2437"
+   "where": "settings.js:2457"
   },
   "settings.alert_me_here_even_when": {
    "text": "Alert me here even when the tab is closed",
@@ -22290,7 +22495,7 @@
   "settings.beside_quality_on_ltx_2": {
    "text": "Beside Quality, on LTX-2.5 Balanced",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2414"
+   "where": "settings.js:2434"
   },
   "settings.bigger_model_two_stage_denoising": {
    "text": "Bigger model, two-stage denoising, sharper faces. Needs the optional Q8 download.",
@@ -22395,7 +22600,7 @@
   "settings.could_not_reach_the_studio": {
    "text": "Could not reach the Studio.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro licence post",
-   "where": "settings.js:2624"
+   "where": "settings.js:2731"
   },
   "settings.could_not_read_storage_close": {
    "text": "Could not read storage. Close Settings and try again.",
@@ -22420,62 +22625,62 @@
   "settings.crisper_detail": {
    "text": "Crisper detail",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2407"
+   "where": "settings.js:2425"
   },
   "settings.crisper_detail_line": {
    "text": "Noticeably finer detail on LTX-2.5 clips: skin, hair, fabric and backgrounds, in about the same render time (Quick, Balanced and Standard). Off by default; the take changes when it is on.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2408"
+   "where": "settings.js:2426"
   },
   "settings.crisper_detail_short": {
    "text": "noticeably finer detail on LTX-2.5 clips in about the same render time.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2409"
+   "where": "settings.js:2427"
   },
   "settings.crisper_detail_where": {
    "text": "The Crisper detail pill under the prompt, on LTX-2.5",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2410"
+   "where": "settings.js:2428"
   },
   "settings.crisper_downloading_short": {
    "text": "Crisper detail: getting ready (one-time download).",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper render",
-   "where": "settings.js:2232"
+   "where": "settings.js:2248"
   },
   "settings.crisper_downloading_title": {
    "text": "Crisper detail: getting ready (one-time download, {mb} of {total} MB).",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper render · placeholders {mb} {total} are filled in by the app",
-   "where": "settings.js:2231"
+   "where": "settings.js:2247"
   },
   "settings.crisper_failed_title": {
    "text": "Crisper detail: the download did not finish ({error}). Switch it off and on to try again; until then this clip renders as usual.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper render · placeholders {error} are filled in by the app",
-   "where": "settings.js:2230"
+   "where": "settings.js:2246"
   },
   "settings.crisper_first_use_title": {
    "text": "Crisper detail: on. The first use downloads {gb} GB once.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper render · placeholders {gb} are filled in by the app",
-   "where": "settings.js:2233"
+   "where": "settings.js:2249"
   },
   "settings.crisper_high_title": {
    "text": "Crisper detail is on for Quick, Balanced and Standard; High renders as usual.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper render",
-   "where": "settings.js:2229"
+   "where": "settings.js:2245"
   },
   "settings.crisper_no_reply": {
    "text": "no reply from the Studio",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper prepare",
-   "where": "settings.js:2305"
+   "where": "settings.js:2321"
   },
   "settings.crisper_off_title": {
    "text": "Crisper detail: off. Switch it on for noticeably finer detail on LTX-2.5 clips (Quick, Balanced and Standard) in about the same render time; the take changes.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper render",
-   "where": "settings.js:2228"
+   "where": "settings.js:2244"
   },
   "settings.crisper_on_title": {
    "text": "Crisper detail: on. This clip renders in about the usual time with finer detail.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles crisper render",
-   "where": "settings.js:2234"
+   "where": "settings.js:2250"
   },
   "settings.custom": {
    "text": "Custom",
@@ -22580,7 +22785,7 @@
   "settings.everything_else_stays_free": {
    "text": ". Everything else stays free.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «in Phosphene … A Pro licence turns these on … in Phosphene … . Everything else stays free.»",
-   "where": "settings.js:2577"
+   "where": "settings.js:2610"
   },
   "settings.extend": {
    "text": "Extend",
@@ -22600,52 +22805,52 @@
   "settings.fast_draft_in_about_half_the_time": {
    "text": "Fast draft in about half the time of a usual LTX clip, on Macs with 16 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2417"
+   "where": "settings.js:2437"
   },
   "settings.fast_draft_in_half_the_time": {
    "text": "Fast draft in half the time",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2415"
+   "where": "settings.js:2435"
   },
   "settings.fast_makes_the_next_picture": {
    "text": "Fast makes the next picture in about 22 s on a 64 GB M4 Max, at a smaller size. Free keeps its own 56 s default.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2425"
+   "where": "settings.js:2445"
   },
   "settings.faster_fast_mode_in_images": {
    "text": "Faster Fast mode in Images",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2423"
+   "where": "settings.js:2443"
   },
   "settings.faster_flex_turbo": {
    "text": "Faster Flex Turbo",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2419"
+   "where": "settings.js:2439"
   },
   "settings.faster_ltx_clips": {
    "text": "Faster LTX clips",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2411"
+   "where": "settings.js:2429"
   },
   "settings.faster_ming_image": {
    "text": "Faster Ming-Image 0.2 Design",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2427"
+   "where": "settings.js:2447"
   },
   "settings.faster_ming_image_line": {
-   "text": "Standard (1 MP) Ming-Image 0.2 Design renders over twice as fast on Pro (about 43 s instead of 96 s on dense layouts on an M4 Max 64 GB), with the same text accuracy. Macs with 24 GB or more.",
+   "text": "Ming-Image 0.2 Design renders faster on Pro with the same text accuracy: over twice as fast at Standard (1 MP), about 43 s instead of 96 s, and about 1.3x faster at High (4 MP), about 4 min 30 s instead of 5 min 45 s, on dense layouts on an M4 Max 64 GB. Macs with 24 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2428"
+   "where": "settings.js:2448"
   },
   "settings.faster_ming_image_short": {
-   "text": "over twice as fast at Standard (1 MP) with the same text accuracy, on Macs with 24 GB or more.",
+   "text": "over twice as fast at Standard (1 MP) and about 1.3x faster at High (4 MP), with the same text accuracy, on Macs with 24 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2429"
+   "where": "settings.js:2449"
   },
   "settings.faster_ming_image_where": {
-   "text": "Images, Ming-Image 0.2 Design, Standard (1 MP)",
+   "text": "Images, Ming-Image 0.2 Design, Standard (1 MP) or High (4 MP)",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2430"
+   "where": "settings.js:2450"
   },
   "settings.fidelity_may_be_weaker_than": {
    "text": "fidelity may be weaker than a non-HDR render. Try it and judge ",
@@ -22670,12 +22875,12 @@
   "settings.first_use_downloads_gb_once": {
    "text": " First use downloads {gb} GB once.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft render · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «On with your Pro: Fast draft, about half the time of a usual clip, a different take of the same scene. … First use downloads {gb} GB once.» · placeholders {gb} are filled in by the app",
-   "where": "settings.js:2389"
+   "where": "settings.js:2405"
   },
   "settings.flex_turbo_renders_about_1": {
    "text": "Flex Turbo renders about 1.5× faster than Flex on Free (M4 Max 64 GB; Macs with 36 GB or more). A little softer; for drafts.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2420"
+   "where": "settings.js:2440"
   },
   "settings.free_paste_the_licence_key": {
    "text": "Free. Paste the licence key from your purchase email to turn Pro on.",
@@ -22690,7 +22895,7 @@
   "settings.free_to_draft_where": {
    "text": "{free} to {draft} {where}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft measured text · placeholders {draft} {free} {where} are filled in by the app",
-   "where": "settings.js:2365"
+   "where": "settings.js:2381"
   },
   "settings.free_up_remove_superseded_model": {
    "text": "Free up {reclaimable_label}?\n\nRemove superseded model files in:\n{folders}\n\nThis cannot be undone. Current models, outputs and LoRAs stay on disk.",
@@ -22725,7 +22930,7 @@
   "settings.gb_once": {
    "text": " GB once",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed render · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «on · first use downloads … GB once»",
-   "where": "settings.js:2342"
+   "where": "settings.js:2358"
   },
   "settings.gemma_text_encoder": {
    "text": "Gemma text encoder",
@@ -22745,7 +22950,7 @@
   "settings.getting_ready_one_time_download": {
    "text": "getting ready (one-time download)",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed render",
-   "where": "settings.js:2341"
+   "where": "settings.js:2357"
   },
   "settings.github_issue_opened_in_a": {
    "text": "GitHub issue opened in a new tab.",
@@ -22770,32 +22975,32 @@
   "settings.h3_source_download_btn": {
    "text": "Download it",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row",
-   "where": "settings.js:2763"
+   "where": "settings.js:3072"
   },
   "settings.h3_source_downloading": {
    "text": "Downloading the full-precision copy (41 GB)…",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row",
-   "where": "settings.js:2749"
+   "where": "settings.js:3058"
   },
   "settings.h3_source_free_btn": {
    "text": "Free {gb} GB",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:2757"
+   "where": "settings.js:3066"
   },
   "settings.h3_source_freeing": {
    "text": "Checking the Compact engine, then freeing the space…",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row",
-   "where": "settings.js:2748"
+   "where": "settings.js:3057"
   },
   "settings.h3_source_gone": {
    "text": "The full-precision copy is not on this Mac. Full (bf16) needs it: {gb} GB download.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:2762"
+   "where": "settings.js:3071"
   },
   "settings.h3_source_kept": {
    "text": "The {gb} GB full-precision copy is only used by Full (bf16). Removing it does not change Compact videos.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:2756"
+   "where": "settings.js:3065"
   },
   "settings.hailuo_h3_can_run_on": {
    "text": "Hailuo H3 can run on this Mac",
@@ -22850,12 +23055,12 @@
   "settings.images_p_h3_image_version": {
    "text": "Images, P-H3-Image, Version Fast",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2426"
+   "where": "settings.js:2446"
   },
   "settings.in_phosphene": {
    "text": " in Phosphene ",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Your licence turns these on … in Phosphene … A Pro licence turns these on … in Phosphene … . Everything else stays free.»",
-   "where": "settings.js:2576"
+   "where": "settings.js:2609"
   },
   "settings.include_latest_crash_reports_zips": {
    "text": "Include latest crash reports (zips up to 5 of {crashCount} .ips files)",
@@ -22890,22 +23095,32 @@
   "settings.licence": {
    "text": "Licence",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro status refresh",
-   "where": "settings.js:2149"
+   "where": "settings.js:2165"
   },
   "settings.live_preview_needs_a_22": {
    "text": "Live preview: needs a 22 MB add-on — ",
    "note": "Studio · in the Settings window and the models card · written by the code that handles open settings modal",
    "where": "settings.js:1273"
   },
-  "settings.ltx_2_5_clips_render": {
-   "text": "LTX-2.5 clips render with less waiting: about a quarter less on a 5-second clip and about a fifth less on a 10-second clip (Balanced; measured on an M4 Max 64 GB). On by default; switch it off for any render. Macs with 16 GB or more.",
+  "settings.ltx_faster_line_conditions": {
+   "text": "LTX-2.5 clips render with less waiting. On by default in the Mac app, for Balanced clips up to 10 seconds at 1024x576 or smaller, without characters, added styles, HDR, Inspire or a speed preset. Switch it off for any render.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2412"
+   "where": "settings.js:2432"
+  },
+  "settings.ltx_faster_line_when": {
+   "text": "LTX-2.5 clips render with less waiting. On by default: {when} Switch it off for any render.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list html · placeholders {when} are filled in by the app",
+   "where": "settings.js:2581"
+  },
+  "settings.ltx_faster_short_conditions": {
+   "text": "less waiting on LTX-2.5 Balanced clips in the Mac app, up to 10 seconds at 1024x576, without characters or styles.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
+   "where": "settings.js:2433"
   },
   "settings.make_it_vertical_ai_fill": {
    "text": "Make it vertical (AI fill)",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2435"
+   "where": "settings.js:2455"
   },
   "settings.manage_licence": {
    "text": "Manage licence…",
@@ -22920,17 +23135,17 @@
   "settings.measured_on_a_5_second_clip": {
    "text": " Measured on a 5-second clip: {parts}.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft measured text · placeholders {parts} are filled in by the app",
-   "where": "settings.js:2366"
+   "where": "settings.js:2382"
   },
   "settings.ming_speed_mac_small": {
    "text": "Faster Ming-Image needs a 24 GB Mac or more; this render uses normal speed.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles ming speed render",
-   "where": "settings.js:2280"
+   "where": "settings.js:2296"
   },
   "settings.ming_speed_on_title": {
-   "text": "Faster Ming-Image: on for Standard (1 MP) text-to-image.",
+   "text": "Faster Ming-Image: on for Standard (1 MP) and High (4 MP) text-to-image.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles ming speed render",
-   "where": "settings.js:2281"
+   "where": "settings.js:2297"
   },
   "settings.model_folder_needs_attention": {
    "text": "Model folder needs attention",
@@ -22940,7 +23155,7 @@
   "settings.model_menu_faster_flex_turbo": {
    "text": "Model menu, Faster Flex Turbo (needs Hailuo H3)",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2422"
+   "where": "settings.js:2442"
   },
   "settings.models": {
    "text": "Models",
@@ -22960,7 +23175,7 @@
   "settings.more_on_any_finished_clip": {
    "text": "More, on any finished clip",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2438"
+   "where": "settings.js:2458"
   },
   "settings.move_to_another_drive": {
    "text": "Move to another drive…",
@@ -22981,6 +23196,16 @@
    "text": "Network error: ",
    "note": "Studio · in the Settings window and the models card · written by the code that handles apply settings",
    "where": "settings.js:2016"
+  },
+  "settings.new_features_first": {
+   "text": "New features first",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
+   "where": "settings.js:2625"
+  },
+  "settings.new_features_first_line": {
+   "text": "New Pro features arrive in your updates as they are finished, at no extra cost.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
+   "where": "settings.js:2625"
   },
   "settings.no_chime_no_browser_alert": {
    "text": "No chime, no browser alert.",
@@ -23015,7 +23240,7 @@
   "settings.on_a_64_gb_mac": {
    "text": "on a 64 GB Mac",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft fmt",
-   "where": "settings.js:2361"
+   "where": "settings.js:2377"
   },
   "settings.on_but_no_project_key_2": {
    "text": "On, but no project key is configured — Phosphene is ",
@@ -23025,27 +23250,27 @@
   "settings.on_first_use_downloads": {
    "text": "on · first use downloads ",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed render · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «on · first use downloads … GB once»",
-   "where": "settings.js:2342"
+   "where": "settings.js:2358"
   },
   "settings.on_for_balanced_only": {
    "text": "on for Balanced only",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed render",
-   "where": "settings.js:2340"
+   "where": "settings.js:2356"
   },
   "settings.on_with_your_pro": {
    "text": "On with your Pro:",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro lead text",
-   "where": "settings.js:2491"
+   "where": "settings.js:2511"
   },
   "settings.on_with_your_pro_fast_draft_about_half": {
    "text": "On with your Pro: Fast draft, about half the time of a usual clip, a different take of the same scene.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft render",
-   "where": "settings.js:2388"
+   "where": "settings.js:2404"
   },
   "settings.on_with_your_pro_fast_draft_runs_on": {
    "text": "On with your Pro: Fast draft runs on Balanced. At this quality the pill uses the usual fast schedule.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft render",
-   "where": "settings.js:2386"
+   "where": "settings.js:2402"
   },
   "settings.one_last_setup_step": {
    "text": "One last setup step: about 5 minutes, nothing to download.",
@@ -23075,47 +23300,47 @@
   "settings.outputs_choose_first": {
    "text": "Choose a folder first.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder",
-   "where": "settings.js:2697"
+   "where": "settings.js:3006"
   },
   "settings.outputs_could_not_use": {
    "text": "That folder could not be used.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder",
-   "where": "settings.js:2701"
+   "where": "settings.js:3010"
   },
   "settings.outputs_default_folder": {
    "text": "Saving to the default folder: {path}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {path} are filled in by the app",
-   "where": "settings.js:2673"
+   "where": "settings.js:2982"
   },
   "settings.outputs_not_connected": {
    "text": "{folder} is not connected. New videos and pictures stay on this Mac and are copied there when it is back.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {folder} are filled in by the app",
-   "where": "settings.js:2676"
+   "where": "settings.js:2985"
   },
   "settings.outputs_picker_failed": {
    "text": "The folder window could not open. Paste the folder's full path instead.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pick outputs folder",
-   "where": "settings.js:2714"
+   "where": "settings.js:3023"
   },
   "settings.outputs_picker_open": {
    "text": "A folder window is open. It may be behind this window.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pick outputs folder",
-   "where": "settings.js:2708"
+   "where": "settings.js:3017"
   },
   "settings.outputs_reset_done": {
    "text": "New files go to the default folder again. Files already copied stay where they are.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles reset outputs folder",
-   "where": "settings.js:2726"
+   "where": "settings.js:3035"
   },
   "settings.outputs_saving_to": {
    "text": "Saving new videos and pictures to {folder}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {folder} are filled in by the app",
-   "where": "settings.js:2678"
+   "where": "settings.js:2987"
   },
   "settings.outputs_set_done": {
    "text": "Done. New videos and pictures will be saved in {folder}.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder · placeholders {folder} are filled in by the app",
-   "where": "settings.js:2702"
+   "where": "settings.js:3011"
   },
   "settings.outputs_waiting": {
    "text": {
@@ -23123,7 +23348,7 @@
     "other": "({count} files are waiting to be copied.)"
    },
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "settings.js:2679"
+   "where": "settings.js:2988"
   },
   "settings.phosphene_is_doing_this_by": {
    "text": "Phosphene is doing this by itself. Generate resumes here automatically when it finishes.",
@@ -23143,7 +23368,7 @@
   "settings.pick_fast_draft_on_the_speed_row": {
    "text": "Pick Fast draft on the Speed row and an LTX-2.5 Balanced clip comes back in about half the time of a usual clip: a different take of the same scene, for trying ideas. Measured on a 5-second clip: 50 s instead of 98 s with a 16 GB memory limit, 76 s instead of 150 s on a 64 GB Mac. Macs with 16 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2416"
+   "where": "settings.js:2436"
   },
   "settings.please_tell_us_what_went": {
    "text": "Please tell us what went wrong in a sentence or two ",
@@ -23153,42 +23378,42 @@
   "settings.priority_support": {
    "text": "Priority support",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2449"
+   "where": "settings.js:2469"
   },
   "settings.pro_addon_getting_ready": {
    "text": "{feature}: getting Pro ready on this Studio (a one-time download). It switches on by itself in a minute or two.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro addon text · placeholders {feature} are filled in by the app",
-   "where": "settings.js:2465"
+   "where": "settings.js:2485"
   },
   "settings.pro_addon_needs_key": {
    "text": "{feature} needs your Pro key in this Studio once: paste it in Settings > Pro. It does not use another seat.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro addon text · placeholders {feature} are filled in by the app",
-   "where": "settings.js:2461"
+   "where": "settings.js:2481"
   },
   "settings.pro_addon_restart": {
    "text": "{feature}: quit and reopen Phosphene to finish switching Pro on.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro addon text · placeholders {feature} are filled in by the app",
-   "where": "settings.js:2462"
+   "where": "settings.js:2482"
   },
   "settings.pro_addon_retry": {
    "text": "{feature}: getting Pro ready did not finish. Click again to try again.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro addon text · placeholders {feature} are filled in by the app",
-   "where": "settings.js:2464"
+   "where": "settings.js:2484"
   },
   "settings.pro_addon_waiting": {
    "text": "{feature}: getting Pro ready on this Studio. The download server asked to wait, so the Studio tries again by itself in about 15 minutes.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro addon text · placeholders {feature} are filled in by the app",
-   "where": "settings.js:2463"
+   "where": "settings.js:2483"
   },
   "settings.pro_adds": {
    "text": "Pro adds:",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro lead text",
-   "where": "settings.js:2491"
+   "where": "settings.js:2511"
   },
   "settings.pro_adds_fast_draft_in_about_half": {
    "text": "Pro adds: Fast draft in about half the time, a different take of the same scene.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft render",
-   "where": "settings.js:2381"
+   "where": "settings.js:2397"
   },
   "settings.pro_is_on_for_this": {
    "text": "Pro is on for this Mac.",
@@ -23198,17 +23423,27 @@
   "settings.pro_is_on_through_the": {
    "text": "Pro is on through the Phosphene Mac app on this Mac.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro licence show",
-   "where": "settings.js:2601"
+   "where": "settings.js:2708"
+  },
+  "settings.pro_perk_mac_app_only": {
+   "text": "Mac app only.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list html",
+   "where": "settings.js:2589"
+  },
+  "settings.pro_perk_min_ram": {
+   "text": "Macs with {gb} GB or more.",
+   "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list html · placeholders {gb} are filled in by the app",
+   "where": "settings.js:2590"
   },
   "settings.pro_questions_and_feature_requests": {
    "text": "Pro questions and feature requests go to the front of the queue.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2449"
+   "where": "settings.js:2469"
   },
   "settings.pro_this_option": {
    "text": "This Pro option",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro addon text",
-   "where": "settings.js:2460"
+   "where": "settings.js:2480"
   },
   "settings.q4_base_model": {
    "text": "Q4 base model",
@@ -23251,32 +23486,32 @@
   "settings.references_line": {
    "text": "Build a new Hailuo H3 shot around up to 3 pictures of people, things or places: they keep their look in the scene your prompt describes. 5-second clips; a one-time download of about 43 GB. Macs with 32 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2432"
+   "where": "settings.js:2452"
   },
   "settings.references_on_hailuo_h3": {
    "text": "References on Hailuo H3",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2431"
+   "where": "settings.js:2451"
   },
   "settings.references_short": {
    "text": "the people, things and places in your pictures keep their look in the shot your prompt describes.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2433"
+   "where": "settings.js:2453"
   },
   "settings.references_where": {
    "text": "Hailuo H3, Text, under Face to keep",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2434"
+   "where": "settings.js:2454"
   },
   "settings.remote_control": {
    "text": "Remote Control",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed · this label is the term “Remote Control”: using the Studio from the user's iPhone with the free Phosphene Remote app",
-   "where": "settings.js:2443"
+   "where": "settings.js:2463"
   },
   "settings.remote_control_in_the_left": {
    "text": "Remote Control, in the left bar",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2446"
+   "where": "settings.js:2466"
   },
   "settings.render_finished_alerts_off_saved": {
    "text": "Render-finished alerts off. Saved.",
@@ -23291,7 +23526,7 @@
   "settings.renew_with_wechat": {
    "text": "Renew with WeChat",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro renewal notice render",
-   "where": "settings.js:2190"
+   "where": "settings.js:2206"
   },
   "settings.resumes_if_interrupted": {
    "text": " · resumes if interrupted",
@@ -23301,22 +23536,22 @@
   "settings.revoice": {
    "text": "Re-voice",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2439"
+   "where": "settings.js:2459"
   },
   "settings.revoice_line": {
    "text": "Give any line in a finished video or audio file one of your saved voices. The picture and the rest of the sound stay exactly as they are; a new copy is saved in Outputs.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2440"
+   "where": "settings.js:2460"
   },
   "settings.revoice_short": {
    "text": "give any line in a finished clip one of your saved voices.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2441"
+   "where": "settings.js:2461"
   },
   "settings.revoice_where": {
    "text": "Video, the Re-voice mode; or More, on any finished clip",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2442"
+   "where": "settings.js:2462"
   },
   "settings.running_in_the_pinokio_sidebar": {
    "text": "Running in the Pinokio sidebar — Generate resumes here automatically when it finishes. No need to keep that tab open.",
@@ -23371,7 +23606,7 @@
   "settings.speed_row_fast_draft_on_ltx": {
    "text": "Speed row, Fast draft, on LTX-2.5 Balanced",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2418"
+   "where": "settings.js:2438"
   },
   "settings.spicy_mode_is_on_nsfw": {
    "text": "Spicy mode is ON. NSFW LoRAs are visible in the CivitAI browser when you tick \"Show NSFW\".",
@@ -23396,12 +23631,12 @@
   "settings.start_and_watch_renders_from": {
    "text": "Start and watch renders from your iPhone while your Mac does the work. Remote is part of Pro: get the Phosphene Remote app on the App Store and connect it to this Mac.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2444"
+   "where": "settings.js:2464"
   },
   "settings.start_and_watch_renders_from_2": {
    "text": "start and watch renders from your iPhone with the Phosphene Remote app.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
-   "where": "settings.js:2445"
+   "where": "settings.js:2465"
   },
   "settings.stop_closed_tab_alerts_in": {
    "text": "Stop closed-tab alerts in this browser",
@@ -23682,12 +23917,12 @@
   "settings.video_models_queued_progress_appears": {
    "text": "Video models queued. Progress appears here.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles download first video",
-   "where": "settings.js:2824"
+   "where": "settings.js:3133"
   },
   "settings.what_pro_turns_on": {
    "text": "What Pro turns on",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
-   "where": "settings.js:2573"
+   "where": "settings.js:2606"
   },
   "settings.what_this_mac_can_do": {
    "text": "What this Mac can do · {v}",
@@ -23703,12 +23938,12 @@
   "settings.where": {
    "text": "Where:",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list html",
-   "where": "settings.js:2560"
+   "where": "settings.js:2585"
   },
   "settings.with_a_16_gb_memory_limit": {
    "text": "with a 16 GB memory limit",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft fmt",
-   "where": "settings.js:2361"
+   "where": "settings.js:2377"
   },
   "settings.working": {
    "text": "Working…",
@@ -23723,12 +23958,12 @@
   "settings.your_licence_turns_these_on": {
    "text": "Your licence turns these on",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
-   "where": "settings.js:2576"
+   "where": "settings.js:2609"
   },
   "settings.your_pro": {
    "text": "Your Pro",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
-   "where": "settings.js:2573"
+   "where": "settings.js:2606"
   },
   "settings.your_rendering_changes_are_not": {
    "text": "Your rendering changes are not saved. Click Save, or Done again to close without them.",
@@ -23743,12 +23978,12 @@
   "settings.your_year_of_pro_ended_on": {
    "text": "Your year of Pro ended on {date}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro renewal notice render · placeholders {date} are filled in by the app",
-   "where": "settings.js:2192"
+   "where": "settings.js:2208"
   },
   "settings.your_year_of_pro_ends_on": {
    "text": "Your year of Pro ends on {date}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro renewal notice render · placeholders {date} are filled in by the app",
-   "where": "settings.js:2193"
+   "where": "settings.js:2209"
   },
   "settingsApplyBtn.save": {
    "text": "Save",
@@ -26213,73 +26448,73 @@
   "starAsk.maybe_later": {
    "text": "Maybe later",
    "note": "Studio · button · in a friendly request to star the project on GitHub · tight space: keep under 19 characters",
-   "where": "index.html:8062",
+   "where": "index.html:8173",
    "max": 19
   },
   "starAsk.please_take_a_minute": {
    "text": "Please take a minute to leave us a star on GitHub. It's how other people find Phosphene, and we really appreciate it.",
    "note": "Studio · text · in a friendly request to star the project on GitHub",
-   "where": "index.html:8060"
+   "where": "index.html:8171"
   },
   "starAskGo.star_on_github": {
    "text": "Star on GitHub",
    "note": "Studio · link · in a friendly request to star the project on GitHub",
-   "where": "index.html:8063"
+   "where": "index.html:8174"
   },
   "starAskTitle.thank_you_for_supporting": {
    "text": "Thank you for supporting Phosphene",
    "note": "Studio · heading · in a friendly request to star the project on GitHub",
-   "where": "index.html:8059"
+   "where": "index.html:8170"
   },
   "starCard.aria-label.close": {
    "text": "Close",
    "note": "Studio · screen-reader name of a control · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7684"
+   "where": "index.html:7795"
   },
   "starCard.or_join_the_pro": {
    "text": "Or join the Pro waitlist <0/>",
    "note": "Studio · link · in the Studio, the main Phosphene window where the user makes videos, pictures and music · <0/> = <span> “↗”",
-   "where": "index.html:7718"
+   "where": "index.html:7829"
   },
   "starCard.title.close": {
    "text": "Close",
    "note": "Studio · tooltip (explains a control on hover) · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7684"
+   "where": "index.html:7795"
   },
   "starCardBody.enjoying_phosphene_a_star": {
    "text": "Enjoying Phosphene? A star on GitHub would mean the world to us, and it helps other Mac users find us.",
    "note": "Studio · text · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7708"
+   "where": "index.html:7819"
   },
   "starCardReview.enjoying_phosphene_a_review": {
    "text": "Enjoying Phosphene? A review of Phosphene Remote on the App Store helps a solo open-source project. <0/>",
    "note": "Studio · text · in the Studio, the main Phosphene window where the user makes videos, pictures and music · <0/> = <span> “Write a review ↗”",
-   "where": "index.html:7721"
+   "where": "index.html:7832"
   },
   "starCardReview.write_a_review": {
    "text": "Write a review <0/>",
    "note": "Studio · link · in the Studio, the main Phosphene window where the user makes videos, pictures and music · <0/> = <span> “↗”",
-   "where": "index.html:7721"
+   "where": "index.html:7832"
   },
   "starCardStar.star_on_github": {
    "text": "Star on GitHub",
    "note": "Studio · text · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7716"
+   "where": "index.html:7827"
   },
   "starCardThanks.thank_you": {
    "text": "Thank you!",
    "note": "Studio · heading · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7711"
+   "where": "index.html:7822"
   },
   "starCardThanks.you_just_helped_the": {
    "text": "You just helped the next Mac user find Phosphene.",
    "note": "Studio · text · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7712"
+   "where": "index.html:7823"
   },
   "starCardTitle.help_keep_the_lights": {
    "text": "Help keep<0/>the lights on",
    "note": "Studio · heading · in the Studio, the main Phosphene window where the user makes videos, pictures and music · <0/> = line break",
-   "where": "index.html:7707"
+   "where": "index.html:7818"
   },
   "starLink.aria-label.star_phosphene_on_github": {
    "text": "Star Phosphene on GitHub",
@@ -27508,112 +27743,112 @@
   "topbar.bizarro": {
    "text": "Mr Bizarro on X (he makes Phosphene)",
    "note": "Studio · in the Studio · written by the code that handles ctl avatar",
-   "where": "topbar.js:183"
+   "where": "topbar.js:184"
   },
   "topbar.corner": {
    "text": "Account and links",
    "note": "Studio · in the Studio · written by the code that handles mount",
-   "where": "topbar.js:239"
+   "where": "topbar.js:240"
   },
   "topbar.get_pro": {
    "text": "Get Pro",
    "note": "Studio · in the Studio · written by the code that handles render pro",
-   "where": "topbar.js:166"
+   "where": "topbar.js:167"
   },
   "topbar.get_pro_aria": {
    "text": "Get Phosphene Pro",
    "note": "Studio · in the Studio · written by the code that handles render pro",
-   "where": "topbar.js:171"
+   "where": "topbar.js:172"
   },
   "topbar.get_pro_title": {
    "text": "Phosphene Pro: what it adds, and the plans",
    "note": "Studio · in the Studio · written by the code that handles render pro",
-   "where": "topbar.js:170"
+   "where": "topbar.js:171"
   },
   "topbar.github": {
    "text": "Phosphene on GitHub",
    "note": "Studio · in the Studio · written by the code that handles ctl git hub",
-   "where": "topbar.js:175"
+   "where": "topbar.js:176"
   },
   "topbar.models": {
    "text": "Models",
    "note": "Studio · in the Studio · written by the code that handles ctl models",
-   "where": "topbar.js:139"
+   "where": "topbar.js:140"
   },
   "topbar.models_title": {
    "text": "Models: what is on this Mac, and what you can add",
    "note": "Studio · in the Studio · written by the code that handles ctl models",
-   "where": "topbar.js:139"
+   "where": "topbar.js:140"
   },
   "topbar.pro": {
    "text": "Pro",
    "note": "Studio · in the Studio · written by the code that handles render pro · this label is the term “Pro”: Phosphene Pro, the optional paid membership that funds the open-source project (a name, never translate)",
-   "where": "topbar.js:166"
+   "where": "topbar.js:167"
   },
   "topbar.pro_member_aria": {
    "text": "Pro: your licence",
    "note": "Studio · in the Studio · written by the code that handles render pro",
-   "where": "topbar.js:171"
+   "where": "topbar.js:172"
   },
   "topbar.pro_member_title": {
    "text": "You have Pro. Your licence and what it turns on",
    "note": "Studio · in the Studio · written by the code that handles render pro",
-   "where": "topbar.js:169"
+   "where": "topbar.js:170"
   },
   "topbar.ready": {
    "text": "Ready",
    "note": "Studio · in the Studio · written by the code that handles upd words",
-   "where": "topbar.js:122"
+   "where": "topbar.js:123"
   },
   "topbar.restart": {
    "text": "Restart",
    "note": "Studio · in the Studio · written by the code that handles upd words",
-   "where": "topbar.js:123"
+   "where": "topbar.js:124"
   },
   "topbar.support": {
    "text": "Support",
    "note": "Studio · in the Studio · written by the code that handles ctl support",
-   "where": "topbar.js:152"
+   "where": "topbar.js:153"
   },
   "topbar.support_title": {
    "text": "Ask a question or report a problem",
    "note": "Studio · in the Studio · written by the code that handles ctl support",
-   "where": "topbar.js:151"
+   "where": "topbar.js:152"
   },
   "topbar.update": {
    "text": "Update",
    "note": "Studio · in the Studio · written by the code that handles upd words",
-   "where": "topbar.js:120"
+   "where": "topbar.js:121"
   },
   "topbar.update_app": {
    "text": "Update app",
    "note": "Studio · in the Studio · written by the code that handles upd words",
-   "where": "topbar.js:125"
+   "where": "topbar.js:126"
   },
   "topbar.update_failed": {
    "text": "Update failed",
    "note": "Studio · in the Studio · written by the code that handles upd words",
-   "where": "topbar.js:125"
+   "where": "topbar.js:126"
   },
   "topbar.update_to": {
    "text": "Update to {v}",
    "note": "Studio · in the Studio · written by the code that handles upd words · placeholders {v} are filled in by the app",
-   "where": "topbar.js:120"
+   "where": "topbar.js:121"
   },
   "topbar.updated": {
    "text": "Updated",
    "note": "Studio · in the Studio · written by the code that handles upd words",
-   "where": "topbar.js:126"
+   "where": "topbar.js:127"
   },
   "topbar.updating": {
    "text": "Updating",
    "note": "Studio · in the Studio · written by the code that handles upd words",
-   "where": "topbar.js:124"
+   "where": "topbar.js:125"
   },
   "topbar.x": {
    "text": "Phosphene on X",
    "note": "Studio · in the Studio · written by the code that handles ctl x",
-   "where": "topbar.js:179"
+   "where": "topbar.js:180"
   },
   "trainAutoCaptionHint.local_gemma_3_12b": {
    "text": "Local Gemma 3 12B writes one <0/> caption per image (~2–3 sec each). Overwrites existing captions.",
@@ -29219,34 +29454,34 @@
   "yourProBuy.see_pro": {
    "text": "See Pro <0/>",
    "note": "Studio · link · in the Studio, the main Phosphene window where the user makes videos, pictures and music · <0/> = <span> “↗”",
-   "where": "index.html:7666"
+   "where": "index.html:7777"
   },
   "yourProModal.aria-label.close": {
    "text": "Close",
    "note": "Studio · screen-reader name of a control · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7656"
+   "where": "index.html:7767"
   },
   "yourProModal.close": {
    "text": "Close",
    "note": "Studio · button · in the Studio, the main Phosphene window where the user makes videos, pictures and music · tight space: keep under 13 characters",
-   "where": "index.html:7665",
+   "where": "index.html:7776",
    "max": 13
   },
   "yourProModal.title.close": {
    "text": "Close",
    "note": "Studio · tooltip (explains a control on hover) · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7656"
+   "where": "index.html:7767"
   },
   "yourProModal.your_licence": {
    "text": "Your licence",
    "note": "Studio · button · in the Studio, the main Phosphene window where the user makes videos, pictures and music · tight space: keep under 20 characters",
-   "where": "index.html:7663",
+   "where": "index.html:7774",
    "max": 20
   },
   "yourProTitle.your_pro": {
    "text": "Your Pro",
    "note": "Studio · heading · in the Studio, the main Phosphene window where the user makes videos, pictures and music",
-   "where": "index.html:7655"
+   "where": "index.html:7766"
   }
  }
 }

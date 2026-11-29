@@ -978,9 +978,22 @@ inside the Pro window. Closed fields only:
 |---|---|---|---|
 | `where` | string | `topbar`, `remote_hint`, `remote_panel`, `pro_modal`, `star_card`, `speedup_line`, `fast_draft_line`, `vertical_hint`, `feature_gate`, `settings`, `whats_new`, `whats_new_speed`, `how_take`, `your_pro`, `china_renew` | The surface. On `action: open` it is the door the window was opened from: `topbar` (the header Pro button), `remote_hint` (Remote Control's "Open Pro settings"), `your_pro` (Your Pro's "Your licence" button), `feature_gate` (a locked Pro feature, e.g. AI fill or a Pro engine answering 402). Inside the window it is `pro_modal`. Every `/pricing/` entrance reports `action: get`: `remote_panel`, `star_card`, `fast_draft_line` (finished-clip Fast draft line), `vertical_hint` (Make it vertical), `whats_new`, `whats_new_speed`, `how_take`, `your_pro` and `china_renew` |
 | `action` | string | `open`, `get`, `restore`, `key`, `close` | `open`: the Pro window opened (once per opening). `get`: a Get Pro / See Pro / plan link was pressed. 5.0.24, Pro window only: `restore` (the Restore Pro link), `key` (a licence key was submitted; the key itself never leaves the Mac, and nothing says whether it worked), `close` (the window closed by its X, Close, Escape or a click outside) |
-| `plan` | string | `monthly`, `yearly`, `founding` | 5.0.24. Only on `action: get`: on `where: pro_modal` from the window's plan buttons (the footer Get Pro link carries none), and (18 Nov 2026) on `where: whats_new` from What's new's two offer links (`monthly`, `founding`) |
+| `plan` | string | `monthly`, `yearly`, `founding`, `founding_cny`, `year_cny_wechat` | 5.0.24. Only on `action: get`: on `where: pro_modal` from the window's plan buttons (the footer See all plans link carries none), and (18 Nov 2026) on `where: whats_new` from What's new's two offer links (`monthly`, `founding`). `founding_cny` and `year_cny_wechat` (28 Nov 2026): the yuan plans the window sells when the Studio is in Chinese. Since 28 Nov 2026 a plan button's press is counted by the Studio's `POST /pro/checkout`, which opens that plan's Whop checkout directly |
 | `where` (Studio top bar) | string | `topbar`, `topbar_member` | Selected One line layout (Panel #1218): the Studio Pro control keeps `topbar` (its door id is `topbar` too, staging/pro-attribution/NAMES.md); in the Mac app it opens the app's own Pro window, which also counts `mac_pro` with `where: studio_topbar`. `topbar_member` is the same control pressed by someone who has Pro (opens Your Pro) |
 | `bar` | string | `v1` | With `topbar` / `topbar_member`: the selected One line layout |
+
+**The Pro window's checkout note (28 Nov 2026).** A plan button in the Pro window opens the Whop checkout
+directly. Before it opens, the Studio sends the website's own checkout note to `https://phosphene.video/api/v1/whop/funnel`
+(`stage: checkout_started`, the plan, a fresh random journey id, `mint: true`), exactly as the pricing page's buy
+buttons do, so a sale can be joined to the button that led to it. Its `attribution` holds only `utm_source=app`,
+`utm_medium` (`mac-app` / `pinokio`), `utm_campaign=get-pro`, `utm_content=pro-modal`, `placement=pro_modal.<plan>`
+and, once resolved, `install_source` / `install_via`. With analytics off the note still asks for the checkout but
+carries `attribution: {}` and the link opens without utm tags. No install id, licence, address or name. Off with the
+version check (`PHOSPHENE_DISABLE_VERSION_CHECK=1`): no note, the plain plan link opens.
+
+**What the Pro window reads (28 Nov 2026).** `GET /pro/window` reads two public files from phosphene.video,
+`/data/pro-speed.json` (Free and Pro times per Mac class) and `/stats.json` (the render total), at most every 12 hours,
+plus the star count the star card already reads. Plain GETs that send nothing about the Mac; off with the version check.
 
 Nothing else; the usual super properties (edition, chip family, RAM) ride along. Same opt-out
 as every event. Every plan button opens the same page with the same tags as before

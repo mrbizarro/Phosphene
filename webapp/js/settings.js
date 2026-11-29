@@ -2114,7 +2114,25 @@ function proUiEvent(props) {
   if (props && props.where === 'topbar' && globalThis.topbarTag) props = {...props, bar: globalThis.topbarTag};
   if (typeof _uiEvent === 'function') _uiEvent('pro_click', props);
 }
-function openProModal(opener = null, where = null) {
+// The window's clips (the race, the Pro-only examples, the iPhone film) load only when scrolled into view and
+// play muted on a loop only while visible; with reduced motion they show their still and a play control.
+let proMediaObserver = null;
+function proMediaWatch() {
+  const modal = document.getElementById('proModal');
+  if (!modal) return;
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const show = vid => {
+    if (vid.dataset.src && !vid.getAttribute('src')) vid.src = vid.dataset.src;
+    if (still) vid.controls = true; else vid.play().catch(() => {});
+  };
+  if (proMediaObserver) proMediaObserver.disconnect();
+  if (typeof IntersectionObserver !== 'function') { modal.querySelectorAll('video').forEach(show); return; }
+  proMediaObserver = new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) show(en.target); else en.target.pause();
+  }), { root: modal.querySelector('.dlg-body'), rootMargin: '120px 0px' });
+  modal.querySelectorAll('video').forEach(v => proMediaObserver.observe(v));
+}
+function openProModal(opener = null, where = null, plan = null) {
   const modal = document.getElementById('proModal');
   if (modal.style.display !== 'none') return;
   proReturnFocus = opener || document.activeElement;
@@ -2122,15 +2140,13 @@ function openProModal(opener = null, where = null) {
   if (!PRO_OPEN_WHERE.includes(where)) where = oid === 'proBtn' ? 'topbar' : oid === 'rmWaitSettings' ? 'remote_hint' : 'feature_gate';
   proUiEvent({where, action: 'open'});
   modal.style.display = 'flex';
-  proThisMacRender();
+  proFoundingRing(plan === 'founding' || plan === 'founding_cny' || (opener && opener.dataset && opener.dataset.proPlan === 'founding'));
+  proCheckoutHrefs();
+  proCnyApply();
+  proWindowLoad();
   proFeatureListRender();
   proLicenceLoad();
-  // Media in a dialog plays muted on a loop while it is open, like What's new (none of it with reduced motion).
-  const vid = document.getElementById('proCompareVideo');
-  if (vid) {
-    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) vid.controls = true;
-    else vid.play().catch(() => {});
-  }
+  proMediaWatch();
   (modal.querySelector('.dlg') || modal.querySelector('button')).focus({preventScroll: true});
 }
 // The PRO mark: one GET /pro/status at boot. Free is the default state of the page; nothing nags.
@@ -2278,7 +2294,7 @@ function mingSpeedRender() {
   box.checked = choice !== 'off';
   pill.title = st.reason === 'mac_too_small'
     ? T('settings.ming_speed_mac_small', 'Faster Ming-Image needs a 24 GB Mac or more; this render uses normal speed.')
-    : T('settings.ming_speed_on_title', 'Faster Ming-Image: on for Standard (1 MP) text-to-image.');
+    : T('settings.ming_speed_on_title', 'Faster Ming-Image: on for Standard (1 MP) and High (4 MP) text-to-image.');
 }
 function mingSpeedChanged() {
   const box = document.getElementById('imgStudioMingProSpeed');
@@ -2403,14 +2419,18 @@ function proSpeedChanged() {
 // live in this Studio build. Not listed: rows the ledger calls "not available yet", test switches, prototypes,
 // anything going Free. AI fill has no ledger row yet; its words are the 5.0.16 release notes.
 // Display text only. Whether a feature runs is decided where it runs, from the signed licence.
+// The Pro window's last GET /pro/window answer (proWindowLoad); null until it opened once.
+let proWindowDoc = null;
 const PRO_FEATURES = [
   { id: 'ltx-crisper-detail', name: T('settings.crisper_detail', 'Crisper detail'),
     line: T('settings.crisper_detail_line', 'Noticeably finer detail on LTX-2.5 clips: skin, hair, fabric and backgrounds, in about the same render time (Quick, Balanced and Standard). Off by default; the take changes when it is on.'),
     short: T('settings.crisper_detail_short', 'noticeably finer detail on LTX-2.5 clips in about the same render time.'),
     where: T('settings.crisper_detail_where', 'The Crisper detail pill under the prompt, on LTX-2.5') },
   { id: 'ltx-faster', name: T('settings.faster_ltx_clips', 'Faster LTX clips'),
-    line: T('settings.ltx_2_5_clips_render', 'LTX-2.5 clips render with less waiting: about a quarter less on a 5-second clip and about a fifth less on a 10-second clip (Balanced; measured on an M4 Max 64 GB). On by default; switch it off for any render. Macs with 16 GB or more.'),
-    short: T('settings.about_a_quarter_less_waiting_2', 'about a quarter less waiting on LTX clips, on Macs with 16 GB or more.'),
+    // Its conditions come from pro_perks.json applies_when when the window has read it (proFeatureListHtml);
+    // this fallback states the code's own rule (pro_speedup.wanted, and _ltx_speedup_ask: Mac app only).
+    line: T('settings.ltx_faster_line_conditions', 'LTX-2.5 clips render with less waiting. On by default in the Mac app, for Balanced clips up to 10 seconds at 1024x576 or smaller, without characters, added styles, HDR, Inspire or a speed preset. Switch it off for any render.'),
+    short: T('settings.ltx_faster_short_conditions', 'less waiting on LTX-2.5 Balanced clips in the Mac app, up to 10 seconds at 1024x576, without characters or styles.'),
     where: T('settings.beside_quality_on_ltx_2', 'Beside Quality, on LTX-2.5 Balanced') },
   { id: 'ltx-fast-draft', name: T('settings.fast_draft_in_half_the_time', 'Fast draft in half the time'),
     line: T('settings.pick_fast_draft_on_the_speed_row', 'Pick Fast draft on the Speed row and an LTX-2.5 Balanced clip comes back in about half the time of a usual clip: a different take of the same scene, for trying ideas. Measured on a 5-second clip: 50 s instead of 98 s with a 16 GB memory limit, 76 s instead of 150 s on a 64 GB Mac. Macs with 16 GB or more.'),
@@ -2425,9 +2445,9 @@ const PRO_FEATURES = [
     short: T('settings.fast_makes_the_next_picture', 'Fast makes the next picture in about 22 s on a 64 GB M4 Max, at a smaller size. Free keeps its own 56 s default.'),
     where: T('settings.images_p_h3_image_version', 'Images, P-H3-Image, Version Fast') },
   { id: 'ming-design-faster', name: T('settings.faster_ming_image', 'Faster Ming-Image 0.2 Design'),
-    line: T('settings.faster_ming_image_line', 'Standard (1 MP) Ming-Image 0.2 Design renders over twice as fast on Pro (about 43 s instead of 96 s on dense layouts on an M4 Max 64 GB), with the same text accuracy. Macs with 24 GB or more.'),
-    short: T('settings.faster_ming_image_short', 'over twice as fast at Standard (1 MP) with the same text accuracy, on Macs with 24 GB or more.'),
-    where: T('settings.faster_ming_image_where', 'Images, Ming-Image 0.2 Design, Standard (1 MP)') },
+    line: T('settings.faster_ming_image_line', 'Ming-Image 0.2 Design renders faster on Pro with the same text accuracy: over twice as fast at Standard (1 MP), about 43 s instead of 96 s, and about 1.3x faster at High (4 MP), about 4 min 30 s instead of 5 min 45 s, on dense layouts on an M4 Max 64 GB. Macs with 24 GB or more.'),
+    short: T('settings.faster_ming_image_short', 'over twice as fast at Standard (1 MP) and about 1.3x faster at High (4 MP), with the same text accuracy, on Macs with 24 GB or more.'),
+    where: T('settings.faster_ming_image_where', 'Images, Ming-Image 0.2 Design, Standard (1 MP) or High (4 MP)') },
   { id: 'h3-references', name: T('settings.references_on_hailuo_h3', 'References on Hailuo H3'),
     line: T('settings.references_line', 'Build a new Hailuo H3 shot around up to 3 pictures of people, things or places: they keep their look in the scene your prompt describes. 5-second clips; a one-time download of about 43 GB. Macs with 32 GB or more.'),
     short: T('settings.references_short', 'the people, things and places in your pictures keep their look in the shot your prompt describes.'),
@@ -2555,10 +2575,23 @@ function proFeatureListHtml() {
     }
     return `<span class="pro-tag${on ? ' pro-on' : ''}">${on ? 'Pro ✓' : 'Pro'}</span>`;
   };
+  // The LTX speed-up's line states exactly when it runs, from pro_perks.json (GET /pro/window ltx_applies_when).
+  const when = globalThis.proLtxAppliesWhen || '';
+  const lineOf = f => (f.id === 'ltx-faster' && when)
+    ? T('settings.ltx_faster_line_when', 'LTX-2.5 clips render with less waiting. On by default: {when} Switch it off for any render.', {when: when})
+    : f.line;
   const item = f => `<li><p class="pro-feature-name">${escapeHtml(f.name)}${f.id ? tagHtml() : ''}</p>`
-    + `<p class="pro-feature-line">${escapeHtml(f.line)}</p>`
+    + `<p class="pro-feature-line">${escapeHtml(lineOf(f))}</p>`
     + (f.where ? `<p class="pro-feature-where">${T('settings.where', 'Where:')} <b>${escapeHtml(f.where)}</b></p>` : '') + '</li>';
-  return '<ul class="pro-feature-list">' + PRO_FEATURES.map(item).join('') + item(PRO_SUPPORT) + '</ul>';
+  // Released perks from pro_perks.json (GET /pro/window) that this list does not carry yet, with their conditions.
+  const known = new Set(PRO_FEATURES.map(f => f.id).concat(['ai-fill', 'ming-design-faster-high']));  // High is in Faster Ming-Image's own line
+  const extra = ((proWindowDoc && proWindowDoc.perks) || []).filter(p => p && p.id && !known.has(p.id)).map(p => {
+    const cond = [p.mac_app_only ? T('settings.pro_perk_mac_app_only', 'Mac app only.') : '',
+                  p.min_ram_gb ? T('settings.pro_perk_min_ram', 'Macs with {gb} GB or more.', {gb: p.min_ram_gb}) : '',
+                  p.applies_when || ''].filter(Boolean).join(' ');
+    return { id: p.id, name: p.name, line: (p.now || p.name) + (cond ? ' ' + cond : ''), where: p.where };
+  });
+  return '<ul class="pro-feature-list">' + PRO_FEATURES.concat(extra).map(item).join('') + item(PRO_SUPPORT) + '</ul>';
 }
 let proVersion = '';
 function proFeatureListRender() {
@@ -2577,8 +2610,82 @@ function proFeatureListRender() {
     : T('settings.a_pro_licence_turns_these', 'A Pro licence turns these on') + (ver ? T('settings.in_phosphene', ' in Phosphene ') + ver : '') + T('settings.everything_else_stays_free', '. Everything else stays free.');
   const buy = document.getElementById('yourProBuy');
   if (buy) buy.hidden = on;
-  ['yourProList', 'proFeatureList'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = proFeatureListHtml(); });
+  const yp = document.getElementById('yourProList'); if (yp) yp.innerHTML = proFeatureListHtml();
+  const pw = document.getElementById('proFeatureList'); if (pw) pw.innerHTML = proOnlyListHtml();
+  const pm = document.getElementById('proModal'); if (pw && pm && pm.style.display !== 'none') proMediaWatch();
 }
+// The Pro window's "Only in Pro" gallery (v3, Mr Bizarro 28 Nov 2026: "images illustrating the different things
+// free does not have"). What Free does not have at all, each with a clip or picture of our own output: References
+// (the talk show made from three pictures), voices in References, Re-voice, AI fill for Make it vertical, Crisper
+// detail (the same shot off and on). The speed-ups have their own cards above, picture-model perks stay on the
+// website's list and the iPhone app has its own card, so none of them repeats here. A released perk from
+// pro_perks.json that no list carries yet is still added (as text) with its conditions.
+// 5.0.96: Faster Ming-Image (both sizes) is a speed-up of a model Free has, so it stays out of 'What only Pro can do' (v5 as approved).
+const PRO_WINDOW_SKIP = new Set(['ltx-faster', 'ltx-fast-draft', 'h3-faster', 'h3-flex-turbo', 'ph3-image-fast-pro', 'ai-fill', 'remote', 'ming-design-faster', 'ming-design-faster-high']);
+const PRO_WINDOW_FIRST = { name: T('settings.new_features_first', 'New features first'), line: T('settings.new_features_first_line', 'New Pro features arrive in your updates as they are finished, at no extra cost.') };
+// Our own renders only (assets/pro/window and the What's new clips already in the Studio): small, lazy, muted.
+const PRO_WINDOW_MEDIA = {
+  'h3-references': { video: '/assets/pro/window/references.mp4', poster: '/assets/pro/window/references.webp', shape: 'square', sound: true,
+    cap: T('pro.media_references', 'Three pictures in, one Hailuo H3 scene out.') },
+  'h3-reference-voices': { video: '/assets/pro/window/voices.mp4', poster: '/assets/pro/window/voices.webp', sound: true,
+    cap: T('pro.media_voices', 'Two characters, each speaking in a saved voice.') },
+  'revoice': { video: '/assets/pro/window/revoice.mp4', poster: '/assets/pro/window/revoice.webp', sound: true,
+    cap: T('pro.media_revoice', 'A finished clip, its line in another voice.') },
+  'vertical-ai-fill': { video: '/assets/whats_new/vertical_ai.mp4', poster: '/assets/whats_new/vertical_ai.jpg', shape: 'tall',
+    cap: T('pro.media_vertical', 'A wide clip, painted to full height.') },
+  'ltx-crisper-detail': { img: '/assets/pro/window/crisper.webp', shape: 'wide',
+    cap: T('pro.media_crisper', 'The same LTX-2.5 shot: Free, then Pro with Crisper detail.') },
+};
+const PRO_WINDOW_ORDER = ['h3-references', 'vertical-ai-fill', 'h3-reference-voices', 'revoice', 'ltx-crisper-detail'];
+function proOnlyListHtml() {
+  const isPicture = id => /image/.test(id || '') || /^ph3-/.test(id || '');
+  const known = new Set(PRO_FEATURES.map(f => f.id));
+  const list = PRO_FEATURES.filter(f => !PRO_WINDOW_SKIP.has(f.id) && !isPicture(f.id)).map(f => ({ id: f.id, name: f.name, line: f.line }));
+  const extra = ((proWindowDoc && proWindowDoc.perks) || [])
+    .filter(p => p && p.id && !known.has(p.id) && !PRO_WINDOW_SKIP.has(p.id) && !isPicture(p.id) && p.kind !== 'speed-up')
+    .map(p => {
+      const cond = [p.mac_app_only ? T('settings.pro_perk_mac_app_only', 'Mac app only.') : '',
+                    p.min_ram_gb ? T('settings.pro_perk_min_ram', 'Macs with {gb} GB or more.', {gb: p.min_ram_gb}) : '',
+                    p.applies_when || ''].filter(Boolean).join(' ');
+      return { id: p.id, name: p.name, line: (p.now || p.name) + (cond ? ' ' + cond : '') };
+    });
+  const all = list.concat(extra);
+  const rank = f => { const i = PRO_WINDOW_ORDER.indexOf(f.id); return i < 0 ? 99 : i; };
+  const withMedia = all.filter(f => PRO_WINDOW_MEDIA[f.id]).sort((x, y) => rank(x) - rank(y));
+  const textOnly = all.filter(f => !PRO_WINDOW_MEDIA[f.id]).concat([PRO_WINDOW_FIRST, PRO_SUPPORT]);
+  const media = m => m.img
+    ? `<img src="${escapeHtml(m.img)}" alt="" loading="lazy" decoding="async">`
+    : `<video data-src="${escapeHtml(m.video)}" poster="${escapeHtml(m.poster)}" muted loop playsinline preload="none" aria-hidden="true"></video>`;
+  const tile = (f, i) => {
+    const m = PRO_WINDOW_MEDIA[f.id];
+    return `<li class="pro-tile${i === 0 ? ' pro-tile-lead' : ''}" data-perk="${escapeHtml(f.id)}" data-shape="${escapeHtml(m.shape || '')}">`
+      + `<figure class="pro-tile-media">${media(m)}`
+      + (m.sound ? `<button type="button" class="pro-tile-sound" aria-pressed="false">${escapeHtml(T('pro.media_sound_on', 'Sound on'))}</button>` : '')
+      + `<figcaption>${escapeHtml(m.cap)}</figcaption></figure>`
+      + `<div class="pro-tile-text"><p class="pro-feature-name">${escapeHtml(f.name)}</p><p class="pro-feature-line">${escapeHtml(f.line)}</p></div></li>`;
+  };
+  const item = f => `<li><p class="pro-feature-name">${escapeHtml(f.name)}</p><p class="pro-feature-line">${escapeHtml(f.line)}</p></li>`;
+  return '<ul class="pro-gallery">' + withMedia.map(tile).join('') + '</ul>'
+    + '<ul class="pro-feature-list pro-only-list">' + textOnly.map(item).join('') + '</ul>';
+}
+// A talking example's "Sound on": that clip plays with sound from the start; every other clip in the window stays muted.
+document.addEventListener('click', e => {
+  const b = e.target && e.target.closest ? e.target.closest('#proModal .pro-tile-sound') : null;
+  if (!b) return;
+  const vid = b.parentElement && b.parentElement.querySelector('video');
+  if (!vid) return;
+  const on = vid.muted;
+  document.querySelectorAll('#proModal .pro-tile-sound').forEach(o => {
+    const v = o.parentElement && o.parentElement.querySelector('video');
+    if (v && v !== vid) v.muted = true;
+    o.setAttribute('aria-pressed', 'false'); o.textContent = T('pro.media_sound_on', 'Sound on');
+  });
+  if (vid.dataset.src && !vid.getAttribute('src')) vid.src = vid.dataset.src;
+  vid.muted = !on;
+  if (on) { try { vid.currentTime = 0; } catch (_) {} vid.play().catch(() => {}); }
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.textContent = on ? T('pro.media_sound_off', 'Sound off') : T('pro.media_sound_on', 'Sound on');
+});
 function openYourPro(ev) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
   const modal = document.getElementById('yourProModal');
@@ -2632,23 +2739,224 @@ async function proLicenceActivate(ev) {
 }
 const proLicenceRefresh = () => proLicencePost('/pro/refresh');
 const proLicenceDeactivate = () => proLicencePost('/pro/deactivate');
-// What Pro does on THIS Mac, in the Pro ledger's memory floors: LTX faster from 16 GB, H3 video faster from 36 GB
-// (the Mac app's H3 lane; Faster Flex Turbo on a Pinokio install), AI fill from 48 GB. Unknown memory: no line.
-function proThisMacRender() {
-  const el = document.getElementById('proThisMac');
-  if (!el) return;
-  const gb = Math.round(Number((typeof BOOT !== 'undefined' && BOOT.tier && BOOT.tier.ram_gb) || 0));
-  if (!gb) { el.hidden = true; return; }
-  const got = [];
-  if (gb >= 16) got.push(T('pro.this_mac_ltx', 'faster LTX video'));
-  if (gb >= 36) got.push(isMacApp() ? T('pro.this_mac_h3', 'a third less waiting on Hailuo H3 video') : T('pro.this_mac_flex_turbo', 'Faster Flex Turbo for Hailuo H3'));
-  if (gb >= 48) got.push(T('pro.this_mac_fill', 'AI fill for Make it vertical'));
-  const head = `<b>${T('pro.this_mac_head', 'On this Mac ({gb} GB)', {gb: gb})}</b> `;
-  el.innerHTML = got.length
-    ? head + T('pro.this_mac_gives', 'Pro gives you {perks}, plus the iPhone Remote, new features first and priority support.', {perks: got.join(T('pro.this_mac_join', ', '))})
-    : head + T('pro.this_mac_support_only', 'Pro is mostly support today: the iPhone Remote, new features first and priority support. The speed-ups need 16 GB or more for now.');
-  el.hidden = false;
+// ---- The Pro window's selling half (28 Nov 2026), filled from GET /pro/window -----------------------------
+// Every number comes from a file the server read (pro_speed.py: phosphene.video/data/pro-speed.json for the
+// times, /stats.json for renders, the star card's count); the page only formats it. A number that cannot be
+// read stays hidden; nothing falls back to a typed figure.
+const proCny = () => ((typeof BOOT !== 'undefined' && BOOT.i18n && BOOT.i18n.lang) || '') === 'zh-Hans'
+  && !!(proWindowDoc && (proWindowDoc.plans || []).includes('founding_cny'));
+function proFmtNum(n) { return Math.floor(Number(n)).toLocaleString('en-US'); }
+function proFmtTime(sec) {
+  const s = Math.round(Number(sec) || 0);
+  const m = Math.floor(s / 60), r = s % 60;
+  if (m <= 0) return T('pro.time_s', '{s} s', {s: r});
+  return r ? T('pro.time_m_s', '{m} min {s} s', {m: m, s: r}) : T('pro.time_m', '{m} min', {m: m});
 }
+function proProofRender(proof) {
+  const box = document.getElementById('proProof');
+  if (!box) return;
+  const set = (key, text) => {
+    const row = box.querySelector(`[data-proof="${key}"]`);
+    if (!row) return;
+    row.hidden = !text;
+    if (text) row.querySelector('dd').textContent = text;
+  };
+  const p = proof || {};
+  set('renders', p.renders > 0 ? proFmtNum(p.renders) : '');
+  // Rounded down to the hundred with a "+", like the pricing page; under 100 it is not shown.
+  const macs = Math.floor((Number(p.macs) || 0) / 100) * 100;
+  set('macs', macs > 0 ? proFmtNum(macs) + '+' : '');
+  set('stars', p.stars > 0 ? proFmtNum(p.stars) : '');
+}
+// ---- The value half (v2, 28 Nov 2026): LTX faster, Hailuo H3 faster, coming next, only in Pro, the iPhone app.
+// Times are pro_perks.json's measured pairs (GET /pro/window value). "On your Mac" lines come only from
+// pro-speed.json rows the server kept for this chip, memory and install (pro_speed.rows_for_mac), with the asterisk.
+function proBarsHtml(free_s, pro_s, star = false) {
+  const pct = Math.max(4, Math.min(100, Math.round(100 * pro_s / free_s)));
+  return `<div class="pro-ym-bars">`
+    + `<span class="pro-ym-label">${T('pro.free', 'Free')}</span><span class="pro-race-bar"><i style="width:100%"></i></span><span class="pro-ym-time">${escapeHtml(proFmtTime(free_s))}</span>`
+    + `<span class="pro-ym-label pro-ym-pro">Pro${star ? '*' : ''}</span><span class="pro-race-bar pro-ym-probar"><i style="width:${pct}%"></i></span><span class="pro-ym-time pro-ym-pro">${escapeHtml(proFmtTime(pro_s))}</span>`
+    + `</div>`;
+}
+function proMacLineHtml(row, mac) {
+  if (!row || !(row.free_s > row.pro_s && row.pro_s > 0)) return '';
+  const kind = row.kind === 'measured' ? T('pro.kind_measured', 'measured') : T('pro.kind_estimate', 'estimate');
+  return `<p class="pro-vmac" data-kind="${escapeHtml(row.kind || '')}"><b>${escapeHtml(T('pro.v2_on_your_mac', 'On your Mac ({chip}, {gb} GB):', {chip: mac.chip, gb: mac.ram_gb}))}</b> `
+    + escapeHtml(T('pro.v2_mac_pair', 'Free {free}, Pro* {pro}', {free: proFmtTime(row.free_s), pro: proFmtTime(row.pro_s)}))
+    + ` <span class="pro-ym-kind">${escapeHtml(kind)}</span>`
+    + (typeof proWindowDoc !== 'undefined' && proWindowDoc && proWindowDoc.sample ? ' <span class="pro-ym-kind pro-sample" translate="no">SAMPLE</span>' : '') + `</p>`;
+}
+function proPairHtml(it, macRow, mac, tag) {
+  return `<div class="pro-vpair" data-perk="${escapeHtml(it.id)}">`
+    + '<p class="pro-ym-name">' + escapeHtml(it.name) + (tag ? '<span class="pro-ym-kind pro-vtag">' + escapeHtml(tag) + '</span>' : '') + '</p>'
+    + proBarsHtml(it.free_s, it.pro_s) + proMacLineHtml(macRow, mac) + `</div>`;
+}
+function proCondText(items) {
+  const app = items.length && items.every(i => i.mac_app_only);
+  const gb = Math.max(0, ...items.map(i => Number(i.min_ram_gb) || 0));
+  if (app && gb) return T('pro.v2_cond_app_gb', 'In the Mac app, on Macs with {gb} GB or more.', {gb: gb});
+  if (app) return T('pro.v2_cond_app', 'In the Mac app.');
+  if (gb) return T('pro.v2_cond_gb', 'On Macs with {gb} GB or more.', {gb: gb});
+  return '';
+}
+function proValueRender(doc) {
+  const d = doc || {};
+  const v = d.value || {};
+  const mac = d.mac || {};
+  const macRows = {};
+  if (mac.chip && mac.ram_gb) (d.rows || []).forEach(r => { if (r && r.perk) macRows[r.perk] = r; });
+  const pinokioNote = items => (mac.install === 'pinokio' && items.some(i => i.mac_app_only))
+    ? ' ' + T('pro.v2_pinokio_hint', 'You are using Phosphene in Pinokio: this speed-up runs in the Phosphene Mac app.') : '';
+  let shownMac = false;
+  const group = (box, items, tagOf) => {
+    const ok = (items || []).filter(i => i && i.free_s > i.pro_s && i.pro_s > 0);
+    const el = document.getElementById(box);
+    if (!el) return ok;
+    el.hidden = !ok.length;
+    const pairs = el.querySelector('.pro-vpairs');
+    if (pairs) pairs.innerHTML = ok.map(i => { if (macRows[i.id]) shownMac = true; return proPairHtml(i, macRows[i.id], mac, tagOf(i)); }).join('');
+    return ok;
+  };
+  // (a) LTX: Faster LTX clips (on by default) and Fast draft.
+  const ltx = group('proValueLtx', v.ltx, i => i.id === 'ltx-faster' ? T('pro.v2_on_by_default', 'on by default') : '');
+  const ltxNote = document.getElementById('proValueLtxNote');
+  if (ltxNote && ltx.length) {
+    const machine = ltx[0].machine || '';
+    const when = globalThis.proLtxAppliesWhen || (ltx.find(i => i.applies_when) || {}).applies_when
+      || T('pro.v2_ltx_when', 'Faster LTX clips run on Balanced clips up to 10 seconds at 1024x576 or smaller, without characters, added styles, HDR, Inspire or a speed preset. Fast draft makes a different take of the same scene, for trying ideas.');
+    ltxNote.textContent = T('pro.v2_measured_same', 'Measured on {machine}, same clip and seed.', {machine: machine})
+      + ' ' + proCondText(ltx) + ' ' + when + pinokioNote(ltx);
+  }
+  // (b) Hailuo H3: the measured race.
+  const h3 = group('proValueH3', v.h3, i => {
+    const pct = Math.round(100 * (1 - i.pro_s / i.free_s));
+    return T('pro.race_less_short', '{pct}% less waiting', {pct: pct});
+  });
+  const h3Note = document.getElementById('proValueH3Note');
+  if (h3Note && h3.length) {
+    h3Note.textContent = T('pro.v2_measured_prompt', 'Measured on {machine}, same prompt and seed.', {machine: h3[0].machine || ''})
+      + ' ' + T('pro.v2_h3_clip', '5-second picture-to-video clips.') + ' ' + proCondText(h3)
+      + ' ' + T('pro.v2_h3_longer', 'Longer Hailuo H3 clips run at Free speed for now.') + pinokioNote(h3);
+  }
+  // (b2) Hailuo H3's two Pro drafts (owner, 28 Nov 2026: "you should have both options"), side by side, each with
+  // its own status from pro_perks.json: "in Pro now" only when released in this Studio, otherwise "coming".
+  const drafts = (v.h3_drafts || []).filter(i => i && i.name);
+  const dBox = document.getElementById('proH3Drafts');
+  if (dBox) {
+    dBox.hidden = !drafts.length;
+    if (!drafts.length && h3.length === 0) document.getElementById('proValueH3').hidden = true;
+    if (drafts.length) document.getElementById('proValueH3').hidden = false;
+    document.getElementById('proH3DraftList').innerHTML = drafts.map(i => {
+      const time = i.pro_s > 0 ? proFmtTime(i.pro_s) : '';
+      const vs = i.free_s > i.pro_s && i.pro_s > 0 ? T('pro.v3_draft_instead', 'instead of {free} for today\'s draft', {free: proFmtTime(i.free_s)}) : '';
+      const tag = i.released ? T('pro.v3_in_pro_now', 'in Pro now') : T('pro.v2_coming', 'coming');
+      return `<li class="pro-draft" data-perk="${escapeHtml(i.id)}" data-released="${i.released ? '1' : ''}">`
+        + `<p class="pro-ym-name">${escapeHtml(i.name)}<span class="pro-ym-kind ${i.released ? 'pro-vtag' : 'pro-vtag-next'}">${escapeHtml(tag)}</span></p>`
+        + (time ? `<p class="pro-draft-time"><b>${escapeHtml(time)}</b> <span>${escapeHtml(T('pro.v3_draft_per_clip', 'for a 5-second draft'))}</span></p>` : '')
+        + (vs ? `<p class="pro-vline">${escapeHtml(vs)}</p>` : '')
+        + (proCondText([i]) ? `<p class="pro-vline">${escapeHtml(proCondText([i]))}</p>` : '')
+        + `</li>`;
+    }).join('');
+    const dNote = document.getElementById('proH3DraftNote');
+    const machine = (drafts.find(i => i.machine) || {}).machine || '';
+    const anyComing = drafts.some(i => !i.released);
+    if (dNote) {
+      dNote.hidden = !drafts.length;
+      dNote.textContent = (machine ? T('pro.v3_drafts_measured', 'Times from our own tests on {machine}.', {machine: machine}) + ' ' : '')
+        + (anyComing ? T('pro.v3_drafts_coming', 'A draft marked coming is not in this version yet; it arrives in an update, included in Pro.') : '');
+    }
+  }
+  const foot = document.getElementById('proYourMacFoot');
+  if (foot) {
+    const shown = (d.rows || []).filter(r => [...ltx, ...h3].some(i => i.id === r.perk));
+    const macs = shown.filter(r => r.kind === 'estimate' && r.macs > 0).map(r => r.macs);
+    foot.textContent = macs.length
+      ? T('pro.asterisk', '* Based on real renders from {macs} Macs like yours and our measured Pro speed-up. Your times can differ with settings, clip length, other apps and memory pressure.', {macs: proFmtNum(Math.min(...macs))})
+      : T('pro.asterisk_measured', '* Measured Pro speed-up on a Mac like yours. Your times can differ with settings, clip length, other apps and memory pressure.');
+    foot.hidden = !shownMac;
+  }
+  // (c) Coming next in Pro: never shown as shipped.
+  const next = (v.coming || []).filter(i => i && i.name);
+  const nextBox = document.getElementById('proValueNext');
+  if (nextBox) {
+    nextBox.hidden = !next.length;
+    document.getElementById('proValueNextList').innerHTML = next.map(i => {
+      const pair = i.free_s > i.pro_s && i.pro_s > 0
+        ? T('pro.v2_next_pair', 'about {pro} instead of {free}', {pro: proFmtTime(i.pro_s), free: proFmtTime(i.free_s)}) : '';
+      const cond = proCondText([i]);
+      return `<li data-perk="${escapeHtml(i.id)}"><p class="pro-ym-name">${escapeHtml(i.name)}<span class="pro-ym-kind pro-vtag-next">${escapeHtml(T('pro.v2_coming', 'coming'))}</span></p>`
+        + `<p class="pro-vline">${escapeHtml([pair, cond].filter(Boolean).join('. '))}</p></li>`;
+    }).join('');
+  }
+}
+function proCnyApply() {
+  const cny = proCny();
+  document.querySelectorAll('#proModal .pro-cny-only').forEach(el => { el.hidden = !cny; });
+  document.querySelectorAll('#proModal .pro-usd-only').forEach(el => { el.hidden = cny; });
+  const plans = document.getElementById('proPlans');
+  if (plans) plans.classList.toggle('pro-plans-4', cny);
+}
+async function proWindowLoad() {
+  const lang = (typeof BOOT !== 'undefined' && BOOT.i18n && BOOT.i18n.lang) || '';
+  try {
+    const r = await fetch('/pro/window?lang=' + encodeURIComponent(lang), { cache: 'no-store' });
+    proWindowDoc = r.ok ? await r.json() : null;
+  } catch (_) { proWindowDoc = null; }
+  const d = proWindowDoc || {};
+  proProofRender(d.proof);
+  if (d.ltx_applies_when) globalThis.proLtxAppliesWhen = d.ltx_applies_when;
+  proValueRender(d);
+  proCnyApply();
+  proFeatureListRender();
+}
+// Opened from a Founding door (opener data-pro-plan="founding", or the plan named): the Founding card glows.
+function proFoundingRing(on) {
+  const card = document.getElementById('proPlanFounding');
+  if (card) card.classList.toggle('pro-plan-ring', !!on);
+}
+// A plan button carries its own Whop checkout link (BOOT.pro_checkout, the site's list in pro_checkout.json), so
+// hovering it shows whop.com and nothing in the window ever sends a plan press to the pricing page (owner,
+// 28 Nov 2026). Set when the window opens; a plan with no checkout link keeps href="#" and is never shown as one.
+function proCheckoutUrl(plan) {
+  const urls = (typeof BOOT !== 'undefined' && BOOT.pro_checkout) || {};
+  const u = urls[plan];
+  return typeof u === 'string' && u.startsWith('https://whop.com/checkout/') ? u : '';
+}
+function proCheckoutHrefs() {
+  document.querySelectorAll('#proModal a[data-checkout-plan]').forEach(a => {
+    const u = proCheckoutUrl(a.dataset.checkoutPlan);
+    if (u) a.setAttribute('href', u);
+  });
+}
+// A plan button: the Studio opens that plan's Whop checkout (POST /pro/checkout counts the press, mints the
+// checkout note and opens it with the Mac's own `open`). If the Studio cannot answer, the button's own whop.com
+// link opens: the pricing page is never the fallback.
+document.addEventListener('click', async e => {
+  const a = e.target && e.target.closest ? e.target.closest('#proModal a[data-checkout-plan]') : null;
+  if (!a) return;
+  e.preventDefault();
+  if (a.dataset.busy === '1') return;
+  a.dataset.busy = '1';
+  const plan = a.dataset.checkoutPlan;
+  let done = false;
+  try {
+    const r = await fetch('/pro/checkout', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'plan=' + encodeURIComponent(plan) });
+    const d = r.ok ? await r.json() : null;
+    if (d && d.ok && d.url) {
+      if (!d.opened) window.open(d.url, '_blank', 'noopener');
+      done = true;
+    }
+  } catch (_) {}
+  if (!done) {
+    const href = proCheckoutUrl(plan);
+    if (href) { if (typeof openExternal === 'function') openExternal(href); else window.open(href, '_blank', 'noopener'); done = true; }
+  }
+  if (typeof phosToast === 'function') phosToast(done
+    ? T('pro.opening_checkout', 'Opening the secure Whop checkout in your browser…')
+    : T('pro.checkout_unavailable', 'The checkout could not open. Check your internet connection, then try again.'), done ? {} : { kind: 'danger' });
+  setTimeout(() => { a.dataset.busy = ''; }, 1500);
+}, true);
 // Restore Pro (a mailto) and the key form: only that the button was used is counted, never the key.
 document.addEventListener('click', e => {
   const a = e.target && e.target.closest ? e.target.closest('#proModal [data-pro-action="restore"]') : null;
@@ -2659,7 +2967,8 @@ function closeProModal() {
   if (modal.style.display === 'none') return;
   proUiEvent({where: 'pro_modal', action: 'close'});
   modal.style.display = 'none';
-  const vid = document.getElementById('proCompareVideo'); if (vid) vid.pause();
+  modal.querySelectorAll('video').forEach(vid => vid.pause());
+  if (proMediaObserver) { proMediaObserver.disconnect(); proMediaObserver = null; }
   if (proReturnFocus && proReturnFocus.isConnected) proReturnFocus.focus();
 }
 

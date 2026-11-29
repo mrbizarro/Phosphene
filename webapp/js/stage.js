@@ -36,7 +36,7 @@ function imgStudioUpdateValidity() {
   const mingTools = document.getElementById('mingPromptTools');
   if (mingTools) mingTools.hidden = !isMing || refsCount > 0;
   const mingSpeedRow = document.getElementById('mingSpeedRow');
-  if (mingSpeedRow) mingSpeedRow.hidden = eng.value !== 'ming_standard_inline' || refsCount > 0;
+  if (mingSpeedRow) mingSpeedRow.hidden = !['ming_standard_inline', 'ming_high_inline'].includes(eng.value) || refsCount > 0;
   if (typeof mingSpeedRender === 'function') mingSpeedRender();
   const needsRefs = imgStudioRequiresRefs(eng.value);
   let invalidReason = '';
@@ -2447,7 +2447,7 @@ async function imgStudioGenerate() {
       fd.set('ming_transparent', '1');
     }
     const mingSpeedEl = document.getElementById('imgStudioMingProSpeed');
-    if (engineVal === 'ming_standard_inline' && mingSpeedEl && mingSpeedEl.checked && !(body.refs && body.refs.length)) {
+    if (['ming_standard_inline', 'ming_high_inline'].includes(engineVal) && mingSpeedEl && mingSpeedEl.checked && !(body.refs && body.refs.length)) {
       fd.set('ming_pro_speed', '1');
     }
     fd.set('aspect', body.aspect || '16:9');

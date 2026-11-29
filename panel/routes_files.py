@@ -1082,7 +1082,11 @@ def post_external_open(h, path, qs, ctype) -> None:
         _host = (_pp.netloc or "").lower().split("@")[-1].split(":")[0]
         if _host.startswith("www."):
             _host = _host[4:]
-        if _pp.scheme != "https" or _host not in _ALLOWED_HOSTS:
+        # The Pro window's plan checkouts (pro_checkout.json) are the one whop.com link: exactly those URLs, so a
+        # plan button still opens its checkout when POST /pro/checkout cannot answer (Pinokio's window ignores
+        # window.open).
+        _checkout = url.split("?")[0] in set(P.pro_checkout_urls().values())
+        if _pp.scheme != "https" or (_host not in _ALLOWED_HOSTS and not _checkout):
             h._json({"error": f"refused (https + allowlisted host only): {url!r}"}, 400)
             return
         P.subprocess.run(["open", url], check=False, timeout=5)

@@ -1,0 +1,528 @@
+{
+ "v": 1,
+ "generated": "2026-11-28T20:54:36Z",
+ "release": "5.0.95",
+ "rows": [
+  {
+   "chip": "M2 Max",
+   "ram": 64,
+   "perk": "h3-faster",
+   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
+   "free_s": 4590.0,
+   "pro_s": 3090.0,
+   "kind": "estimate",
+   "macs": 3,
+   "renders": 6
+  },
+  {
+   "chip": "M4 Max",
+   "ram": 48,
+   "perk": "h3-faster",
+   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
+   "free_s": 2280.0,
+   "pro_s": 1530.0,
+   "kind": "estimate",
+   "macs": 3,
+   "renders": 5
+  },
+  {
+   "chip": "M4 Max",
+   "ram": 64,
+   "perk": "h3-faster",
+   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
+   "free_s": 896.5,
+   "pro_s": 601.9,
+   "kind": "measured",
+   "macs": 4,
+   "renders": 6
+  },
+  {
+   "chip": "M5 Max",
+   "ram": 64,
+   "perk": "h3-faster",
+   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
+   "free_s": 800.0,
+   "pro_s": 540.0,
+   "kind": "estimate",
+   "macs": 8,
+   "renders": 50
+  },
+  {
+   "chip": "M5 Max",
+   "ram": 128,
+   "perk": "h3-faster",
+   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
+   "free_s": 760.0,
+   "pro_s": 510.0,
+   "kind": "estimate",
+   "macs": 11,
+   "renders": 140
+  },
+  {
+   "chip": "M5 Pro",
+   "ram": 48,
+   "perk": "h3-faster",
+   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
+   "free_s": 1500.0,
+   "pro_s": 1010.0,
+   "kind": "estimate",
+   "macs": 5,
+   "renders": 8
+  },
+  {
+   "chip": "M5 Pro",
+   "ram": 64,
+   "perk": "h3-faster",
+   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
+   "free_s": 1470.0,
+   "pro_s": 990.0,
+   "kind": "estimate",
+   "macs": 5,
+   "renders": 7
+  },
+  {
+   "chip": "M5 Ultra",
+   "ram": 96,
+   "perk": "h3-faster",
+   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
+   "free_s": 400.0,
+   "pro_s": 270.0,
+   "kind": "estimate",
+   "macs": 5,
+   "renders": 58
+  },
+  {
+   "chip": "M5 Ultra",
+   "ram": 256,
+   "perk": "h3-faster",
+   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
+   "free_s": 360.0,
+   "pro_s": 240.0,
+   "kind": "estimate",
+   "macs": 5,
+   "renders": 272
+  },
+  {
+   "chip": "M1 Max",
+   "ram": 32,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 400.0,
+   "pro_s": 295.0,
+   "kind": "estimate",
+   "macs": 3,
+   "renders": 11
+  },
+  {
+   "chip": "M1 Max",
+   "ram": 64,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 350.0,
+   "pro_s": 260.0,
+   "kind": "estimate",
+   "macs": 92,
+   "renders": 675
+  },
+  {
+   "chip": "M1 Ultra",
+   "ram": 64,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 200.0,
+   "pro_s": 150.0,
+   "kind": "estimate",
+   "macs": 14,
+   "renders": 94
+  },
+  {
+   "chip": "M1 Ultra",
+   "ram": 128,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 165.0,
+   "pro_s": 125.0,
+   "kind": "estimate",
+   "macs": 5,
+   "renders": 23
+  },
+  {
+   "chip": "M2 Max",
+   "ram": 64,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 265.0,
+   "pro_s": 195.0,
+   "kind": "estimate",
+   "macs": 21,
+   "renders": 229
+  },
+  {
+   "chip": "M2 Max",
+   "ram": 96,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 225.0,
+   "pro_s": 165.0,
+   "kind": "estimate",
+   "macs": 15,
+   "renders": 257
+  },
+  {
+   "chip": "M2 Ultra",
+   "ram": 64,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 175.0,
+   "pro_s": 130.0,
+   "kind": "estimate",
+   "macs": 13,
+   "renders": 67
+  },
+  {
+   "chip": "M2 Ultra",
+   "ram": 128,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 145.0,
+   "pro_s": 110.0,
+   "kind": "estimate",
+   "macs": 4,
+   "renders": 36
+  },
+  {
+   "chip": "M2 Ultra",
+   "ram": 192,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 110.0,
+   "pro_s": 80.0,
+   "kind": "estimate",
+   "macs": 3,
+   "renders": 39
+  },
+  {
+   "chip": "M3 Max",
+   "ram": 48,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 255.0,
+   "pro_s": 190.0,
+   "kind": "estimate",
+   "macs": 7,
+   "renders": 41
+  },
+  {
+   "chip": "M3 Max",
+   "ram": 64,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 250.0,
+   "pro_s": 185.0,
+   "kind": "estimate",
+   "macs": 12,
+   "renders": 400
+  },
+  {
+   "chip": "M3 Max",
+   "ram": 128,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 225.0,
+   "pro_s": 165.0,
+   "kind": "estimate",
+   "macs": 5,
+   "renders": 12
+  },
+  {
+   "chip": "M3 Pro",
+   "ram": 18,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 500.0,
+   "pro_s": 370.0,
+   "kind": "estimate",
+   "macs": 4,
+   "renders": 6
+  },
+  {
+   "chip": "M3 Ultra",
+   "ram": 96,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 115.0,
+   "pro_s": 85.0,
+   "kind": "estimate",
+   "macs": 13,
+   "renders": 135
+  },
+  {
+   "chip": "M3 Ultra",
+   "ram": 256,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 105.0,
+   "pro_s": 80.0,
+   "kind": "estimate",
+   "macs": 10,
+   "renders": 79
+  },
+  {
+   "chip": "M3 Ultra",
+   "ram": 512,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 115.0,
+   "pro_s": 85.0,
+   "kind": "estimate",
+   "macs": 10,
+   "renders": 152
+  },
+  {
+   "chip": "M4",
+   "ram": 16,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 970.0,
+   "pro_s": 720.0,
+   "kind": "estimate",
+   "macs": 4,
+   "renders": 8
+  },
+  {
+   "chip": "M4 Max",
+   "ram": 36,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 220.0,
+   "pro_s": 165.0,
+   "kind": "estimate",
+   "macs": 8,
+   "renders": 195
+  },
+  {
+   "chip": "M4 Max",
+   "ram": 48,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 185.0,
+   "pro_s": 140.0,
+   "kind": "estimate",
+   "macs": 26,
+   "renders": 214
+  },
+  {
+   "chip": "M4 Max",
+   "ram": 64,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 152.0,
+   "pro_s": 113.0,
+   "kind": "measured",
+   "macs": 34,
+   "renders": 203
+  },
+  {
+   "chip": "M4 Max",
+   "ram": 128,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 160.0,
+   "pro_s": 120.0,
+   "kind": "estimate",
+   "macs": 31,
+   "renders": 182
+  },
+  {
+   "chip": "M4 Pro",
+   "ram": 48,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 350.0,
+   "pro_s": 260.0,
+   "kind": "estimate",
+   "macs": 62,
+   "renders": 745
+  },
+  {
+   "chip": "M4 Pro",
+   "ram": 64,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 340.0,
+   "pro_s": 255.0,
+   "kind": "estimate",
+   "macs": 14,
+   "renders": 73
+  },
+  {
+   "chip": "M5 Max",
+   "ram": 48,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 80.0,
+   "pro_s": 60.0,
+   "kind": "estimate",
+   "macs": 19,
+   "renders": 98
+  },
+  {
+   "chip": "M5 Max",
+   "ram": 64,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 75.0,
+   "pro_s": 55.0,
+   "kind": "estimate",
+   "macs": 38,
+   "renders": 434
+  },
+  {
+   "chip": "M5 Max",
+   "ram": 128,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 85.0,
+   "pro_s": 65.0,
+   "kind": "estimate",
+   "macs": 56,
+   "renders": 556
+  },
+  {
+   "chip": "M5 Pro",
+   "ram": 24,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 270.0,
+   "pro_s": 200.0,
+   "kind": "estimate",
+   "macs": 3,
+   "renders": 11
+  },
+  {
+   "chip": "M5 Pro",
+   "ram": 48,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 150.0,
+   "pro_s": 110.0,
+   "kind": "estimate",
+   "macs": 63,
+   "renders": 1108
+  },
+  {
+   "chip": "M5 Pro",
+   "ram": 64,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 150.0,
+   "pro_s": 110.0,
+   "kind": "estimate",
+   "macs": 46,
+   "renders": 507
+  },
+  {
+   "chip": "M5 Ultra",
+   "ram": 96,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 50.0,
+   "pro_s": 35.0,
+   "kind": "estimate",
+   "macs": 14,
+   "renders": 71
+  },
+  {
+   "chip": "M5 Ultra",
+   "ram": 256,
+   "perk": "ltx-faster",
+   "setting": "LTX-2.5 Balanced, 5 s, 576p",
+   "free_s": 40.0,
+   "pro_s": 30.0,
+   "kind": "estimate",
+   "macs": 10,
+   "renders": 92
+  }
+ ],
+ "conditions": {
+  "h3-quick-draft": {
+   "min_ram_gb": 16,
+   "mac_app_only": false,
+   "applies_when": ""
+  },
+  "ltx-fast-draft": {
+   "min_ram_gb": 16,
+   "mac_app_only": false,
+   "applies_when": ""
+  },
+  "ltx-standard": {
+   "min_ram_gb": 48,
+   "mac_app_only": false,
+   "applies_when": ""
+  },
+  "ltx-faster": {
+   "min_ram_gb": 16,
+   "mac_app_only": true,
+   "applies_when": "Balanced clips up to 10 s at 1024×576, not with characters or styles."
+  },
+  "h3-faster": {
+   "min_ram_gb": 36,
+   "mac_app_only": true,
+   "applies_when": "Picture to video, 5 seconds. Longer Hailuo H3 clips run at Free speed for now."
+  },
+  "h3-flex-turbo": {
+   "min_ram_gb": 36,
+   "mac_app_only": false,
+   "applies_when": "In the Pinokio install."
+  },
+  "ph3-image-fast-pro": {
+   "min_ram_gb": null,
+   "mac_app_only": false,
+   "applies_when": "For the next picture after the first, at a smaller size than Free's default."
+  },
+  "h3-image-ultra": {
+   "min_ram_gb": null,
+   "mac_app_only": false,
+   "applies_when": ""
+  },
+  "ai-fill": {
+   "min_ram_gb": 48,
+   "mac_app_only": false,
+   "applies_when": ""
+  },
+  "remote": {
+   "min_ram_gb": null,
+   "mac_app_only": false,
+   "applies_when": ""
+  },
+  "h3-image-keep": {
+   "min_ram_gb": 64,
+   "mac_app_only": false,
+   "applies_when": ""
+  },
+  "h3-references": {
+   "min_ram_gb": 32,
+   "mac_app_only": false,
+   "applies_when": ""
+  },
+  "h3-reference-voices": {
+   "min_ram_gb": 32,
+   "mac_app_only": false,
+   "applies_when": ""
+  },
+  "revoice": {
+   "min_ram_gb": null,
+   "mac_app_only": false,
+   "applies_when": ""
+  },
+  "ming-design-faster": {
+   "min_ram_gb": 24,
+   "mac_app_only": false,
+   "applies_when": ""
+  }
+ },
+ "totals": {
+  "macs": 3228
+ },
+ "sample": false
+}

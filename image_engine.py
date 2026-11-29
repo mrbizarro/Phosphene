@@ -3454,13 +3454,16 @@ def _generate_ming(prompt: str, n: int, aspect: str, output_dir: Path, base_seed
     results: list[dict] = []
     ts = int(time.time() * 1000)
 
-    # Sealed Pro speed-up path: Standard (1 MP) text-to-image only; Edit and High (4 MP) stay on Free.
+    # Sealed Pro speed-up path: text-to-image at Standard (1 MP) and High (4 MP); Edit stays on Free.
     pro_script = Path(config.ming_pro_script_path) if config.ming_pro_script_path else None
-    if (config.ming_pro_profile and tier == "standard" and not used_refs
+    if (config.ming_pro_profile and tier in ("standard", "high") and not used_refs
             and pro_script is not None and pro_script.is_file()):
         import hostinfo
         import ming_image_service
-        keep_llm = bool(config.ming_pro_keep_llm) and hostinfo.total_ram_bytes() >= 48 * 1024**3
+        # High (4 MP) does not keep the 16 GiB text model loaded: its last stage needs ~11 GiB more,
+        # and both together are over the memory cap. Switching size restarts the worker once.
+        keep_llm = (bool(config.ming_pro_keep_llm) and tier == "standard"
+                    and hostinfo.total_ram_bytes() >= 48 * 1024**3)
         pro_cmd = [
             config.ming_python_path, "-c", _MING_PRO_BOOT, str(pro_script.parent),
             "--model", str(config.ming_model_dir),
@@ -3475,7 +3478,7 @@ def _generate_ming(prompt: str, n: int, aspect: str, output_dir: Path, base_seed
         def _ming_preflight(reusing: bool) -> None:
             if hostinfo.total_ram_bytes() < 24 * 1024**3:
                 raise ming_image_service.ResidencyUnavailable("Faster Ming-Image needs a 24 GB Mac or more")
-            need_gb = (6.0 if reusing else (34.0 if keep_llm else 16.0))
+            need_gb = (6.0 if reusing else (34.0 if keep_llm else 16.0)) + (4.0 if tier == "high" else 0.0)
             if hostinfo.available_bytes() < need_gb * 1024**3:
                 raise ming_image_service.ResidencyUnavailable("Not enough free memory for Faster Ming-Image")
 
@@ -3484,12 +3487,13 @@ def _generate_ming(prompt: str, n: int, aspect: str, output_dir: Path, base_seed
             png = output_dir / f"cand_{i:02d}_ming_{ts}.png"
             metrics = output_dir / f"cand_{i:02d}_ming_{ts}.json"
             if on_log:
-                on_log(f"[ming-image] image {i + 1}/{n}: standard (Pro, {aspect}), seed {seed}")
+                on_log(f"[ming-image] image {i + 1}/{n}: {tier} (Pro, {aspect}), seed {seed}")
             try:
                 info = ming_image_service.WORKER.request(
                     pro_cmd,
                     dict(
                         prompt=prompt,
+                        tier=tier,
                         aspect=str(aspect or "1:1"),
                         seed=seed,
                         transparent=bool(config.ming_transparent),
@@ -3516,6 +3520,16 @@ def _generate_ming(prompt: str, n: int, aspect: str, output_dir: Path, base_seed
                     raise
                 if on_log:
                     on_log("[ming-image] Faster could not start; rendering at normal speed")
+                results_offset = i
+                break
+            if tier == "high" and int(info.get("width") or 0) * int(info.get("height") or 0) < 3_000_000:
+                # A worker from before High was added renders its own Standard canvas: keep the job's size.
+                if on_log:
+                    on_log("[ming-image] Faster does not cover High in this install; rendering at normal speed")
+                try:
+                    png.unlink()
+                except OSError:
+                    pass
                 results_offset = i
                 break
             # Same shape as the normal-speed result below: the queue reads png_path (5.0.93 review H1).

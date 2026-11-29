@@ -4610,5 +4610,140 @@
         ]
       }
     }
+  },
+  "5.0.96": {
+    "date": "2026-11-29",
+    "headline": "A clearer Pro window, plus Hailuo H3 characters with a voice.",
+    "section": "New in this update: a clearer Pro window",
+    "free": [
+      "A clearer Pro window: plans up front, real speed numbers for your Mac, and what Pro adds."
+    ],
+    "pro": [
+      "Characters in Hailuo H3: up to 3 pictures of a person and their saved voice. They keep their look and speak in their own voice, with no training.",
+      "Re-voice: change who says a line in a finished clip. The picture and the rest of the sound stay as they are. Find it under More on any clip."
+    ],
+    "how": [
+      {
+        "id": "characters-voice",
+        "title": "How characters with voices work",
+        "pro": {
+          "video": "/assets/whats_new/how_characters_voice.mp4",
+          "poster": "/assets/whats_new/how_characters_voice.jpg",
+          "label": "Pro",
+          "caption": "New character: add pictures and pick a voice. In Hailuo H3, start each line with the character's name."
+        }
+      },
+      {
+        "id": "revoice",
+        "title": "How Re-voice works",
+        "pro": {
+          "video": "/assets/whats_new/how_revoice.mp4",
+          "poster": "/assets/whats_new/how_revoice.jpg",
+          "label": "Pro",
+          "caption": "Phosphene finds every line. Pick a voice for the lines you want to change. Before, then after."
+        }
+      }
+    ],
+    "i18n": {
+      "de": {
+        "headline": "Ein übersichtlicheres Pro-Fenster, dazu Figuren mit Stimme in Hailuo H3.",
+        "section": "Neu in diesem Update: ein übersichtlicheres Pro-Fenster",
+        "free": [
+          "Ein übersichtlicheres Pro-Fenster: die Tarife zuerst, echte Zeiten für deinen Mac und was Pro dazu bringt."
+        ],
+        "pro": [
+          "Charaktere in Hailuo H3: bis zu 3 Bilder einer Person und ihre gespeicherte Stimme. Sie behalten ihr Aussehen und sprechen mit ihrer eigenen Stimme, ganz ohne Training.",
+          "Neu vertonen: Ändere, wer eine Zeile in einem fertigen Clip spricht. Bild und restlicher Ton bleiben, wie sie sind. Zu finden unter Mehr bei jedem Clip."
+        ]
+      },
+      "es": {
+        "headline": "Una ventana de Pro más clara, además de personajes con voz en Hailuo H3.",
+        "section": "Novedad en esta actualización: una ventana de Pro más clara",
+        "free": [
+          "Una ventana de Pro más clara: los planes primero, tiempos reales para tu Mac y lo que añade Pro."
+        ],
+        "pro": [
+          "Personajes en Hailuo H3: hasta 3 imágenes de una persona y su voz guardada. Mantienen su aspecto y hablan con su propia voz, sin entrenamiento.",
+          "Cambiar voz: cambia quién dice una frase en un clip terminado. La imagen y el resto del sonido no cambian. Está en Más, en cualquier clip."
+        ]
+      },
+      "fr": {
+        "headline": "Une fenêtre Pro plus claire, plus des personnages avec voix dans Hailuo H3.",
+        "section": "Nouveau dans cette mise à jour : une fenêtre Pro plus claire",
+        "free": [
+          "Une fenêtre Pro plus claire : les formules d’abord, de vrais temps pour ton Mac et ce que Pro ajoute."
+        ],
+        "pro": [
+          "Personnages dans Hailuo H3 : jusqu’à 3 images d’une personne et sa voix sauvegardée. Ils gardent leur apparence et parlent avec leur propre voix, sans entraînement.",
+          "Changer la voix : changez qui dit une réplique dans un clip terminé. L’image et le reste du son ne bougent pas. C’est dans Plus, sur n’importe quel clip."
+        ]
+      },
+      "it": {
+        "headline": "Una finestra Pro più chiara, più personaggi con voce in Hailuo H3.",
+        "section": "Novità in questo aggiornamento: una finestra Pro più chiara",
+        "free": [
+          "Una finestra Pro più chiara: prima i piani, tempi reali per il tuo Mac e cosa aggiunge Pro."
+        ],
+        "pro": [
+          "Personaggi in Hailuo H3: fino a 3 immagini di una persona e la sua voce salvata. Mantengono il loro aspetto e parlano con la propria voce, senza addestramento.",
+          "Cambia voce: cambia chi dice una battuta in una clip finita. L’immagine e il resto del suono restano come sono. Si trova in Altro, su qualsiasi clip."
+        ]
+      },
+      "ja": {
+        "headline": "わかりやすくなったProウィンドウ。さらに Hailuo H3 で声つきキャラクター。",
+        "section": "このアップデートの新機能: わかりやすくなったProウィンドウ",
+        "free": [
+          "Proウィンドウがわかりやすくなりました。プランを最初に、あなたのMacでの実測に基づく時間、そしてProで増えること。"
+        ],
+        "pro": [
+          "Hailuo H3 のキャラクター：人物の画像を最大3枚と、保存した声。見た目を保ったまま、自分の声で話します。学習は不要です。",
+          "声を差し替え：完成したクリップのセリフを、別の声で話させることができます。映像とほかの音はそのままです。どのクリップでも「その他」から使えます。"
+        ]
+      },
+      "ko": {
+        "headline": "더 알기 쉬워진 Pro 창, 그리고 Hailuo H3의 목소리 있는 캐릭터.",
+        "section": "이번 업데이트의 새 기능: 더 알기 쉬워진 Pro 창",
+        "free": [
+          "Pro 창이 더 알기 쉬워졌습니다. 요금제를 먼저, 내 Mac의 실제 속도, 그리고 Pro가 더해 주는 것."
+        ],
+        "pro": [
+          "Hailuo H3의 캐릭터: 한 사람의 사진 최대 3장과 저장한 목소리. 모습은 그대로, 자기 목소리로 말해요. 학습은 필요 없어요.",
+          "목소리 바꾸기: 완성된 클립에서 대사를 누가 말할지 바꿀 수 있어요. 화면과 나머지 소리는 그대로예요. 어느 클립에서든 더 보기에서 찾을 수 있어요."
+        ]
+      },
+      "pt": {
+        "headline": "Uma janela do Pro mais clara, além de personagens com voz no Hailuo H3.",
+        "section": "Novo nesta atualização: uma janela do Pro mais clara",
+        "free": [
+          "Uma janela do Pro mais clara: os planos primeiro, tempos reais para o seu Mac e o que o Pro acrescenta."
+        ],
+        "pro": [
+          "Personagens no Hailuo H3: até 3 imagens de uma pessoa e a voz salva dela. Eles mantêm a aparência e falam com a própria voz, sem treinamento.",
+          "Trocar voz: mude quem diz uma fala em um clipe pronto. A imagem e o resto do som ficam como estão. Fica em Mais, em qualquer clipe."
+        ]
+      },
+      "ru": {
+        "headline": "Более понятное окно Pro, а ещё персонажи с голосом в Hailuo H3.",
+        "section": "Новое в этом обновлении: более понятное окно Pro",
+        "free": [
+          "Окно Pro стало понятнее: сначала тарифы, реальное время для вашего Mac и что добавляет Pro."
+        ],
+        "pro": [
+          "Персонажи в Hailuo H3: до 3 изображений человека и его сохранённый голос. Они сохраняют свой облик и говорят своим голосом, без обучения.",
+          "Заменить голос: поменяйте, кто произносит реплику в готовом клипе. Картинка и остальной звук не меняются. Ищите в меню «Ещё» у любого клипа."
+        ]
+      },
+      "zh-Hans": {
+        "headline": "更清晰的 Pro 窗口，另有 Hailuo H3 中会说话的角色。",
+        "section": "本次更新的新内容：更清晰的 Pro 窗口",
+        "free": [
+          "更清晰的 Pro 窗口：方案放在最前，你的 Mac 的真实速度，以及 Pro 带来的功能。"
+        ],
+        "pro": [
+          "Hailuo H3 中的角色：一个人的最多 3 张图片和已保存的声音。角色保持原有样貌，用自己的声音说话，无需训练。",
+          "替换声音：更换已完成片段中某句台词的说话人。画面和其他声音保持不变。在任意片段的“更多”里可以找到。"
+        ]
+      }
+    }
   }
 }

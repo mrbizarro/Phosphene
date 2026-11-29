@@ -1,0 +1,12 @@
+{
+  "_note": "The Pro window's plan buttons open these Whop checkouts directly (owner, 28 Nov 2026). A copy of WHOP_CHECKOUT.urls in the website repo (src/data/site.ts); scripts/sync_whop_plans.py refreshes it and test_pro_window_sell.py fails when the two disagree. Never type a plan link anywhere else.",
+  "source": "phosphene-site origin/main src/data/site.ts WHOP_CHECKOUT.urls",
+  "checked": "2026-11-28",
+  "urls": {
+    "monthly": "https://whop.com/checkout/plan_S2F8roowMhsoI/",
+    "yearly": "https://whop.com/checkout/plan_miqbE4Mv5ZH6n/",
+    "founding": "https://whop.com/checkout/plan_SvcA4uby7JRu8/",
+    "founding_cny": "https://whop.com/checkout/plan_OdQ7h55oWvWH9/",
+    "year_cny_wechat": "https://whop.com/checkout/plan_oaeZvl0WiBlSP/"
+  }
+}

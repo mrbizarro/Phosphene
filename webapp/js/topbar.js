@@ -53,10 +53,11 @@ function openPro(btn, source) {
     if (typeof openYourPro === 'function') return openYourPro({currentTarget: btn, target: btn, preventDefault() {}, stopPropagation() {}});
     return;
   }
-  // Mac app: its own Pro window (licence goes into the app). The Studio's window is the fallback
-  // for an app too old to know the message, exactly as today's Pinokio door.
-  if (nativeCorner() && nativePost({type: 'openPro', source, door: 'topbar', bar: BAR_TAG})) { proClickEvent(source); return; }
-  if (typeof openProModal === 'function') openProModal(btn, source, 'topbar');
+  // 5.0.96 (Pro window v5, owner approved 29 Nov 2026): a Free person gets the Studio's Pro window in the Mac app
+  // too (its Mac app look: plans that open Whop, this Mac's times), the same window the Studio's other Pro doors
+  // already open there. Members still go to the app's own window above (the licence lives in the app).
+  if (typeof openProModal === 'function') return openProModal(btn, source, 'topbar');
+  if (nativeCorner() && nativePost({type: 'openPro', source, door: 'topbar', bar: BAR_TAG})) proClickEvent(source);
 }
 
 function supportHref(source) {

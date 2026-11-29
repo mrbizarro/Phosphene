@@ -234,3 +234,16 @@ try { armFirstUseReport(); } catch (e) {}
   if (document.readyState === 'complete') setTimeout(go, 0);
   else window.addEventListener('load', go, { once: true });
 })();
+// TEST PANELS ONLY: `/?pro=1` opens the Pro window on load (a live preview for Mr Bizarro; `&plan=founding` rings
+// the Founding card). A real install never shows the TEST PANEL badge, so the flag does nothing there.
+(() => {
+  let q = null;
+  try { q = new URLSearchParams(window.location.search); } catch (e) { return; }
+  if (!q || q.get('pro') !== '1' || !document.querySelector('.test-badge')) return;
+  const go = () => {
+    document.querySelectorAll('.models-modal').forEach(m => { if (m.id !== 'proModal') m.style.display = 'none'; });
+    try { if (typeof openProModal === 'function') openProModal(null, 'topbar', q.get('plan') || null); } catch (e) {}
+  };
+  if (document.readyState === 'complete') setTimeout(go, 1200);
+  else window.addEventListener('load', () => setTimeout(go, 1200), { once: true });
+})();
