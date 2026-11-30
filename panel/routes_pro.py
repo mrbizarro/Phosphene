@@ -183,7 +183,8 @@ def post_pro_checkout(h, path, qs, ctype) -> None:
     if plan not in P.PRO_CHECKOUT_PLANS:
         h._json({"ok": False, "error": "unknown plan"}, 400)
         return
-    link = P.pro_checkout_link(plan)
+    door = P.pro_door_ok((form.get("door", [""])[0] or "").strip())
+    link = P.pro_checkout_link(plan, door=door)
     if not link:
         h._json({"ok": False, "error": "no checkout for this plan"}, 404)
         return

@@ -559,7 +559,7 @@ function sbEngineChip(id) {
          || { id: id, label: (id || 'ltx').toUpperCase(), mark: 'eng-mark-ltx',
               accent: '', accent_dim: '', accent_soft: '', tagline: '' };
   const why = id === 'h3'
-    ? T('storyboard.renders_on_hailuo_h3_video', 'Renders on Hailuo H3 — video, dialogue and sound together. A 75 GB install.')
+    ? T('storyboard.renders_on_h3_size', 'Renders on Hailuo H3 — video, dialogue and sound together. A {gb} GB download.', {gb: _h3SizeGb('download_gb')})
     : T('storyboard.renders_on_ltx_ships_with', 'Renders on LTX — ships with the panel, and the only engine that loads a trained character.');
   return `<span class="sb-chip sb-chip-engine" data-engine="${escapeHtml(e.id)}"
       style="--eng-accent:${escapeHtml(e.accent)};--eng-dim:${escapeHtml(e.accent_dim)};--eng-soft:${escapeHtml(e.accent_soft)}"
@@ -636,7 +636,7 @@ function sbEnginePickerHtml(active) {
     const title = o.key === 'auto'
         ? T('storyboard.the_plan_decides_per_shot', 'The plan decides per shot: a shot with one of your trained characters goes to LTX, everything else to Hailuo H3.')
       : offer ? distText(T('storyboard.hailuo_h3_isn_t_installed', 'Hailuo H3 isn’t installed yet — install it from the Phosphene sidebar in Pinokio.'),
-                         T('storyboard.hailuo_h3_isn_t_downloaded', 'Hailuo H3 isn’t downloaded yet: click to download it (about 75 GB, once).'))
+                         T('storyboard.h3_not_downloaded_size', 'Hailuo H3 isn’t downloaded yet: click to download it (about {gb} GB, once).', {gb: _h3SizeGb('download_gb')}))
       : blocked ? T('storyboard.this_mac_can_t_run', 'This Mac can’t run Hailuo H3.')
       : o.key === 'h3' ? T('storyboard.every_shot_on_hailuo_h3', 'Every shot on Hailuo H3 — it renders dialogue, voices and sound with the picture. No trained characters.')
       : T('storyboard.every_shot_on_ltx_the', 'Every shot on LTX — the built-in engine, and the only one that loads a trained character.');

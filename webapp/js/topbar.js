@@ -14,7 +14,16 @@ const IC = {
   restart: SVG('<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'),
   github: '<svg class="tb-ic tb-ic-fill" viewBox="0 0 16 16" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>',
   x: '<svg class="ph tb-ic" aria-hidden="true"><use href="#ph-x-brand"/></svg>',
+  // Earlier versions (owner, 30 Nov 2026: "an arrow with the circle ... a unique icon"): a ring that runs back
+  // around a clock face, the ring in the brand's pink to cyan. Our own drawing; the same one heads the page.
+  earlier: earlierIcon('tbEarlierGrad'),
 };
+function earlierIcon(gid, cls = 'tb-ic tb-ic-earlier') {
+  return `<svg class="${cls}" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">`
+    + `<defs><linearGradient id="${gid}" x1="3" y1="4" x2="21" y2="20" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--tb-c3, #ff2e9f)"/><stop offset=".55" stop-color="var(--tb-c2, #b14aff)"/><stop offset="1" stop-color="var(--tb-c1, #5eeaff)"/></linearGradient></defs>`
+    + `<path d="M4.6 9.2A8 8 0 1 1 4 12.9" stroke="url(#${gid})"/><path d="M3.6 4.9v4.6h4.6" stroke="url(#${gid})"/>`
+    + `<path d="M12 7.9v4.3l2.9 1.7" stroke="currentColor"/></svg>`;
+}
 
 const cls = (...names) => names.join(' ');   // class lists (kept out of the copy check, they are not words)
 function h(tag, attrs = {}, html = '') {
@@ -69,8 +78,12 @@ function openSupport(ev, source) {
     const fd = new URLSearchParams({event: 'support_click', where: source, bar: BAR_TAG});
     fetch('/analytics/ui', {method: 'POST', body: fd, keepalive: true}).catch(() => {});
   } catch (_) {}
-  if (nativeCorner() && nativePost({type: 'openSupport', source, bar: BAR_TAG})) { if (ev) ev.preventDefault(); return; }
-  // Pinokio: the link itself opens the contact page (href carries the tag).
+  const screen = typeof supportScreen === 'function' ? supportScreen() : 'unknown';
+  if (nativeCorner() && nativePost({type: 'openSupport', source, kind: 'question', screen, bar: BAR_TAG})) { if (ev) ev.preventDefault(); return; }
+  // Pinokio (29 Nov 2026): the Studio's own message form, with "Include diagnostics" ticked above
+  // Send, instead of the website's contact page (which can carry no diagnostics). Without the form
+  // (an old page), the link itself still opens the contact page (href carries the tag).
+  if (typeof openBugModal === 'function') { if (ev) ev.preventDefault(); openBugModal('question', screen); }
 }
 
 // ---------------------------------------------------------------- update state, read from the live pills
@@ -185,6 +198,14 @@ function ctlAvatar() {
     '<img src="/assets/bizarro-avatar.jpg" alt="">');
 }
 
+// Earlier versions, right beside the version (owner, 30 Nov 2026: "it should be right by the version"): opens the
+// page that lists the releases of the last 10 days (Settings > Updates > Earlier versions, settings.js).
+function ctlEarlier() {
+  const label = T('topbar.earlier_versions', 'Earlier versions');
+  return h('button', {type: 'button', class: cls('tb-btn', 'tb-icon', 'tb-earlier'), title: label, 'aria-label': label,
+    onclick: () => { if (typeof openEarlierVersions === 'function') openEarlierVersions(); }}, IC.earlier);
+}
+
 // The version + update control. Up to date it is the quiet version label ("v5.0.87"); while an
 // update waits it becomes one pink chip: arrow, the word Update, the new number ("Update 5.0.88").
 // The owner picked design 1 with design 5's update chip (26 Nov). Restart, busy and problem states
@@ -221,8 +242,8 @@ function mount() {
     // A Mac app older than 5.0.95 (no __phosTopbarCorner) still draws Support and Get Pro in its own
     // window strip and wants licence keys in the app: the bar leaves those two to it (5.0.95 review).
     corner: (mac() && !nativeCorner())
-      ? [ctlHealth(), ctlVersion(), ctlBug('icon'), '|', ctlGitHub(), ctlX(), ctlAvatar()]
-      : [ctlHealth(), ctlVersion(), ctlBug('icon'), '|', ctlSupport('word'), ctlPro('pill'), '|', ctlGitHub(), ctlX(), ctlAvatar()],
+      ? [ctlHealth(), ctlVersion(), ctlEarlier(), ctlBug('icon'), '|', ctlGitHub(), ctlX(), ctlAvatar()]
+      : [ctlHealth(), ctlVersion(), ctlEarlier(), ctlBug('icon'), '|', ctlSupport('word'), ctlPro('pill'), '|', ctlGitHub(), ctlX(), ctlAvatar()],
   };
   const pick = header.querySelector('.engine-pick');
   const box = (cls, list) => {
@@ -324,4 +345,4 @@ function watch() {
 
 // Run once from main.js (startup calls live there, docs/ARCHITECTURE.md).
 function topbarInit() { mount(); }
-Object.assign(globalThis, { topbarInit, topbarTag: BAR_TAG });
+Object.assign(globalThis, { topbarInit, topbarTag: BAR_TAG, earlierIcon });

@@ -1,0 +1,251 @@
+{
+ "_comment": "Hailuo H3 ready-made packs for 16 GB and up: our Q6 video model plus EITHER the H3 text encoder re-quantised to 4-bit (Compact, text-encoder-q4/) OR a text adapter that lets the LTX-2.5 Gemma 4 12B stand in for the 28.2 GB H3 text encoder (Smallest, text-adapter/). Both share h3-dit-q6/ and the licence files. ONE place for where it is hosted: change base_url (and revision) to switch hosts. hosted=false = not uploaded yet: the screens never offer either pack and the fetcher refuses unless PHOSPHENE_H3_SMALL_BASE_URL points at a stand-in (tests, local rigs). files = the hosted repo's files with sizes and sha256. The MiniMax territory rule is unchanged: a pack is offered only after the H3 licence screen, exactly like today's H3 download.",
+ "hosted": true,
+ "base_url": "https://huggingface.co/Mrbizarro/minimax-h3-small-pack/resolve/{revision}/",
+ "revision": "c0daaf599acadb78ca4bb426a8fa382d5cf5eee4",
+ "adapter": "round2b (29 Nov 2026, provisional until round 2 ends)",
+ "ram_gb_min": 16,
+ "ram_gb_max": 48,
+ "q4": {
+  "ram_gb_min": 16,
+  "ram_gb_max": null,
+  "encoder_rel": "text-encoder-q4/text_encoder.safetensors",
+  "_note": "Compact: the H3 text encoder with its 50 language layers at 4-bit (vision 8-bit, word table unchanged); read by scripts/h3_small/lowbit.py through the Studio launcher, no engine pin move. Offered from 16 GB, no top."
+ },
+ "pictures": "text-only",
+ "image_pictures": "full-encoder",
+ "_image_pictures": "The same choice for a MiniMax-H3-Image edit with reference pictures on the small pack. Kept full-encoder: only video was proven text-only (30 Nov 2026: 2 start-picture clips, 2 ten-second chains and a 1-picture References clip on Smallest alone, every line heard exactly, likeness held; release 5.0.98 report).",
+ "_pictures": "How a render with pictures (first frame, References) reads its text on the small pack. text-only = Gemma+adapter for the words; the picture reaches the model through the video rows. full-encoder = needs ddalcu-q8/text_encoder.safetensors (28.2 GB), fetched the first time a picture render asks for it.",
+ "gemma": {
+  "local_dir": "mlx_models/gemma4-12b-ltx25-q4",
+  "required_files_key": "gemma4_25",
+  "download_bytes": 6731450742
+ },
+ "files": [
+  {
+   "path": "LICENSE",
+   "bytes": 17604,
+   "sha256": "59b99642b95ea21630e311198ddbfffbfe05aadba0c2f5d884cbdf4efcc90f44"
+  },
+  {
+   "path": "MODIFICATIONS.md",
+   "bytes": 2266,
+   "sha256": "ab4d806f2dba0c5f0bf02012c63054ae9b273152b5172ae9a6465c715521db35"
+  },
+  {
+   "path": "NOTICE",
+   "bytes": 121,
+   "sha256": "154fe7fbdf198395d53c57d6786b2fbf7e63a083ff70843c5ef78c0c7303d91a"
+  },
+  {
+   "path": "README.md",
+   "bytes": 1096,
+   "sha256": "b9b30fc5d6a60d5135359bb0414812845a50e8fc3e087df3a2331eb7ea0be70c"
+  },
+  {
+   "path": "h3-dit-q6/config.json",
+   "bytes": 554,
+   "sha256": "bf906c604b7d81a939921cc40c2b758e6d7db6693c47e0d60f3f2c79fb85c2cf"
+  },
+  {
+   "path": "h3-dit-q6/model-00001.safetensors",
+   "bytes": 453264094,
+   "sha256": "a7ca6eb049536606d15fbcd81123c3750a450c0bf29be39c65ae96bad80e703c"
+  },
+  {
+   "path": "h3-dit-q6/model-00002.safetensors",
+   "bytes": 514938891,
+   "sha256": "8959e6b24101ebeb9564b87792ae8e709872b5849e20c1c2d59c2aec073dcba0"
+  },
+  {
+   "path": "h3-dit-q6/model-00003.safetensors",
+   "bytes": 445329902,
+   "sha256": "8301ae7990360464f5c12c6235be6a2025803c8a978ac0460695ff820df5639f"
+  },
+  {
+   "path": "h3-dit-q6/model-00004.safetensors",
+   "bytes": 514938907,
+   "sha256": "9d2b44071a33bcc4c08baa31bf26b404d26736019b8ca9717cf5aedf1c48a2b3"
+  },
+  {
+   "path": "h3-dit-q6/model-00005.safetensors",
+   "bytes": 445329874,
+   "sha256": "c30d8ad2aab33662d363ef46d2cdf3b39bb0fb5b969774a91d361ae9b1e24714"
+  },
+  {
+   "path": "h3-dit-q6/model-00006.safetensors",
+   "bytes": 514938909,
+   "sha256": "728f587ab611615380ed938d8d7aa6c88fcc5837571a163b618305dd7fabcb20"
+  },
+  {
+   "path": "h3-dit-q6/model-00007.safetensors",
+   "bytes": 445329902,
+   "sha256": "0366e77079cb5e704427f61ad4dd3948ade475460ebdfd95f477477f2142a191"
+  },
+  {
+   "path": "h3-dit-q6/model-00008.safetensors",
+   "bytes": 514938894,
+   "sha256": "c896f4fb9f23c74aa40991ebcfe673919d08824201a48f5a123f72cd60f686c9"
+  },
+  {
+   "path": "h3-dit-q6/model-00009.safetensors",
+   "bytes": 445329865,
+   "sha256": "58f9aa4b6c744cff83bb98aee30661dc7477e4e526f467ba9417e9e84c41c970"
+  },
+  {
+   "path": "h3-dit-q6/model-00010.safetensors",
+   "bytes": 514938897,
+   "sha256": "a338ab4c432f77fd2ff3e5a236e64578ce5cb32b8fabfda5dd42c7fddf32d490"
+  },
+  {
+   "path": "h3-dit-q6/model-00011.safetensors",
+   "bytes": 445329898,
+   "sha256": "4e2d551213cf0324e0ed11c9135dd46fa6ffb85f995028fb8d34fb7318b8b6f5"
+  },
+  {
+   "path": "h3-dit-q6/model-00012.safetensors",
+   "bytes": 514938895,
+   "sha256": "b97b784ca374edc7e76542f70cd2ce1bf82be50c848d4b0d6d2b9db7b9766b04"
+  },
+  {
+   "path": "h3-dit-q6/model-00013.safetensors",
+   "bytes": 445329904,
+   "sha256": "e085f8d8aff18144628e4f26fc92407903753aab091a361ca6fe03945eb5e889"
+  },
+  {
+   "path": "h3-dit-q6/model-00014.safetensors",
+   "bytes": 514938891,
+   "sha256": "0ddaac7154c783144c1f8ecbb6636f249f9fe69ebc851ac42d1879dc8246b7e8"
+  },
+  {
+   "path": "h3-dit-q6/model-00015.safetensors",
+   "bytes": 445329900,
+   "sha256": "1227c3af66d127196466248d46a6343d225003541e71f034d89e1e004f2e0e0e"
+  },
+  {
+   "path": "h3-dit-q6/model-00016.safetensors",
+   "bytes": 514938899,
+   "sha256": "2bb325c3878de38a9a481a0ceaf28c38a69b0ab409ee895d14014b8914352e6c"
+  },
+  {
+   "path": "h3-dit-q6/model-00017.safetensors",
+   "bytes": 445329904,
+   "sha256": "e1e42d6afeadbdbb2c2727e427e126837381660190fa14bee23e097ae334957a"
+  },
+  {
+   "path": "h3-dit-q6/model-00018.safetensors",
+   "bytes": 514938911,
+   "sha256": "87cf39d704c93e6b958f2431b4fa30fe29b70517c8c64cb89301a73c4b14598c"
+  },
+  {
+   "path": "h3-dit-q6/model-00019.safetensors",
+   "bytes": 445329884,
+   "sha256": "bcaea9f8651b7a464455c929bf8ef69488da16b366ea05155340a8a702e2baba"
+  },
+  {
+   "path": "h3-dit-q6/model-00020.safetensors",
+   "bytes": 514938921,
+   "sha256": "44b76d2a99028a44ec30e1f219fcfb31448eaf1b0101d3930fa1f573a28bfc2b"
+  },
+  {
+   "path": "h3-dit-q6/model-00021.safetensors",
+   "bytes": 445329880,
+   "sha256": "0cefa3c688b67e3c762ba44de24a010dceb0444aad10f200108c6030fa2fc597"
+  },
+  {
+   "path": "h3-dit-q6/model-00022.safetensors",
+   "bytes": 514938895,
+   "sha256": "dd5d65e4a9458263ba260f649fe2c863635f4348f4e900b169d4ebb7d998094d"
+  },
+  {
+   "path": "h3-dit-q6/model-00023.safetensors",
+   "bytes": 445329870,
+   "sha256": "b4a6c6cd95e853772e5f748878eddc3bfdbb5ccb7d3b6ed13ecce8bd2f4ac102"
+  },
+  {
+   "path": "h3-dit-q6/model-00024.safetensors",
+   "bytes": 514938913,
+   "sha256": "dceddd74a57f0fa5abcfc8f11db97bbf259a45759749b713da292df11a6527ab"
+  },
+  {
+   "path": "h3-dit-q6/model-00025.safetensors",
+   "bytes": 445329910,
+   "sha256": "ba6ab4f188d7541043f5ebd09fcd7223c28a6a3b8aa5542d74cb7239cce7a41d"
+  },
+  {
+   "path": "h3-dit-q6/model-00026.safetensors",
+   "bytes": 514938913,
+   "sha256": "ee386e6545becdbd155cbef5dadded262895a6f120ae20c5eeddc8b99d8ed5a0"
+  },
+  {
+   "path": "h3-dit-q6/model-00027.safetensors",
+   "bytes": 445329884,
+   "sha256": "4fc0e28b6532c64fcd2d287347ff9b60de839c8a881f4b570267a3c7df2875ab"
+  },
+  {
+   "path": "h3-dit-q6/model-00028.safetensors",
+   "bytes": 514938899,
+   "sha256": "089caa7e8e7a420056061bf65c37c4cb81dafd15257cae1b1c250815682e275d"
+  },
+  {
+   "path": "h3-dit-q6/model-00029.safetensors",
+   "bytes": 445329874,
+   "sha256": "4e0cd22c2ea9135bb3a6a7dd0c63c2e6132ecca6eac2a5f635c460e8f3c77925"
+  },
+  {
+   "path": "h3-dit-q6/model-00030.safetensors",
+   "bytes": 514938906,
+   "sha256": "84286e78f8b8448ca5263e577270d956bf69f4eefb3f5e8cfa39cb16d5e775a5"
+  },
+  {
+   "path": "h3-dit-q6/model-00031.safetensors",
+   "bytes": 445329879,
+   "sha256": "fd2fa44f29f74963307a22eb3e966a61986f0a233f40eeca9a03151683a9e881"
+  },
+  {
+   "path": "h3-dit-q6/model-00032.safetensors",
+   "bytes": 514938870,
+   "sha256": "f7d7571cbf18e44e78fb0477f870817c08cde9bb0acf17d4e17a8ac83c5598e6"
+  },
+  {
+   "path": "h3-dit-q6/model-00033.safetensors",
+   "bytes": 445329875,
+   "sha256": "9c5520d672752c28a5776402324a4921c96085b2d306f16ffa9e57dc0f9417a8"
+  },
+  {
+   "path": "h3-dit-q6/model-00034.safetensors",
+   "bytes": 498982958,
+   "sha256": "f5a0666b565db99584ade64ed37b988931383c33ae6bd8115b9dede0d0750a5b"
+  },
+  {
+   "path": "h3-dit-q6/model-00035.safetensors",
+   "bytes": 377860718,
+   "sha256": "788854c2b68e6dc3e299a37f0603a372e51c01eead5d6eb1fab71a7c0c524fb9"
+  },
+  {
+   "path": "h3-dit-q6/model.safetensors.index.json",
+   "bytes": 61854,
+   "sha256": "33f3960901990f4dcc3cc9dcd8fbc0394feb626cb8ba99f9e2b89bdac3223ddf"
+  },
+  {
+   "path": "h3-dit-q6/quant_config.json",
+   "bytes": 99,
+   "sha256": "b75cabe70a63143a3a1af5313cf9c4f94631996caca2bb17f57ba89c77f48dde"
+  },
+  {
+   "path": "text-adapter/h3_text_adapter_gemma4_ltx25.safetensors",
+   "bytes": 459006620,
+   "sha256": "2cdaeaa1dff7120eba57d0db367085a828ac86df7ed7f3eeeea08051c54b2f14"
+  },
+  {
+   "path": "text-adapter/qwen_token0_sink.npy",
+   "bytes": 20608,
+   "sha256": "76395a2cf7a00e057d4bf87eb1a0c17b495163a50dada322e293abae92e98697"
+  },
+  {
+   "path": "text-encoder-q4/text_encoder.safetensors",
+   "bytes": 16033045440,
+   "sha256": "77052c7bbab83f8081d26c2077e6b60b9de6b554c4720a53b2b1c7527742adb1"
+  }
+ ]
+}

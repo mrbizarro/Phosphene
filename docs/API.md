@@ -1094,6 +1094,13 @@ An agent that gets this answer should ask the person to open Phosphene once and 
 which answers `issueUrl` plus `target`) follow one switch, `report_links.TARGET`: `github`, `gitlab` or
 `mail` (support@phosphene.video, the shipped value while GitHub is unreachable).
 
+**Support diagnostics.** `GET /panel/support-diagnostics?screen=<word>` answers `{id, diagnostics}`:
+the fixed support payload (schema `support-diag/1`, `support_diagnostics.py`; no prompts, paths, file
+names, keys) frozen under `id` for 30 minutes. `POST /panel/support-diagnostics/send` with JSON
+`{id, screen, code?}` uploads that frozen copy to the support server and answers `{ok, code}` (a
+`D-` code the email then carries) or, with a Support `S-` code, `{ok, code, ticket}`; offline answers
+`{ok: false, error: "offline"}` (502). Called only when the person leaves "Include diagnostics" ticked.
+
 ### `POST /licences/accept`
 
 Form fields `key=<licence key>`, `version=<version shown by GET /licences>` and

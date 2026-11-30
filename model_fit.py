@@ -35,7 +35,7 @@ INTERVAL_SEC = 6 * 3600
 VERDICTS = ("fits", "tight", "no")
 BASES = ("measured", "fleet", "held", "rule", "chosen")
 # The chooser's own download actions. A recommendation can only name these.
-QUEUE_IDS = ("ltx", "ltx_q8", "flux2", "h3", "pictures", "music", "voice")
+QUEUE_IDS = ("ltx", "ltx_q8", "flux2", "flux3", "h3", "pictures", "music", "voice")
 GROUPS = ("video", "pictures", "music", "voice", "addons")
 
 _lock = threading.Lock()
@@ -416,8 +416,10 @@ def presets(t: dict, cards: list, parts: dict, ram_gb: float, free: int | None, 
 # start from what they want to make, each already set to the version that runs best here).
 # Each kind lists its candidate rows best first; a refreshed table may override the list
 # with a "makes" key of the same shape, but it can only name rows the Studio offers.
-MAKES = (("video", ("ltx",)), ("pictures", ("flux2",)), ("music", ("music",)),
-         ("voice", ("voice",)), ("detailed", ("h3",)))
+# Pictures (owner, 30 Nov 2026: "FLUX.2 should not be there; instead H3 Image and/or FLUX.3"): two
+# picture cards, FLUX.3 [klein] and MiniMax-H3-Image. FLUX.2 [klein] stays on the Models page.
+MAKES = (("video", ("ltx",)), ("pictures", ("flux3",)), ("h3_pictures", ("pictures",)),
+         ("music", ("music",)), ("voice", ("voice",)), ("detailed", ("h3",)))
 
 
 def makes(t: dict, cards: list, ram_gb: float) -> list:
@@ -440,7 +442,26 @@ def makes(t: dict, cards: list, ram_gb: float) -> list:
         runs = [i for i in offered if by_id[i].get("fits", True)
                 and (cell(t, i, ram_gb) or {}).get("v", "fits") != "no"]
         out.append({"kind": kind, "id": (runs or offered)[0]})
+    # Owner, 29 Nov 2026: on a Mac that runs Hailuo H3 it is the first thing offered, ahead of
+    # LTX. Where it does not run (8 GB, or not offered here) the order stays as it was.
+    if h3_runs(t, cards, ram_gb):
+        out.sort(key=lambda m: m["id"] != "h3")
     return out
+
+
+def h3_runs(t: dict, cards: list, ram_gb: float) -> bool:
+    """Hailuo H3 is offered by this Studio and runs on this Mac (the code's own gate and the
+    table's verdict), whatever the free space: then it is shown first and highlighted."""
+    c = next((c for c in cards if c.get("id") == "h3"), None)
+    return bool(c and c.get("enabled", True) and c.get("fits", True)
+                and (cell(t, "h3", ram_gb) or {}).get("v", "fits") != "no")
+
+
+def older_base_chip(chip: str) -> bool:
+    """An M1 to M4 without Pro, Max or Ultra: on 16 GB these are the Macs where a Hailuo H3
+    clip is slow, because of the chip, not the memory (measured on real Macs, Nov 2026)."""
+    k = _chip_rank(chip)
+    return bool(k and k[0] <= 4 and k[1] == 0)
 
 
 def status_line() -> str:

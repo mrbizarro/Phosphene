@@ -1808,7 +1808,7 @@ async function h3FlexTurboInstall() {
   try {
     const r = await fetch('/h3/flex-turbo/install', { method: 'POST' });
     const j = await r.json().catch(() => ({}));
-    if (r.status === 402) { if (typeof openProModal === 'function') openProModal(); return; }
+    if (r.status === 402) { if (typeof openProModal === 'function') openProModal(null, 'feature_gate', null, 'refusal.h3-flex-turbo'); return; }
     if (r.status === 503 && j.pro_setup) { proAddonGetReady(T('engines.faster_flex_turbo', 'Faster Flex Turbo')); return; }
     if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
     toast(j.already_installed ? T('engines.h3_flex_turbo_is_already', 'H3 Flex Turbo is already installed.')
@@ -1823,7 +1823,7 @@ function h3FlexTurboPickerClick() {
   const st = h3FlexTurboPickerStatus();
   if (!st.capable) return;
   if (!st.pro_active) {
-    if (typeof openProModal === 'function') openProModal();
+    if (typeof openProModal === 'function') openProModal(null, 'feature_gate', null, 'chip.h3-flex-turbo');
     else if (typeof phosToast === 'function') phosToast(T('engines.h3_flex_turbo_is_part_2', 'H3 Flex Turbo is part of Phosphene Pro.'), { kind: 'info' });
     return;
   }

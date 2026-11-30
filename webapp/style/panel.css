@@ -17592,8 +17592,7 @@ html[data-theme="light"] .tool-rail .rail-foot .models-rail-btn.active { backgro
 .mdl-section[data-kind="video"], .mdl-section[data-group="video"] { --kind: var(--mdl-video); }
 .mdl-section[data-kind="image"], .mdl-section[data-group="image"] { --kind: var(--mdl-image); }
 .mdl-section[data-kind="audio"], .mdl-section[data-group="audio"] { --kind: var(--mdl-audio); }
-.mdl-section-title::before, .mdl-section > .mdl-group-head .mdl-group-title::before { content: ""; display: inline-block; width: 8px; height: 8px;
-  margin-inline-end: 8px; border-radius: 2px; background: var(--kind, var(--v3-hover-line)); vertical-align: 1px; }
+/* Section titles carry no coloured kind dot (29 Nov 2026 polish: calm, like the Models page). */
 .mdl-section .mdl-tiles { grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); }
 .mdl-tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .mdl-tile { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: 10px; overflow: hidden;
@@ -17604,6 +17603,118 @@ html[data-theme="light"] .tool-rail .rail-foot .models-rail-btn.active { backgro
 .mdl-tile.is-on, .mdl-tile.is-on:hover { border-color: transparent;
   background: linear-gradient(var(--v3-chosen), var(--v3-chosen)) padding-box, var(--v3-ring) border-box; box-shadow: var(--v3-glow); }
 .mdl-tile-media.mdl-thumb { width: 100%; aspect-ratio: 2.2 / 1; border-radius: 0; box-shadow: none; }
+/* Hailuo H3 first (owner, 29 Nov 2026): on a Mac that runs it, the recommended video model is
+   the wider tile, with a quiet logo-colour edge even before it is ticked, and its badge. */
+.mdl-section.has-best .mdl-tiles { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.mdl-tile.is-best:not(.is-on) { border-color: rgba(177, 74, 255, .55); box-shadow: 0 0 0 1px rgba(177, 74, 255, .18), 0 6px 22px rgba(177, 74, 255, .12); }
+.mdl-badge.is-best { color: var(--text); border: 1px solid transparent; box-shadow: none;
+  background: linear-gradient(var(--v3-chosen), var(--v3-chosen)) padding-box, var(--v3-ring) border-box; }
+.mdl-ctrl-row.is-best { background: linear-gradient(90deg, rgba(177, 74, 255, .09), transparent 65%); }
+.mdl-ctrl-desc.is-note { margin-top: 4px; color: var(--text); }
+.mdl-tile .mdl-note.is-plain { color: var(--text); }
+.mdl-tile[data-id] .mdl-note.is-plain::before { display: none; }
+/* Hailuo H3 download options (owner, 29 Nov 2026): the best one pre-selected, the others a
+   click away, one this Mac cannot run shown disabled with its reason. Logo colours only. */
+.mdl-opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+.mdl-opt { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; flex: 1 1 150px; width: auto;
+  padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border, rgba(255,255,255,.14));
+  background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: start; cursor: pointer; }
+.mdl-opt:hover:not(:disabled) { border-color: rgba(177, 74, 255, .6); }
+.mdl-opt.is-on { border-color: transparent;
+  background: linear-gradient(var(--v3-chosen), var(--v3-chosen)) padding-box, var(--v3-ring) border-box; }
+.mdl-opt:disabled { opacity: .5; cursor: not-allowed; }
+.mdl-opt-name { font-weight: 600; }
+.mdl-opt-sub { font-size: 13px; color: var(--muted, rgba(255,255,255,.62)); }
+.mdl-opt.is-on .mdl-opt-sub { color: var(--text); }
+.mdl-ctrl-ver .mdl-opts { margin: 0; max-width: 190px; flex-direction: column; }
+.mdl-ctrl-ver .mdl-opt { flex: none; width: 100%; padding: 5px 10px; }
+/* Small pack: one plain line under the options (what it is, with this Mac's numbers). */
+.mdl-opt-line { margin: 8px 0 0; font-size: 13px; color: var(--text); line-height: 1.4; }
+.mdl-opt-line.is-sub { margin-top: 2px; color: var(--muted, rgba(255,255,255,.62)); font-size: 13px; }
+.mdl-acts .mdl-btn.is-switch { color: var(--text); white-space: normal; max-width: 200px; height: auto; min-height: 30px; padding: 5px 11px; line-height: 1.3; text-align: center; }
+.mdl-quick { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--border, rgba(255,255,255,.1));
+  font-size: 13px; color: var(--muted, rgba(255,255,255,.7)); }
+.mdl-quick .mdl-link { font-size: 13px; }
+
+/* ---- The first run, harmonized (owner, 30 Nov 2026: "The Hailuo part is huge, and the others are not so big ...
+   harmonize the thing and make sure it looks professional"). One grid: every card the same width and height, video,
+   image and audio aligned on the same columns (subgrid). Hailuo H3 leads by being first, by its badge and its edge,
+   not by size. Its pack choice and numbers sit in one row of their own under the video cards. Three columns, then
+   two, then one, by the page's own width (container query). */
+.mdl-body:has(> .mdl-first) { container-type: inline-size; }
+.mdl-sections.mdl-first { --mdl-cols: 3; --mdl-gap: 16px; max-width: 1180px; }
+.mdl-sections.mdl-first { display: grid; grid-template-columns: repeat(var(--mdl-cols), minmax(0, 1fr)); gap: 28px var(--mdl-gap); align-items: stretch; }
+.mdl-first .mdl-section { display: grid; grid-column: span var(--span, 1); grid-template-columns: subgrid; grid-template-rows: auto 1fr;
+  max-width: none; flex: none; align-content: start; }
+.mdl-first .mdl-section-title { grid-column: 1 / -1; margin: 0 0 12px; font-size: 13px; font-weight: 650; letter-spacing: .04em; color: var(--muted); }
+.mdl-first .mdl-section .mdl-tiles { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: var(--mdl-gap); }
+/* 5.0.98 round 5: the image row has two cards (FLUX.3 [klein], MiniMax-H3-Image), so it no longer fits beside the two
+   video cards; the Hailuo H3 pack row stays right under the video cards, then images, then audio. */
+.mdl-first .mdl-h3pack { order: 1; }
+.mdl-first .mdl-section[data-kind="image"] { order: 2; }
+.mdl-first .mdl-section[data-kind="audio"] { order: 3; }
+.mdl-first .mdl-tile-media.mdl-thumb { aspect-ratio: 2 / 1; }
+.mdl-first .mdl-tile-body { gap: 8px; padding: 14px 16px 16px; }
+.mdl-first .mdl-tile-title { flex-wrap: nowrap; min-width: 0; min-height: 28px; align-items: center; }
+.mdl-first .mdl-tile-name { flex: none; }
+.mdl-first .mdl-tile-title .mdl-ver { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mdl-first .mdl-tile-title .mdl-badge { flex: none; margin-inline-start: auto; }
+/* Two lines of description on every card, so the numbers start at the same height everywhere. */
+.mdl-first .mdl-tile .mdl-what { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  min-height: calc(2 * 1.38em); }
+.mdl-first .mdl-facts { flex-wrap: nowrap; gap: 0 28px; min-height: 78px; margin-top: 4px; padding-top: 10px; }
+.mdl-first .mdl-facts .is-time { flex: 0 1 auto; flex-direction: column; gap: 1px; }
+.mdl-first .mdl-facts .mdl-est { white-space: normal; }
+.mdl-first .mdl-tile .mdl-note { margin-top: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.mdl-first.has-notes .mdl-tile .mdl-note { min-height: calc(2 * 1.35em); }
+.mdl-first.has-notes .mdl-tile .mdl-note:empty { display: -webkit-box; }
+.mdl-first .mdl-tile.is-best:not(.is-on) { box-shadow: 0 0 0 1px rgba(177, 74, 255, .18), 0 8px 26px rgba(177, 74, 255, .10); }
+
+/* Hailuo H3's pack row: a title and one segmented control on the left, at most three short lines on the right. */
+.mdl-h3pack { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 32px; align-items: start;
+  margin-top: -12px; padding: 16px 18px; border-radius: 10px; border: 1px solid var(--v3-line-soft); background: var(--panel); }
+.mdl-h3pack.is-on { border-color: rgba(177, 74, 255, .38); }
+.mdl-h3pack-head { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mdl-h3pack-title { margin: 0; font-family: var(--sans); font-size: 14px; font-weight: 650; color: var(--text); }
+.mdl-opts.is-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 3px;
+  border-radius: 10px; background: color-mix(in srgb, var(--text) 5%, transparent); box-shadow: inset 0 0 0 1px var(--v3-line-soft); }
+.mdl-opts.is-seg .mdl-opt { flex: none; width: auto; min-height: 50px; justify-content: center; padding: 6px 10px; border: 1px solid transparent;
+  border-radius: 8px; background: transparent; }
+.mdl-opts.is-seg .mdl-opt:hover:not(:disabled):not(.is-on) { border-color: transparent; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.mdl-opts.is-seg .mdl-opt.is-on { border-color: transparent; background: linear-gradient(var(--v3-chosen), var(--v3-chosen)) padding-box, var(--v3-ring) border-box; }
+.mdl-opts.is-seg .mdl-opt-name { font-size: 13.5px; white-space: nowrap; }
+.mdl-opts.is-seg .mdl-opt-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.mdl-h3pack-info { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mdl-h3pack-what { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--text); }
+.mdl-h3pack-nums { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 8px 40px; margin: 0; }
+.mdl-h3pack-nums > div { display: flex; flex-direction: column; gap: 1px; }
+.mdl-h3pack-nums dt { font-family: var(--mono); font-size: 13px; color: var(--v2-dim); }
+.mdl-h3pack-nums dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 14px; color: var(--text); white-space: nowrap; }
+.mdl-h3pack-nums dd small { display: block; font-size: 13px; color: var(--v2-dim); white-space: normal; }
+.mdl-h3pack-sub, .mdl-h3pack .mdl-quick { margin: 0; padding: 0; border: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+
+@container (max-width: 880px) {
+  .mdl-sections.mdl-first { --mdl-cols: 2; }
+  .mdl-first .mdl-section { grid-column: 1 / -1; }
+  .mdl-first .mdl-section[data-kind], .mdl-first .mdl-h3pack { order: 0; }
+  .mdl-h3pack { grid-template-columns: minmax(0, 1fr); margin-top: -14px; }
+}
+@container (max-width: 560px) {
+  .mdl-sections.mdl-first { --mdl-cols: 1; row-gap: 24px; }
+  .mdl-h3pack { padding: 14px; }
+  /* A phone-wide card: names and pack labels wrap instead of cutting off. */
+  .mdl-first .mdl-tile-title { flex-wrap: wrap; }
+  .mdl-first .mdl-tile-title .mdl-badge { margin-inline-start: 0; }
+  .mdl-first .mdl-tile .mdl-what { -webkit-line-clamp: 4; min-height: 0; }
+  .mdl-first .mdl-tile .mdl-note { -webkit-line-clamp: unset; display: block; }
+  .mdl-first.has-notes .mdl-tile .mdl-note { min-height: 0; }
+  .mdl-first.has-notes .mdl-tile .mdl-note:empty { display: none; }
+  .mdl-opts.is-seg .mdl-opt-sub { white-space: normal; }
+  /* Phone width: "about 51 min at 100 Mbps" wraps inside the pack row instead of running off it. */
+  .mdl-h3pack-nums dd { white-space: normal; }
+  .mdl-first .mdl-facts { min-height: 0; }
+}
+
 .mdl-tile-media.is-sound { padding-inline: 14px 12px; gap: 12px; }
 .mdl-tile-media.is-sound .mdl-wave { height: 36px; }
 .mdl-tile-media.is-icon img { width: 30px; height: 30px; }
@@ -17653,7 +17764,13 @@ html[data-theme="light"] .tool-rail .rail-foot .models-rail-btn.active { backgro
 .mdl-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .mdl-thumb.is-sound { display: flex; align-items: center; background: var(--panel-2); }
 .mdl-wave { flex: 1; display: flex; align-items: center; gap: 2px; }
-.mdl-wave i { flex: 1; height: calc(var(--v) * 100%); min-height: 2px; border-radius: 1px; background: var(--hue, var(--muted)); opacity: .9; }
+/* Songs and voices: a picture like the video and image cards, the sample's play button over its lower corner. */
+.mdl-thumb.is-sound-pic .mdl-play { position: absolute; inset-inline-start: 12px; bottom: 12px; z-index: 1;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .25); }
+.mdl-ctrl-thumb.is-sound-pic .mdl-play, .mdl-item .mdl-thumb.is-sound-pic .mdl-play { inset-inline-start: 6px; bottom: 6px; width: 24px; height: 24px; }
+.mdl-ctrl-thumb.is-sound-pic .mdl-play::after, .mdl-item .mdl-thumb.is-sound-pic .mdl-play::after { left: 9px; top: 6px; border-width: 6px 0 6px 8px; }
+.mdl-ctrl-thumb.is-sound-pic .mdl-play.is-playing::after, .mdl-item .mdl-thumb.is-sound-pic .mdl-play.is-playing::after { left: 7px; top: 7px; width: 10px; height: 10px; border: 0; background: linear-gradient(90deg, var(--v3-page) 0 3px, transparent 3px 7px, var(--v3-page) 7px); }
+.mdl-wave i { flex: 1; height: calc(var(--v) * 100%); min-height: 2px; border-radius: 1px; background: var(--muted); opacity: .7; } /* calm grey, not the kind colour (29 Nov 2026 polish) */
 .mdl-play { flex: none; position: relative; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--text); cursor: pointer; padding: 0; }
 .mdl-play::after { content: ""; position: absolute; left: 13px; top: 10px; border-style: solid; border-width: 7px 0 7px 11px;
   border-color: transparent transparent transparent var(--v3-page); }
@@ -17690,7 +17807,7 @@ html[data-theme="light"] .tool-rail .rail-foot .models-rail-btn.active { backgro
 .mdl-drive:disabled { cursor: default; opacity: .6; }
 .mdl-drive strong { font-size: 15px; }
 .mdl-drive-free { font-family: var(--mono); font-size: 13px; color: var(--muted); }
-.mdl-drive-tag { font-size: 13px; font-weight: 600; color: var(--success); }
+.mdl-drive-tag { font-size: 13px; font-weight: 600; color: var(--site-cyan, #5eeaff); } /* design colours (30 Nov 2026): cyan, not a status green */
 .mdl-drive-note { font-size: 13px; color: var(--muted); }
 .mdl-drive-note.is-warn { color: var(--warning); }
 
@@ -17706,12 +17823,14 @@ html[data-theme="light"] .tool-rail .rail-foot .models-rail-btn.active { backgro
 .mdl-disk-text .mdl-picked { display: inline-flex; flex-wrap: wrap; gap: 2px 14px; color: var(--text); }
 .mdl-disk-text .mdl-picked:empty { display: none; }
 .mdl-disk-text .mdl-picked-name { font-size: 13.5px; color: var(--text); }
-.mdl-picked-name::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 2px; background: var(--hue); vertical-align: 0; }
+.mdl-picked-name::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 2px; background: var(--v3-fill); vertical-align: 0; }
 .mdl-diskbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--v3-rule); }
 .mdl-diskbar.is-over { box-shadow: inset 0 0 0 1px var(--danger); }
-.mdl-seg { flex: none; width: calc(var(--w) * 100%); height: 100%; background: var(--hue); transition: width var(--t-slow); }
+/* The download bar (29 Nov 2026 polish): neutral track, what you ticked in the brand gradient,
+   the space kept free for your work in neutral grey stripes. No per-model hues, no yellow. */
+.mdl-seg { flex: none; width: calc(var(--w) * 100%); height: 100%; background: var(--v3-fill); transition: width var(--t-slow); }
 .mdl-seg + .mdl-seg { box-shadow: inset 1px 0 0 var(--v3-page); }
-.mdl-seg.is-keep { background: repeating-linear-gradient(-45deg, var(--warning) 0 2px, transparent 2px 5px); opacity: .55; }
+.mdl-seg.is-keep { background: repeating-linear-gradient(-45deg, var(--muted) 0 2px, transparent 2px 5px); opacity: .45; }
 .mdl-fill, .mdl-prog::after { width: calc(var(--p, 0) * 100%); height: 100%; background: var(--v3-fill); transition: width var(--t-slow); }
 .mdl-fill { display: block; }
 .mdl-status { grid-column: 1 / -1; margin: 0; font-size: 13.5px; color: var(--muted); }
@@ -17907,6 +18026,28 @@ html[dir="rtl"] .mdl-back::before { content: "→ "; }
 .mdl-ctrl-act .mdl-acts { flex-wrap: wrap; }
 .mdl-pro { margin-inline-start: 6px; padding: 1px 6px; border-radius: 3px; font-size: 13px; font-weight: 700; vertical-align: 1px;
   color: var(--text); box-shadow: inset 0 0 0 1px var(--v3-line); }
+/* The Pro tag as a door (owner, 30 Nov 2026: "clickable and maybe also spin a little bit. A subtle way."): the Get Pro
+   button's travelling ring, slower (16 s a turn) and fainter, inside a 1px edge; still under reduced motion. */
+.mdl-pro.is-door { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; border: 0;
+  width: auto; min-width: 0; height: auto; flex: none; margin-block: 0; margin-inline: 8px 0;
+  padding: 2px 8px; border-radius: 999px; background: transparent; box-shadow: none; font: 700 13px/1.2 var(--sans); cursor: pointer; }
+.mdl-pro-spin { position: absolute; left: 50%; top: 50%; z-index: -2; width: max(220%, 90px); aspect-ratio: 1; translate: -50% -50%;
+  pointer-events: none; opacity: .55;
+  background: conic-gradient(from 0turn, var(--v3-line, rgba(255,255,255,.18)) 0 50%, var(--tb-c1, #5eeaff) 68%, var(--tb-c2, #b14aff) 80%, var(--tb-c3, #ff2e9f) 92%, var(--v3-line, rgba(255,255,255,.18)) 100%);
+  animation: tb-spin 16s linear infinite; }
+.mdl-pro-fill { position: absolute; inset: 1px; z-index: -1; border-radius: inherit; background: var(--panel); pointer-events: none; transition: background var(--t-fast, .12s); }
+html:not([data-theme="light"]) .mdl-pro-fill { background: var(--ph-surface, var(--panel)); }
+.mdl-pro.is-door:hover .mdl-pro-spin, .mdl-pro.is-door:focus-visible .mdl-pro-spin { opacity: .95; }
+.mdl-pro.is-door:hover .mdl-pro-fill { background: color-mix(in srgb, var(--site-violet, #b14aff) 12%, var(--panel)); }
+.mdl-pro.is-door:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mdl-pro-word { position: relative; }
+@media (prefers-reduced-motion: reduce) {
+  .mdl-pro-spin { animation: none !important; opacity: .6;
+    background: conic-gradient(from .1turn, var(--tb-c3, #ff2e9f), var(--tb-c2, #b14aff), var(--tb-c1, #5eeaff), var(--tb-c2, #b14aff), var(--tb-c3, #ff2e9f)) !important; }
+}
+.mdl-st.is-pro .mdl-pro-act { font-weight: 500; font-size: inherit; color: var(--text); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent); text-underline-offset: .2em; }
+/* The Pro window opened at a feature: that tile or card is marked for a moment. */
+#proModal .pro-perk-here { box-shadow: 0 0 0 2px color-mix(in srgb, var(--site-cyan, #5eeaff) 70%, transparent); border-radius: 10px; transition: box-shadow .6s; }
 .mdl-src { align-self: flex-start; font-size: 13px; color: var(--muted); text-underline-offset: .2em; }
 .mdl-warn { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--text); }
 .mdl-empty { margin: 0; padding: 18px; border-radius: 7px; border: 1px dashed var(--v3-quiet-line); font-size: 14px; line-height: 1.5; color: var(--muted); max-width: 70ch; }
@@ -17947,6 +18088,8 @@ html[dir="rtl"] .mdl-back::before { content: "→ "; }
 #modelCenterButton { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 #modelCenterButton img { width: 19px; height: 19px; }
 #modelCenterConfirm { max-width: 460px; color: var(--text); background: var(--panel, #19191d); border: 1px solid var(--border-strong); border-radius: 10px; padding: 26px; font-family: var(--sans); font-size: 15px; line-height: 1.45; }
+/* The small pack switch lists what goes and what stays, one per line. */
+#modelCenterConfirm p { white-space: pre-line; }
 #modelCenterConfirm::backdrop { background: rgba(0, 0, 0, .6); }
 #modelCenterConfirm .mc-item-actions { display: flex; justify-content: flex-end; gap: 12px; }
 #licenceModal { z-index: 102; }
@@ -18003,6 +18146,11 @@ html[data-topbar] body > header > .spacer { display: flex; align-items: center; 
 .tb-div { width: 1px; height: 20px; margin: 0 6px; background: var(--site-line-soft); flex: none; }
 .tb-ic { width: 18px; height: 18px; flex: none; }
 .tb-ic-accent { stroke: var(--tb-c2); }
+/* Earlier versions, beside the version chip: the ring keeps its colours, the clock hands follow the text. */
+.tb-earlier { color: var(--muted); }
+.tb-earlier:hover { color: var(--text); }
+.tb-earlier .tb-ic-earlier { width: 18px; height: 18px; }
+.versions-title .versions-ic { color: var(--text); vertical-align: -4px; margin-inline: 4px 6px; }
 
 /* ---- plain buttons: word, icon, toolbar tool ---- */
 .tb-btn {
@@ -18114,22 +18262,16 @@ html[data-topbar="1"] body > header #modelCenterButton { display: none !importan
 #proModal .pro-top-lit .pro-face { flex: 0 0 60px; width: 60px; height: 60px; padding: 2px; border: 0; border-radius: 50%;
   background: linear-gradient(135deg, #ff2e9f, #b14aff 50%, #5eeaff); box-shadow: 0 8px 24px -10px rgba(177, 74, 255, .6); }
 #proModal .pro-top-lit .pro-note { margin: 0; font-size: 16px; line-height: 1.5; color: var(--text); max-width: 64ch; text-wrap: pretty; }
-#proModal .pro-lamp { --lw: 204px; --bx: calc(var(--lw) * .1383); --by: calc(var(--lw) * .4167); position: relative; z-index: 2; align-self: end;
-  margin-top: -46px; filter: drop-shadow(0 0 40px rgba(255, 200, 130, .25)); pointer-events: none; }
+#proModal .pro-lamp { --lw: 204px; --bx: calc(var(--lw) * .1383); --by: calc(var(--lw) * .4167); position: relative; z-index: 2; align-self: end; margin-top: -46px; filter: drop-shadow(0 0 40px rgba(255, 200, 130, .25)); pointer-events: none; }
 #proModal .pro-lamp .lo-lamp { display: block; width: 100%; height: auto; overflow: visible; transform: scaleX(-1); }
 #proModal .pro-lamp .lo-cord { display: none; }
 #proModal .pro-cone { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 #proModal .pro-cone::before, #proModal .pro-cone::after { content: ''; position: absolute; width: 1120px; height: 1120px;
   left: calc(var(--bx) - 560px); top: calc(var(--by) - 560px); mix-blend-mode: screen; }
-#proModal .pro-cone::before { /* the beam, faintly visible in the air */
-  background: conic-gradient(from 168deg at 50% 50%, transparent 0deg, rgba(255, 190, 110, .30) 10deg, rgba(255, 214, 150, .20) 45deg, rgba(255, 190, 110, .30) 80deg, transparent 92deg, transparent 360deg);
-  -webkit-mask-image: radial-gradient(circle 552px at 50% 50%, #000 0, rgba(0, 0, 0, .6) 50%, transparent 100%); mask-image: radial-gradient(circle 552px at 50% 50%, #000 0, rgba(0, 0, 0, .6) 50%, transparent 100%); }
-#proModal .pro-cone::after { /* the bulb's bloom */
-  background: radial-gradient(circle at 50% 50%, rgba(255, 226, 180, .5) 0, rgba(255, 180, 96, .14) 40px, transparent 136px); }
+#proModal .pro-cone::before { /* the beam, faintly visible in the air */ background: conic-gradient(from 168deg at 50% 50%, transparent 0deg, rgba(255, 190, 110, .30) 10deg, rgba(255, 214, 150, .20) 45deg, rgba(255, 190, 110, .30) 80deg, transparent 92deg, transparent 360deg); -webkit-mask-image: radial-gradient(circle 552px at 50% 50%, #000 0, rgba(0, 0, 0, .6) 50%, transparent 100%); mask-image: radial-gradient(circle 552px at 50% 50%, #000 0, rgba(0, 0, 0, .6) 50%, transparent 100%); }
+#proModal .pro-cone::after { /* the bulb's bloom */ background: radial-gradient(circle at 50% 50%, rgba(255, 226, 180, .5) 0, rgba(255, 180, 96, .14) 40px, transparent 136px); }
 /* lamplight on the Founding card (the site's A4): a soft warm glow where the beam lands and a warm edge */
-#proModal .pro-plan-founding { background-image: radial-gradient(ellipse 70% 34% at 24% 0%, rgba(255, 206, 140, .32), rgba(255, 196, 120, .10) 55%, rgba(255, 196, 120, 0) 80%),
-  linear-gradient(160deg, rgba(236,72,153,.07), rgba(94,234,255,.04) 70%);
-  box-shadow: 0 -18px 60px -18px rgba(255, 190, 110, .32), 0 0 0 1px rgba(255, 200, 130, .22); }
+#proModal .pro-plan-founding { background-image: radial-gradient(ellipse 70% 34% at 24% 0%, rgba(255, 206, 140, .32), rgba(255, 196, 120, .10) 55%, rgba(255, 196, 120, 0) 80%), linear-gradient(160deg, rgba(236,72,153,.07), rgba(94,234,255,.04) 70%); box-shadow: 0 -18px 60px -18px rgba(255, 190, 110, .32), 0 0 0 1px rgba(255, 200, 130, .22); }
 #proModal .pro-plan-founding::before { display: none; }
 #proModal .pro-plan-founding.pro-plan-ring { box-shadow: 0 0 0 2px rgba(94,234,255,.45), 0 -18px 60px -18px rgba(255, 190, 110, .36), 0 0 36px rgba(94,234,255,.16); }
 html[data-theme="light"] #proModal .pro-plan-founding.pro-plan-ring { box-shadow: 0 0 0 2px rgba(11,110,133,.45), 0 -18px 60px -18px rgba(255, 190, 110, .36); }
@@ -18235,6 +18377,28 @@ html[data-pro]:not([data-pro=""]) #proModal .dlg-body > .pro-licence { margin-to
 #proModal .pro-more-open { margin-top: 8px; }
 #proModal .dlg-body:has(> .pro-more[hidden]) { padding-bottom: 8px; }
 @media (max-width: 560px) { #proModal .pro-more-btn.pro-more-lead { min-width: 0; width: 100%; } }
+/* Riders (30 Nov 2026). The strip: one quiet line of what Pro adds, right above the plans; its 24 px come out of the
+   gap between the note and the plans, so the short window still fits 1280x800 with the licence row on screen 1.
+   Left-aligned so it never runs under the Founding badge; one line or nothing (hidden where it would wrap). */
+#proModal .pro-top-lit { margin-bottom: 4px; }
+#proModal .pro-strip { margin: 0; height: 24px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font: 500 13px/24px var(--sans); color: var(--muted); letter-spacing: .01em; }
+#proModal .pro-strip + .pro-plans { margin-top: 8px; }
+@media (max-width: 900px) { #proModal .pro-strip { display: none; } #proModal .pro-top-lit { margin-bottom: 18px; } }
+/* The kicker: a locked Pro feature that opened the window names itself in the head, in place of "Phosphene Pro". */
+#proModal .pro-kicker { text-transform: none; letter-spacing: 0; font: 650 14px/1.3 var(--sans);
+  background: linear-gradient(90deg, var(--tb-c3, #ff2e9f), var(--tb-c1, #5eeaff)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#proModal .pro-kicker[hidden], #proModal #proEyebrow[hidden] { display: none; }
+#proModal .dlg-head:has(> .pro-kicker:not([hidden])) { flex-wrap: nowrap; }
+#proModal .pro-kicker { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#proModal .dlg-head:has(> .pro-kicker:not([hidden])) .pro-head-r { flex: none; }
+@media (max-width: 560px) { #proModal .pro-kicker { font-size: 13px; } #proModal .dlg-head:has(> .pro-kicker:not([hidden])) .pro-head-licence { padding: 0 6px; } }
+/* "See all plans" in the foot: a quiet text link, so the three plan buttons are the only loud choice. */
+#proModal .dlg-foot a.pro-foot-plans { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; color: var(--muted);
+  font: 500 14px/1 var(--sans); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent); }
+#proModal .dlg-foot a.pro-foot-plans:hover { color: var(--text); text-decoration-color: currentColor; }
+#proModal .dlg-foot a.pro-foot-plans:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 4px; }
+html[data-pro]:not([data-pro=""]) #proModal .dlg-foot a.pro-foot-plans { display: none; }
 /* ZB8XPWA6: why Lip-sync's Generate did not start, beside the button. */
 .a2v-footer-msg { margin: 0 0 8px; font-size: 13px; line-height: 1.4; color: var(--text); }
 .a2v-footer-msg.is-error { color: var(--danger); font-weight: 600; }
@@ -18245,3 +18409,28 @@ html[data-pro]:not([data-pro=""]) #proModal .dlg-body > .pro-licence { margin-to
 .sb-mv-kind .sb-seg-btn { min-width: 0; }
 .sb-mv-len { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
 .sb-mv-len input { width: 4.2em; }
+/* Support diagnostics row in the Report a bug / Contact support form (29 Nov 2026): the box sits
+   right above the buttons, on by default; "See what's sent" opens the exact JSON in place. */
+#bugModal .bug-diag { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center;
+  padding: 10px 12px; border: 1px solid var(--ph-border-soft); border-radius: 8px; background: rgba(140,160,220,0.04); }
+#bugModal .bug-diag-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); font-weight: 600; cursor: pointer; }
+#bugModal .bug-diag-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--focus); }
+/* Fields in this form focus in the theme's focus colour (brand cyan since the no-yellow fix), like every other field. */
+#bugModal textarea:focus, #bugModal input:focus, #bugModal textarea:focus-visible, #bugModal input:focus-visible,
+#bugModal .bug-diag-see:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; border-color: var(--focus); box-shadow: none; }
+#bugModal a.bug-diag-see { font-size: 13px; color: var(--text) !important; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+#bugModal .bug-diag-hint { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+#bugModal .bug-diag.is-off .bug-diag-hint, #bugModal .bug-diag.is-off .bug-diag-see { opacity: 0.5; }
+#bugModal .bug-diag-view { grid-column: 1 / -1; margin: 0; max-height: 260px; overflow: auto; padding: 8px 10px;
+  font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); white-space: pre-wrap; word-break: break-word;
+  background: rgba(0,0,0,0.25); border: 1px solid var(--ph-border-soft); border-radius: 6px; }
+#bugModal .bug-diag-code { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+#bugModal .bug-diag-code input { width: 19ch; box-sizing: border-box; padding: 4px 7px; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.03em;
+  background: rgba(140,160,220,0.04); border: 1px solid var(--ph-border-soft); border-radius: 6px; color: var(--text); text-transform: uppercase; }
+@media (max-width: 520px) {
+  #bugModal .bug-diag { grid-template-columns: 1fr; }
+  #bugModal .bug-diag-see { justify-self: start; }
+}
+
+/* Hailuo H3 pack moves on the Models page (Compact / Smallest): the buttons stack in the actions cell. */
+.mdl-acts .mdl-switches { display: inline-flex; flex-direction: column; gap: 6px; align-items: stretch; }

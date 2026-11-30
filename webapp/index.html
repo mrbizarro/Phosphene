@@ -7012,7 +7012,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
            release from the last 10 days, and back to the latest. -->
       <div class="versions-rolled-back" id="settingsRolledBack" hidden></div>
       <details class="versions-box" id="settingsVersions" ontoggle="if (this.open) renderEarlierVersions()">
-        <summary data-i18n="settings.earlier_versions">Earlier versions</summary>
+        <summary class="versions-title"><svg class="versions-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="setEarlierGrad" x1="3" y1="4" x2="21" y2="20" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--tb-c3, #ff2e9f)"/><stop offset=".55" stop-color="var(--tb-c2, #b14aff)"/><stop offset="1" stop-color="var(--tb-c1, #5eeaff)"/></linearGradient></defs><path d="M4.6 9.2A8 8 0 1 1 4 12.9" stroke="url(#setEarlierGrad)"/><path d="M3.6 4.9v4.6h4.6" stroke="url(#setEarlierGrad)"/><path d="M12 7.9v4.3l2.9 1.7" stroke="currentColor"/></svg><span data-i18n="settings.earlier_versions">Earlier versions</span></summary>
         <p class="hint" data-i18n="settings.earlier_versions_help">Something broke after an update? Go back to a version from the last 10 days. Your library, renders, characters, LoRAs, models, queue and settings stay as they are.</p>
         <div class="versions-note" id="settingsVersionsNote" hidden></div>
         <ul class="versions-list" id="settingsVersionsList"></ul>
@@ -7541,7 +7541,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
            told a user that half the panel's video capability was a side dish.
            A missing engine is an OFFER — the title names the engine and its
            price, and the body says what it does. -->
-      <h2 id="h3InstallTitle" data-i18n="h3InstallTitle.hailuo_h3_75_gb">Hailuo H3 · 75 GB</h2>
+      <h2 id="h3InstallTitle">Hailuo H3</h2>
       <button class="ghost-btn" onclick="closeH3InstallCard()" data-i18n="h3InstallModal.close">Close</button>
     </div>
     <div class="models-hint" id="h3InstallBody"></div>
@@ -7555,7 +7555,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
 
 <div id="proModal" class="models-modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="proTitle" onclick="if(event.target===this)closeProModal()">
   <div class="models-card dlg pro-card" tabindex="-1">
-    <header class="dlg-head"><span class="dlg-kicker">Phosphene Pro</span><span class="pro-head-r"><button type="button" class="pro-head-licence pro-free-only" id="proHeadLicence" onclick="proGoLicence('topbar')" data-i18n="proModal.i_have_a_licence">I have a licence</button><button type="button" class="dlg-x" aria-label="Close" title="Close" onclick="closeProModal()" data-i18n-title="proModal.title.close" data-i18n-aria-label="proModal.aria-label.close"><svg class="ph" aria-hidden="true"><use href="#ph-x"/></svg></button></span></header>
+    <header class="dlg-head"><span class="dlg-kicker" id="proEyebrow">Phosphene Pro</span><span class="dlg-kicker pro-kicker" id="proKicker" hidden></span><span class="pro-head-r"><button type="button" class="pro-head-licence pro-free-only" id="proHeadLicence" onclick="proGoLicence('topbar')" data-i18n="proModal.i_have_a_licence">I have a licence</button><button type="button" class="dlg-x" aria-label="Close" title="Close" onclick="closeProModal()" data-i18n-title="proModal.title.close" data-i18n-aria-label="proModal.aria-label.close"><svg class="ph" aria-hidden="true"><use href="#ph-x"/></svg></button></span></header>
     <div class="dlg-body">
     <!-- Pro window v3 (Mr Bizarro, 28 Nov 2026): the plans first, visible without scrolling at 1280x800, then the
          value: Hailuo H3 faster (the race and its two Pro drafts), LTX faster, what only Pro has (each with our own
@@ -7651,6 +7651,10 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
          decide"). The href is that plan's Whop checkout link, set from BOOT.pro_checkout (pro_checkout.json, the
          site's own list) when the window opens; POST /pro/checkout adds the checkout note and opens it. The pricing
          page opens only from "See all plans". -->
+    <!-- Rider (30 Nov 2026): what Pro adds, in one line right above the plans (each item is a released Pro perk in
+         CAPABILITIES.md: Quicker Hailuo H3 clips / Faster Flex Turbo + Faster LTX clips, References on Hailuo H3, Re-voice,
+         iPhone Remote, Priority support). Hidden on narrow windows, where it would only add scrolling. -->
+    <p class="pro-strip pro-free-only" id="proStrip" data-i18n="proModal.strip_perks">Faster Hailuo H3 &amp; LTX renders · References &amp; Re-voice · iPhone Remote · Priority support</p>
     <div class="pro-plans pro-free-only" id="proPlans" aria-label="Plans" data-i18n-aria-label="proModal.aria-label.plans">
       <section class="pro-plan pro-plan-cny pro-cny-only" hidden>
         <span class="pro-plan-badge pro-plan-badge-wechat" data-i18n="proModal.wechat_only_badge">WeChat Pay only</span>
@@ -7786,7 +7790,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
     </div>
     <footer class="dlg-foot"><div class="dlg-foot-r">
       <button type="button" class="ghost-btn" onclick="closeProModal()" data-i18n="proModal.close">Close</button>
-      <a class="primary pro-free-only" href="https://phosphene.video/pricing/" data-utm-campaign="get-pro" data-utm-content="pro-modal" target="_blank" rel="noopener" data-i18n="proModal.see_all_plans_short">See all plans <span aria-hidden="true">↗</span></a>
+      <a class="pro-foot-plans pro-free-only" href="https://phosphene.video/pricing/" data-utm-campaign="get-pro" data-utm-content="pro-modal" target="_blank" rel="noopener" data-i18n="proModal.see_all_plans_short">See all plans <span aria-hidden="true">↗</span></a>
     </div></footer>
   </div>
 </div>
@@ -7858,7 +7862,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
   <div class="star-card-actions">
     <button type="button" id="starCardStar" class="star-card-primary" onclick="starCardStar()"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 1.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7L8 12l-4.2 2.2.8-4.7L1.2 6.2l4.7-.7z" fill="currentColor"/></svg><span class="star-card-label" data-i18n="starCardStar.star_on_github">Star on GitHub</span><span class="star-card-count" id="starCardCount" hidden></span></button>
   </div>
-  <a class="star-card-quiet" href="https://phosphene.video/pricing/" data-utm-campaign="get-pro" data-utm-content="star-card" onclick="starCardAnswer('waitlist'); return false;" data-i18n="starCard.or_join_the_pro">Or join the Pro waitlist <span aria-hidden="true">↗</span></a>
+  <a class="star-card-quiet" href="https://phosphene.video/pricing/" data-utm-campaign="get-pro" data-utm-content="star-card" onclick="starCardAnswer('waitlist'); return false;" data-i18n="starCard.support_with_pro">Support Phosphene with Pro <span aria-hidden="true">↗</span></a>
   <!-- The review nudge (owner, 12 Nov 2026): on a Mac with a paired Phosphene
        Remote the same card, at the same moment, is only this one quiet line. -->
   <p class="star-card-review" id="starCardReview" hidden data-i18n="starCardReview.enjoying_phosphene_a_review">Enjoying Phosphene? A review of Phosphene Remote on the App Store helps a solo open-source project. <span class="star-card-review-actions"><a href="https://apps.apple.com/app/id6827562294?action=write-review" onclick="starCardAnswer('review'); return false;" data-i18n="starCardReview.write_a_review">Write a review <span aria-hidden="true">↗</span></a></span></p>
@@ -7972,22 +7976,20 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
       <h2 id="bugModalTitle" data-i18n="bugModalTitle.report_a_bug">Report a bug</h2>
       <button class="ghost-btn" onclick="closeBugModal()" data-i18n="bugModal.close">Close</button>
     </div>
-    <div class="models-hint" id="bugModalHint" data-i18n="bugModal.opens_a_pre_filled">
-      Opens a pre-filled GitHub issue in a new tab. Environment info, version,
-      and the recent log (errors first) are filled in for you.
+    <div class="models-hint" id="bugModalHint" data-i18n="bugModal.opens_a_pre_filled_report">
+      Opens a pre-filled report in a new tab. Diagnostics go with it while “Include diagnostics” is ticked.
     </div>
     <div id="bugModalBody" style="padding: 12px 0; display:flex; flex-direction:column; gap:10px">
       <!-- 4.19.3 (#106): a report used to go out with "What happened" empty,
            which left nothing to act on. This box is required (at least 10
            characters); the copy under it says why, inline, never alert(). -->
       <label class="bug-what" for="bugWhat">
-        <span data-i18n="bugModalBody.what_happened_required">What happened? <span class="bug-what-req">required</span></span>
+        <span id="bugWhatLabel" data-i18n="bugModalBody.what_happened_required">What happened? <span class="bug-what-req">required</span></span>
         <textarea id="bugWhat" rows="3" aria-required="true" aria-describedby="bugWhatHint"
                   placeholder="e.g. I pressed Generate on Text to video and it stopped at 40% with &quot;helper failed to start&quot;."
                   oninput="bugWhatInput()" data-i18n-placeholder="bugWhat.placeholder.e_g_i_pressed"></textarea>
-        <span id="bugWhatHint" class="bug-what-hint" role="status" aria-live="polite" data-i18n="bugWhatHint.a_sentence_or_two">
-          A sentence or two in your own words. The log below is attached for
-          you, but it can't tell us what you saw.
+        <span id="bugWhatHint" class="bug-what-hint" role="status" aria-live="polite" data-i18n="bugWhatHint.in_your_own_words">
+          A sentence or two in your own words. Diagnostics say what your Mac did, but not what you saw.
         </span>
       </label>
       <label style="display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted)" data-i18n="bugModalBody.title">
@@ -7995,9 +7997,9 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
         <input id="bugTitle" type="text" value="[bug] "
                style="padding:6px 9px; font-size:13px; background:rgba(140,160,220,0.04); border:1px solid var(--ph-border-soft); border-radius:6px; color:var(--text); font-family:inherit">
       </label>
-      <label style="display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted)" data-i18n="bugModalBody.details_optional_and_environment">
-        Details (optional) and environment
-        <textarea id="bugBody" rows="14"
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted)" data-i18n="bugModalBody.details_optional">
+        Details (optional)
+        <textarea id="bugBody" rows="6"
                   style="padding:8px 10px; font-size:12px; background:rgba(140,160,220,0.04); border:1px solid var(--ph-border-soft); border-radius:6px; color:var(--text); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; line-height:1.45; resize:vertical">Loading environment…</textarea>
       </label>
       <label id="bugCrashRow" style="display:none; align-items:center; gap:8px; font-size:12px; color:var(--muted)">
@@ -8012,11 +8014,26 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
            scrubbed diagnostics anywhere (a forum post, a DM, a translated
            message), and the X link is somewhere non-English creators
            already are. -->
+      <!-- 29 Nov 2026 (support diagnostics): on by default, right above Send. Unticked, the message
+           goes alone. "See what's sent" shows the exact JSON the Studio uploads (support_diagnostics.py). -->
+      <div id="bugDiagRow" class="bug-diag">
+        <label class="bug-diag-check">
+          <input id="bugDiagCheck" type="checkbox" checked onchange="bugDiagCheckChanged()">
+          <span data-i18n="bugDiagRow.include_diagnostics">Include diagnostics so we can help faster (recommended)</span>
+        </label>
+        <a href="#" class="bug-diag-see" onclick="toggleBugDiagView(event)" data-i18n="bugDiagRow.see_whats_sent">See what's sent</a>
+        <p class="bug-diag-hint" data-i18n="bugDiagRow.what_it_holds">Your Mac, memory and free disk, the Phosphene version, your installed models, your last 10 jobs (settings and result only) and recent error lines. Never your prompts, pictures, videos, file names or licence key.</p>
+        <pre id="bugDiagView" class="bug-diag-view" hidden></pre>
+        <label class="bug-diag-code">
+          <span data-i18n="bugDiagRow.have_a_code">Have a code from Support?</span>
+          <input id="bugCode" type="text" maxlength="10" autocomplete="off" spellcheck="false" placeholder="S-XXXXXXXX" data-i18n-placeholder="bugCode.placeholder">
+        </label>
+      </div>
       <div id="bugSubmitRow" style="display:flex; gap:8px; justify-content:flex-end; align-items:center; flex-wrap:wrap">
         <span id="bugStatus" style="flex:1; font-size:12px; color:var(--muted)"></span>
         <a href="https://x.com/PhospheneAI" target="_blank" rel="noopener" id="bugNoGithubLink"
            style="font-size:11.5px; color:var(--muted)" data-i18n="bugSubmitRow.no_github_reach_out">No GitHub? Reach out on X →</a>
-        <button class="ghost-btn" onclick="emailBugDiagnostics()" data-i18n="bugSubmitRow.send_by_email">Send by email</button>
+        <button id="bugMailBtn" class="ghost-btn" onclick="emailBugDiagnostics()" data-i18n="bugSubmitRow.send_by_email">Send by email</button>
         <button class="ghost-btn" onclick="copyBugDiagnostics()" data-i18n="bugSubmitRow.copy_diagnostics">Copy diagnostics</button>
         <button class="ghost-btn" onclick="closeBugModal()" data-i18n="bugSubmitRow.cancel">Cancel</button>
         <button id="bugSubmitBtn" class="primary-btn" onclick="submitBugReport()" data-i18n="bugSubmitBtn.open_github_issue">Open GitHub issue</button>

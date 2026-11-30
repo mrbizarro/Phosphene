@@ -42,7 +42,7 @@ def install_plan(kind: str, stage: str = "after", manifest: dict | None = None) 
 
 
 def totals(kind: str, have=(), stage: str = "after", retire_source: bool = True,
-           manifest: dict | None = None) -> dict:
+           manifest: dict | None = None, streamed: bool = True) -> dict:
     """Bytes for one install type.
 
     download_bytes  what goes over the network (build-only sources included:
@@ -50,7 +50,9 @@ def totals(kind: str, have=(), stage: str = "after", retire_source: bool = True,
     kept_bytes      what stays on disk afterwards; a build-only source counts
                     only when the user keeps it (retire_source=False)
     peak_disk_bytes the most the install needs at once: kept + source while
-                    building + the largest file being converted
+                    building + the largest file being converted; a "streamed" source
+                    (built while downloading) adds only its stream_transient_bytes
+                    (streamed=False: today's whole-file path, the full engine choice)
     on_first_use_bytes  fetched later, only if the user picks that mode
     `have` = component ids already on this Mac (they cost nothing)."""
     m = manifest or load()
@@ -71,7 +73,13 @@ def totals(kind: str, have=(), stage: str = "after", retire_source: bool = True,
     download = sum(dl(c) for c in needs) + sum(dl(s) for s in sources)
     kept = sum(disk(c) for c in needs) + (0 if retire_source else sum(disk(s) for s in sources))
     transient = max([int(comps[c].get("transient_bytes", 0)) for c in needs if c not in have] or [0])
-    peak = sum(disk(c) for c in needs) + sum(disk(s) for s in sources) + transient
+    # A streamed source (29 Nov 2026: the compact engine is built while downloading) never
+    # sits on disk whole: only one piece of it at a time does.
+    # Keeping the source (the full engine choice) downloads it as a file, as before.
+    src_peak = sum(int(comps[s].get("stream_transient_bytes", 0))
+                   if (streamed and retire_source and comps[s].get("streamed")) else disk(s)
+                   for s in sources)
+    peak = sum(disk(c) for c in needs) + src_peak + transient
     later = sum(dl(c) for c in plan["on_first_use"])
     return {"kind": kind, "stage": stage, "download_bytes": download, "kept_bytes": kept,
             "peak_disk_bytes": peak, "on_first_use_bytes": later,
@@ -79,12 +87,56 @@ def totals(kind: str, have=(), stage: str = "after", retire_source: bool = True,
             "exact": all(comps[c].get("exact", True) for c in needs + sources)}
 
 
+def option_hosted(spec: dict) -> bool:
+    """True when an option's files exist for download. 'hosted_from' names a pack config
+    (e.g. scripts/pinokio/h3_small_pack.json) whose own "hosted" flag decides, so switching the
+    small pack on is one line in one file; PHOSPHENE_H3_SMALL_BASE_URL (a stand-in server for
+    tests and local rigs) makes it hosted too."""
+    src = spec.get("hosted_from")
+    if not src:
+        return bool(spec.get("hosted"))
+    import os
+    if os.environ.get("PHOSPHENE_H3_SMALL_BASE_URL"):
+        return True
+    path = MANIFEST.parent / src
+    alt = os.environ.get("PHOSPHENE_H3_SMALL_CONFIG", "").strip()
+    if alt and Path(src).name == "h3_small_pack.json":
+        path = Path(alt)        # the same test switch scripts/pinokio/h3_app_fetch.py small_config() reads
+    try:
+        return bool(json.loads(path.read_text(encoding="utf-8")).get("hosted"))
+    except (OSError, ValueError):
+        return False
+
+
+def options(family: str, have=(), manifest: dict | None = None) -> list[dict]:
+    """The download choices of one model family (manifest "options"), with their sizes
+    computed from the components, never typed. Options that are not hosted yet are left
+    out: a screen never offers a download that does not exist.
+      download_bytes  what goes over the network
+      kept_bytes      what stays once set up (the build-only source kept or not)
+      peak_disk_bytes the most it needs at once while it sets up"""
+    m = manifest or load()
+    out = []
+    for spec in (m.get("options") or {}).get(family, ()):
+        if not option_hosted(spec) or not spec.get("install"):
+            continue
+        t = totals(spec["install"], have=have, retire_source=not spec.get("keep_source"), manifest=m)
+        out.append({"id": spec["id"], "label": spec.get("label", spec["id"]),
+                    "default": bool(spec.get("default")), "min_ram_gb": spec.get("min_ram_gb"),
+                    "best_up_to_ram_gb": spec.get("best_up_to_ram_gb"),
+                    "max_ram_gb": spec.get("max_ram_gb"), "install": spec["install"],
+                    "setting": dict(spec.get("setting") or {}),
+                    "download_bytes": t["download_bytes"], "kept_bytes": t["kept_bytes"],
+                    "peak_disk_bytes": t["peak_disk_bytes"], "exact": t["exact"]})
+    return out
+
+
 def size_table(manifest: dict | None = None) -> list[dict]:
     """Before/after rows for every install type (the report and the chooser)."""
     m = manifest or load()
     rows = []
     for kind, spec in m["installs"].items():
-        before = totals(kind, stage="before", retire_source=False, manifest=m)
+        before = totals(kind, stage="before", retire_source=False, manifest=m, streamed=False)
         after = totals(kind, stage="after", manifest=m)
         rows.append({"kind": kind, "label": spec["label"],
                      "before_download": before["download_bytes"], "before_kept": before["kept_bytes"],

@@ -2488,6 +2488,12 @@ async function imgStudioGenerate() {
         document.getElementById('imgStudioStatus').textContent = why;
         return;
       }
+      // Hailuo H3 small pack: a MiniMax-H3-Image edit needs the full H3 text encoder first.
+      if (j && j.code === 'pack_missing' && j.what === 'h3_text_encoder'
+          && typeof _h3TextEncoderOfferModal === 'function' && _h3TextEncoderOfferModal(why, j)) {
+        document.getElementById('imgStudioStatus').textContent = why;
+        return;
+      }
       throw new Error(why);
     }
     // The job is queued — if the Ideogram canvas is holding the right stage,

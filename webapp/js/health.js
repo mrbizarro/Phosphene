@@ -1684,9 +1684,22 @@ function starCardAnswer(action) {
   } else if (action === 'review' && _starCardVariant === 'remote') {
     _starCardOpenReview();
   } else if (action === 'waitlist') {
-    const url = siteLink('/pricing/', 'get-pro', 'star-card');
-    if (typeof openExternal === 'function') openExternal(url);
-    else window.open(url, '_blank', 'noopener');
+    // "Support Phosphene with Pro" (30 Nov 2026; it used to read "Or join the Pro waitlist" and open the pricing
+    // page): the Studio's own short Pro window, door star_card. The pricing page only when the window cannot open.
+    // The action keeps its old name so the counts (card_waitlist, docs/ANALYTICS.md) stay one series.
+    let opened = false;
+    try {
+      if (typeof openProModal === 'function') {
+        openProModal(null, 'star_card', null, 'star_card');
+        const m = document.getElementById('proModal');
+        opened = !!m && m.style.display !== 'none';
+      }
+    } catch (_) { opened = false; }
+    if (!opened) {
+      const url = siteLink('/pricing/', 'get-pro', 'star-card');
+      if (typeof openExternal === 'function') openExternal(url);
+      else window.open(url, '_blank', 'noopener');
+    }
   } else {
     action = 'not_now';
   }

@@ -1081,8 +1081,8 @@ function openH3InstallCard(source) {
       : T('queue.repair_hailuo_h3_weights_kept', 'Repair Hailuo H3 (weights kept — no re-download)');
     const fixBlurb = needsBuildOnly
       ? `<b>${T('queue.hailuo_h3_needs_one_last', 'Hailuo H3 needs one last setup step: about 5 minutes, nothing to download.')}</b>
-         ${T('queue.everything_it_needs_is_already', 'Everything it needs (about 75 GB) is already on this Mac.')}`
-      : `<b>${T('queue.hailuo_h3_is_installed_it_2', 'Hailuo H3 is installed — it just needs repairing.')}</b> ${T('queue.your_weights_75_gb_are', 'Your weights\n         (~75 GB) are still on disk and are')} <em>not</em> re-downloaded.`;
+         ${T('queue.everything_it_needs_here', 'Everything it needs is already on this Mac.')}`
+      : `<b>${T('queue.hailuo_h3_is_installed_it_2', 'Hailuo H3 is installed — it just needs repairing.')}</b> ${T('queue.your_weights_are_still', 'Your weights are still on disk and are')} <em>not</em> re-downloaded.`;
     const intro = (isMacApp() && (H3.repairable || H3.preparing)) ? `
       <p style="margin:0 0 10px">
         <b>${T('queue.hailuo_h3_is_getting_ready', 'Hailuo H3 is getting ready on this Mac.')}</b> ${T('queue.phosphene_sets_it_up_by', 'Phosphene sets it up by\n        itself, so there is nothing for you to do. LTX keeps working meanwhile.')}
@@ -1137,7 +1137,7 @@ function openH3InstallCard(source) {
       title.textContent = (isMacApp() && (H3.repairable || H3.preparing)) ? 'Hailuo H3'
         : needsBuildOnly ? T('queue.finish_setting_up_hailuo_h3_title', 'Finish setting up Hailuo H3 · about 5 min, no download')
         : H3.repairable ? T('queue.repair_hailuo_h3_no_download', 'Repair Hailuo H3 · no download')
-        : T('queue.hailuo_h3_75_gb', 'Hailuo H3 · 75 GB');
+        : T('queue.h3_title_size', 'Hailuo H3 · {gb} GB download', {gb: _h3SizeGb('download_gb')});
     }
   }
   if (m) m.style.display = 'flex';
@@ -1164,6 +1164,12 @@ function _openH3AppInstallCard() {
   _h3CardSeen = true;
   h3AppInstallRender();
   if (typeof licencesLoad === 'function') licencesLoad(true).then(licenceStatusRefresh);
+}
+// Hailuo H3's sizes come from the server's size manifest (BOOT.h3.sizes, h3_size_facts), never
+// typed into a sentence: a smaller pack changes them in one place (owner, 29 Nov 2026).
+function _h3SizeGb(key) {
+  const v = Number((((typeof H3 !== 'undefined' && H3) || {}).sizes || ((BOOT.h3 || {}).sizes) || {})[key] || 0);
+  return v ? String(Math.round(v)) : '…';
 }
 function _h3Gb(n) {
   const v = Number(n || 0) / 1e9;
@@ -1280,7 +1286,7 @@ function _h3NudgeEngineOffer() {
     ? T('queue.hailuo_h3_build_the_compact', 'Hailuo H3 · build the compact engine, no download — from the Pinokio sidebar.')
     : H3.repairable
       ? T('queue.hailuo_h3_repair_no_download', 'Hailuo H3 · repair, no download — from the Pinokio sidebar.')
-      : T('queue.hailuo_h3_75_gb_install', 'Hailuo H3 · 75 GB — install from the Pinokio sidebar.');
+      : T('queue.h3_size_install', 'Hailuo H3 · {gb} GB — install from the Pinokio sidebar.', {gb: _h3SizeGb('download_gb')});
   const el = phosToast(nudgeMsg, { icon: 'ph-info', duration: 5000 });
   if (!el) return;
   const a = document.createElement('a');
@@ -2550,7 +2556,7 @@ function h3RefsChanged() {
   if (!sw) return;
   if (_h3RefsInfo().locked) {        // Free: the switch is the door to what Pro adds, nothing else
     sw.checked = false;
-    if (typeof openProModal === 'function') openProModal(document.getElementById('h3RefsSwitch'));
+    if (typeof openProModal === 'function') openProModal(document.getElementById('h3RefsSwitch'), 'feature_gate', null, 'chip.h3-references');
     return;
   }
   // updateDerived redraws the form (it calls _h3RefsUpdate) and the time estimate with it.
@@ -2575,7 +2581,7 @@ async function h3RefsGet() {
     // A 451 (the H3 licence not accepted yet) is answered by the licence gate around fetch.
     const r = await fetch('/h3/references/install', { method: 'POST' });
     const j = await r.json().catch(() => ({}));
-    if (r.status === 402) { if (typeof openProModal === 'function') openProModal(document.getElementById('h3RefsSwitch')); return; }
+    if (r.status === 402) { if (typeof openProModal === 'function') openProModal(document.getElementById('h3RefsSwitch'), 'feature_gate', null, 'refusal.h3-references'); return; }
     if (r.status === 451) return;
     if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
     toast(j.already_installed ? T('queue.h3_refs_ready', 'References is ready.')
@@ -3351,7 +3357,7 @@ function _pxFill(target, path) {
   if (!target || !path) return;
   _pxUnkeep();
   const st = _pxSlotState(target.slot, target.n);
-  if (st === 'locked') { if (typeof openProModal === 'function') openProModal(document.querySelector('[data-px-slot="where"]')); return; }
+  if (st === 'locked') { if (typeof openProModal === 'function') openProModal(document.querySelector('[data-px-slot="where"]'), 'feature_gate', null, 'chip.h3-references'); return; }
   if (st === 'off') { _pxToastOff(); return; }
   if (target.slot === 'start') { _pxSetStart(path); PX.target = null; picturesSync(); return; }
   if (target.slot === 'where') {
@@ -3393,7 +3399,7 @@ function _pxToggleChar(id) {
   if (!rec) return;
   const people = _pxPeople();
   if (!_pxFlexOn()) {
-    if (people.length >= 1 && _pxLocked()) { if (typeof openProModal === 'function') openProModal(document.getElementById('pxChars')); return; }
+    if (people.length >= 1 && _pxLocked()) { if (typeof openProModal === 'function') openProModal(document.getElementById('pxChars'), 'feature_gate', null, 'chip.h3-references'); return; }
     if (people.length >= 1 && _pxStartCtx()) { _pxToastOff(); return; }
     if (people.length >= 1 && !_pxRefsShown()) { _pxToastOff(); return; }
     if (people.length + (_pxPlace() ? 1 : 0) >= _pxMax()) { _pxToastFull(); return; }
@@ -3903,7 +3909,7 @@ function _pxWireOnce() {
     const t = _pxTargetOf(e.target);
     if (!t || e.target.closest('#pxCrop')) return;
     const st = _pxSlotState(t.slot, t.n);
-    if (st === 'locked') { if (typeof openProModal === 'function') openProModal(e.target.closest('[data-px-slot]')); return; }
+    if (st === 'locked') { if (typeof openProModal === 'function') openProModal(e.target.closest('[data-px-slot]'), 'feature_gate', null, 'chip.h3-references'); return; }
     if (st === 'off') { _pxToastOff(); return; }
     if (st === 'full') { _pxToastFull(); return; }
     PX.target = t;
@@ -8907,7 +8913,7 @@ async function queueVerticalExport(path, ratio, fill) {
   if (!path) { phosToast(T('queue.pick_a_clip_first', 'Pick a clip first.'), {}); return null; }
   const ai = fill === 'ai';
   // Free Macs see what Pro is instead of a refusal toast (the server refuses too).
-  if (ai && !document.documentElement.dataset.pro) { openProModal(); return null; }
+  if (ai && !document.documentElement.dataset.pro) { openProModal(null, 'feature_gate', null, 'chip.vertical-ai-fill'); return null; }
   const fd = new URLSearchParams();
   fd.set('path', path);
   fd.set('ratio', ratio || '9:16');
@@ -10985,6 +10991,10 @@ async function queueBatch() {
         && _videoModelOfferDownloadModal(e.message, { downloading: !!e.body.downloading })) {
       return;
     }
+    if (e && e.code === 'pack_missing' && e.body && e.body.what === 'h3_text_encoder'
+        && _h3TextEncoderOfferModal(e.message, e.body)) {
+      return;
+    }
     alert(T('queue.batch_error', 'Batch error: ') + ((e && e.message) || e));
     return;
   }
@@ -11514,6 +11524,10 @@ document.getElementById('genForm').addEventListener('submit', async e => {
           && _videoModelOfferDownloadModal(e.message, { downloading: !!e.body.downloading })) {
         return;
       }
+      if (e.code === 'pack_missing' && e.body && e.body.what === 'h3_text_encoder'
+          && _h3TextEncoderOfferModal(e.message, e.body)) {
+        return;
+      }
       const _pk = e.body && e.body.pinokio;
       const shown = (e.code === 'pack_missing' && typeof _phModalShow === 'function'
                      && typeof openModelsModal === 'function')
@@ -11943,6 +11957,36 @@ function _imageModelOfferDownloadModal(bodyText, body, retry) {
     secondaryLabel: T('queue.not_now', 'Not now'),
   });
 }
+// Hailuo H3 small pack: a clip with a picture, or a MiniMax-H3-Image edit (body.kind
+// 'picture'), needs the full H3 text encoder (the size is the server's, from the size
+// manifest). One click fetches only that file.
+function _h3TextEncoderOfferModal(bodyText, body) {
+  if (typeof _phModalShow !== 'function') return false;
+  const downloading = !!(body && body.downloading);
+  const size = (body && body.size) || '';
+  return _phModalShow({
+    kicker: T('queue.needs_a_download', 'Needs a download'),
+    title: (body && body.kind === 'picture')
+      ? T('queue.h3_text_encoder_title_picture', 'This edit needs the Hailuo H3 text encoder')
+      : T('queue.h3_text_encoder_title', 'This clip needs the Hailuo H3 text encoder'),
+    body: bodyText,
+    primaryLabel: downloading ? T('queue.not_now', 'Not now')
+      : T('queue.h3_text_encoder_download', 'Download it ({size})', {size}),
+    onPrimary: downloading ? () => {} : async () => {
+      try {
+        // A 451 (the H3 licence not accepted yet) is answered by the licence gate around fetch.
+        const r = await fetch('/h3/text-encoder', {method: 'POST'});
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 451) return;
+        if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        phosToast(j.already_installed
+          ? T('queue.h3_text_encoder_ready', 'The Hailuo H3 text encoder is ready. Generate again.')
+          : T('queue.h3_text_encoder_downloading', 'Downloading the Hailuo H3 text encoder ({size}). Generate again when it finishes.', {size}));
+      } catch (err) { phosToast((err && err.message) || String(err), {kind: 'danger'}); }
+    },
+    secondaryLabel: downloading ? '' : T('queue.not_now', 'Not now'),
+  });
+}
 function _videoModelOfferDownloadModal(bodyText, opts) {
   if (opts && opts.body && opts.body.what === 'image_model') return _imageModelOfferDownloadModal(bodyText, opts.body);
   if (typeof _phModalShow !== 'function') return false;
@@ -11963,10 +12007,10 @@ function _videoModelOfferDownloadModal(bodyText, opts) {
 }
 
 Object.assign(globalThis, {proHintSee, proHintDismiss});
-Object.assign(globalThis, {h3AppInstallStart, h3AppInstallStop, h3AppInstallRender});
+Object.assign(globalThis, {h3AppInstallStart, h3AppInstallStop, h3AppInstallRender, _h3SizeGb});
 Object.assign(globalThis, {_h3RefsUpdate, _h3RefsRestore, h3RefsGet, h3RefsChanged, _h3RefsEtaMin,
   _h3RefsFocusGet, _h3RefsOfferDownloadModal, h3RefsSubmitBlock,
-  _videoModelOfferDownloadModal, _imageModelOfferDownloadModal});
+  _videoModelOfferDownloadModal, _imageModelOfferDownloadModal, _h3TextEncoderOfferModal});
 
 
 // ===== Re-voice (Pro) =====
@@ -12002,7 +12046,7 @@ function revoiceIsOn() { return !!document.documentElement.dataset.pro; }
 // Every entry point (the player's More menu, a card's Re-voice, an audio card's Use…, Voices) lands
 // here: switch to the Re-voice mode with that clip loaded. Free sees what Pro adds instead.
 function revoiceOpen(path = '') {
-  if (!revoiceIsOn()) { openProModal(); return; }
+  if (!revoiceIsOn()) { openProModal(null, 'feature_gate', null, 'chip.revoice'); return; }
   if (lbIsOpen()) closeExpandLightbox();
   if (typeof voicesClose === 'function' && !revoiceEl('voicesModal')?.hidden) voicesClose();
   REVOICE.pending = path || '';
@@ -12103,7 +12147,7 @@ async function revoiceFind() {
   try {
     const response = await fetch('/voices/revoice', {method: 'POST', body: new URLSearchParams({path: REVOICE.path})});
     const data = await response.json();
-    if (data.pro_required) { openProModal(); return; }
+    if (data.pro_required) { openProModal(null, 'feature_gate', null, 'refusal.revoice'); return; }
     if (!response.ok || data.error) throw new Error(data.error);
     while (epoch === REVOICE.epoch) {
       const statusResponse = await fetch('/voices/revoice/status?id=' + encodeURIComponent(data.queued_id));
@@ -12272,7 +12316,7 @@ async function revoiceSubmit() {
     const response = await fetch('/voices/revoice', {method: 'POST',
       body: new URLSearchParams({session: REVOICE.session, choices: JSON.stringify(choices)})});
     const data = await response.json();
-    if (data.pro_required) { openProModal(); revoiceSelectionChanged(); return; }
+    if (data.pro_required) { openProModal(null, 'feature_gate', null, 'refusal.revoice'); revoiceSelectionChanged(); return; }
     if (!response.ok || data.error) throw new Error(data.error);
     const name = REVOICE.name;
     // Sent: every line goes back to unchanged, so a second press never queues the same job twice.

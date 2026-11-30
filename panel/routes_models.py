@@ -535,7 +535,63 @@ def post_h3_app_install(h, path, qs, ctype) -> None:
     _lic = P.licence_refusal_for("h3")
     if _lic:
         h._json(_lic, 451); return
-    code, payload = P.h3_app_install_start("install")
+    # The download option picked on the card (small / compact / full); none keeps the last one.
+    option = (_rb[1].get("option", [""])[0] or "").strip() or None
+    code, payload = P.h3_app_install_start("install", option=option)
+    h._json(payload, code); return
+
+
+@get("/h3/small-switch")
+def get_h3_small_switch(h, parsed) -> None:
+    # Old big H3 install on a 16-48 GB Mac: the small pack download and the big files that
+    # could go afterwards, each with the space the disk really gets back.
+    # target=q4 (Compact) or small (Smallest, the default).
+    target = (parse_qs(parsed.query).get("target", [""])[0] or "").strip().lower()[:8] or None
+    h._json(P.h3_small_switch_status(force=True, target=target)); return
+
+
+@post("/h3/small-switch")
+def post_h3_small_switch(h, path, qs, ctype) -> None:
+    # Start / resume the small pack download for the switch (removes nothing). Licence first.
+    _rb = h._read_form_body()
+    if _rb is None:
+        return
+    _lic = P.licence_refusal_for("h3")
+    if _lic:
+        h._json(_lic, 451); return
+    target = (_rb[1].get("target", [""])[0] or "").strip().lower()[:8] or None
+    code, payload = P.h3_small_switch_start(target)
+    h._json(payload, code); return
+
+
+@post("/h3/small-switch/remove")
+def post_h3_small_switch_remove(h, path, qs, ctype) -> None:
+    # Remove the big files the person ticked (items=text_encoder,compact_engine,source),
+    # only with confirmed=yes and only after the small pack checked out.
+    _rb = h._read_form_body()
+    if _rb is None:
+        return
+    form = _rb[1]
+    items = ",".join(form.get("items", [""])).split(",")
+    target = (form.get("target", [""])[0] or "").strip().lower()[:8] or None
+    code, payload = P.h3_small_switch_remove(items, form.get("confirmed") == ["yes"], target)
+    h._json(payload, code); return
+
+
+@post("/h3/text-encoder")
+def post_h3_text_encoder(h, path, qs, ctype) -> None:
+    # Hailuo H3 small pack: the refusal card's "Download it" for a clip with a picture
+    # when the pack's picture policy is full-encoder. Fetches only the 28.2 GB
+    # ddalcu-q8/text_encoder.safetensors through the H3 fetcher (background; progress
+    # rides /status.h3.text_encoder_download). Same H3 licence screen first (451).
+    _rb = h._read_form_body()
+    if _rb is None:
+        return
+    _lic = P.licence_refusal_for("h3")
+    if _lic:
+        h._json(_lic, 451); return
+    P.h3_status_invalidate()
+    code, payload = P.h3_text_encoder_install(P.push)
     h._json(payload, code); return
 
 
@@ -658,8 +714,10 @@ def post_h3_rewriter_install(h, path, qs, ctype) -> None:
 @get("/models/choices")
 def get_model_choices(h, parsed):
     selected = parse_qs(parsed.query).get("selected", [""])[0]
+    # The Hailuo H3 option the person is looking at (small pack / Compact / Full quality).
+    h3_option = (parse_qs(parsed.query).get("h3_option", [""])[0] or "").strip().lower()[:16] or None
     try:
-        plan = model_choices.quote(P, selected.split(",") if selected else [])
+        plan = model_choices.quote(P, selected.split(",") if selected else [], h3_option=h3_option)
         if parse_qs(parsed.query).get("center") == ["1"]:
             plan = model_center.inventory(P, plan)
         else:
@@ -682,9 +740,42 @@ def post_model_choices(h, path, qs, ctype):
         if any(model_center.disconnected(t) for key in ids for t in model_center.targets(P, key)):
             h._json({"error_code": "drive", "error": "Drive not connected."}, 409)
             return
+        # The H3 download option goes to the H3 download before it can start (the queue may
+        # reach H3 first): small = the small pack (h3_app_fetch.py --option small).
+        h3_opt = (form.get("h3_option", [""])[0] or "").strip().lower()
+        h3_opt_prev = None
+        h3_opt_changed = False
+        if "h3" in ids and h3_opt in getattr(P, "H3_APP_OPTIONS", ()):
+            try:
+                rec = json.loads((P.STATE_DIR / P.H3_APP_INSTALL_FILE).read_text(encoding="utf-8"))
+                h3_opt_prev = rec.get("option")
+            except (OSError, ValueError, AttributeError):
+                h3_opt_prev = None
+            if not P.h3_app_install_set_option(h3_opt):
+                h._json({"error_code": "option"}, 400)
+                return
+            h3_opt_changed = True
+        # The Hailuo H3 download option the person picked (owner, 29 Nov 2026). Its setting is
+        # applied BEFORE the download starts, so the installer fetches what was picked: the small
+        # pack (h3_pack=small), today's download (Compact, h3_pack=full), or Full quality (same
+        # files, keeps the full-precision master: h3_dit=bf16). Put back if nothing starts.
+        option = (form.get("h3_option", [""])[0] or "").strip().lower()
+        setting = (model_choices.h3_option_setting(option, float(P.SYSTEM_RAM_GB))
+                   if "h3" in ids and option else {})
+        before = {k: P.get_settings().get(k) for k in setting} if setting else {}
+        if setting:
+            P.update_settings(setting)
         code, payload = model_choices.submit(P, ids,
                                             skip=form.get("skip", [""])[0] == "1",
-                                            append=form.get("center", [""])[0] == "1")
+                                            append=form.get("center", [""])[0] == "1",
+                                            h3_option=option if "h3" in ids else None)
+        if code != 202:
+            if h3_opt_changed:
+                P.h3_app_install_set_option(h3_opt_prev)
+            if setting:
+                restore = {k: (v if v is not None else "auto") for k, v in before.items() if k in ("h3_pack", "h3_dit") or v is not None}
+                if restore:
+                    P.update_settings(restore)
     except ValueError:
         code, payload = 400, {"error_code": "selection"}
     h._json(payload, code)

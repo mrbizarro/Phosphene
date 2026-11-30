@@ -10,7 +10,9 @@
    "files": [
     "deepbeep-pruned-bf16/MiniMax-H3-FL2VA-pruned_bf16.safetensors"
    ],
-   "note": "Only needed to build the compact engine, or for the explicit full-precision choice."
+   "note": "Only needed to build the compact engine, or for the explicit full-precision choice. Since 29 Nov 2026 a default install fetches it piece by piece and builds the compact engine while downloading (scripts/pinokio/h3_stream_build.py), so it never sits on disk; the full-precision choice still downloads it as a file.",
+   "streamed": true,
+   "stream_transient_bytes": 1073741824
   },
   "h3_video_q8": {
    "label": "H3 video compact engine",
@@ -21,7 +23,7 @@
    "files": [
     "h3-dit-q8/"
    ],
-   "note": "Built on the Mac from the source; never downloaded (licence: no rehosting)."
+   "note": "Built on the Mac from the source (while downloading, since 29 Nov 2026); never downloaded: the MiniMax licence does not allow a public copy outside its territory."
   },
   "h3_text": {
    "label": "H3 shared text encoder",
@@ -60,6 +62,70 @@
    "files": [
     "ddalcu-q8/audio_vae.safetensors"
    ]
+  },
+  "h3_small_q6": {
+   "label": "H3 small pack video model (Q6, ready-made)",
+   "download_bytes": 16694470893,
+   "disk_bytes": 16694470893,
+   "exact": true,
+   "files": [
+    "h3-dit-q6/"
+   ],
+   "note": "Our prebuilt 6-bit copy of the H3 video model, downloaded ready to use: no 41 GB master and no build step. Hosted only when scripts/pinokio/h3_small_pack.json says hosted."
+  },
+  "h3_small_text": {
+   "label": "H3 small pack text adapter",
+   "download_bytes": 459048315,
+   "disk_bytes": 459048315,
+   "exact": true,
+   "files": [
+    "h3-small-pack/"
+   ],
+   "note": "Lets the LTX-2.5 text encoder (Gemma 4 12B) stand in for the 28.2 GB H3 text encoder. Includes the small pack's LICENSE, NOTICE and MODIFICATIONS.md."
+  },
+  "h3_compact_text": {
+   "label": "H3 Compact text encoder (4-bit, ready-made)",
+   "download_bytes": 16033066527,
+   "disk_bytes": 16033066527,
+   "exact": true,
+   "files": [
+    "h3-small-pack/text-encoder-q4/",
+    "h3-small-pack/LICENSE",
+    "h3-small-pack/NOTICE",
+    "h3-small-pack/MODIFICATIONS.md",
+    "h3-small-pack/README.md"
+   ],
+   "note": "Today's H3 text encoder with its language layers re-quantised to 4-bit (16.0 GB instead of 28.2 GB): pictures, chains and References read with it too, so the 28.2 GB file is never needed on Compact. Includes the pack's LICENSE, NOTICE and MODIFICATIONS.md (shared with the small pack's adapter). Hosted only when scripts/pinokio/h3_small_pack.json says hosted."
+  },
+  "h3_text_tok": {
+   "label": "H3 tokenizer and licence files",
+   "download_bytes": 11514781,
+   "disk_bytes": 11514781,
+   "exact": true,
+   "files": [
+    "ddalcu-q8/config.json",
+    "ddalcu-q8/tokenizer.json",
+    "ddalcu-q8/tokenizer_config.json",
+    "ddalcu-q8/vocab.json",
+    "ddalcu-q8/merges.txt",
+    "ddalcu-q8/LICENSE",
+    "ddalcu-q8/NOTICE",
+    "ddalcu-q8/MODIFICATIONS.md",
+    "upstream-meta/FL2VA/text_encoder/config.json",
+    "upstream-meta/FL2VA/model_index.json"
+   ],
+   "note": "The small files of h3_text without the 28.2 GB encoder weights: the adapter reads text on H3's own token grid."
+  },
+  "gemma4_25": {
+   "label": "LTX-2.5 text encoder (Gemma 4 12B), shared",
+   "download_bytes": 6731450742,
+   "disk_bytes": 6731450742,
+   "exact": true,
+   "shared_with": "ltx",
+   "files": [
+    "../gemma4-12b-ltx25-q4/"
+   ],
+   "note": "The same copy LTX-2.5 uses (required_files.json key gemma4_25). Costs nothing when LTX-2.5 is installed; downloaded once otherwise and kept while either needs it."
   },
   "h3_turbo_v10": {
    "label": "H3 Turbo adapter",
@@ -182,6 +248,64 @@
     ]
    }
   },
+  "h3_video_small": {
+   "label": "H3 video, small pack",
+   "after": {
+    "needs": [
+     "h3_small_q6",
+     "h3_small_text",
+     "h3_text_tok",
+     "gemma4_25",
+     "h3_video_vae",
+     "h3_audio_vae",
+     "h3_tae"
+    ],
+    "build_only": [],
+    "on_first_use": [
+     "h3_turbo_v10",
+     "h3_turbo_v13"
+    ]
+   },
+   "before": {
+    "needs": [
+     "h3_small_q6",
+     "h3_small_text",
+     "h3_text_tok",
+     "gemma4_25",
+     "h3_video_vae",
+     "h3_audio_vae",
+     "h3_tae"
+    ]
+   }
+  },
+  "h3_video_q4": {
+   "label": "H3 video, Compact pack",
+   "after": {
+    "needs": [
+     "h3_small_q6",
+     "h3_compact_text",
+     "h3_text_tok",
+     "h3_video_vae",
+     "h3_audio_vae",
+     "h3_tae"
+    ],
+    "build_only": [],
+    "on_first_use": [
+     "h3_turbo_v10",
+     "h3_turbo_v13"
+    ]
+   },
+   "before": {
+    "needs": [
+     "h3_small_q6",
+     "h3_compact_text",
+     "h3_text_tok",
+     "h3_video_vae",
+     "h3_audio_vae",
+     "h3_tae"
+    ]
+   }
+  },
   "h3_pictures": {
    "label": "H3 pictures",
    "before": {
@@ -273,5 +397,64 @@
     ]
    }
   }
+ },
+ "options": {
+  "_comment": "The download choices a model family offers on the first-run screen and the Models page (owner, 29 Nov 2026: 'First offer the user the option that is best for his computer. If he decides to take the other option, he can.'). Sizes are never typed here: an option names an install type and whether the build-only source is kept, and install_components.totals() computes its bytes. 'hosted' false = the files do not exist for download yet: the screens never show that option (no tease). 'hosted_from' names a pack config whose own 'hosted' flag decides (the small pack: scripts/pinokio/h3_small_pack.json). 'max_ram_gb' = offered only on Macs with that much memory or less. 'best_up_to_ram_gb' makes it the pre-selected one on Macs with that much memory or less; 'min_ram_gb' = the Mac needs that much memory to use it (shown, with the reason, but not selectable below it).",
+  "h3_video": [
+   {
+    "id": "q4",
+    "label": "Compact",
+    "install": "h3_video_q4",
+    "keep_source": false,
+    "hosted": false,
+    "hosted_from": "scripts/pinokio/h3_small_pack.json",
+    "best_up_to_ram_gb": 48,
+    "min_ram_gb": 16,
+    "setting": {
+     "h3_pack": "q4"
+    },
+    "note": "Ready-made Q6 video model + today's H3 text encoder at 4-bit, about 38.6 GB instead of 75.4 GB, matches Full quality, every mode without the 28.2 GB file, no LTX-2.5 needed. Pre-selected on 16 to 48 GB Macs when the disk has room for it with headroom; offered on every Mac from 16 GB."
+   },
+   {
+    "id": "small",
+    "label": "Smallest",
+    "install": "h3_video_small",
+    "keep_source": false,
+    "hosted": false,
+    "hosted_from": "scripts/pinokio/h3_small_pack.json",
+    "best_up_to_ram_gb": 48,
+    "max_ram_gb": 48,
+    "min_ram_gb": 16,
+    "setting": {
+     "h3_pack": "small"
+    },
+    "note": "Ready-made Q6 video model + text adapter on the LTX-2.5 Gemma, about 23 GB (29.7 GB without LTX-2.5) instead of 75.4 GB. Faces can look plainer than today's. Offered on 16 to 48 GB Macs when h3_small_pack.json says hosted (or a stand-in server is set for tests); pre-selected on 16 GB Macs and when the disk is too tight for Compact."
+   },
+   {
+    "id": "compact",
+    "label": "Full quality",
+    "install": "h3_video",
+    "keep_source": false,
+    "hosted": true,
+    "default": true,
+    "setting": {
+     "h3_pack": "full"
+    },
+    "note": "Today's install (75.4 GB): fetches the full-precision master piece by piece and builds the 8-bit engine while downloading (L292); the master never sits on disk. Pre-selected from 60 GB of memory when the disk has room; selectable on every Mac."
+   },
+   {
+    "id": "full",
+    "label": "Full precision",
+    "install": "h3_video",
+    "keep_source": true,
+    "hosted": true,
+    "min_ram_gb": 60,
+    "setting": {
+     "h3_dit": "bf16",
+     "h3_pack": "full"
+    },
+    "note": "Same download; keeps the 41 GB full-precision master and renders with it (Settings: Full (bf16)). Needs H3_MIN_RAM_GB of memory."
+   }
+  ]
  }
 }

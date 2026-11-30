@@ -121,6 +121,17 @@ async function settingsBackToLatest() {
   }
   versionDoPull({skipConfirm: true});
 }
+// The top bar's Earlier versions button (topbar.js, 30 Nov 2026): Settings opens with Earlier versions open and in view.
+function openEarlierVersions() {
+  if (typeof openSettingsModal === 'function') openSettingsModal();
+  const box = document.getElementById('settingsVersions');
+  if (!box) return;
+  if (!box.open) box.open = true; else renderEarlierVersions();   // opening runs its ontoggle, which draws the list
+  requestAnimationFrame(() => {
+    box.scrollIntoView({behavior: 'auto', block: 'start'});
+    const sum = box.querySelector('summary'); if (sum) sum.focus({preventScroll: true});
+  });
+}
 async function renderEarlierVersions() {
   const list = document.getElementById('settingsVersionsList');
   const note = document.getElementById('settingsVersionsNote');
@@ -806,8 +817,7 @@ let _bugCtxCache = null;
 // nothing to act on. The required box above the details is checked here,
 // with inline copy (never alert()), and the server checks it again.
 const BUG_WHAT_MIN = 10;
-const BUG_WHAT_HINT = T('settings.a_sentence_or_two_in', "A sentence or two in your own words. The log below is ")
-  + T('settings.attached_for_you_but_it', "attached for you, but it can't tell us what you saw.");
+const BUG_WHAT_HINT = T('settings.own_words_hint', 'A sentence or two in your own words. Diagnostics say what your Mac did, but not what you saw.');
 const BUG_WHAT_SHORT = T('settings.please_tell_us_what_went', 'Please tell us what went wrong in a sentence or two ')
   + T('settings.at_least', '(at least ') + BUG_WHAT_MIN + T('settings.characters_e_g_the_render', ' characters), e.g. "The render stopped at ')
   + T('settings.40_and_the_card_says', '40% and the card says helper failed." Without it we can\'t tell what to fix.');
@@ -879,27 +889,141 @@ function bugSubmitLabel() {
 function bugTargetCopy() {
   const hint = document.getElementById('bugModalHint');
   const x = document.getElementById('bugNoGithubLink');
+  const mailBtn = document.getElementById('bugMailBtn');
   const mail = bugTarget() === 'mail';
   if (hint && mail) {
-    hint.textContent = T('settings.opens_an_email_to_the', 'Opens an email to the Phosphene team. Environment info, version, and the recent log (errors first) are filled in for you.');
+    hint.textContent = T('settings.opens_an_email_diag', 'Opens an email to the Phosphene team with your message. Diagnostics go with it while “Include diagnostics” is ticked.');
   }
   if (x) x.hidden = mail;
+  if (mailBtn) mailBtn.hidden = mail;
 }
-async function openBugModal() {
+// 29 Nov 2026 (support diagnostics): which part of the Studio the form was opened from, so Support
+// knows where the person was. Closed words only (support_diagnostics.SCREENS).
+function supportScreen() {
+  const settings = document.getElementById('settingsModal');
+  if (settings && settings.style.display && settings.style.display !== 'none') return 'settings';
+  const wf = (document.body && document.body.dataset && document.body.dataset.workflow) || '';
+  const map = {audio: 'audio', editor: 'editor', storyboard: 'storyboard', characters: 'characters',
+               train: 'train', image: 'image', music: 'music', video: 'video', oneshot: 'video'};
+  return map[wf] || (wf ? 'unknown' : 'video');
+}
+// The box above Send: "Include diagnostics so we can help faster (recommended)". Ticked every time
+// the form opens; unticked, the message goes alone. "See what's sent" shows the exact JSON the
+// Studio froze for this form (the same bytes it uploads).
+let _bugDiag = null;            // {id, diagnostics} from /panel/support-diagnostics
+let _bugKind = 'bug';
+let _bugScreen = 'unknown';
+function bugDiagOn() {
+  const el = document.getElementById('bugDiagCheck');
+  return !!(el && el.checked);
+}
+async function bugDiagLoad() {
+  if (_bugDiag) return _bugDiag;
+  const r = await fetch('/panel/support-diagnostics?screen=' + encodeURIComponent(_bugScreen));
+  if (!r.ok) throw new Error('support-diagnostics: ' + r.status);
+  _bugDiag = await r.json();
+  return _bugDiag;
+}
+async function toggleBugDiagView(ev) {
+  if (ev && ev.preventDefault) ev.preventDefault();
+  const view = document.getElementById('bugDiagView');
+  if (!view) return;
+  if (!view.hidden) { view.hidden = true; return; }
+  view.hidden = false;
+  view.textContent = T('settings.loading', 'Loading…');
+  try {
+    const d = await bugDiagLoad();
+    view.textContent = JSON.stringify(d.diagnostics, null, 2);
+  } catch (err) {
+    view.textContent = T('settings.diag_unavailable', 'Diagnostics could not be read on this Mac. Your message can still be sent.');
+  }
+}
+function bugDiagCheckChanged() {
+  const row = document.getElementById('bugDiagRow');
+  if (row) row.classList.toggle('is-off', !bugDiagOn());
+}
+// Short facts for an email reader, from the payload itself (never more than it holds).
+function bugDiagEnvLines(d) {
+  const x = (d && d.diagnostics) || {};
+  const mac = [x.chip, x.ram_gb ? x.ram_gb + ' GB' : ''].filter(Boolean).join(' · ');
+  return ['## Environment',
+    '- Phosphene: ' + (x.panel_version || x.app_version || 'unknown') + (x.distribution ? ' (' + x.distribution + ')' : ''),
+    '- ' + (x.os || 'macOS') + (mac ? ' · ' + mac : '')].join('\n');
+}
+// Called on every send path with the composed body. Box unticked (or absent): the body unchanged,
+// nothing fetched, nothing uploaded. Ticked: the Studio uploads the frozen payload and the email
+// carries the code the server answers; a code from Support (S-...) attaches it to that request.
+// Offline: the short environment lines only, and the message still goes.
+async function bugDiagApply(body) {
+  const code = String(document.getElementById('bugCode')?.value || '').trim().toUpperCase();
+  if (!bugDiagOn()) return body;
+  let d = null;
+  try { d = await bugDiagLoad(); } catch (_) { d = null; }
+  let line = '';
+  try {
+    const r = await fetch('/panel/support-diagnostics/send', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({id: d && d.id, screen: _bugScreen, code: /^S-[A-Z2-9]{8}$/.test(code) ? code : ''}),
+    });
+    const res = await r.json();
+    if (res && res.ok && res.code) {
+      line = T('settings.diag_code_line', 'Diagnostics code: {code}', {code: res.code});
+    }
+  } catch (_) { /* offline: the email still goes, with the short lines below */ }
+  const env = d ? bugDiagEnvLines(d) : '';
+  return [body.replace(/\s*$/, ''), env, line].filter(Boolean).join('\n\n') + '\n';
+}
+// kind: 'bug' (Report a bug) or 'question' (Contact support). Inside the Mac app both open the
+// app's own Support centre on that door, where the same box sits above Send.
+async function openBugModal(kind, screen) {
+  _bugKind = kind === 'question' ? 'question' : 'bug';
+  _bugScreen = screen || supportScreen();
+  _bugDiag = null;
+  if (window.__phosTopbarCorner) {
+    try {
+      window.webkit.messageHandlers.phosphene.postMessage(
+        {type: 'openSupport', kind: _bugKind, source: _bugKind === 'bug' ? 'bug_button' : 'support', screen: _bugScreen});
+      return;
+    } catch (_) { /* not the Mac app after all: the Studio form below */ }
+  }
   const modal = document.getElementById('bugModal');
   modal.style.display = 'flex';
+  modal.dataset.kind = _bugKind;
   const titleEl = document.getElementById('bugTitle');
   const bodyEl = document.getElementById('bugBody');
   const crashRow = document.getElementById('bugCrashRow');
   const crashLabel = document.getElementById('bugCrashLabel');
   const statusEl = document.getElementById('bugStatus');
   const submitBtn = document.getElementById('bugSubmitBtn');
+  const head = document.getElementById('bugModalTitle');
+  const label = document.getElementById('bugWhatLabel');
+  if (label) {
+    if (!label.dataset.bugHtml) label.dataset.bugHtml = label.innerHTML;
+    if (_bugKind === 'bug') label.innerHTML = label.dataset.bugHtml;
+    else {
+      label.textContent = T('settings.your_message', 'Your message') + ' ';
+      const req = document.createElement('span');
+      req.className = 'bug-what-req';
+      req.textContent = T('settings.required', 'required');
+      label.appendChild(req);
+    }
+  }
+  if (head) head.textContent = _bugKind === 'bug' ? T('settings.report_a_bug', 'Report a bug') : T('settings.contact_support', 'Contact support');
   // Clear stale state in case the user opens twice in a row.
-  titleEl.value = '[bug] ';
+  titleEl.value = _bugKind === 'bug' ? '[bug] ' : '';
   const whatEl = document.getElementById('bugWhat');
   if (whatEl) whatEl.value = '';
   bugWhatShow(false);
-  bodyEl.value = 'Loading environment…';
+  const diagEl = document.getElementById('bugDiagCheck');
+  if (diagEl) diagEl.checked = true;                 // on by default, every time
+  bugDiagCheckChanged();
+  const view = document.getElementById('bugDiagView');
+  if (view) { view.hidden = true; view.textContent = ''; }
+  const codeEl = document.getElementById('bugCode');
+  if (codeEl) codeEl.value = '';
+  // The environment and the log no longer sit in this box: they travel as the diagnostics above
+  // Send (ticked by default), so unticking really sends the message alone.
+  bodyEl.value = _bugKind === 'bug' ? '## What I was doing\n\n\n## Expected\n\n' : '';
   statusEl.textContent = '';
   submitBtn.disabled = false;
   submitBtn.textContent = bugSubmitLabel();
@@ -907,37 +1031,16 @@ async function openBugModal() {
   // A finished report rewires this button to "Done — close"; without this
   // the NEXT report's "Open GitHub issue" just closed the dialog.
   submitBtn.onclick = submitBugReport;
+  setTimeout(() => document.getElementById('bugWhat')?.focus(), 50);
   try {
     const r = await fetch('/panel/bug-context');
     if (!r.ok) throw new Error('bug-context: ' + r.status);
     _bugCtxCache = await r.json();
   } catch (err) {
-    bodyEl.value = '## Environment\n- (server context unavailable: ' + err + ')\n\n'
-      + '## What I was doing\n\n\n## Expected\n\n';
-    setTimeout(() => document.getElementById('bugWhat')?.focus(), 50);
     crashRow.style.display = 'none';
     return;
   }
   const c = _bugCtxCache;
-  const tail = (c.logTail || []).join('\n') || '(no recent log lines)';
-  bodyEl.value =
-`## Environment
-- Phosphene version: ${c.version}${c.commit ? ' (' + c.commit + ')' : ''}
-- Branch: ${c.branch}
-- macOS: ${c.macOS || 'unknown'}
-- Mac: ${c.hwModel || 'unknown'} · ${c.ramGB || '?'} GB RAM
-
-## What I was doing
-
-
-## Expected
-
-
-## Logs / repro
-\`\`\`
-${tail}
-\`\`\`
-`;
   // Crash-report checkbox only when there's something to bundle.
   // SYS-12: default OFF, per report (was pre-ticked). Zipping a crash log
   // into a public GitHub issue should be something the reporter chooses
@@ -950,9 +1053,6 @@ ${tail}
   } else {
     crashRow.style.display = 'none';
   }
-  // Focus the required "What happened?" box — the one thing only the
-  // person filing the report can supply.
-  setTimeout(() => document.getElementById('bugWhat')?.focus(), 50);
 }
 function closeBugModal() {
   document.getElementById('bugModal').style.display = 'none';
@@ -1007,7 +1107,8 @@ async function emailBugDiagnostics() {
     return;
   }
   const notice = T('settings.email_full_diagnostics_copied', 'The full diagnostics are copied. Paste them into the email.');
-  const mail = bugEmailLink(title, body, notice);
+  // The diagnostics code goes into the email itself (after the copy, which needs the click's gesture).
+  const mail = bugEmailLink(title, typeof bugDiagApply === 'function' ? await bugDiagApply(body) : body, notice);
   statusEl.textContent = mail.cut ? notice :
     T('settings.email_diagnostics_copied', 'Diagnostics copied. Your mail app will open with the report.');
   window.location.href = mail.url;
@@ -1024,13 +1125,14 @@ async function submitBugReport() {
   }
   const what = bugWhatText();
   const title = bugComposeTitle(document.getElementById('bugTitle').value, what);
-  const body = bugComposeBody(document.getElementById('bugBody').value, what);
+  let body = bugComposeBody(document.getElementById('bugBody').value, what);
   const includeCrashEl = document.getElementById('bugCrashCheck');
   const includeCrash = includeCrashEl && document.getElementById('bugCrashRow').style.display !== 'none'
     ? !!includeCrashEl.checked : false;
   submitBtn.disabled = true;
   submitBtn.textContent = T('settings.working', 'Working…');
   statusEl.textContent = T('settings.building_issue', 'Building issue…');
+  body = await bugDiagApply(body);
   try {
     const r = await fetch('/panel/bug-report', {
       method: 'POST',
@@ -2110,7 +2212,32 @@ _applyHdrPillAvailability();
 let proReturnFocus = null;
 // `where` names the door it was opened from, a closed slug (PRO_HINT_WHERE in mlx_ltx_panel.py, docs/ANALYTICS.md):
 // topbar, remote_hint, your_pro, feature_gate (a locked Pro feature; the default for any caller that names none).
-const PRO_OPEN_WHERE = ['topbar', 'remote_hint', 'your_pro', 'feature_gate', 'ming_speed', 'settings'];
+// models_tag / models_row (30 Nov 2026): a Pro add-on's "Pro" tag and its "See what Pro adds" on the Models page.
+const PRO_OPEN_WHERE = ['topbar', 'remote_hint', 'your_pro', 'feature_gate', 'ming_speed', 'settings', 'star_card', 'models_tag', 'models_row'];
+// The door (30 Nov 2026): which button opened this window, as the Pro door scheme names it (`topbar`, `star_card`,
+// `chip.<perk>` for a locked Pro control, `refusal.<perk>` when the Studio refused a Free Mac). The plan buttons send
+// it with the checkout (POST /pro/checkout `door`), so a sale names the button that led to it. A locked feature's
+// door also names it in the window's head: "References is part of Pro".
+const PRO_DOOR_RE = /^[a-z0-9]+(?:[._-][a-z0-9]+){0,7}$/;
+let proDoor = 'topbar';
+// perk id (pro_perks.json, the PRO chips' data-pro-feature) -> the kicker; only perks that really lock a control.
+const PRO_KICKERS = {
+  'h3-references': () => T('proModal.kicker_references', 'References is part of Pro'),
+  'revoice': () => T('proModal.kicker_revoice', 'Re-voice is part of Pro'),
+  'ltx-crisper-detail': () => T('proModal.kicker_crisper', 'Crisper detail is part of Pro'),
+  'h3-flex-turbo': () => T('proModal.kicker_flex_turbo', 'Faster Flex Turbo is part of Pro'),
+  'vertical-ai-fill': () => T('proModal.kicker_ai_fill', 'Make it vertical (AI fill) is part of Pro'),
+};
+function proKickerApply(door) {
+  const k = document.getElementById('proKicker'), eb = document.getElementById('proEyebrow');
+  if (!k) return;
+  const m = /^(?:chip|refusal)\.([a-z0-9-]+)$/.exec(door || '');
+  const f = m && PRO_KICKERS[m[1]];
+  const text = f ? f() : '';
+  k.textContent = text;
+  k.hidden = !text;
+  if (eb) eb.hidden = !!text;
+}
 // Doors that are about a licence someone already has: the window opens on the licence row, not the sales top.
 const PRO_LICENCE_DOORS = ['remote_hint', 'your_pro', 'settings'];
 function proUiEvent(props) {
@@ -2136,13 +2263,16 @@ function proMediaWatch() {
   }), { root: modal.querySelector('.dlg-body'), rootMargin: '120px 0px' });
   modal.querySelectorAll('video').forEach(v => proMediaObserver.observe(v));
 }
-function openProModal(opener = null, where = null, plan = null) {
+function openProModal(opener = null, where = null, plan = null, door = null) {
   const modal = document.getElementById('proModal');
   if (modal.style.display !== 'none') return;
   proReturnFocus = opener || document.activeElement;
   const oid = opener && opener.id;
   if (!PRO_OPEN_WHERE.includes(where)) where = oid === 'proBtn' ? 'topbar' : oid === 'rmWaitSettings' ? 'remote_hint' : oid === 'settingsProBtn' ? 'settings' : 'feature_gate';
+  proDoor = typeof door === 'string' && door.length <= 64 && PRO_DOOR_RE.test(door) ? door
+    : where === 'feature_gate' ? 'unknown' : where;
   proUiEvent({where, action: 'open'});
+  proKickerApply(proDoor);
   modal.style.display = 'flex';
   proFoldReset();
   proLicenceFrom = 'row';
@@ -2175,6 +2305,32 @@ function proExpand() {
   proUiEvent({where: 'pro_modal', action: 'expand'});
   // behavior 'auto' follows the CSS: the window's body scrolls smoothly, and not at all with reduced motion.
   more.scrollIntoView({behavior: 'auto', block: 'start'});
+}
+// A door that names a feature (the Models page's Pro tags, 30 Nov 2026): open the long part and bring that feature into
+// view: its own tile in "What only Pro can do", else the speed-up card it belongs to. Not counted as `expand` (that one
+// answers "does anyone press See everything Pro does"); the door's own `open` already says where it came from.
+function proShowPerk(perk) {
+  const modal = document.getElementById('proModal');
+  if (!modal || modal.style.display === 'none' || !perk) return;
+  const more = document.getElementById('proMore'), btn = document.getElementById('proMoreBtn');
+  if (more && more.hidden) {
+    more.hidden = false;
+    if (btn) { btn.setAttribute('aria-expanded', 'true'); btn.closest('.pro-more-open').hidden = true; }
+  }
+  const sel = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(perk) : perk;
+  const card = /^h3-/.test(perk) ? 'proValueH3' : /^ltx-/.test(perk) ? 'proValueLtx' : 'proValueOnly';
+  const pick = () => {
+    const tile = modal.querySelector(`[data-perk="${sel}"]`);
+    const sec = document.getElementById(card);
+    const target = tile || (sec && !sec.hidden ? sec : document.getElementById('proValueOnly'));
+    if (!target) return;
+    target.scrollIntoView({behavior: 'auto', block: 'start'});
+    target.classList.add('pro-perk-here');
+    setTimeout(() => target.classList.remove('pro-perk-here'), 2400);
+  };
+  // The gallery and the speed cards fill in from /pro/window; look again once they have.
+  requestAnimationFrame(pick);
+  setTimeout(pick, 450);
 }
 function proBackToPlans() {
   const plans = document.getElementById('proPlans');
@@ -2315,7 +2471,7 @@ function crisperRender() {
 function crisperChanged() {
   const box = document.getElementById('crisperToggle');
   if (!box) return;
-  if (!proIsOn()) { box.checked = false; openProModal(document.getElementById('crisperPill')); return; }
+  if (!proIsOn()) { box.checked = false; openProModal(document.getElementById('crisperPill'), 'feature_gate', null, 'chip.ltx-crisper-detail'); return; }
   try { localStorage.setItem(CRISPER_KEY, box.checked ? 'on' : 'off'); } catch (e) { /* not remembered */ }
   globalThis._crisperAsked = false;
   globalThis._crisperInstallError = '';
@@ -2543,7 +2699,7 @@ async function proAddonGetReady(feature, opener = null) {
   let st = null;
   try {
     const r = await fetch('/pro/addon/get-ready', { method: 'POST', cache: 'no-store' });
-    if (r.status === 402) { openProModal(opener); return null; }   // really Free: show what Pro is
+    if (r.status === 402) { openProModal(opener, 'feature_gate', null, 'refusal.addon'); return null; }   // really Free: show what Pro is
     st = await r.json().catch(() => null);
   } catch (_) { st = null; }
   const state = (st && st.state) || 'getting_ready';
@@ -2789,11 +2945,28 @@ async function proLicencePost(path, body) {
     return d;
   } catch (_) { proLicenceShow({ message: T('settings.could_not_reach_the_studio', 'Could not reach the Studio.') }); } finally { if (go) go.disabled = false; }
 }
+// In the Mac app the app itself keeps the licence: the Studio's /pro/activate answers 404 there, so a key pasted
+// in this window used to do nothing visible (support ticket DFA97GWC, 30 Nov 2026: "I pasted it ... clicked turn
+// on pro. But... nothing happens"). Hand the key to the app's own Pro screen instead: copy it, open that screen,
+// and say so next to the box.
+async function proLicenceMacAppHandoff(inp, key) {
+  if (key) { try { await navigator.clipboard.writeText(key); } catch (_) {} }
+  inp.value = '';
+  let opened = false;
+  try { window.webkit.messageHandlers.phosphene.postMessage({ type: 'openPro' }); opened = true; } catch (_) { opened = false; }
+  proLicenceShow({ message: opened
+    ? T('settings.mac_app_licence_opened', 'The Phosphene Pro window just opened. Your key is copied; paste it there and click Turn on Pro.')
+    : T('settings.mac_app_licence_menu', 'Your key is copied. In the Mac app menu bar, choose Phosphene > Phosphene Pro… and paste it there.') });
+  const st = document.getElementById('proLicenceState'); if (st) { st.hidden = false; st.scrollIntoView({ block: 'nearest' }); }
+}
 async function proLicenceActivate(ev) {
   ev.preventDefault();
-  const inp = document.getElementById('proLicenceKey'); const key = inp.value.trim(); if (!key) return;
+  const inp = document.getElementById('proLicenceKey'); const key = inp.value.trim();
+  if (!key) return;
+  if (typeof isMacApp === 'function' && isMacApp()) { proUiEvent({where: 'pro_modal', action: 'key'}); return proLicenceMacAppHandoff(inp, key); }
   proUiEvent({where: 'pro_modal', action: 'key'});
   const d = await proLicencePost('/pro/activate', 'key=' + encodeURIComponent(key));
+  const st = document.getElementById('proLicenceState'); if (st && !st.hidden) st.scrollIntoView({ block: 'nearest' });
   if (d && d.ok) {
     inp.value = '';
     // Which way the key came in (fixed words only, never the key): row, topbar, entry or paste.
@@ -3004,7 +3177,7 @@ document.addEventListener('click', async e => {
   let done = false;
   try {
     const r = await fetch('/pro/checkout', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'plan=' + encodeURIComponent(plan) });
+      body: 'plan=' + encodeURIComponent(plan) + '&door=' + encodeURIComponent(proDoor) });
     const d = r.ok ? await r.json() : null;
     if (d && d.ok && d.url) {
       if (!d.opened) window.open(d.url, '_blank', 'noopener');
@@ -3118,7 +3291,7 @@ function renderH3SourceRow() {
     btn.hidden = true;
     text.textContent = r.state === 'running'
       ? T('settings.h3_source_freeing', 'Checking the Compact engine, then freeing the space…')
-      : T('settings.h3_source_downloading', 'Downloading the full-precision copy (41 GB)…');
+      : T('settings.h3_source_downloading_size', 'Downloading the full-precision copy ({gb} GB)…', {gb: Math.round(Number(r.source_bytes || r.bytes || 0) / 1e9) || '…'});
     return;
   }
   btn.hidden = false;
@@ -3171,14 +3344,14 @@ Object.assign(globalThis, {
   downloadFirstVideo,
   openProModal, closeProModal, proStatusRefresh, proAddonText, proAddonGetReady,
   openYourPro, closeYourPro, proMarksApply, proSpotText, proNoteHtml,
-  proLicenceActivate, proLicenceRefresh, proLicenceDeactivate, proExpand, proBackToPlans, proGoLicence,
+  proLicenceActivate, proLicenceRefresh, proLicenceDeactivate, proExpand, proShowPerk, proBackToPlans, proGoLicence,
   pushSubscription, pushToggle, pushTest,
   appearanceGet, applyAppearance, setAppearance,
   renderNotifyState, toggleNotify, askNotifyPermission,
   renderAutomaticUpdates, settingsAutomaticUpdatesChange, settingsUpdateNow, settingsUpdatesWhatsNew,
-  renderEarlierVersions, renderRolledBackLine, settingsUseVersion, settingsBackToLatest,
+  renderEarlierVersions, openEarlierVersions, renderRolledBackLine, settingsUseVersion, settingsBackToLatest,
   updateModelsCard, dismissModelsCard, applyTierGates, openTierModal,
-  closeTierModal, openBugModal, closeBugModal, submitBugReport, copyBugDiagnostics, emailBugDiagnostics, bugWhatInput,
+  closeTierModal, openBugModal, closeBugModal, submitBugReport, toggleBugDiagView, bugDiagCheckChanged, supportScreen, copyBugDiagnostics, emailBugDiagnostics, bugWhatInput,
   openSettingsModal, renderModelsDriveRows, renderGroupDirty, undoRenderSettings, settingsProOpen,
   openMacAppSettings, renderSettingsPro, modelsDriveView, toggleAnalytics, saveAnalyticsKey, clearAnalyticsKey,
   toggleSpicyMode, onTokenInput, toggleTokenVisibility, testToken,

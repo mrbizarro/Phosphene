@@ -721,6 +721,10 @@ def post_queue_batch(h, path, qs, ctype) -> None:
         _refs = P.h3_refs_refusal(job.get("params") or {})
         if _refs:
             h._json(_refs, 400); return
+    for job in built[:1]:            # the form is shared; one H3 small-pack picture check
+        _sp = P.h3_small_pictures_refusal(job.get("params") or {})
+        if _sp:
+            h._json(_sp, 400); return
     for job in built[:1]:            # the form is shared; one install offer
         refusal = P.a2v_stem_refusal(job["params"])
         if refusal:
@@ -1087,6 +1091,11 @@ def post_run(h, path, qs, ctype) -> None:
     _refs = P.h3_refs_refusal(job.get("params") or {})
     if _refs:
         h._json(_refs, 400); return
+    # Hailuo H3 small pack: a picture needs the 28.2 GB text encoder under the
+    # full-encoder policy; refused here with its size and a one-click download.
+    _sp = P.h3_small_pictures_refusal(job.get("params") or {})
+    if _sp:
+        h._json(_sp, 400); return
     # 4.17 Codex EST-10: a follow-up that can never queue is refused NOW,
     # not discovered in the log after a long Extend render.
     refusal = P.extend_face_fix_refusal(job["params"])

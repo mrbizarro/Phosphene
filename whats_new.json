@@ -4746,5 +4746,203 @@
       }
     }
   },
-  "5.0.97": {"date": "2026-11-29", "silent": true}
+  "5.0.97": {
+    "date": "2026-11-29",
+    "silent": true
+  },
+  "5.0.98": {
+    "date": "2026-11-30",
+    "headline": "Hailuo H3 on Macs from 16 GB with two much smaller downloads, plus Hailuo H3 characters with a voice.",
+    "section": "New for everyone: Hailuo H3 on more Macs",
+    "free": [
+      "Hailuo H3 from 16 GB without the 75.4 GB download. Compact (38.6 GB) matches Full quality and includes start pictures, References and 10 to 15 s clips.",
+      "Smallest (23.0 GB with LTX-2.5, 29.7 GB without) uses a lighter text reader; faces can have less detail. The download page picks the best fit for your memory and free space.",
+      "Already have Hailuo H3? The Models page can switch it to Compact or Smallest and shows how much space that frees.",
+      "New install? Hailuo H3 comes first where your Mac runs it, with the download size, the free space it needs and the time for a 5-second clip on Macs like yours.",
+      "Sharper LTX-2.5 Standard clips on 24 GB Macs: 5-second clips now render at up to 1024×576 instead of 768×448. They take longer to finish.",
+      "Report a bug and Contact support now send diagnostics (your Mac, version, models, last 10 jobs) so we can help faster. Untick to leave them out. Prompts and videos are never sent.",
+      "Mac app: pasting a licence key in the Pro window now opens the Mac app's own Pro screen to activate it."
+    ],
+    "pro": [
+      "Characters in Hailuo H3: up to 3 pictures of a person and their saved voice. They keep their look and speak in their own voice, with no training.",
+      "Re-voice: change who says a line in a finished clip. The picture and the rest of the sound stay as they are. Find it under More on any clip."
+    ],
+    "how": [
+      {
+        "id": "characters-voice",
+        "title": "How characters with voices work",
+        "pro": {
+          "video": "/assets/whats_new/how_characters_voice.mp4",
+          "poster": "/assets/whats_new/how_characters_voice.jpg",
+          "label": "Pro",
+          "caption": "New character: add pictures and pick a voice. In Hailuo H3, start each line with the character's name."
+        }
+      },
+      {
+        "id": "revoice",
+        "title": "How Re-voice works",
+        "pro": {
+          "video": "/assets/whats_new/how_revoice.mp4",
+          "poster": "/assets/whats_new/how_revoice.jpg",
+          "label": "Pro",
+          "caption": "Phosphene finds every line. Pick a voice for the lines you want to change. Before, then after."
+        }
+      }
+    ],
+    "i18n": {
+      "de": {
+        "headline": "Hailuo H3 auf Macs ab 16 GB mit zwei viel kleineren Downloads, dazu Figuren mit Stimme in Hailuo H3.",
+        "section": "Neu für alle: Hailuo H3 auf mehr Macs",
+        "free": [
+          "Hailuo H3 ab 16 GB ohne den Download von 75,4 GB. Kompakt (38,6 GB) entspricht Voller Qualität; Startbilder, Referenzen und Clips von 10 bis 15 s sind enthalten.",
+          "Am kleinsten (23,0 GB mit LTX-2.5, sonst 29,7 GB) nutzt einen leichteren Textleser; Gesichter können weniger detailliert wirken. Die Download-Seite wählt passend zu Speicher und freiem Platz.",
+          "Hailuo H3 schon installiert? Auf der Seite Modelle kannst du zu Kompakt oder Am kleinsten wechseln und siehst, wie viel Platz frei wird.",
+          "Neu installiert? Hailuo H3 steht an erster Stelle, wo dein Mac es ausführen kann, mit Downloadgröße, nötigem freien Speicher und der Zeit für einen 5-Sekunden-Clip auf Macs wie deinem.",
+          "Schärfere LTX-2.5-Clips in Standard auf Macs mit 24 GB: 5-Sekunden-Clips rendern jetzt mit bis zu 1024×576 statt 768×448. Sie brauchen länger.",
+          "Fehler melden und Support kontaktieren senden jetzt Diagnosedaten mit (Mac, Version, Modelle, letzte 10 Jobs). Häkchen weg, um sie wegzulassen. Prompts und Videos werden nie gesendet.",
+          "Mac-App: Ein im Pro-Fenster eingefügter Lizenzschlüssel öffnet jetzt den Pro-Bildschirm der Mac-App zum Aktivieren."
+        ],
+        "pro": [
+          "Charaktere in Hailuo H3: bis zu 3 Bilder einer Person und ihre gespeicherte Stimme. Sie behalten ihr Aussehen und sprechen mit ihrer eigenen Stimme, ganz ohne Training.",
+          "Neu vertonen: Ändere, wer eine Zeile in einem fertigen Clip spricht. Bild und restlicher Ton bleiben, wie sie sind. Zu finden unter Mehr bei jedem Clip."
+        ]
+      },
+      "es": {
+        "headline": "Hailuo H3 en Macs desde 16 GB con dos descargas mucho más pequeñas, y personajes con voz en Hailuo H3.",
+        "section": "Novedad para todos: Hailuo H3 en más Macs",
+        "free": [
+          "Hailuo H3 desde 16 GB sin la descarga de 75,4 GB. Compacto (38,6 GB) iguala a Calidad completa e incluye imágenes iniciales, Referencias y clips de 10 a 15 s.",
+          "El más pequeño (23,0 GB con LTX-2.5, 29,7 GB sin él) usa un lector de texto más ligero; los rostros pueden tener menos detalle. La página elige según tu memoria y espacio libre.",
+          "¿Ya tienes Hailuo H3? La página Modelos puede cambiarlo a Compacto o a El más pequeño y muestra cuánto espacio libera.",
+          "¿Instalación nueva? Hailuo H3 aparece primero donde tu Mac puede usarlo, con el tamaño de la descarga, el espacio libre que necesita y el tiempo de un clip de 5 segundos en Macs como el tuyo.",
+          "Clips de LTX-2.5 en Estándar más nítidos en Macs de 24 GB: los clips de 5 segundos se renderizan hasta 1024×576 en lugar de 768×448. Tardan más.",
+          "Informar de un error y Contactar con soporte ahora envían un diagnóstico (Mac, versión, modelos, últimos 10 trabajos). Desmarca para no incluirlo. Prompts y vídeos nunca se envían.",
+          "App de Mac: pegar una clave de licencia en la ventana Pro ahora abre la pantalla Pro de la propia app para activarla."
+        ],
+        "pro": [
+          "Personajes en Hailuo H3: hasta 3 imágenes de una persona y su voz guardada. Mantienen su aspecto y hablan con su propia voz, sin entrenamiento.",
+          "Cambiar voz: cambia quién dice una frase en un clip terminado. La imagen y el resto del sonido no cambian. Está en Más, en cualquier clip."
+        ]
+      },
+      "fr": {
+        "headline": "Hailuo H3 sur les Mac dès 16 Go avec deux téléchargements bien plus légers, et des personnages avec une voix dans Hailuo H3.",
+        "section": "Nouveau pour tous : Hailuo H3 sur plus de Mac",
+        "free": [
+          "Hailuo H3 dès 16 Go sans le téléchargement de 75,4 Go. Compact (38,6 Go) offre la même qualité que Pleine qualité et inclut les images de départ, les Références et les clips de 10 à 15 s.",
+          "Le plus léger (23,0 Go avec LTX-2.5, 29,7 Go sans) utilise un lecteur de texte plus léger ; les visages peuvent être moins détaillés. La page choisit selon votre mémoire et votre espace libre.",
+          "Hailuo H3 déjà installé ? La page Modèles peut le passer à Compact ou au plus léger et indique la place libérée.",
+          "Nouvelle installation ? Hailuo H3 passe en premier si votre Mac peut le faire tourner, avec la taille du téléchargement, l’espace libre requis et le temps d’un clip de 5 s sur un Mac comme le vôtre.",
+          "Des clips LTX-2.5 en Standard plus nets sur les Mac de 24 Go : les clips de 5 secondes sont rendus jusqu’en 1024×576 au lieu de 768×448. Ils prennent plus de temps.",
+          "Signaler un bug et Contacter le support envoient un diagnostic (Mac, version, modèles, 10 derniers travaux). Décochez pour ne pas l’inclure. Prompts et vidéos ne sont jamais envoyés.",
+          "App Mac : coller une clé de licence dans la fenêtre Pro ouvre désormais l’écran Pro de l’app Mac pour l’activer."
+        ],
+        "pro": [
+          "Personnages dans Hailuo H3 : jusqu’à 3 images d’une personne et sa voix sauvegardée. Ils gardent leur apparence et parlent avec leur propre voix, sans entraînement.",
+          "Changer la voix : changez qui dit une réplique dans un clip terminé. L’image et le reste du son ne bougent pas. C’est dans Plus, sur n’importe quel clip."
+        ]
+      },
+      "it": {
+        "headline": "Hailuo H3 sui Mac da 16 GB con due download molto più piccoli, e personaggi con voce in Hailuo H3.",
+        "section": "Novità per tutti: Hailuo H3 su più Mac",
+        "free": [
+          "Hailuo H3 da 16 GB senza il download da 75,4 GB. Compatto (38,6 GB) offre la stessa qualità di Qualità piena e include immagini iniziali, Riferimenti e clip da 10 a 15 s.",
+          "Il più piccolo (23,0 GB con LTX-2.5, 29,7 GB senza) usa un lettore di testo più leggero; i volti possono avere meno dettagli. La pagina sceglie in base a memoria e spazio libero.",
+          "Hai già Hailuo H3? La pagina Modelli può passarlo a Compatto o a Il più piccolo e mostra quanto spazio libera.",
+          "Nuova installazione? Hailuo H3 è in cima dove il tuo Mac può usarlo, con la dimensione del download, lo spazio libero che serve e il tempo per una clip di 5 secondi su Mac come il tuo.",
+          "Clip LTX-2.5 in Standard più nitide sui Mac da 24 GB: le clip di 5 secondi ora arrivano a 1024×576 invece di 768×448. Richiedono più tempo.",
+          "Segnala un problema e Contatta l’assistenza ora inviano la diagnostica (Mac, versione, modelli, ultimi 10 lavori). Togli la spunta per escluderla. Prompt e video non vengono mai inviati.",
+          "App per Mac: incollare una chiave di licenza nella finestra Pro ora apre la schermata Pro dell’app per attivarla."
+        ],
+        "pro": [
+          "Personaggi in Hailuo H3: fino a 3 immagini di una persona e la sua voce salvata. Mantengono il loro aspetto e parlano con la propria voce, senza addestramento.",
+          "Cambia voce: cambia chi dice una battuta in una clip finita. L’immagine e il resto del suono restano come sono. Si trova in Altro, su qualsiasi clip."
+        ]
+      },
+      "ja": {
+        "headline": "16 GB以上のMacでHailuo H3が2種類のずっと小さいダウンロードで使えるように。さらにHailuo H3の声付きキャラクター。",
+        "section": "すべての方へ：より多くのMacでHailuo H3",
+        "free": [
+          "16 GBからのMacでHailuo H3を、75.4 GBのダウンロードなしで。コンパクト（38.6 GB）はフル品質と同等で、開始画像、参照、10〜15秒クリップも追加なしで使えます。",
+          "最小（LTX-2.5があれば23.0 GB、なければ29.7 GB）は軽量なテキストリーダーを使うため、顔の細部がやや控えめになることがあります。ダウンロードページがメモリと空き容量に合わせて選びます。",
+          "Hailuo H3をすでにお使いですか？モデルページでコンパクトか最小に切り替えられ、空く容量も表示されます。",
+          "新規インストールでは、Macが動かせる場合Hailuo H3が最初に表示され、ダウンロードサイズ、必要な空き容量、同じようなMacでの5秒クリップの時間がわかります。",
+          "24 GBのMacでLTX-2.5の標準クリップがより鮮明に：5秒のクリップを768×448ではなく最大1024×576でレンダリングします。完成までの時間は長くなります。",
+          "「不具合を報告」と「サポートに連絡」では、診断情報（Mac、バージョン、モデル、直近10件のジョブ）も送ります。不要ならチェックを外してください。プロンプトや動画は送られません。",
+          "Macアプリ：Proウィンドウにライセンスキーを貼り付けると、Macアプリ側のPro画面が開いて有効化できるようになりました。"
+        ],
+        "pro": [
+          "Hailuo H3 のキャラクター：人物の画像を最大3枚と、保存した声。見た目を保ったまま、自分の声で話します。学習は不要です。",
+          "声を差し替え：完成したクリップのセリフを、別の声で話させることができます。映像とほかの音はそのままです。どのクリップでも「その他」から使えます。"
+        ]
+      },
+      "ko": {
+        "headline": "16 GB 이상 Mac에서 두 가지 훨씬 작은 다운로드로 Hailuo H3, 그리고 Hailuo H3 목소리 있는 캐릭터.",
+        "section": "모두를 위한 새 기능: 더 많은 Mac에서 Hailuo H3",
+        "free": [
+          "16 GB부터 75.4 GB 다운로드 없이 Hailuo H3를 쓸 수 있습니다. 컴팩트(38.6 GB)는 최고 품질과 같은 화질이며 시작 이미지, 레퍼런스, 10~15초 클립이 포함됩니다.",
+          "가장 작게(LTX-2.5가 있으면 23.0 GB, 없으면 29.7 GB)는 더 가벼운 텍스트 리더를 써 얼굴 디테일이 다소 줄어들 수 있습니다. 다운로드 페이지가 메모리와 여유 공간에 맞춰 선택합니다.",
+          "이미 Hailuo H3가 있나요? 모델 페이지에서 컴팩트나 가장 작게로 바꿀 수 있고, 늘어나는 공간도 보여 줘요.",
+          "새로 설치하나요? Mac에서 돌릴 수 있으면 Hailuo H3가 맨 앞에 나오고, 다운로드 크기, 필요한 여유 공간, 비슷한 Mac에서 5초 클립에 걸리는 시간을 보여 줘요.",
+          "24 GB Mac에서 더 선명한 LTX-2.5 표준 클립: 5초 클립을 이제 768×448 대신 최대 1024×576으로 렌더링해요. 완성까지 더 오래 걸려요.",
+          "버그 신고와 지원팀에 문의는 이제 진단 정보(Mac, 버전, 모델, 최근 작업 10개)를 함께 보내요. 빼려면 체크를 해제하세요. 프롬프트와 동영상은 절대 보내지 않아요.",
+          "Mac 앱: Pro 창에 라이선스 키를 붙여 넣으면 이제 Mac 앱의 Pro 화면이 열려 바로 활성화할 수 있습니다."
+        ],
+        "pro": [
+          "Hailuo H3의 캐릭터: 한 사람의 사진 최대 3장과 저장한 목소리. 모습은 그대로, 자기 목소리로 말해요. 학습은 필요 없어요.",
+          "목소리 바꾸기: 완성된 클립에서 대사를 누가 말할지 바꿀 수 있어요. 화면과 나머지 소리는 그대로예요. 어느 클립에서든 더 보기에서 찾을 수 있어요."
+        ]
+      },
+      "pt": {
+        "headline": "Hailuo H3 em Macs a partir de 16 GB com dois downloads bem menores, e personagens com voz no Hailuo H3.",
+        "section": "Novidade para todos: Hailuo H3 em mais Macs",
+        "free": [
+          "Hailuo H3 a partir de 16 GB sem o download de 75,4 GB. Compacto (38,6 GB) entrega a mesma qualidade de Qualidade total e inclui imagens iniciais, Referências e clipes de 10 a 15 s.",
+          "O menor (23,0 GB com LTX-2.5, 29,7 GB sem ele) usa um leitor de texto mais leve; os rostos podem ter menos detalhes. A página escolhe conforme sua memória e espaço livre.",
+          "Já tem o Hailuo H3? A página Modelos pode mudá-lo para Compacto ou O menor e mostra quanto espaço libera.",
+          "Instalação nova? O Hailuo H3 aparece primeiro quando o seu Mac consegue rodá-lo, com o tamanho do download, o espaço livre necessário e o tempo de um clipe de 5 segundos em Macs como o seu.",
+          "Clipes de LTX-2.5 em Padrão mais nítidos em Macs de 24 GB: clipes de 5 segundos agora saem em até 1024×576 em vez de 768×448. Demoram mais.",
+          "Relatar um erro e Falar com o suporte agora enviam um diagnóstico (Mac, versão, modelos, últimos 10 trabalhos). Desmarque para não incluir. Prompts e vídeos nunca são enviados.",
+          "App para Mac: colar uma chave de licença na janela Pro agora abre a tela Pro do próprio app para ativá-la."
+        ],
+        "pro": [
+          "Personagens no Hailuo H3: até 3 imagens de uma pessoa e a voz salva dela. Eles mantêm a aparência e falam com a própria voz, sem treinamento.",
+          "Trocar voz: mude quem diz uma fala em um clipe pronto. A imagem e o resto do som ficam como estão. Fica em Mais, em qualquer clipe."
+        ]
+      },
+      "ru": {
+        "headline": "Hailuo H3 на Mac от 16 ГБ в двух гораздо меньших загрузках, а также персонажи с голосом в Hailuo H3.",
+        "section": "Новое для всех: Hailuo H3 на большем числе Mac",
+        "free": [
+          "Hailuo H3 от 16 ГБ без загрузки 75,4 ГБ. «Компактный» (38,6 ГБ): то же качество, стартовые кадры, референсы и клипы от 10 до 15 с включены.",
+          "«Самый маленький» (23,0 ГБ с LTX-2.5, иначе 29,7 ГБ): более лёгкий текстовый модуль, лица менее детальные. Страница подбирает вариант по памяти и месту.",
+          "Hailuo H3 уже установлен? На странице «Модели» его можно перевести на «Компактный» или «Самый маленький» и увидеть, сколько места освободится.",
+          "Новая установка? Hailuo H3 идёт первым, если ваш Mac его тянет, с размером загрузки, нужным свободным местом и временем 5-секундного клипа на таких же Mac.",
+          "Более чёткие клипы LTX-2.5 в режиме «Стандарт» на Mac с 24 ГБ: 5-секундные клипы рендерятся до 1024×576 вместо 768×448. Это занимает больше времени.",
+          "«Сообщить об ошибке» и «Написать в поддержку» теперь отправляют диагностику (Mac, версия, модели, последние 10 задач). Снимите флажок, чтобы не прикладывать. Промпты и видео не отправляются.",
+          "Приложение для Mac: если вставить лицензионный ключ в окне Pro, теперь открывается окно Pro самого приложения для активации."
+        ],
+        "pro": [
+          "Персонажи в Hailuo H3: до 3 изображений человека и его сохранённый голос. Они сохраняют свой облик и говорят своим голосом, без обучения.",
+          "Заменить голос: поменяйте, кто произносит реплику в готовом клипе. Картинка и остальной звук не меняются. Ищите в меню «Ещё» у любого клипа."
+        ]
+      },
+      "zh-Hans": {
+        "headline": "16 GB 起的 Mac 也能用 Hailuo H3，提供两种小得多的下载；另有 Hailuo H3 带声音的角色。",
+        "section": "人人可用的新功能：更多 Mac 能用 Hailuo H3",
+        "free": [
+          "16 GB 起的 Mac 也能用 Hailuo H3，无需下载 75.4 GB。紧凑版（38.6 GB）画质与完整画质一致，且包含起始图片、参考和 10 至 15 秒片段。",
+          "最小版（有 LTX-2.5 时 23.0 GB，没有则 29.7 GB）使用更轻量的文本读取器，人脸细节可能会稍少。下载页面会按内存和可用空间为你选择合适版本。",
+          "已经装了 Hailuo H3？在模型页面可以换成紧凑或最小，并显示能腾出多少空间。",
+          "新安装？只要你的 Mac 能运行，Hailuo H3 就排在第一位，并显示下载大小、所需可用空间，以及同类 Mac 生成 5 秒片段所需的时间。",
+          "24 GB 的 Mac 上 LTX-2.5 标准片段更清晰：5 秒片段现在最高以 1024×576 渲染，不再是 768×448。完成所需时间更长。",
+          "“报告问题”和“联系客服”现在会附带诊断信息（Mac、版本、模型、最近 10 个任务），便于更快帮你。取消勾选即可不附带。提示词和视频永远不会发送。",
+          "Mac 应用：在 Pro 窗口粘贴许可证密钥时，现在会直接打开 Mac 应用自己的 Pro 界面完成激活。"
+        ],
+        "pro": [
+          "Hailuo H3 中的角色：一个人的最多 3 张图片和已保存的声音。角色保持原有样貌，用自己的声音说话，无需训练。",
+          "替换声音：更换已完成片段中某句台词的说话人。画面和其他声音保持不变。在任意片段的“更多”里可以找到。"
+        ]
+      }
+    }
+  }
 }

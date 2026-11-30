@@ -248,7 +248,7 @@ try { armFirstUseReport(); } catch (e) {}
   if (!q || q.get('pro') !== '1' || !document.querySelector('.test-badge')) return;
   const go = () => {
     document.querySelectorAll('.models-modal').forEach(m => { if (m.id !== 'proModal') m.style.display = 'none'; });
-    try { if (typeof openProModal === 'function') openProModal(null, q.get('where') || 'topbar', q.get('plan') || null); } catch (e) {}
+    try { if (typeof openProModal === 'function') openProModal(null, q.get('where') || 'topbar', q.get('plan') || null, q.get('door') || null); } catch (e) {}
   };
   if (document.readyState === 'complete') setTimeout(go, 1200);
   else window.addEventListener('load', () => setTimeout(go, 1200), { once: true });

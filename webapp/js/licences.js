@@ -168,22 +168,30 @@ function licenceStatusRefresh() {
 
 // The generic gate. Every fetch() in the page goes through here; only a 451
 // with code=licence_required is touched, every other response passes as-is.
-// The original request is re-sent once after an accept (its body is a
-// FormData / URLSearchParams / string, all of which can be sent twice).
+// The original request is re-sent after each accept (its body is a
+// FormData / URLSearchParams / string, all of which can be sent again). One
+// download can need more than one licence (5.0.98: Hailuo H3 and FLUX.3 [klein]
+// are pre-ticked together on the first page): each licence shows in turn, then
+// the download starts, instead of stopping after the first with "press Download
+// again". A few rounds at most; a decline returns the 451 to the caller.
+const LICENCE_GATE_ROUNDS = 4;
 function installLicenceGate() {
   if (globalThis.fetch && globalThis.fetch._licenceGate) return;
   const gated = async function (input, init) {
-    // A Request object's body can be read once: keep a clone for the retry.
+    // A Request object's body can be read once: keep a clone to copy for each retry.
     const spare = (typeof globalThis.Request === 'function' && input instanceof globalThis.Request)
       ? input.clone() : null;
-    const r = await _nativeFetch(input, init);
+    let r = await _nativeFetch(input, init);
     if (r.status !== 451) return r;
-    let body = null;
-    try { body = await r.clone().json(); } catch (e) { return r; }
-    if (!body || body.code !== 'licence_required' || !body.licence) return r;
-    const ok = await openLicence(body.licence);
-    if (!ok) return r;
-    return _nativeFetch(spare || input, init);
+    for (let round = 0; round < LICENCE_GATE_ROUNDS && r.status === 451; round++) {
+      let body = null;
+      try { body = await r.clone().json(); } catch (e) { return r; }
+      if (!body || body.code !== 'licence_required' || !body.licence) return r;
+      const ok = await openLicence(body.licence);
+      if (!ok) return r;
+      r = await _nativeFetch(spare ? spare.clone() : input, init);
+    }
+    return r;
   };
   gated._licenceGate = true;
   globalThis.fetch = gated;

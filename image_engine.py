@@ -667,6 +667,10 @@ class ImageEngineConfig:
     h3image_warm_script: str = ""
     h3image_retain: str = ""
     h3image_warm_cold_gb: float = 0.0
+    # Hailuo H3 small pack: the launcher and its options (ending in "--") that go between the H3
+    # interpreter and every MiniMax-H3-Image runner above, so the small pack's text encoder reads
+    # the prompt instead of the 28.2 GB one. Empty = the runners as they always ran.
+    h3image_small_prefix: tuple = ()
 
     # Restyle a picture on Hailuo H3 (R&D L55): the Studio's own scripts/h3_restyle.py in the H3 pack's
     # interpreter against the installed engine checkout. One content picture in, the same scene back in
@@ -3067,6 +3071,12 @@ def h3image_resident_headroom_gb(config: ImageEngineConfig) -> float:
     return max(8.0, min(16.0, 6.0 + float(config.h3image_mp or 8.0) * 0.5))
 
 
+def h3image_cmd(config: ImageEngineConfig, script: str, *args) -> list:
+    """[H3 interpreter, (small pack launcher...), script, args...]: the one way a MiniMax-H3-Image
+    runner is started (per picture, batch, or the resident worker)."""
+    return [config.h3image_python_path, *config.h3image_small_prefix, script, *args]
+
+
 def _run_h3image_cli(cmd: list, on_log, allow_rc=(), config=None) -> int:
     """One engine process, its log streamed, killed at the deadline; raises on any failure except
     an exit code in ``allow_rc``, which is returned."""
@@ -3156,10 +3166,10 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
         import hostinfo
         import ph3_image_service
 
-        command = [config.h3image_python_path, config.h3image_warm_script,
-                   "--engine-root", config.h3image_engine_root,
-                   "--root", config.h3image_root, "--text-dir", config.h3image_text_dir,
-                   "--text-config", config.h3image_text_config, "--retain", config.h3image_retain]
+        command = h3image_cmd(config, config.h3image_warm_script,
+                              "--engine-root", config.h3image_engine_root,
+                              "--root", config.h3image_root, "--text-dir", config.h3image_text_dir,
+                              "--text-config", config.h3image_text_config, "--retain", config.h3image_retain)
 
         def memory_preflight(reusing):
             # Chosen under the worker's lock, so an idle eviction cannot turn a warm check into an
@@ -3201,11 +3211,12 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
         seeds = [j["seed"] for j in jobs]
         if on_log:
             on_log(f"[h3-image] {len(jobs)} images in one run: {shape} at {mp:g} MP, seeds {', '.join(map(str, seeds))}")
-        cmd = [config.h3image_python_path, config.h3image_batch_script, prompt, "-o", str(stem),
-               "--engine-root", config.h3image_engine_root,
-               "--root", config.h3image_root, "--text-dir", config.h3image_text_dir,
-               "--text-config", config.h3image_text_config,
-               "--aspect", ratio, "--mp", f"{mp:g}", "--seeds", ",".join(map(str, seeds)), "--metrics", str(metrics)]
+        cmd = h3image_cmd(config, config.h3image_batch_script, prompt, "-o", str(stem),
+                          "--engine-root", config.h3image_engine_root,
+                          "--root", config.h3image_root, "--text-dir", config.h3image_text_dir,
+                          "--text-config", config.h3image_text_config,
+                          "--aspect", ratio, "--mp", f"{mp:g}", "--seeds", ",".join(map(str, seeds)),
+                          "--metrics", str(metrics))
         for ref in refs:
             cmd += ["--reference", str(ref)]
         if match:
@@ -3236,10 +3247,11 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
         return results
 
     for job in jobs:
-        cmd = [config.h3image_python_path, config.h3image_script_path, prompt, "-o", str(job["png"]),
-               "--root", config.h3image_root, "--text-dir", config.h3image_text_dir,
-               "--text-config", config.h3image_text_config,
-               "--aspect", ratio, "--mp", f"{mp:g}", "--seed", str(job["seed"]), "--metrics", str(job["metrics"])]
+        cmd = h3image_cmd(config, config.h3image_script_path, prompt, "-o", str(job["png"]),
+                          "--root", config.h3image_root, "--text-dir", config.h3image_text_dir,
+                          "--text-config", config.h3image_text_config,
+                          "--aspect", ratio, "--mp", f"{mp:g}", "--seed", str(job["seed"]),
+                          "--metrics", str(job["metrics"]))
         for ref in refs:
             cmd += ["--reference", str(ref)]
         if match:

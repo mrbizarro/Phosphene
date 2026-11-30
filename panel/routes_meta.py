@@ -254,6 +254,46 @@ def get_panel_bug_context(h, parsed) -> None:
         h._json({"error": f"context build failed: {exc}"}, 500)
 
 
+@get("/panel/support-diagnostics")
+def get_panel_support_diagnostics(h, parsed) -> None:
+    # Support diagnostics (29 Nov 2026): the fixed facts every support message carries by default
+    # (support_diagnostics.py). The form's "See what's sent" shows exactly this JSON; `id` is the
+    # frozen copy Send uploads, so the preview and the upload are the same bytes. The Mac app reads
+    # the same route and merges its own system and Pro fields over it.
+    import support_diagnostics as SD
+    screen = parse_qs(parsed.query).get("screen", ["unknown"])[0]
+    try:
+        payload = SD.collect(P, screen)
+    except Exception as exc:                                # noqa: BLE001
+        h._json({"error": f"diagnostics build failed: {type(exc).__name__}"}, 500)
+        return
+    h._json({"id": SD.freeze(payload), "diagnostics": payload})
+
+
+@post("/panel/support-diagnostics/send")
+def post_panel_support_diagnostics_send(h, path, qs, ctype) -> None:
+    # Upload the frozen payload to the support server (Pinokio: the email then carries the
+    # D-code it answers; any Studio: a Support S-code attaches it to that ticket). Only called
+    # when the person left "Include diagnostics" ticked or pressed "Send my diagnostics".
+    import support_diagnostics as SD
+    try:
+        length = int(h.headers.get("Content-Length") or "0")
+    except ValueError:
+        length = 0
+    if length <= 0 or length > 4096:
+        h._json({"ok": False, "error": "bad_body"}, 400); return
+    try:
+        body = P.json.loads(h.rfile.read(length).decode() or "{}")
+    except (P.json.JSONDecodeError, UnicodeDecodeError):
+        h._json({"ok": False, "error": "bad_body"}, 400); return
+    code = str(body.get("code") or "").strip().upper() or None
+    if code and not SD.CODE_RE.match(code):
+        h._json({"ok": False, "error": "bad_code"}, 400); return
+    payload = SD.frozen(body.get("id")) or SD.collect(P, str(body.get("screen") or "unknown"))
+    res = SD.send(payload, P.STATE_DIR, code)
+    h._json(res, 200 if res.get("ok") else 502)
+
+
 @get("/storage")
 def get_storage(h, parsed) -> None:
     # What can be reclaimed on this disk. Walks the real directories, so

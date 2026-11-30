@@ -161,9 +161,12 @@ def targets(p, key):
         return repo_targets(p, repo) if repo else []
     if key == 'flux2':
         return [model_choices._flux2_hub_root(p) / ('models--' + model_choices._flux2_repo_id(p).replace('/', '--'))]
+    if key == 'flux3':
+        # The first page's FLUX.3 [klein] card: the version this Mac gets (or already has).
+        return [model_choices._flux2_hub_root(p) / ('models--' + model_choices._flux3_repo(p).replace('/', '--'))]
     if key == 'h3':
         components = p.json.loads((p.ROOT / 'install_components.json').read_text())['components']
-        return [Path(p.h3_paths().get('models_root') or p.H3_MODELS) / f for k in ('h3_video_source', 'h3_video_q8', 'h3_video_vae', 'h3_audio_vae') for f in components[k]['files']]
+        return [Path(p.h3_paths().get('models_root') or p.H3_MODELS) / f for k in ('h3_video_source', 'h3_video_q8', 'h3_small_q6', 'h3_small_text', 'h3_video_vae', 'h3_audio_vae') if k in components for f in components[k]['files']]
     if key == 'pictures':
         return [Path(p.h3image_paths()['dir'])]
     if key == 'music':
@@ -848,7 +851,8 @@ def _remove_idle(p, key):
         locks = []
         try:
             cache_repo = (hub_catalog(p)[key[4:]]['repo'] if key.startswith('hub:') else
-                          model_choices._flux2_repo_id(p) if key == 'flux2' else None)
+                          model_choices._flux2_repo_id(p) if key == 'flux2' else
+                          model_choices._flux3_repo(p) if key == 'flux3' else None)
             if cache_repo:
                 held = hub_writer_locks(p, cache_repo)
                 if held is None:

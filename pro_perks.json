@@ -365,6 +365,62 @@
       }
     },
     {
+      "id": "ltx-crisper-detail",
+      "kind": "feature",
+      "name": "Crisper detail",
+      "now": "Noticeably finer detail on LTX-2.5 clips: skin, hair, fabric and backgrounds, in about the same render time (Quick, Balanced and Standard). Off by default; the take changes when it is on.",
+      "gain": "noticeably finer detail",
+      "where": "The Crisper detail pill under the prompt, on LTX-2.5",
+      "since": "5.0.27",
+      "i18n": {
+        "de": {
+          "name": "Feinere Details",
+          "now": "Deutlich feinere Details in LTX-2.5-Clips: Haut, Haare, Stoffe und Hintergründe, bei etwa gleicher Renderzeit (Schnell, Ausgewogen und Standard). Standardmäßig aus; der Take ändert sich, wenn es an ist.",
+          "gain": "deutlich feinere Details"
+        },
+        "es": {
+          "name": "Detalle más nítido",
+          "now": "Detalle notablemente más fino en los clips de LTX-2.5: piel, pelo, telas y fondos, en más o menos el mismo tiempo de render (Rápida, Equilibrada y Estándar). Desactivado por defecto; la toma cambia cuando está activado.",
+          "gain": "detalle notablemente más fino"
+        },
+        "fr": {
+          "name": "Détail plus net",
+          "now": "Détail nettement plus fin sur les clips LTX-2.5 : peau, cheveux, tissus et arrière-plans, pour à peu près la même durée de rendu (Rapide, Équilibrée et Standard). Désactivé par défaut ; la prise change quand il est activé.",
+          "gain": "détail nettement plus fin"
+        },
+        "it": {
+          "name": "Dettagli più nitidi",
+          "now": "Dettagli nettamente più fini nelle clip LTX-2.5: pelle, capelli, tessuti e sfondi, con un tempo di render più o meno uguale (Rapida, Bilanciata e Standard). Disattivato di default; quando è attivo la ripresa cambia.",
+          "gain": "dettagli nettamente più fini"
+        },
+        "ja": {
+          "name": "ディテール強化",
+          "now": "LTX-2.5のクリップで、肌・髪・布地・背景のディテールが目に見えて細かくなり、レンダリング時間はほぼ同じです（クイック、バランス、標準）。初期設定はオフ。オンにするとテイクが変わります。",
+          "gain": "ディテールが目に見えて細かく"
+        },
+        "ko": {
+          "name": "선명한 디테일",
+          "now": "LTX-2.5 클립에서 피부, 머리카락, 옷감, 배경의 디테일이 눈에 띄게 세밀해져요. 렌더링 시간은 거의 그대로예요 (Quick, Balanced, Standard). 기본은 꺼짐이며, 켜면 테이크가 달라져요.",
+          "gain": "눈에 띄게 세밀한 디테일"
+        },
+        "pt": {
+          "name": "Detalhe mais nítido",
+          "now": "Detalhe visivelmente mais fino nos clipes LTX-2.5: pele, cabelo, tecidos e fundos, com quase o mesmo tempo de renderização (Rápida, Equilibrada e Padrão). Desativado por padrão; com ele ativado, o take muda.",
+          "gain": "detalhe visivelmente mais fino"
+        },
+        "ru": {
+          "name": "Чётче детали",
+          "now": "Заметно более тонкие детали в клипах LTX-2.5: кожа, волосы, ткани и фон, почти за то же время рендера (Быстрое, Сбалансированное и Стандартное). По умолчанию выключено; при включении дубль меняется.",
+          "gain": "заметно более тонкие детали"
+        },
+        "zh-Hans": {
+          "name": "细节增强",
+          "now": "LTX-2.5 片段的皮肤、头发、织物和背景细节明显更精细，渲染时间基本不变（快速、均衡、标准）。默认关闭；开启后生成的画面会有所不同。",
+          "gain": "细节明显更精细"
+        }
+      }
+    },
+    {
       "id": "h3-faster",
       "kind": "speed-up",
       "name": "Quicker 5-second Hailuo H3 clips",

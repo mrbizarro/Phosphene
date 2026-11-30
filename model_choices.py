@@ -30,7 +30,7 @@ import model_fit
 
 # ltx_q8 is a VERSION of Video with sound: the 8-bit pack (registry key q8_25)
 # on top of the 4-bit one, offered from 48 GB (TIER_MIN_RAM_GB "standard").
-IDS = ("ltx", "flux2", "h3", "pictures", "music", "voice", "ltx_q8")
+IDS = ("ltx", "flux2", "flux3", "h3", "pictures", "music", "voice", "ltx_q8")
 Q8_KEY = "q8_25"
 FILE = "model_choices.json"
 PENDING = "model_choice_pending.json"
@@ -141,6 +141,86 @@ def _flux2_fit(p) -> tuple[bool, int]:
         return _ram_gb(p) >= need + 4.0, 16
 
 
+# FLUX.3 [klein] on the first download page (owner, 30 Nov 2026: "FLUX.2 should not be there;
+# instead H3 Image and/or FLUX.3"). One download per Mac, the Standard (16-step) version at the
+# bits its memory runs: flux3_engine.validate refuses Q4 under 24 GB and Q6 / Q8 under 32 GB.
+# 32 to 47 GB take Q6 (20.6 GB in use, flux3_engine.status) for room beside other apps; 48 GB and
+# up take Q8. The Models page keeps every version (its hub:* rows); this card is one of them.
+FLUX3_FLOOR_GB = 24
+FLUX3_Q8_FROM_GB = 48
+
+
+def _flux3_variant(ram: float) -> str:
+    if ram + 0.5 >= FLUX3_Q8_FROM_GB:
+        return "distilled-q8"
+    if ram + 0.5 >= 32:
+        return "distilled-q6"
+    return "distilled-q4"
+
+
+def _flux3_packs(p) -> dict:
+    try:
+        return json.loads((Path(__file__).resolve().parent / "data" / "flux3_models.json").read_text())
+    except Exception:                                              # noqa: BLE001
+        return {}
+
+
+def _flux3_installed_variant(p) -> str | None:
+    """A FLUX.3 [klein] version already complete here (any of them counts: a Mac that has Q6
+    is not asked to fetch Q8 on the first page)."""
+    try:
+        from scripts import hf_source                              # noqa: PLC0415
+        root = _flux2_hub_root(p)
+        for variant, model in _flux3_packs(p).items():
+            if hf_source.catalog_repo(model["repo"]) and hf_source.hub_installed(model["repo"], root):
+                return variant
+    except Exception:                                              # noqa: BLE001
+        pass
+    return None
+
+
+def _flux3_pick(p) -> str:
+    return _flux3_installed_variant(p) or _flux3_variant(_ram_gb(p))
+
+
+def _flux3_repo(p) -> str:
+    return str((_flux3_packs(p).get(_flux3_pick(p)) or {}).get("repo") or "")
+
+
+def _flux3_left(p) -> int:
+    variant = _flux3_pick(p)
+    model = _flux3_packs(p).get(variant) or {}
+    try:
+        from scripts import hf_source                              # noqa: PLC0415
+        if model and hf_source.catalog_repo(model["repo"]):
+            return int(hf_source.hub_remaining_bytes(model["repo"], _flux2_hub_root(p)))
+    except Exception:                                              # noqa: BLE001
+        pass
+    return int(model.get("bytes") or 0)
+
+
+def _flux3_installed(p) -> bool:
+    return _flux3_installed_variant(p) is not None
+
+
+def _flux3_worker_disk(p) -> int:
+    """The worker environment FLUX.3 sets up on its first picture (flux3_engine.INSTALL_BUDGET)."""
+    try:
+        import flux3_engine                                        # noqa: PLC0415
+        return 0 if flux3_engine.worker_ready() else int(flux3_engine.INSTALL_BUDGET)
+    except Exception:                                              # noqa: BLE001
+        return 3 * 1024**3
+
+
+def _flux3_engine_name(variant: str) -> str:
+    bits = variant.rsplit("-q", 1)[-1]
+    return f"FLUX.3 [klein] {bits}-bit"
+
+
+def _flux3_start(p):
+    return hub_start(p, _flux3_repo(p), pinned=True, label="flux3")
+
+
 def _h3_usable(p) -> bool:
     """True only when Hailuo H3 can actually render on this Mac: runner, venv,
     weights AND (on Macs needing the compact Q8 engine) the Q8 build finished."""
@@ -175,6 +255,8 @@ def _action_usable(p, action: str) -> bool:
             return True
         if action == "flux2":
             return _flux2_installed(p)
+        if action == "flux3":
+            return _flux3_installed(p)
         if action == "ltx_q8":
             repo = _q8_repo(p)
             return bool(repo) and not p._deferred_missing(repo)
@@ -271,7 +353,7 @@ def _q8_state(p):
     return "failed"
 
 
-def hub_start(p, repo, *, pinned=False):
+def hub_start(p, repo, *, pinned=False, label="flux2"):
     """The chooser's existing verified Hub fetcher, also used by catalog rows."""
     from scripts import hf_source
     if not hf_source.catalog_repo(repo):
@@ -302,10 +384,10 @@ def hub_start(p, repo, *, pinned=False):
 
     def worker():
         try:
-            left = _flux2_left(p)
+            left = _flux3_left(p) if label == "flux3" else _flux2_left(p)
         except Exception:                                          # noqa: BLE001
             left = 0
-        _step("start", "flux2", "flux2", left)
+        _step("start", label, label, left)
         try:
             from scripts import hf_source                          # noqa: PLC0415
             hub = _flux2_hub_root(p)
@@ -314,16 +396,16 @@ def hub_start(p, repo, *, pinned=False):
             with _FLUX2_LOCK:
                 _FLUX2_STATE.update(active=False, state="done" if ok else "failed",
                                     error="" if ok else "download")
-            _step("finish", "flux2", "ok" if ok else "failed")
+            _step("finish", label, "ok" if ok else "failed")
         except InterruptedError:
             with _FLUX2_LOCK:
                 _FLUX2_STATE.update(active=False, state="paused", error="")
-            _step("finish", "flux2", "cancelled")
+            _step("finish", label, "cancelled")
         except Exception as exc:                                   # noqa: BLE001
             with _FLUX2_LOCK:
                 _FLUX2_STATE.update(active=False, state="paused" if _FLUX2_STOP.is_set() else "failed",
                                     error=str(exc)[:160])
-            _step("finish", "flux2", "cancelled" if _FLUX2_STOP.is_set() else "failed")
+            _step("finish", label, "cancelled" if _FLUX2_STOP.is_set() else "failed")
 
     threading.Thread(target=worker, daemon=True, name="flux2-chooser-fetch").start()
     return 202, {"ok": True}
@@ -357,7 +439,7 @@ def any_model_installed(p) -> bool:
         pass
     if callable(getattr(p, "hf_hub_cache_dir", None)) or os.environ.get("HF_HUB_CACHE"):
         try:
-            if _flux2_installed(p):
+            if _flux2_installed(p) or _flux3_installed(p):
                 return True
         except Exception:                                          # noqa: BLE001
             pass
@@ -675,9 +757,10 @@ def _best_free_bytes(drive_list, host):
     return best
 
 
-# The one starter the chooser preselects: the smallest download that makes
-# something on this Mac. More is one click away; nothing large is the default.
-STARTER_ORDER = ("flux2", "voice", "music", "ltx", "h3", "pictures")
+# The one starter the older chooser path preselects (the fit table's sets decide on
+# this Studio; this is their fallback). Owner, 29 Nov 2026: Hailuo H3 first on every Mac
+# that runs it and has room for it, then the smallest download that makes something.
+STARTER_ORDER = ("h3", "flux3", "voice", "music", "ltx", "pictures")
 
 
 def recommend_cards(cards, parts, ram_gb: float, free_bytes: int | None) -> list[str]:
@@ -698,7 +781,8 @@ def recommend_cards(cards, parts, ram_gb: float, free_bytes: int | None) -> list
     return [usable[0]["id"]] if usable else []
 
 
-TIGHT_BELOW_GB = {"ltx": 24, "h3": 24, "pictures": 24}
+# FLUX.3 [klein] on 24 GB: 4-bit, small sizes and one reference only (flux3_engine.validate).
+TIGHT_BELOW_GB = {"ltx": 24, "h3": 24, "pictures": 24, "flux3": 32}
 
 
 def card_fit(card, parts, ram_gb: float, free_bytes: int | None) -> dict:
@@ -724,12 +808,14 @@ def card_fit(card, parts, ram_gb: float, free_bytes: int | None) -> dict:
     return out
 
 
-def catalog(p, free_bytes: int | None = None):
+def catalog(p, free_bytes: int | None = None, h3_option: str | None = None):
     ram = _ram_gb(p)
     repos = p.video_set_repos()
     ltx_left = sum(p.install_plan.remaining_bytes(p.ROOT, p._plan_repo(r), p._MIN_FILE_BYTES) for r in repos)
     flux2_left = _flux2_left(p)
-    h3 = p.h3_app_install_plan(force=True)
+    flux3_variant = _flux3_pick(p)
+    flux3_left = _flux3_left(p)
+    h3 = _h3_compact_plan(p)
     voice = p.speech_status()
     picture = p.h3image_paths()
     # A fresh install gets the pinned streamed runner. An existing older
@@ -755,6 +841,10 @@ def catalog(p, free_bytes: int | None = None):
     parts = {
         "ltx": dict(bytes=ltx_left, disk=sum(a["disk"] for a in allocations), path=p.MODELS_DIR, allocations=allocations),
         "flux2": dict(bytes=flux2_left, disk=flux2_left + (1 * 10**9 if flux2_left else 0), path=_flux2_hub_root(p)),
+        # FLUX.3 [klein]: the pinned pack's own bytes (data/flux3_models.json, what is cached
+        # subtracted) plus the worker environment its first picture sets up.
+        "flux3": dict(bytes=flux3_left, disk=(flux3_left + _flux3_worker_disk(p)) if flux3_left else 0,
+                      path=_flux2_hub_root(p)),
         "h3": dict(bytes=int(h3.get("remaining_bytes", 0)), disk=int(h3.get("need_bytes", 0)), path=p.H3_MODELS),
         "pictures": dict(bytes=0 if picture["files_ok"] else int(p.H3IMAGE_DOWNLOAD_GB * 1e9),
                          disk=0 if picture["files_ok"] else int(p.H3IMAGE_DISK_NEED_GB * 1e9), path=picture["dir"]),
@@ -775,6 +865,7 @@ def catalog(p, free_bytes: int | None = None):
     fits = {
         "ltx": ltx_fits,
         "flux2": fits_flux2,
+        "flux3": ram + 0.5 >= FLUX3_FLOOR_GB,
         "h3": p.h3_app_install_ram_ok(),
         "pictures": fits_picture and p.h3_app_install_ram_ok(),
         "music": p.music_capable(),
@@ -784,6 +875,7 @@ def catalog(p, free_bytes: int | None = None):
     min_ram = {
         "ltx": 16,
         "flux2": int(flux2_mac_gb or 16),
+        "flux3": FLUX3_FLOOR_GB,
         "h3": 16,
         "pictures": int(pic_mac_gb or 36),
         "music": int(getattr(p, "MUSIC_MIN_RAM_GB", 16)),
@@ -796,8 +888,12 @@ def catalog(p, free_bytes: int | None = None):
     graph = {"pictures": ["h3", "pictures"], "ltx_q8": ["ltx", "ltx_q8"]}
     if split is not None:
         text = int(split.get("text_bytes") or 0)
-        parts["h3_text"] = dict(bytes=text, disk=text + (3 * 10**9 if text else 0), path=p.H3_MODELS)
-        parts["h3"] = dict(bytes=max(0, parts["h3"]["bytes"] - text), disk=max(0, parts["h3"]["disk"] - text),
+        text_margin = 3 * 10**9 if text else 0
+        parts["h3_text"] = dict(bytes=text, disk=text + text_margin, path=p.H3_MODELS)
+        # h3["need_bytes"] already includes h3_app_fetch's 3 GB margin; move it onto h3_text
+        # rather than counting it on both parts (+3 GB phantom free space on Full quality).
+        parts["h3"] = dict(bytes=max(0, parts["h3"]["bytes"] - text),
+                           disk=max(0, parts["h3"]["disk"] - text - text_margin),
                            path=p.H3_MODELS)
         parts["pictures"] = dict(bytes=int(split.get("pack_bytes") or 0),
                                  disk=max(0, int(split.get("need_bytes") or 0) - text), path=picture["dir"])
@@ -808,6 +904,50 @@ def catalog(p, free_bytes: int | None = None):
         except Exception:                                          # noqa: BLE001
             pass
     kept = _kept_bytes(p) if split is not None else {}
+    # The Hailuo H3 small pack (16 to 48 GB Macs, when it is hosted): the H3 card is sized by
+    # it, so the fit, the pre-tick, the space bar and the submit check all use the download
+    # the person will really get. Picking Compact (h3_option, or the h3_pack setting) puts
+    # today's numbers back. Compact's own numbers ride on the card for the option list.
+    # The ready-made packs (30 Nov 2026): Compact ("q4", Q6 video + the H3 text encoder at 4-bit)
+    # and Smallest ("small", Q6 video + the Gemma adapter), each sized from its own components.
+    packs = {} if _action_usable(p, "h3") else h3_pack_sizes(p, ram)
+    small = packs.get("small")
+    over0 = RESERVE + int(parts.get("runtime", {}).get("disk", 0))
+    today_need = over0 + sum(int(parts[x]["disk"]) for x in graph.get("h3", ["h3"]))
+    # The pre-selection follows the drive Hailuo H3 really downloads to (its models folder), not
+    # the roomiest drive the page could offer: an external SSD with space does not make Compact
+    # fit on an internal disk that is nearly full.
+    h3_free = _h3_drive_free(p, free_bytes) if packs else free_bytes
+    pick = _h3_pick(p, h3_option, packs=packs, ram=ram, free=h3_free, over=over0, today_need=today_need)
+    compact_h3 = None
+    if pick in packs:
+        sel = packs[pick]
+        compact_h3 = dict(bytes=sum(int(parts[x]["bytes"]) for x in graph.get("h3", ["h3"])),
+                          disk=sum(int(parts[x]["disk"]) for x in graph.get("h3", ["h3"])),
+                          kept=int(kept.get("h3") or 0))
+        parts["h3"] = dict(bytes=sel["download_bytes"], disk=sel["peak_disk_bytes"], path=p.H3_MODELS,
+                           small=pick == "small", pack=pick, shared_bytes=sel["shared_bytes"])
+        graph = {**graph, "h3": ["h3"]}
+        kept["h3"] = sel["kept_bytes"]
+        if pick == "small" and split is not None:
+            # MiniMax-H3-Image reads a text-only picture's words with Smallest's own text reader
+            # (h3image_small_text, measured 29 Nov: same pictures), so beside Smallest it fetches
+            # only its picture pack, not the 28.2 GB H3 text encoder: it rides on Hailuo H3, like
+            # Sharper video rides on Video with sound. An edit with reference pictures still
+            # fetches the encoder once (h3_small_pack.json image_pictures "full-encoder").
+            graph = {**graph, "pictures": ["h3", "pictures"]}
+    # What H3 Image adds beside the Hailuo H3 download picked here, and whether it shares files
+    # with it (Full quality: the 28.2 GB text encoder; Smallest: its text reader). Compact's
+    # 4-bit encoder is not read by the picture runner, so beside Compact it shares nothing.
+    pic_graph, h3_graph = graph.get("pictures", ["pictures"]), graph.get("h3", ["h3"])
+    if not packs and _action_usable(p, "h3"):
+        # Hailuo H3 is already here: whatever the picture install still needs is all extra, and it
+        # shares files when the text side is already on this Mac (nothing left to fetch for it).
+        pic_extra = sum(int(parts[x]["bytes"]) for x in pic_graph if x != "h3")
+        pic_shares = split is not None and not int(split.get("text_bytes") or 0)
+    else:
+        pic_extra = sum(int(parts[x]["bytes"]) for x in pic_graph if x not in h3_graph)
+        pic_shares = any(x in h3_graph or x == "h3" for x in pic_graph)
     cards = []
     for key in IDS:
         dependencies = graph.get(key, [key])
@@ -825,6 +965,34 @@ def catalog(p, free_bytes: int | None = None):
         # source; the picture pack is converted shard by shard (manifest).
         if not installed and kept.get(key):
             card["kept_bytes"] = kept[key]
+        if key == "h3" and compact_h3:
+            card.update(h3_pack=pick, compact=compact_h3)
+        if key == "flux3":
+            card.update(engine=_flux3_engine_name(flux3_variant), variant=flux3_variant)
+        if key == "pictures":
+            # What stays beside Hailuo H3: only the converted picture pack when the text side is shared.
+            kept_beside = None
+            if pic_shares and not installed:
+                try:
+                    import install_components as ic                # noqa: PLC0415
+                    kept_beside = int(ic.component("h3image_pack")["disk_bytes"])
+                except Exception:                                  # noqa: BLE001
+                    kept_beside = None
+            if kept_beside:
+                card["kept_extra_bytes"] = kept_beside
+            card.update(extra_bytes=int(pic_extra), shares_h3=bool(pic_shares),
+                        h3_pack=pick, edit_text_bytes=int(parts.get("h3_text", {}).get("bytes", 0))
+                        if pick == "small" else 0)
+        if key == "h3" and packs:
+            card["pack_opts"] = {k: dict(download_bytes=v["download_bytes"], kept_bytes=v["kept_bytes"],
+                                         disk_bytes=v["peak_disk_bytes"],
+                                         text_reader=(dict(bytes=v["reader_bytes"], here=v["shared_here"])
+                                                      if k == "small" else None))
+                                 for k, v in packs.items()}
+            card["h3_default"] = h3_default_pack(ram, h3_free, {
+                **{k: over0 + int(v["peak_disk_bytes"]) for k, v in packs.items()}, "compact": today_need})
+            if "small" in card["pack_opts"]:
+                card["small_opt"] = card["pack_opts"]["small"]
         cards.append(card)
     rec_ids = recommend_cards(cards, parts, ram, free_bytes)
     for card in cards:
@@ -834,7 +1002,199 @@ def catalog(p, free_bytes: int | None = None):
                     tight=verdict["fit"] == "tight")
         if verdict.get("short"):
             card["short_bytes"] = verdict["short"]
+        if card["id"] == "h3":
+            card["part_disk"] = sum(int(parts[x]["disk"]) for x in card["parts"])
+        over = RESERVE + int(parts.get("runtime", {}).get("disk", 0))
+        if card.get("compact"):
+            # What Compact would need free, the same way card_fit counts it.
+            card["compact"]["need_disk"] = over + card["compact"]["disk"]
+        for pk, so in (card.get("pack_opts") or {}).items():
+            so["need_free_bytes"] = over + so["disk_bytes"]
+            so["download_s"] = int(so["download_bytes"] * 8 / (QUOTE_MBPS * 1e6))
+            sh = (packs.get(pk) or {}).get("shared")
+            if sh:
+                so["shared"] = dict(download_bytes=sh["download_bytes"],
+                                            download_s=int(sh["download_bytes"] * 8 / (QUOTE_MBPS * 1e6)),
+                                            need_free_bytes=over + sh["peak_disk_bytes"],
+                                            kept_bytes=sh["kept_bytes"], disk_bytes=sh["peak_disk_bytes"],
+                                            text_reader_bytes=small["shared_bytes"])
     return cards, parts
+
+
+def _h3_compact_plan(p) -> dict:
+    """Today's (Compact) Hailuo H3 download plan, whatever option the fetcher is set to. The
+    Studio's h3_app_install_plan follows the option the Mac will download (the small pack once it
+    is picked or offered), but the H3 card's base numbers and the Compact option are always
+    Compact's: reading them from the small pack's plan showed "Compact 29.7 GB" and "29.7 GB
+    instead of 29.7 GB" (5.0.98 candidate check, 30 Nov 2026), and from the Compact pack's plan
+    "Full quality 38.6 GB" (round 2, the same day)."""
+    try:
+        if p.h3_app_install_option() in getattr(p, "H3_READY_OPTIONS", ("small",)):
+            return p._h3_app_fetch_mod().plan(p.H3_MODELS, stream=p.h3_app_stream_wanted())
+    except Exception:                                              # noqa: BLE001
+        pass
+    return p.h3_app_install_plan(force=True)
+
+
+#: Free space Compact must leave beyond its own need to be pre-selected over Smallest on a 24-48
+#: GB Mac (owner, 30 Nov 2026: "the default should be based on what computer they have and how
+#: much space they have"). The panel's fallback uses the same number (H3_PACK_HEADROOM_BYTES).
+H3_PACK_HEADROOM = 10 * 10**9
+#: From this much memory today's big download (Full quality) is the pre-selection when it fits.
+H3_FULL_FIRST_GB = 59.5
+
+
+def h3_default_pack(ram: float, free: int | None, needs: dict) -> str:
+    """The Hailuo H3 download pre-selected for this Mac, from its memory AND its free space.
+    `needs` = {option id: free space it needs} for the options offered here ("q4" Compact,
+    "small" Smallest, "compact" today's big download = Full quality).
+      60 GB and up   Full quality when it fits, else Compact, else Smallest
+      16 to 48 GB    Compact when it fits with H3_PACK_HEADROOM to spare, else Smallest when it
+                     fits, else Compact when it fits without the headroom
+      nothing fits   the smallest need (the space message then asks for the least)
+    Every offered option stays selectable; this is only the pre-selection."""
+    have = {k: int(v) for k, v in (needs or {}).items() if v is not None}
+    if not have:
+        return "compact"
+    if ram >= H3_FULL_FIRST_GB:
+        steps = [("compact", 0), ("q4", 0), ("small", 0)]
+    else:
+        steps = [("q4", H3_PACK_HEADROOM), ("small", 0), ("q4", 0), ("compact", 0)]
+    steps = [(k, h) for k, h in steps if k in have]
+    if free is None:
+        return steps[0][0] if steps else "compact"
+    for k, head in steps:
+        if free >= have[k] + head:
+            return k
+    return min(have, key=have.get)
+
+
+def _h3_drive_free(p, fallback=None):
+    """Free bytes on the drive of Hailuo H3's models folder (fallback when it cannot be read)."""
+    try:
+        return int(_timed(lambda: volume(p.H3_MODELS), 2)[2])
+    except Exception:                                              # noqa: BLE001
+        return fallback
+
+
+def _h3_pick(p, h3_option=None, packs=None, ram=None, free=None, over=0, today_need=0) -> str:
+    """Which Hailuo H3 download the sizes follow: the option posted with this request, else the
+    h3_pack setting ("full" = today's download), else the pre-selection for this Mac
+    (h3_default_pack: memory and free space). Returns "q4", "small" or "compact"."""
+    packs = packs or {}
+    opt = str(h3_option or "").strip().lower()
+    if opt:
+        return opt if opt in ("small", "q4") else "compact"
+    try:
+        pref = str((p.get_settings() or {}).get("h3_pack") or "auto").strip().lower()
+    except Exception:                                              # noqa: BLE001
+        pref = "auto"
+    if pref == "full":
+        return "compact"
+    if pref in ("small", "q4") and pref in packs:
+        return pref
+    if not packs:
+        return "compact"
+    ram = _ram_gb(p) if ram is None else ram
+    needs = {k: over + int(v["peak_disk_bytes"]) for k, v in packs.items()}
+    needs["compact"] = today_need or None
+    return h3_default_pack(ram, free, needs)
+
+
+def _h3_small_have(p) -> set:
+    """install_components ids the small pack needs that are already on this Mac (files only)."""
+    have = set()
+    try:
+        have = set(p.h3_installed_components())
+    except Exception:                                              # noqa: BLE001
+        pass
+    if "h3_text" in have:
+        have.add("h3_text_tok")
+    try:
+        roots = list(p._h3_model_roots())
+    except Exception:                                              # noqa: BLE001
+        roots = [Path(p.H3_MODELS)]
+    for root in roots:
+        root = Path(root)
+        if (root / "h3-dit-q6" / ".small_pack_ok").is_file():
+            have.add("h3_small_q6")
+        if (root / "h3-small-pack" / "text-adapter" / "h3_text_adapter_gemma4_ltx25.safetensors").is_file():
+            have.add("h3_small_text")
+        if (root / "h3-small-pack" / "text-encoder-q4" / "text_encoder.safetensors").is_file():
+            have.add("h3_compact_text")
+        if all((root / "ddalcu-q8" / f).is_file() for f in ("tokenizer.json", "config.json")):
+            have.add("h3_text_tok")
+    try:
+        if not p._deferred_missing(p._deferred_repo("gemma4_25")):
+            have.add("gemma4_25")
+    except Exception:                                              # noqa: BLE001
+        pass
+    return have
+
+
+def h3_pack_sizes(p, ram: float) -> dict:
+    """{"small": ..., "q4": ...}: the ready-made packs offered on this Mac, each with
+    h3_small_sizes' fields (download / kept / peak disk with what is here subtracted). Compact
+    shares nothing with LTX-2.5 (shared None, shared_bytes 0)."""
+    out = {}
+    q4 = h3_q4_sizes(p, ram)
+    if q4:
+        out["q4"] = q4
+    small = h3_small_sizes(p, ram)
+    if small:
+        out["small"] = small
+    return out
+
+
+def h3_q4_sizes(p, ram: float) -> dict | None:
+    """Compact's numbers for this Mac (install_components.json option "q4"), or None when it is
+    not offered here (not hosted, or below its memory floor)."""
+    try:
+        import install_components as ic
+        spec = next((o for o in (ic.load().get("options") or {}).get("h3_video", ()) if o.get("id") == "q4"), None)
+        if not spec or not ic.option_hosted(spec):
+            return None
+        top = spec.get("max_ram_gb")
+        if ram + 0.5 < float(spec.get("min_ram_gb") or 0) or (top is not None and ram - 0.5 > float(top)):
+            return None
+        t = ic.totals(spec["install"], have=_h3_small_have(p))
+        out = {k: int(t[k]) for k in ("download_bytes", "kept_bytes", "peak_disk_bytes")}
+        out.update(shared_bytes=0, shared_here=False, reader_bytes=0, shared=None)
+        return out
+    except Exception:                                              # noqa: BLE001
+        return None
+
+
+def h3_small_sizes(p, ram: float) -> dict | None:
+    """The small pack's numbers for this Mac, from install_components.json with what is here
+    subtracted; None when it is not offered here (not hosted, or the Mac is outside its memory
+    range: 64 GB and up keep today's download).
+      download_bytes / kept_bytes / peak_disk_bytes   on their own
+      shared  the same with LTX-2.5's text reader already counted (it is ticked too), or None
+              when that text reader is already on this Mac (then download_bytes has it out)
+      shared_bytes  the text reader's own download (0 when it is here)"""
+    try:
+        import install_components as ic
+        spec = next((o for o in (ic.load().get("options") or {}).get("h3_video", ()) if o.get("id") == "small"), None)
+        if not spec or not ic.option_hosted(spec):
+            return None
+        if ram + 0.5 < float(spec.get("min_ram_gb") or 0) or ram - 0.5 > float(spec.get("max_ram_gb") or 1e9):
+            return None
+        have = _h3_small_have(p)
+        kind = spec["install"]
+        t = ic.totals(kind, have=have)
+        out = {k: int(t[k]) for k in ("download_bytes", "kept_bytes", "peak_disk_bytes")}
+        here = "gemma4_25" in have
+        out["shared_bytes"] = 0 if here else int(ic.component("gemma4_25")["download_bytes"])
+        out["shared_here"] = here
+        out["reader_bytes"] = int(ic.component("gemma4_25")["download_bytes"])
+        out["shared"] = None
+        if not here:
+            ts = ic.totals(kind, have=have | {"gemma4_25"})
+            out["shared"] = {k: int(ts[k]) for k in ("download_bytes", "kept_bytes", "peak_disk_bytes")}
+        return out
+    except Exception:                                              # noqa: BLE001
+        return None
 
 
 def _kept_bytes(p):
@@ -856,15 +1216,17 @@ def _kept_bytes(p):
 
 
 def _pictures_done(p):
-    """The picture pack AND (picture-only installs) the shared text encoder.
-    files_ok alone is true for a pack whose text encoder is missing, and then
-    the queue would skip the very step that fetches it."""
+    """The picture pack AND (picture-only installs) a usable text encoder (full Q8 encoder or
+    Smallest's shared text adapter, via h3image_text). files_ok alone is true when the text side
+    is missing, and checking h3_text_paths() alone would falsely fail a completed Smallest +
+    MiniMax-H3-Image install."""
     if not p.h3image_paths()["files_ok"]:
         return False
     if _picture_plan(p) is None:
         return True
     try:
-        return not p.h3_text_paths()["missing"]
+        fn = getattr(p, "h3image_text", None)
+        return not (fn() if callable(fn) else p.h3_text_paths())["missing"]
     except Exception:                                              # noqa: BLE001
         return True
 
@@ -909,6 +1271,8 @@ def remaining(p, action):
                        for r in p.video_set_repos())
         if action == "flux2":
             return _flux2_left(p)
+        if action == "flux3":
+            return _flux3_left(p)
         if action == "ltx_q8":
             return _q8_left(p)
         if action == "h3":
@@ -944,12 +1308,18 @@ def remaining(p, action):
 
 def _queued_left(p, actions, action):
     """remaining() as the download view counts it. With H3 video queued before
-    Pictures, H3 video fetches the shared text encoder, so the encoder is not
-    counted again under Pictures (otherwise video + pictures reads 172 GB in
-    the download view while the button said 144 GB)."""
+    Pictures, H3 video fetches the shared text encoder (except Compact "q4",
+    which uses its own 4-bit encoder), so the encoder is not counted again
+    under Pictures (otherwise video + pictures reads 172 GB while the button said 144 GB)."""
     left = remaining(p, action)
     if left is None or action != "pictures" or "h3" not in actions[:actions.index(action)]:
         return left
+    try:
+        opt_fn = getattr(p, "h3_app_install_option", None)
+        if callable(opt_fn) and opt_fn() == "q4":
+            return left
+    except Exception:                                              # noqa: BLE001
+        pass
     split = _picture_plan(p)
     text = int(split.get("text_bytes") or 0) if split else 0
     return max(0, left - text)
@@ -1013,7 +1383,7 @@ def progress_items(p, state, parts):
     return items
 
 
-def quote(p, ids):
+def quote(p, ids, h3_option=None):
     ids = validate(ids)
     host = "mac" if _is_mac_app(p) else "pinokio"
     try:
@@ -1021,9 +1391,14 @@ def quote(p, ids):
     except Exception:                                              # noqa: BLE001
         probe_drives = []
     free_for_rec = _best_free_bytes(probe_drives, host)
-    cards, parts = catalog(p, free_bytes=free_for_rec)
+    cards, parts = catalog(p, free_bytes=free_for_rec, h3_option=h3_option)
     by_id = {c["id"]: c for c in cards}
     actions = list(dict.fromkeys(x for cid in ids if cid in by_id for x in by_id[cid]["parts"]))
+    # The small pack shares LTX-2.5's text reader: ticked together it downloads once (with LTX).
+    if parts.get("h3", {}).get("small") and "ltx" in actions and "h3" in actions:
+        sh = int(parts["h3"].get("shared_bytes") or 0)
+        parts["h3"] = dict(parts["h3"], bytes=max(0, parts["h3"]["bytes"] - sh),
+                           disk=max(0, parts["h3"]["disk"] - sh))
     volumes = {}
     # Show the models destination even with nothing selected.
     names = list(actions)
@@ -1080,6 +1455,9 @@ def quote(p, ids):
                 ram_gb=round(_ram_gb(p)), recommended_ids=rec_ids,
                 machine=fit["machine"], recommendation=fit["recommendation"], presets=fit["presets"],
                 fit_version=fit["version"], makes=fit.get("makes", []),
+                h3_offer=fit.get("h3_offer") or dict(first=False, recommended=False),
+                # A Hailuo H3 install that can move to Compact or Smallest: the Models page offers it.
+                h3_switch=_safe_switch_plan(p),
                 # What each download takes on the disk, so the screen can say which picks
                 # still fit together as the person ticks (the server checks again on submit).
                 part_disk={k: int(v.get("disk", 0)) for k, v in parts.items() if k != "destination"},
@@ -1092,7 +1470,7 @@ def quote(p, ids):
 SHOWN_FILE = "model_choices_shown.json"
 
 
-def h3_offer(plan) -> dict:
+def h3_offer_event(plan) -> dict:
     """How the chooser presented Hailuo H3 on this Mac, in closed values:
     offered (a card the person could tick now), fit (ok | tight | too_big),
     why (memory | disk | ""), recommended (pre-ticked), installed."""
@@ -1113,7 +1491,7 @@ def shown_event(p, plan) -> bool:
     offered Hailuo H3. Once per install for each distinct offer (a Mac that frees disk
     later and sees H3 become offerable sends a second one), never per tick. Returns
     True when an event was handed to analytics."""
-    offer = h3_offer(plan)
+    offer = h3_offer_event(plan)
     sig = json.dumps(offer, sort_keys=True)
     path = Path(getattr(p, "STATE_DIR", ".")) / SHOWN_FILE
     try:
@@ -1189,25 +1567,214 @@ def _fit_view(p, t, cards, parts, free, drive_list):
                                     code_need=card.get("min_ram_gb") or 0,
                                     installed=bool(card.get("installed")),
                                     need_disk=int(card.get("need_disk") or 0), free=free))
+        if card.get("engine"):
+            # One card that stands for several versions (FLUX.3 [klein] 4 / 6 / 8-bit): the version
+            # this Mac gets, not the table's generic name.
+            card["fit_row"]["engine"] = card["engine"]
     rec = model_fit.recommend(t, cards, parts, ram, free, reserve=RESERVE, chip=_chip(p))
     rec_ids = [i for i in rec["ids"] if not next((c for c in cards if c["id"] == i), {}).get("installed")] \
         if rec["kind"] in ("set", "no_space") else []
     for card in cards:
         card["recommended"] = card["id"] in rec["ids"]
     return dict(machine=machine, recommendation=rec, recommended_ids=rec_ids, version=t.get("version"),
-                makes=model_fit.makes(t, cards, ram),
+                makes=model_fit.makes(t, cards, ram), h3_offer=h3_offer(t, cards, ram, _chip(p), rec, parts),
                 presets=model_fit.presets(t, cards, parts, ram, free, reserve=RESERVE,
                                           recommended=rec_ids if rec["kind"] == "set" else []))
 
 
-def submit(p, ids, skip=False, append=False):
+# What a 100 Mbps line takes, the speed every download estimate in the app quotes
+# (install_plan.QUOTED_MBPS); the real speed and time left show once it runs.
+QUOTE_MBPS = 100
+
+
+def h3_offer(t, cards, ram, chip, rec, parts=None):
+    """Everything the first-run screen and the Models page say about Hailuo H3 on this Mac,
+    from one place, so both screens show the same order and the same numbers.
+      first        shown first and highlighted (it runs here; free space does not matter)
+      recommended  the fit table's set for this Mac starts with it (pre-ticked when it fits)
+      bytes        what still downloads, need_free_bytes the free space setup needs, and
+                   kept_bytes what stays once set up. All come from
+                   the card, i.e. the fetcher's own file list (scripts/pinokio/h3_app_fetch.py,
+                   held equal to install_components.json): a smaller H3 pack changes them
+                   there and every screen follows.
+      download_s   seconds at QUOTE_MBPS
+      time         a 5-second Draft clip on this Mac or the nearest weaker measured one
+                   (few=True: from fewer than 5 Macs), None when no such Mac exists
+      slow_chip    16 GB with an M1-M4 base chip: say clips take a while here"""
+    card = next((c for c in cards if c["id"] == "h3"), None)
+    first = model_fit.h3_runs(t, cards, ram)
+    if not card or not first:
+        return dict(first=False, recommended=False)
+    left = int(card.get("bytes") or 0)
+    # Free space it needs: the same need_disk the chooser enforces before it lets this download
+    # start (card_fit: the fetcher's download + compact-build room, the app's runtime and the
+    # RESERVE kept free for macOS), so the number shown is the number that gates. kept_bytes is
+    # what stays once the build copy is cleared (install_components.json "after").
+    need = int(card.get("need_disk") or 0)
+    return dict(first=True, need_free_bytes=need or None, recommended=rec.get("kind") in ("set", "installed") and "h3" in (rec.get("ids") or []),
+                installed=bool(card.get("installed")), bytes=left,
+                kept_bytes=int(card.get("kept_bytes") or 0) or None,
+                download_s=int(left * 8 / (QUOTE_MBPS * 1e6)) if left else 0, mbps=QUOTE_MBPS,
+                time=model_fit.time_for(t, "h3", chip, ram),
+                slow_chip=ram < 16.5 and model_fit.older_base_chip(chip),
+                **h3_options(card, ram))
+
+
+def h3_options(card, ram):
+    """The Hailuo H3 download choices for this Mac (install_components.json "options"), each
+    with its honest numbers: the card's live ones (what is left on THIS Mac, the free space the
+    chooser enforces) moved by the manifest's difference from today's download, so nothing is
+    typed and a hosted pack shows its own sizes the day it is added. Not-hosted options never
+    appear.
+      options  [{id, download_bytes, download_s, need_free_bytes, kept_bytes, disk_bytes, runs,
+                 min_ram_gb, setting, same_speed, shared}]
+      best     the one pre-selected and marked "Best for this Mac": h3_default_pack, from this
+               Mac's memory AND free space (the card's h3_default)
+    The ready-made packs (Compact "q4", Smallest "small") are sized from their own components
+    (h3_pack_sizes, via the card's pack_opts); Smallest's `shared` = its numbers when LTX-2.5 is
+    ticked in the same download (they share the text reader), None when that reader is already
+    here. same_speed: the measured per-chip clip times hold for it (today's download; both packs
+    run the same Q6 video model, which denoises at the same speed: fit pass, 30 Nov 2026).
+    Owner, 29-30 Nov 2026: best one pre-selected, the others selectable, only what this Mac
+    truly cannot run is disabled (with its reason)."""
+    try:
+        import install_components
+        opts = install_components.options("h3_video")
+    except Exception:                                              # noqa: BLE001
+        return dict(options=[], best="compact")
+    base = next((o for o in opts if o["id"] == "compact"), None)
+    if not base:
+        return dict(options=[], best="compact")
+    ready_made = card.get("h3_pack") in ("small", "q4")
+    cmp_ = card.get("compact") or {}
+    left = int((cmp_.get("bytes") if ready_made else card.get("bytes")) or 0)
+    need = int((cmp_.get("need_disk") if ready_made else card.get("need_disk")) or 0)
+    kept = int((cmp_.get("kept") if ready_made else card.get("kept_bytes")) or 0) or left
+    disk = int((cmp_.get("disk") if ready_made else card.get("part_disk")) or 0)
+    secs = lambda b: int(b * 8 / (QUOTE_MBPS * 1e6)) if b else 0   # noqa: E731
+    pack_opts = card.get("pack_opts") or ({"small": card["small_opt"]} if card.get("small_opt") else {})
+    out = []
+    for o in opts:
+        floor = o.get("min_ram_gb") or 0
+        top = o.get("max_ram_gb")
+        runs = ram + 0.5 >= floor and (top is None or ram - 0.5 <= top)
+        if o["id"] in ("small", "q4"):
+            so = pack_opts.get(o["id"])
+            if not so:
+                continue            # not offered on this Mac (memory range, or H3 already here)
+            out.append(dict(id=o["id"], label=o["label"], runs=runs, min_ram_gb=floor or None,
+                            download_bytes=so["download_bytes"], download_s=so.get("download_s", 0),
+                            need_free_bytes=so.get("need_free_bytes") or None,
+                            kept_bytes=so["kept_bytes"] or None, disk_bytes=so["disk_bytes"],
+                            setting=o.get("setting") or {}, same_speed=True,
+                            shared=so.get("shared"), text_reader=so.get("text_reader")))
+            continue
+        dl = max(0, left + o["download_bytes"] - base["download_bytes"])
+        nf = max(0, need + o["peak_disk_bytes"] - base["peak_disk_bytes"]) or None
+        out.append(dict(id=o["id"], label=o["label"], runs=runs, min_ram_gb=floor or None,
+                        download_bytes=dl, download_s=secs(dl), need_free_bytes=nf,
+                        kept_bytes=max(0, kept + o["kept_bytes"] - base["kept_bytes"]) or None,
+                        disk_bytes=max(0, disk + o["peak_disk_bytes"] - base["peak_disk_bytes"]),
+                        setting=o.get("setting") or {}, same_speed=o["id"] == "compact", shared=None))
+    ids = {o["id"] for o in out if o["runs"]}
+    best = card.get("h3_default") if card.get("h3_default") in ids else "compact"
+    return dict(options=out, best=best)
+
+
+def h3_small_switch_plan(p, target: str = "small") -> dict | None:
+    """A Mac with one Hailuo H3 install moving to a ready-made pack (target "small" = Smallest,
+    "q4" = Compact), for the Models page: the panel's own answer (h3_small_switch_status, the same
+    as GET /h3/small-switch?target=...), or None when that move is not offered here.
+
+    Before the target pack is downloaded every old file is held ("small_not_ready"), so the
+    panel's frees_bytes is 0. frees_after_bytes is what the removal will give back once it is
+    ready: the items that have no other reason to stay, each measured by the panel (clone and
+    hard-link aware). After the download, frees_bytes is the number."""
+    fn = getattr(p, "h3_small_switch_status", None)
+    if not callable(fn):
+        return None
+    try:
+        st = fn(target=target)
+    except TypeError:                                              # an older panel: small only
+        if target != "small":
+            return None
+        st = fn()
+    if not isinstance(st, dict) or not st.get("offered"):
+        return None
+    st = dict(st, target=target)
+    items = list(st.get("items") or [])
+    if st.get("small_ready"):
+        after = int(st.get("frees_bytes") or 0)
+    else:
+        why = getattr(p, "_h3_switch_keep_reason", None)
+        after = 0
+        for it in items:
+            code = it.get("keep_code")
+            if code == "small_not_ready" and callable(why):
+                try:
+                    code = why(it.get("id"), True, target)[0]
+                except TypeError:
+                    code = why(it.get("id"), True)[0]
+                except Exception:                                  # noqa: BLE001
+                    code = "unknown"
+            if code in (None, ""):
+                after += int(it.get("frees_bytes") or 0)
+    st["frees_after_bytes"] = after
+    # What the disk ends up with once both steps are done: the old files out, the new pack in.
+    left = int(((st.get("download") or {}).get("remaining_bytes")) or 0)
+    st["net_frees_bytes"] = max(0, after - left)
+    return st
+
+
+def h3_switch_plans(p) -> dict | None:
+    """Every pack move offered on this Mac: {"targets": {"q4": plan, "small": plan}} (only the
+    offered ones), None when there is none. The pack already rendering is never a target."""
+    try:
+        current = p.h3_pack_choice()
+    except Exception:                                              # noqa: BLE001
+        current = None
+    out = {}
+    for t in ("q4", "small"):
+        if t == current:
+            continue
+        try:
+            plan = h3_small_switch_plan(p, t)
+        except Exception:                                          # noqa: BLE001
+            plan = None
+        if plan:
+            out[t] = plan
+    return {"targets": out, "current": current} if out else None
+
+
+def _safe_switch_plan(p):
+    try:
+        return h3_switch_plans(p)
+    except Exception:                                              # noqa: BLE001
+        return None
+
+
+def h3_option_setting(option: str, ram: float) -> dict:
+    """The settings a chosen Hailuo H3 option asks for (Full quality: render with the kept
+    full-precision master), {} when it is Compact, unknown or beyond this Mac's memory."""
+    try:
+        import install_components
+        for o in install_components.options("h3_video"):
+            top = o.get("max_ram_gb")
+            if o["id"] == option and ram + 0.5 >= (o.get("min_ram_gb") or 0) and (top is None or ram - 0.5 <= top):
+                return dict(o.get("setting") or {})
+    except Exception:                                              # noqa: BLE001
+        pass
+    return {}
+
+
+def submit(p, ids, skip=False, append=False, h3_option=None):
     ids = validate(ids)
     if skip:
         ids = []
     with LOCK:
         if RUNNING.locked():
             return 409, {"error_code": "busy"}
-        plan = quote(p, ids)
+        plan = quote(p, ids, h3_option=h3_option)
         # Every action the choice expands to (Sharper video fetches Video with sound
         # first) must be offered and run here, not only the ticked ids.
         if any(not c["enabled"] for c in plan["cards"] if c["id"] in ids or c["id"] in plan["actions"]):
@@ -1220,6 +1787,7 @@ def submit(p, ids, skip=False, append=False):
             (["ltx"] if {"ltx", "ltx_q8"} & set(plan["actions"]) else [])
             + (["h3"] if "h3" in plan["actions"] else [])
             + ([p.H3IMAGE_LICENCE_KEY] if "pictures" in ids else [])
+            + (["flux3"] if "flux3" in ids else [])
             + (["yue2"] if "music" in ids else [])
         )
         for model in lic_models:
@@ -1252,7 +1820,7 @@ def submit(p, ids, skip=False, append=False):
                    for a in old_actions}, **item_states}
         save(p, state)
         # Closed vocabulary only. No path, drive label, prompt or arbitrary text.
-        offer = h3_offer(plan)
+        offer = h3_offer_event(plan)
         p._analytics_capture("model_choices", {"choice_schema": 1, "choice_action": "skip" if skip else "continue",
                                               **{"choice_" + key: key in ids for key in IDS},
                                               "h3_offered": offer["h3_offered"],
@@ -1288,7 +1856,7 @@ def _model_worker_active(p, target: str) -> bool:
                     return True
         except Exception:                                          # noqa: BLE001
             pass
-    if target == "flux2" and _flux2_status().get("active"):
+    if target in ("flux2", "flux3") and _flux2_status().get("active"):
         return True
     try:
         _, status_fn = adapters(p)[target]
@@ -1532,10 +2100,11 @@ def _clean_corrupt_files(p, model: str) -> int:
     """Remove damaged or stuck partial files for one model while keeping intact
     verified files. Returns number of files removed."""
     removed = 0
-    if model == "flux2":
+    if model in ("flux2", "flux3"):
         try:
             from scripts import hf_source                          # noqa: PLC0415
-            return int(hf_source.hub_repair_clean(_flux2_repo_id(p), _flux2_hub_root(p)))
+            repo = _flux2_repo_id(p) if model == "flux2" else _flux3_repo(p)
+            return int(hf_source.hub_repair_clean(repo, _flux2_hub_root(p)))
         except Exception:                                          # noqa: BLE001
             return 0
     if model in ("ltx", "ltx_q8"):
@@ -1686,7 +2255,7 @@ def repair(p, model: str | None = None, *, stop_timeout: float = 15.0):
             return 400, {"error_code": "selection"}
         # Repair must not become a second, unlicensed route to a new model.
         licence = {"ltx": "ltx", "ltx_q8": "ltx", "h3": "h3", "pictures": getattr(p, "H3IMAGE_LICENCE_KEY", "h3"),
-                   "music": "yue2"}.get(target)
+                   "flux3": "flux3", "music": "yue2"}.get(target)
         if licence:
             refusal = p.licence_refusal_for(licence)
             if refusal:
@@ -1778,7 +2347,7 @@ def stoppers(p):
                 p.DOWNLOAD["cancelled"] = True
         if active:
             p._kill_active_download()
-    return {"ltx": ltx, "flux2": _flux2_stop, "h3": p.h3_app_install_stop,
+    return {"ltx": ltx, "flux2": _flux2_stop, "flux3": _flux2_stop, "h3": p.h3_app_install_stop,
             "pictures": p.h3image_install_stop, "music": p.music_install_stop,
             "voice": p.speech_install_stop, "ltx_q8": ltx}
 
@@ -1810,6 +2379,7 @@ def adapters(p):
     return {
         "ltx": (p.request_video_models, ltx_state),
         "flux2": (lambda: _flux2_start(p), lambda: "done" if _flux2_installed(p) else install_state(_flux2_status)),
+        "flux3": (lambda: _flux3_start(p), lambda: "done" if _flux3_installed(p) else install_state(_flux2_status)),
         "h3": (h3_start, lambda: "done" if _h3_usable(p) else install_state(p.h3_app_install_status)),
         "pictures": (picture_start, lambda: "done" if _pictures_done(p) else
                      "running" if p._h3image_dl_state.get("status") in ("downloading", "building") else "failed"),
