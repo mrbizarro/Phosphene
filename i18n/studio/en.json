@@ -16557,7 +16557,7 @@
   "queue.1080p_fit": {
    "text": "1080p fit",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10542"
+   "where": "queue.js:10553"
   },
   "queue.1_2_min": {
    "text": "… (1–2 min)",
@@ -16572,7 +16572,7 @@
   "queue.1_h_ago": {
    "text": "1 h ago",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles rel time from mtime",
-   "where": "queue.js:7058"
+   "where": "queue.js:7069"
   },
   "queue.1_min": {
    "text": "~1 min",
@@ -16582,7 +16582,7 @@
   "queue.1_min_ago": {
    "text": "1 min ago",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles rel time from mtime",
-   "where": "queue.js:7056"
+   "where": "queue.js:7067"
   },
   "queue.2_install_it_from_pinokio": {
    "text": "2. Install it from Pinokio",
@@ -16592,32 +16592,32 @@
   "queue.2_upscale": {
    "text": "×2 upscale",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10372"
+   "where": "queue.js:10383"
   },
   "queue.720p_fit": {
    "text": "720p fit",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10372"
+   "where": "queue.js:10383"
   },
   "queue.a_4_5_copy_with": {
    "text": "A 4:5 copy with a blurred fill above and below",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open expand lightbox",
-   "where": "queue.js:8100"
+   "where": "queue.js:8111"
   },
   "queue.a_9_16_copy_where": {
    "text": "A 9:16 copy where AI paints real picture above and below (Phosphene Pro)",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open expand lightbox",
-   "where": "queue.js:8102"
+   "where": "queue.js:8113"
   },
   "queue.a_9_16_copy_with": {
    "text": "A 9:16 copy with a blurred fill above and below",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open expand lightbox",
-   "where": "queue.js:8099"
+   "where": "queue.js:8110"
   },
   "queue.a_face_in_your_picture": {
    "text": "a face in your picture talks or sings to it",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles audio use targets",
-   "where": "queue.js:7726"
+   "where": "queue.js:7737"
   },
   "queue.a_file_this_render_needs": {
    "text": "A file this render needs is missing.",
@@ -16627,7 +16627,7 @@
   "queue.a_hailuo_h3_update": {
    "text": "a Hailuo H3 update",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles sync player sound offer",
-   "where": "queue.js:8620"
+   "where": "queue.js:8631"
   },
   "queue.a_model_file_could_not": {
    "text": "A model file could not be opened.",
@@ -16652,22 +16652,22 @@
   "queue.a_ratio_copy_is_queued_for": {
    "text": "A {ratio} copy is queued for {name} — it lands next to the clip in Outputs, with a blurred fill.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue vertical export · placeholders {name} {ratio} are filled in by the app",
-   "where": "queue.js:8934"
+   "where": "queue.js:8945"
   },
   "queue.a_sharper_file_lands_next": {
    "text": " — a sharper file lands next to it in Outputs.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue sharp export · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Sharp export is already queued for … Sharp export queued for … — a sharper file lands next to it in Outputs.»",
-   "where": "queue.js:8902"
+   "where": "queue.js:8913"
   },
   "queue.a_square_copy_with_a": {
    "text": "A square copy with a blurred fill above and below",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open expand lightbox",
-   "where": "queue.js:8101"
+   "where": "queue.js:8112"
   },
   "queue.about": {
    "text": " · about ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles new take from path · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «New take queued for … · about … min, same as last time»",
-   "where": "queue.js:9157"
+   "where": "queue.js:9168"
   },
   "queue.about_half_the_ram": {
    "text": "(about half the RAM).",
@@ -16677,7 +16677,7 @@
   "queue.accel_metrics": {
    "text": "Accel metrics",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10504"
+   "where": "queue.js:10515"
   },
   "queue.adapter_has_no_2_5": {
    "text": "adapter has no 2.5 release. Use Image mode with Inspire, ",
@@ -16687,12 +16687,12 @@
   "queue.add_sound_needs_a_hailuo": {
    "text": "Add sound needs a Hailuo H3 update. Phosphene installs it by itself. If this message stays, quit and reopen Phosphene.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles use as add sound source",
-   "where": "queue.js:8446"
+   "where": "queue.js:8457"
   },
   "queue.add_sound_needs_hailuo_h3": {
    "text": "Add sound needs Hailuo H3 with an up-to-date runner — press Update in Pinokio.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles use as add sound source",
-   "where": "queue.js:8445"
+   "where": "queue.js:8456"
   },
   "queue.added_its_trigger_word": {
    "text": "Added its trigger word: ",
@@ -16707,12 +16707,12 @@
   "queue.added_to": {
    "text": "Added to \"",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open clip in editor",
-   "where": "queue.js:9104"
+   "where": "queue.js:9115"
   },
   "queue.ai_paints_above_and_below": {
    "text": " — AI paints above and below. It takes about 15 minutes for a 5-second clip.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue vertical export · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Make it vertical is already queued for … Make it vertical (AI fill) queued for … — AI paints above and below. It takes about 15 minutes for a 5-second clip.»",
-   "where": "queue.js:8933"
+   "where": "queue.js:8944"
   },
   "queue.all_models_on_disk": {
    "text": "All models on disk",
@@ -16722,17 +16722,17 @@
   "queue.already_on_this_mac": {
    "text": "Already on this Mac",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11535"
+   "where": "queue.js:11546"
   },
   "queue.and_joins_it_into_a": {
    "text": " and joins it into a shorter clip. ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Stop after this {unit} keeps everything already rendered … and joins it into a shorter clip.»",
-   "where": "queue.js:9302"
+   "where": "queue.js:9313"
   },
   "queue.and_this_engine_may_not": {
    "text": " — and this engine may not be able to save anything at all mid-window.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «as a shorter clip. … Stop now throws away the {unit} in progress too … — and this engine may not be able to save anything at all mid-window.»",
-   "where": "queue.js:9304"
+   "where": "queue.js:9315"
   },
   "queue.animate": {
    "text": "Animate",
@@ -16747,17 +16747,17 @@
   "queue.as_a_shorter_clip": {
    "text": " as a shorter clip. ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «as a shorter clip. … Stop now throws away the {unit} in progress too … — and this engine may not be able to save anything at all mid-window.»",
-   "where": "queue.js:9302"
+   "where": "queue.js:9313"
   },
   "queue.audio": {
    "text": "Audio",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles select output",
-   "where": "queue.js:7561"
+   "where": "queue.js:7572"
   },
   "queue.audio_loaded_into_lip_sync": {
    "text": "Audio loaded into Lip-sync — add a picture of the face, then Generate.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles audio use apply",
-   "where": "queue.js:7742"
+   "where": "queue.js:7753"
   },
   "queue.audio_upload_failed": {
    "text": "Audio upload failed: ",
@@ -16777,17 +16777,17 @@
   "queue.avoid_3": {
    "text": "Avoid",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body · this label is the term “Avoid”: the list of things the user does NOT want in the video (a negative prompt)",
-   "where": "queue.js:10566"
+   "where": "queue.js:10577"
   },
   "queue.avoid_is_ignored_at_this": {
    "text": "Avoid is ignored at this quality — it will not affect this render.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11137"
+   "where": "queue.js:11148"
   },
   "queue.bars_added": {
    "text": "bars added",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10530"
+   "where": "queue.js:10541"
   },
   "queue.base_models_incomplete_on_disk": {
    "text": "Base models incomplete ({ready}/{total} on disk) — click to download",
@@ -16797,7 +16797,7 @@
   "queue.batch_error": {
    "text": "Batch error: ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue batch",
-   "where": "queue.js:10985"
+   "where": "queue.js:10996"
   },
   "queue.best": {
    "text": "Best",
@@ -16807,7 +16807,7 @@
   "queue.best_this_shape_s_full": {
    "text": "Best · this shape's full sampler",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10478"
+   "where": "queue.js:10489"
   },
   "queue.boost": {
    "text": "Boost",
@@ -16832,7 +16832,7 @@
   "queue.can_come_out_smaller_than": {
    "text": "can come out smaller than this one. The original stays as it is.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles retake clamp note text · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «On this Mac ({v}), Retake works at up to {cap}px … on the longer side: a bigger clip is downscaled first, so the new clip … can come out smaller than this one. The original stays as it is.»",
-   "where": "queue.js:8736"
+   "where": "queue.js:8747"
   },
   "queue.cannot_start_from_your_picture": {
    "text": " cannot start from your picture in this version. Update Phosphene to use Image mode.",
@@ -16842,17 +16842,17 @@
   "queue.caption_copied_and_the_clip": {
    "text": "Caption copied, and the clip is selected in Finder. Drag it into your post and paste.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles share clip",
-   "where": "queue.js:9080"
+   "where": "queue.js:9091"
   },
   "queue.caption_copied_use_reveal_in": {
    "text": "Caption copied. Use Reveal in Finder to grab the file.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles share clip",
-   "where": "queue.js:9081"
+   "where": "queue.js:9092"
   },
   "queue.cast_could_not_be_re": {
    "text": "cast could not be. Re-train or re-download it to ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles load params · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «the library — everything else was restored, but the … cast could not be. Re-train or re-download it to … re-render this clip faithfully.»",
-   "where": "queue.js:10015"
+   "where": "queue.js:10026"
   },
   "queue.center": {
    "text": "Center",
@@ -16862,7 +16862,7 @@
   "queue.chained": {
    "text": "Chained",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10548"
+   "where": "queue.js:10559"
   },
   "queue.check_the_logs_tab_bottom": {
    "text": " Check the Logs tab (bottom pane) for the trainer's own error.",
@@ -16877,47 +16877,47 @@
   "queue.cleaned_up_made_again_with": {
    "text": "Cleaned up · made again with the full model",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10464"
+   "where": "queue.js:10475"
   },
   "queue.clear_queue": {
    "text": "Clear queue",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles sync destructive queue buttons",
-   "where": "queue.js:9228"
+   "where": "queue.js:9239"
   },
   "queue.clear_queue_n": {
    "text": "Clear queue ({count})",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles sync destructive queue buttons · placeholders {count} are filled in by the app",
-   "where": "queue.js:9228"
+   "where": "queue.js:9239"
   },
   "queue.clip_loaded_into_add_sound": {
    "text": "Clip loaded into Add sound — describe the sound you want, then Generate.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles use as add sound source",
-   "where": "queue.js:8460"
+   "where": "queue.js:8471"
   },
   "queue.clip_pick_adding": {
    "text": "Adding…",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles clip pick upload",
-   "where": "queue.js:8538"
+   "where": "queue.js:8549"
   },
   "queue.clip_pick_not_video": {
    "text": "Choose a video file (MP4, MOV, M4V, WEBM or MKV).",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles clip pick upload",
-   "where": "queue.js:8530"
+   "where": "queue.js:8541"
   },
   "queue.clip_pick_too_big": {
    "text": "This file is bigger than 64 MB. Paste its path in the box below instead.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles clip pick upload",
-   "where": "queue.js:8533"
+   "where": "queue.js:8544"
   },
   "queue.clip_pick_upload_failed": {
    "text": "Could not add this file.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles clip pick upload",
-   "where": "queue.js:8543"
+   "where": "queue.js:8554"
   },
   "queue.clip_to_extend": {
    "text": "clip to extend",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles restore draft on boot",
-   "where": "queue.js:11680"
+   "where": "queue.js:11691"
   },
   "queue.clip_waiting_the_next_one": {
    "text": {
@@ -16935,7 +16935,7 @@
   "queue.close": {
    "text": "Close",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10628"
+   "where": "queue.js:10639"
   },
   "queue.close_other_apps_chrome_slack": {
    "text": "Close other apps (Chrome, Slack, iOS Simulator) and retry, or ",
@@ -16960,47 +16960,47 @@
   "queue.colorize": {
    "text": "Colorize",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10350"
+   "where": "queue.js:10361"
   },
   "queue.continue": {
    "text": "Continue (",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles select output",
-   "where": "queue.js:7655"
+   "where": "queue.js:7666"
   },
   "queue.continue_the_song_failed": {
    "text": "Continue the song failed: ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles continue song from clip",
-   "where": "queue.js:8712"
+   "where": "queue.js:8723"
   },
   "queue.continuing_from": {
    "text": "Continuing from ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles continue song from clip · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Continuing from … s, anchored on the last closed-mouth frame.»",
-   "where": "queue.js:8708"
+   "where": "queue.js:8719"
   },
   "queue.control_needs_a_clip_to": {
    "text": "Control needs a clip to follow — pick one in the Control video picker, ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Control needs a clip to follow — pick one in the Control video picker, … or switch to Text mode.»",
-   "where": "queue.js:11187"
+   "where": "queue.js:11198"
   },
   "queue.copied": {
    "text": "Copied!",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles copy to clipboard",
-   "where": "queue.js:10282"
+   "where": "queue.js:10293"
   },
   "queue.copy": {
    "text": "Copy",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10571"
+   "where": "queue.js:10582"
   },
   "queue.could_not_be_queued": {
    "text": " could not be queued.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles face fix clip",
-   "where": "queue.js:8855"
+   "where": "queue.js:8866"
   },
   "queue.could_not_copy_or_open": {
    "text": "Could not copy or open Finder. Caption: ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles share clip · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «The clip is selected in Finder. Caption: … Could not copy or open Finder. Caption:»",
-   "where": "queue.js:9083"
+   "where": "queue.js:9094"
   },
   "queue.could_not_delete": {
    "text": "Could not delete: ",
@@ -17010,22 +17010,22 @@
   "queue.could_not_load_that_job": {
    "text": "Could not load that job into the form: ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles edit queued job",
-   "where": "queue.js:10681"
+   "where": "queue.js:10692"
   },
   "queue.could_not_put_it_back": {
    "text": "Could not put it back. It is still in the Trash.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles restore deleted",
-   "where": "queue.js:8629"
+   "where": "queue.js:8640"
   },
   "queue.could_not_put_it_back_err": {
    "text": "Could not put it back: ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles restore deleted",
-   "where": "queue.js:8639"
+   "where": "queue.js:8650"
   },
   "queue.could_not_restore_the_queue": {
    "text": "Could not restore the queue: ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request clear queue",
-   "where": "queue.js:9357"
+   "where": "queue.js:9368"
   },
   "queue.could_not_start_the_setup": {
    "text": "Could not start the setup: {v}",
@@ -17035,42 +17035,42 @@
   "queue.could_not_stop_after_this": {
    "text": "Could not stop after this {label}.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop · placeholders {label} are filled in by the app",
-   "where": "queue.js:9285"
+   "where": "queue.js:9296"
   },
   "queue.couldn_t_reach_phosphene_it": {
    "text": "Couldn't reach Phosphene — it may be offline or restarting. ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Couldn't reach Phosphene — it may be offline or restarting. … Your prompt is still here; try again once it reconnects.»",
-   "where": "queue.js:11551"
+   "where": "queue.js:11562"
   },
   "queue.cover_it": {
    "text": "Cover it",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles audio use targets",
-   "where": "queue.js:7714"
+   "where": "queue.js:7725"
   },
   "queue.create_a_film_in_storyboard": {
    "text": "Create a film in Storyboard first — then a clip can join it in the Editor.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open clip in editor",
-   "where": "queue.js:9094"
+   "where": "queue.js:9105"
   },
   "queue.d_ago": {
    "text": " d ago",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles rel time from mtime",
-   "where": "queue.js:7061"
+   "where": "queue.js:7072"
   },
   "queue.dashes_or_switch_to_many": {
    "text": "dashes, or switch to Many prompts.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue batch · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Your prompt contains a line of three dashes. Batch uses that to … separate prompts, so it cannot repeat this one — remove the … dashes, or switch to Many prompts.»",
-   "where": "queue.js:10959"
+   "where": "queue.js:10970"
   },
   "queue.delete_error": {
    "text": "Delete error: ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles delete output",
-   "where": "queue.js:8386"
+   "where": "queue.js:8397"
   },
   "queue.delete_failed": {
    "text": "Delete failed: ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles delete output",
-   "where": "queue.js:8359"
+   "where": "queue.js:8370"
   },
   "queue.delete_from_your_imported_images": {
    "text": "Delete \"{name}\" from your imported images? This removes the file.",
@@ -17080,12 +17080,12 @@
   "queue.delete_this_picture": {
    "text": "Delete this picture?",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles delete output",
-   "where": "queue.js:8351"
+   "where": "queue.js:8362"
   },
   "queue.delete_this_video": {
    "text": "Delete this video?",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles delete output",
-   "where": "queue.js:8351"
+   "where": "queue.js:8362"
   },
   "queue.details_for_troubleshooting": {
    "text": "Details for troubleshooting",
@@ -17095,32 +17095,32 @@
   "queue.dismiss": {
    "text": "Dismiss",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles phos toast",
-   "where": "queue.js:8273"
+   "where": "queue.js:8284"
   },
   "queue.download_and_make": {
    "text": "Download and make it",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles image model offer download modal",
-   "where": "queue.js:11934"
+   "where": "queue.js:11945"
   },
   "queue.download_instead": {
    "text": "Download instead",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11538"
+   "where": "queue.js:11549"
   },
   "queue.download_size": {
    "text": "Download ({size})",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles image model offer download modal · placeholders {size} are filled in by the app",
-   "where": "queue.js:11945"
+   "where": "queue.js:11956"
   },
   "queue.download_size_and_make": {
    "text": "Download ({size}) and make it",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles image model offer download modal · placeholders {size} are filled in by the app",
-   "where": "queue.js:11933"
+   "where": "queue.js:11944"
   },
   "queue.download_video_model": {
    "text": "Download the video model",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles video model offer download modal",
-   "where": "queue.js:12000"
+   "where": "queue.js:12011"
   },
   "queue.downloading_hailuo_h3": {
    "text": "Downloading Hailuo H3…",
@@ -17140,37 +17140,37 @@
   "queue.each": {
    "text": "each ~",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles update batch summary",
-   "where": "queue.js:10902"
+   "where": "queue.js:10913"
   },
   "queue.editing_queued_job_change_fields": {
    "text": "Editing queued job — change fields, then Update job.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles edit queued job",
-   "where": "queue.js:10689"
+   "where": "queue.js:10700"
   },
   "queue.elapsed": {
    "text": "Elapsed",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10616"
+   "where": "queue.js:10627"
   },
   "queue.end": {
    "text": "End",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11314"
+   "where": "queue.js:11325"
   },
   "queue.end_must_be_after_start": {
    "text": "End must be after start.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles submit retake",
-   "where": "queue.js:8782"
+   "where": "queue.js:8793"
   },
   "queue.ended_naturally": {
    "text": "Ended naturally",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10307"
+   "where": "queue.js:10318"
   },
   "queue.engine": {
    "text": "Engine",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10433"
+   "where": "queue.js:10444"
   },
   "queue.enhance_request_failed": {
    "text": "Enhance request failed: ",
@@ -17195,7 +17195,7 @@
   "queue.every_take_uses_the_prompt": {
    "text": "Every take uses the prompt above with a fresh random seed.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles update batch summary",
-   "where": "queue.js:10911"
+   "where": "queue.js:10922"
   },
   "queue.everything_it_needs_here": {
    "text": "Everything it needs is already on this Mac.",
@@ -17205,7 +17205,7 @@
   "queue.export": {
    "text": "Export",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10543"
+   "where": "queue.js:10554"
   },
   "queue.extend": {
    "text": "Extend",
@@ -17220,22 +17220,22 @@
   "queue.extend_continues_it_the_prompt": {
    "text": "Extend continues it. The prompt below is the ORIGINAL clip’s; edit it ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles windows continue from partial · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This clip is what finished before the Windows chain stopped — … Extend continues it. The prompt below is the ORIGINAL clip’s; edit it … for what should happen next.»",
-   "where": "queue.js:8662"
+   "where": "queue.js:8673"
   },
   "queue.extend_needs_a_clip": {
    "text": "Extend needs a clip to continue — pick one in Source video, or press Extend on a clip in Outputs.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11196"
+   "where": "queue.js:11207"
   },
   "queue.extend_needs_more_memory": {
    "text": "Extend with LTX needs a Mac with 48 GB or more. On this Mac, clips continue with Hailuo H3 once it is installed.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles use as extend source path",
-   "where": "queue.js:8423"
+   "where": "queue.js:8434"
   },
   "queue.face_fix_1_refine_step": {
    "text": "Face Fix — 1 refine step from the clip (the face is kept)",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10410"
+   "where": "queue.js:10421"
   },
   "queue.face_fix_check_failed": {
    "text": "Could not check this clip. Choose it again to retry.",
@@ -17275,17 +17275,17 @@
   "queue.fast_lanczos": {
    "text": " · Fast (Lanczos)",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Export … · Fast (Lanczos)»",
-   "where": "queue.js:10543"
+   "where": "queue.js:10554"
   },
   "queue.fflf_first_last_frame": {
    "text": "FFLF (first + last frame)",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10333"
+   "where": "queue.js:10344"
   },
   "queue.filled_edges_trimmed": {
    "text": "filled, edges trimmed",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10530"
+   "where": "queue.js:10541"
   },
   "queue.finish": {
    "text": "Finish: ",
@@ -17353,22 +17353,22 @@
   "queue.flux_3_klein_by_black": {
    "text": "FLUX 3 Klein by Black Forest Labs",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles img engine label",
-   "where": "queue.js:6729"
+   "where": "queue.js:6740"
   },
   "queue.fold_paused": {
    "text": "Paused · {n} queued",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles bp dock sync · placeholders {n} are filled in by the app",
-   "where": "queue.js:10759"
+   "where": "queue.js:10770"
   },
   "queue.fold_queued": {
    "text": "{n} queued",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles bp dock sync · placeholders {n} are filled in by the app",
-   "where": "queue.js:10760"
+   "where": "queue.js:10771"
   },
   "queue.fold_rendering": {
    "text": "Rendering · {pct}%",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles bp dock sync · placeholders {pct} are filled in by the app",
-   "where": "queue.js:10757"
+   "where": "queue.js:10768"
   },
   "queue.for_now": {
    "text": " for now.",
@@ -17378,7 +17378,7 @@
   "queue.for_reference_guided_work_on": {
    "text": "For reference-guided work on 2.5, use Image mode with Inspire — ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Ingredients needs the LTX-2.3 generation — its reference adapter … has no 2.5 release yet, so on 2.5 the references are ignored and … the clip costs full two-stage time. … For reference-guided work on 2.5, use Image mode with Inspire — … or install the 2.3 pack from the Train tab.»",
-   "where": "queue.js:11164"
+   "where": "queue.js:11175"
   },
   "queue.for_this_mode": {
    "text": " for this mode.",
@@ -17388,22 +17388,22 @@
   "queue.for_what_should_happen_next": {
    "text": "for what should happen next.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles windows continue from partial · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This clip is what finished before the Windows chain stopped — … Extend continues it. The prompt below is the ORIGINAL clip’s; edit it … for what should happen next.»",
-   "where": "queue.js:8663"
+   "where": "queue.js:8674"
   },
   "queue.form_cleared": {
    "text": "Form cleared.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles clear draft form",
-   "where": "queue.js:11699"
+   "where": "queue.js:11710"
   },
   "queue.format": {
    "text": "Format",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10392"
+   "where": "queue.js:10403"
   },
   "queue.frames": {
    "text": "Frames",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10393"
+   "where": "queue.js:10404"
   },
   "queue.frames_snap_down_to_the": {
    "text": "Frames snap down to {eff} (the 8k+1 grid)",
@@ -17418,12 +17418,12 @@
   "queue.from": {
    "text": "From",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10414"
+   "where": "queue.js:10425"
   },
   "queue.full_screen": {
    "text": "Full screen",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles lb sync bar",
-   "where": "queue.js:7949"
+   "where": "queue.js:7960"
   },
   "queue.gb_unified_memory": {
    "text": " GB unified memory.",
@@ -17438,7 +17438,7 @@
   "queue.generate_anyway": {
    "text": "Generate anyway",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles duplicate of loaded recipe",
-   "where": "queue.js:11083"
+   "where": "queue.js:11094"
   },
   "queue.generate_needs_ltx_2_3": {
    "text": "Generate · needs LTX-2.3",
@@ -17453,17 +17453,17 @@
   "queue.generate_without_the_lora_anyway": {
    "text": "Generate without the LoRA anyway?",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11492"
+   "where": "queue.js:11503"
   },
   "queue.generation": {
    "text": "Generation",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10579"
+   "where": "queue.js:10590"
   },
   "queue.grabbing_the_last_frame": {
    "text": "Grabbing the last frame…",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles use last frame path",
-   "where": "queue.js:9000"
+   "where": "queue.js:9011"
   },
   "queue.graphics_apps_update_macos": {
    "text": "(browser video, games, other AI apps) · update macOS.",
@@ -17478,12 +17478,12 @@
   "queue.h3_fast_lora_conflict": {
    "text": "Fast (3-step) and your LoRA both need H3's single adapter slot — switch Speed to 'Best' in Shot setup, or un-pick the LoRA.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11248"
+   "where": "queue.js:11259"
   },
   "queue.h3_flex_lora_conflict": {
    "text": "Pika Flex and your LoRA both need H3's single adapter slot — switch Speed to 'Best' in Shot setup, or un-pick the LoRA.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11252"
+   "where": "queue.js:11263"
   },
   "queue.h3_invalid_take": {
    "text": "This take broke down partway through.",
@@ -17498,7 +17498,7 @@
   "queue.h3_lora_stack_limit": {
    "text": "Hailuo H3 stacks up to {max} LoRA(s) per render ({n} active). Un-pick extra LoRAs first.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form · placeholders {max} {n} are filled in by the app",
-   "where": "queue.js:11238"
+   "where": "queue.js:11249"
   },
   "queue.h3_make_smaller": {
    "text": "Make it smaller",
@@ -17513,7 +17513,7 @@
   "queue.h3_performs_it_face_body": {
    "text": "H3 performs it — face, body and room, your track kept exactly",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles audio use targets",
-   "where": "queue.js:7723"
+   "where": "queue.js:7734"
   },
   "queue.h3_quick_repair": {
    "text": "Hailuo H3 needs a quick repair. Nothing is downloaded again.",
@@ -17578,12 +17578,12 @@
   "queue.h3_refs_length_conflict": {
    "text": "References makes clips of up to 5 seconds for now — pick 5 s, or switch References off.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11220"
+   "where": "queue.js:11231"
   },
   "queue.h3_refs_lora_conflict": {
    "text": "References runs on its own sampler and cannot use LoRAs — un-pick the LoRA(s), or switch References off.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11210"
+   "where": "queue.js:11221"
   },
   "queue.h3_refs_minutes_left": {
    "text": "about {n} min left",
@@ -17718,32 +17718,32 @@
   "queue.h3_text_encoder_download": {
    "text": "Download it ({size})",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles h3 text encoder offer modal · placeholders {size} are filled in by the app",
-   "where": "queue.js:11974"
+   "where": "queue.js:11985"
   },
   "queue.h3_text_encoder_downloading": {
    "text": "Downloading the Hailuo H3 text encoder ({size}). Generate again when it finishes.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles h3 text encoder offer modal · placeholders {size} are filled in by the app",
-   "where": "queue.js:11984"
+   "where": "queue.js:11995"
   },
   "queue.h3_text_encoder_ready": {
    "text": "The Hailuo H3 text encoder is ready. Generate again.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles h3 text encoder offer modal",
-   "where": "queue.js:11983"
+   "where": "queue.js:11994"
   },
   "queue.h3_text_encoder_title": {
    "text": "This clip needs the Hailuo H3 text encoder",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles h3 text encoder offer modal",
-   "where": "queue.js:11971"
+   "where": "queue.js:11982"
   },
   "queue.h3_text_encoder_title_picture": {
    "text": "This edit needs the Hailuo H3 text encoder",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles h3 text encoder offer modal",
-   "where": "queue.js:11970"
+   "where": "queue.js:11981"
   },
   "queue.h3_tier": {
    "text": "H3 tier",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10446"
+   "where": "queue.js:10457"
   },
   "queue.h3_title_size": {
    "text": "Hailuo H3 · {gb} GB download",
@@ -17763,12 +17763,12 @@
   "queue.h3_turbo_lora_conflict": {
    "text": "Turbo and your LoRA share H3's single adapter slot — switch Adapter to 'My LoRA' in Shot setup, or un-pick the LoRA.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11256"
+   "where": "queue.js:11267"
   },
   "queue.h_ago": {
    "text": " h ago",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles rel time from mtime",
-   "where": "queue.js:7059"
+   "where": "queue.js:7070"
   },
   "queue.hailuo_h3_build_the_compact": {
    "text": "Hailuo H3 · build the compact engine, no download — from the Pinokio sidebar.",
@@ -17843,12 +17843,12 @@
   "queue.has_no_2_5_release": {
    "text": "has no 2.5 release yet, so on 2.5 the references are ignored and ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Ingredients needs the LTX-2.3 generation — its reference adapter … has no 2.5 release yet, so on 2.5 the references are ignored and … the clip costs full two-stage time. … For reference-guided work on 2.5, use Image mode with Inspire — … or install the 2.3 pack from the Train tab.»",
-   "where": "queue.js:11162"
+   "where": "queue.js:11173"
   },
   "queue.hidden": {
    "text": "Hidden · ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles hide",
-   "where": "queue.js:8329"
+   "where": "queue.js:8340"
   },
   "queue.hidden_outputs": {
    "text": "Hidden outputs",
@@ -17858,7 +17858,7 @@
   "queue.hide_this": {
    "text": "Hide this",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles pro hint row",
-   "where": "queue.js:11903"
+   "where": "queue.js:11914"
   },
   "queue.hide_this_card": {
    "text": "Hide this card",
@@ -17868,7 +17868,7 @@
   "queue.i2v_audio_needs_file": {
    "text": "Pick an audio file for External audio mode, or switch I2V audio source back to Joint audio.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11183"
+   "where": "queue.js:11194"
   },
   "queue.idle": {
    "text": "Idle",
@@ -17888,32 +17888,32 @@
   "queue.image_mode_needs_a_reference": {
    "text": "Image mode needs a reference image — drop one into the Image slot, ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Image mode needs a reference image — drop one into the Image slot, … or switch to Text mode and render from the prompt alone.»",
-   "where": "queue.js:11178"
+   "where": "queue.js:11189"
   },
   "queue.image_to_video_with_this": {
    "text": "image-to-video, with this as its sound",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles audio use targets",
-   "where": "queue.js:7729"
+   "where": "queue.js:7740"
   },
   "queue.image_video": {
    "text": "Image → Video",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10345"
+   "where": "queue.js:10356"
   },
   "queue.image_video_clean_audio": {
    "text": "Image → Video (clean audio)",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10346"
+   "where": "queue.js:10357"
   },
   "queue.in_all": {
    "text": " in all",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles batch fmt total · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «· about … in all»",
-   "where": "queue.js:10879"
+   "where": "queue.js:10890"
   },
   "queue.ingredients": {
    "text": "Ingredients",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10352"
+   "where": "queue.js:10363"
   },
   "queue.ingredients_needs_the_ltx_2": {
    "text": "Ingredients needs the LTX-2.3 generation — its reference ",
@@ -17923,12 +17923,12 @@
   "queue.ingredients_needs_the_ltx_2_2": {
    "text": "Ingredients needs the LTX-2.3 generation — its reference adapter ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Ingredients needs the LTX-2.3 generation — its reference adapter … has no 2.5 release yet, so on 2.5 the references are ignored and … the clip costs full two-stage time. … For reference-guided work on 2.5, use Image mode with Inspire — … or install the 2.3 pack from the Train tab.»",
-   "where": "queue.js:11161"
+   "where": "queue.js:11172"
   },
   "queue.ingredients_needs_two_images": {
    "text": "Ingredients needs at least 2 reference images — drop or pick 2–8 pictures above.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11172"
+   "where": "queue.js:11183"
   },
   "queue.ingredients_takes_at_most_8": {
    "text": "Ingredients takes at most 8 images.",
@@ -17948,12 +17948,12 @@
   "queue.is_already_queued_for": {
    "text": " is already queued for ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles face fix clip",
-   "where": "queue.js:8866"
+   "where": "queue.js:8877"
   },
   "queue.is_already_rendering_for": {
    "text": " is already rendering for ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles face fix clip",
-   "where": "queue.js:8866"
+   "where": "queue.js:8877"
   },
   "queue.is_fails_the_same_way": {
    "text": "is fails the same way.",
@@ -17988,7 +17988,7 @@
   "queue.it_goes_to_the_trash": {
    "text": "\n\nIt goes to the Trash, so you can still get it back.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles delete output · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Delete this video? … It goes to the Trash, so you can still get it back.»",
-   "where": "queue.js:8352"
+   "where": "queue.js:8363"
   },
   "queue.it_is_there_while_the": {
    "text": ". It is there\n        while the panel is running, too. The installer stops until step 1 is\n        done. The panel picks H3 up within a couple of seconds — no restart.",
@@ -18003,12 +18003,12 @@
   "queue.just_now": {
    "text": "just now",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles rel time from mtime",
-   "where": "queue.js:7054"
+   "where": "queue.js:7065"
   },
   "queue.keep_rendering": {
    "text": "Keep rendering",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop",
-   "where": "queue.js:9318"
+   "where": "queue.js:9329"
   },
   "queue.keep_using_phosphene_meanwhile_if": {
    "text": "Keep using Phosphene meanwhile. If you quit, the download carries on from where it stopped the next time Phosphene opens.",
@@ -18028,7 +18028,7 @@
   "queue.keyframe_times_must_be_strictly": {
    "text": "Keyframe times must be strictly increasing. Check the Beat at(s) values.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11331"
+   "where": "queue.js:11342"
   },
   "queue.kf_keys": {
    "text": "Enter to choose a picture, Alt+Left or Alt+Right to move it, Delete to clear it",
@@ -18038,17 +18038,17 @@
   "queue.label": {
    "text": "Label",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10576"
+   "where": "queue.js:10587"
   },
   "queue.lands_next_to_the_original": {
    "text": " — lands next to the original.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles face fix clip",
-   "where": "queue.js:8869"
+   "where": "queue.js:8880"
   },
   "queue.last_frame_loaded_as_the": {
    "text": "Last frame loaded as the i2v reference — ready for a fresh take.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles use last frame path",
-   "where": "queue.js:9022"
+   "where": "queue.js:9033"
   },
   "queue.last_job_failed": {
    "text": "Last job failed",
@@ -18063,7 +18063,7 @@
   "queue.leave_full_screen": {
    "text": "Leave full screen",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles lb sync bar",
-   "where": "queue.js:7949"
+   "where": "queue.js:7960"
   },
   "queue.left": {
    "text": "Left",
@@ -18073,7 +18073,7 @@
   "queue.length": {
    "text": "Length",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10306"
+   "where": "queue.js:10317"
   },
   "queue.lip_sync_and_use_split": {
    "text": "Lip-sync and use Split into ",
@@ -18083,47 +18083,47 @@
   "queue.lip_sync_verdict_a_rough": {
    "text": "Lip-sync verdict — a rough check (mouth aperture vs. the audio), not a gate.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles select output",
-   "where": "queue.js:7574"
+   "where": "queue.js:7585"
   },
   "queue.lip_sync_with_hailuo_h3": {
    "text": "Lip-sync with Hailuo H3",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles audio use targets",
-   "where": "queue.js:7723"
+   "where": "queue.js:7734"
   },
   "queue.load_params_into_form": {
    "text": "Load params into form",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10631"
+   "where": "queue.js:10642"
   },
   "queue.loaded": {
    "text": "Loaded",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles load params",
-   "where": "queue.js:9705"
+   "where": "queue.js:9716"
   },
   "queue.loaded_as_the_source_song": {
    "text": "Loaded as the source song in Cover a song — write a style, then Compose.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles audio use apply",
-   "where": "queue.js:7758"
+   "where": "queue.js:7769"
   },
   "queue.loaded_into_the_video_form": {
    "text": "Loaded into the Video form.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles load params",
-   "where": "queue.js:10207"
+   "where": "queue.js:10218"
   },
   "queue.long_clips": {
    "text": "Long clips",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10521"
+   "where": "queue.js:10532"
   },
   "queue.loras_used": {
    "text": "LoRAs used",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10606"
+   "where": "queue.js:10617"
   },
   "queue.lyrics": {
    "text": "Lyrics",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10305"
+   "where": "queue.js:10316"
   },
   "queue.m1_m2_class_gpus_retried": {
    "text": "M1/M2-class GPUs. Phosphene already retried it; if it keeps happening, ",
@@ -18138,7 +18138,7 @@
   "queue.made_on_my_mac_with": {
    "text": "Made on my Mac with Phosphene, free open-source AI video that runs locally: https://github.com/mrbizarro/phosphene",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles reveal active",
-   "where": "queue.js:9050"
+   "where": "queue.js:9061"
   },
   "queue.made_on_this_mac_start": {
    "text": "Made on this Mac, start to finish. It is playing on the right and saved in your gallery.\n      Write your own idea in the prompt and press Generate for the next one.",
@@ -18148,42 +18148,42 @@
   "queue.make_it_vertical": {
    "text": "Make it vertical",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open expand lightbox",
-   "where": "queue.js:8099"
+   "where": "queue.js:8110"
   },
   "queue.make_it_vertical_ai_fill": {
    "text": "Make it vertical (AI fill)",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open expand lightbox",
-   "where": "queue.js:8102"
+   "where": "queue.js:8113"
   },
   "queue.make_it_vertical_ai_fill_2": {
    "text": "Make it vertical (AI fill) queued for ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue vertical export · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Make it vertical is already queued for … Make it vertical (AI fill) queued for … — AI paints above and below. It takes about 15 minutes for a 5-second clip.»",
-   "where": "queue.js:8933"
+   "where": "queue.js:8944"
   },
   "queue.make_it_vertical_is_already": {
    "text": "Make it vertical is already queued for ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue vertical export · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Make it vertical is already queued for … Make it vertical (AI fill) queued for … — AI paints above and below. It takes about 15 minutes for a 5-second clip.»",
-   "where": "queue.js:8931"
+   "where": "queue.js:8942"
   },
   "queue.make_it_vertical_is_queued_for": {
    "text": "Make it vertical is queued for {name} — it lands next to the clip in Outputs, with a blurred fill.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue vertical export · placeholders {name} are filled in by the app",
-   "where": "queue.js:8934"
+   "where": "queue.js:8945"
   },
   "queue.memory": {
    "text": "Memory",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10513"
+   "where": "queue.js:10524"
   },
   "queue.min_ago": {
    "text": " min ago",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles rel time from mtime",
-   "where": "queue.js:7057"
+   "where": "queue.js:7068"
   },
   "queue.min_same_as_last_time": {
    "text": " min, same as last time",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles new take from path · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «New take queued for … · about … min, same as last time»",
-   "where": "queue.js:9157"
+   "where": "queue.js:9168"
   },
   "queue.missing": {
    "text": "Missing: ",
@@ -18193,12 +18193,12 @@
   "queue.mode": {
    "text": "Mode",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10399"
+   "where": "queue.js:10410"
   },
   "queue.model": {
    "text": "Model",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10618"
+   "where": "queue.js:10629"
   },
   "queue.model_files_are_in_the": {
    "text": "Model files are in the wrong place",
@@ -18223,17 +18223,17 @@
   "queue.modules_applied": {
    "text": " modules applied",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10472"
+   "where": "queue.js:10483"
   },
   "queue.modules_wrapped": {
    "text": " modules wrapped",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10457"
+   "where": "queue.js:10468"
   },
   "queue.motion_control": {
    "text": "Motion Control",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10351"
+   "where": "queue.js:10362"
   },
   "queue.move_down": {
    "text": "Move down",
@@ -18243,7 +18243,7 @@
   "queue.move_this_file_to_the": {
    "text": "Move this file to the Trash — asks first",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render carousel",
-   "where": "queue.js:7007"
+   "where": "queue.js:7018"
   },
   "queue.move_up": {
    "text": "Move up",
@@ -18253,22 +18253,22 @@
   "queue.moved_to_trash": {
    "text": "Moved to Trash · ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles delete output",
-   "where": "queue.js:8378"
+   "where": "queue.js:8389"
   },
   "queue.music_studio_reads_the_tune": {
    "text": "Music Studio reads the tune and sings it fresh",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles audio use targets",
-   "where": "queue.js:7714"
+   "where": "queue.js:7725"
   },
   "queue.music_video": {
    "text": "Music video",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles audio use targets",
-   "where": "queue.js:7728"
+   "where": "queue.js:7739"
   },
   "queue.mute": {
    "text": "Mute",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles build viewer bar",
-   "where": "queue.js:7170"
+   "where": "queue.js:7181"
   },
   "queue.needs_a_download": {
    "text": "Needs a download",
@@ -18303,22 +18303,22 @@
   "queue.needs_the_music_engine_opens": {
    "text": "needs the music engine — opens its install card",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles audio use targets",
-   "where": "queue.js:7719"
+   "where": "queue.js:7730"
   },
   "queue.new_take_queued_for": {
    "text": "New take queued for ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles new take from path · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «New take queued for … · about … min, same as last time»",
-   "where": "queue.js:9156"
+   "where": "queue.js:9167"
   },
   "queue.no_audio_outputs_yet_write": {
    "text": "No audio outputs yet — write a song in Audio → Compose.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render carousel",
-   "where": "queue.js:6898"
+   "where": "queue.js:6909"
   },
   "queue.no_crop": {
    "text": "no crop",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10530"
+   "where": "queue.js:10541"
   },
   "queue.no_history_yet": {
    "text": "No history yet",
@@ -18338,22 +18338,22 @@
   "queue.no_matches_for": {
    "text": "No matches for “",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render carousel",
-   "where": "queue.js:6896"
+   "where": "queue.js:6907"
   },
   "queue.no_max_length_reached": {
    "text": "No — max length reached",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10307"
+   "where": "queue.js:10318"
   },
   "queue.no_outputs_in_this_view": {
    "text": "No outputs in this view yet.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render carousel",
-   "where": "queue.js:6900"
+   "where": "queue.js:6911"
   },
   "queue.no_photo_outputs_yet": {
    "text": "No photo outputs yet.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render carousel",
-   "where": "queue.js:6897"
+   "where": "queue.js:6908"
   },
   "queue.no_photo_renders_yet": {
    "text": "No photo renders yet",
@@ -18363,7 +18363,7 @@
   "queue.no_sidecar_metadata_for_this": {
    "text": "No sidecar metadata for this output (older generation, or sidecar was deleted).",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open output info modal",
-   "where": "queue.js:10260"
+   "where": "queue.js:10271"
   },
   "queue.no_songs_yet": {
    "text": "No songs yet",
@@ -18373,12 +18373,12 @@
   "queue.no_sound_add_sound": {
    "text": "No sound · Add sound",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render carousel",
-   "where": "queue.js:6997"
+   "where": "queue.js:7008"
   },
   "queue.no_video_outputs_yet": {
    "text": "No video outputs yet.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render carousel",
-   "where": "queue.js:6899"
+   "where": "queue.js:6910"
   },
   "queue.no_video_renders_yet": {
    "text": "No video renders yet",
@@ -18408,12 +18408,12 @@
   "queue.not_queued": {
    "text": "Not queued",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11535"
+   "where": "queue.js:11546"
   },
   "queue.nothing_in_outputs_to_play": {
    "text": "Nothing in Outputs to play yet.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles lb play all",
-   "where": "queue.js:7987"
+   "where": "queue.js:7998"
   },
   "queue.nothing_is_rendering": {
    "text": "Nothing is rendering",
@@ -18423,12 +18423,12 @@
   "queue.nothing_pasted_yet_one_line": {
    "text": "Nothing pasted yet. One line of three dashes between prompts.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles update batch summary",
-   "where": "queue.js:10900"
+   "where": "queue.js:10911"
   },
   "queue.nothing_waiting_in_the_queue": {
    "text": "Nothing waiting in the queue",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles sync destructive queue buttons",
-   "where": "queue.js:9232"
+   "where": "queue.js:9243"
   },
   "queue.nothing_was_saved": {
    "text": "Nothing was saved.",
@@ -18438,27 +18438,27 @@
   "queue.off": {
    "text": "Off",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles load params",
-   "where": "queue.js:10173"
+   "where": "queue.js:10184"
   },
   "queue.on_the_longer_side_a": {
    "text": "on the longer side: a bigger clip is downscaled first, so the new clip ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles retake clamp note text · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «On this Mac ({v}), Retake works at up to {cap}px … on the longer side: a bigger clip is downscaled first, so the new clip … can come out smaller than this one. The original stays as it is.»",
-   "where": "queue.js:8735"
+   "where": "queue.js:8746"
   },
   "queue.on_this_mac_retake_works": {
    "text": "On this Mac ({v}), Retake works at up to {cap}px ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles retake clamp note text · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «On this Mac ({v}), Retake works at up to {cap}px … on the longer side: a bigger clip is downscaled first, so the new clip … can come out smaller than this one. The original stays as it is.» · placeholders {cap} {v} are filled in by the app",
-   "where": "queue.js:8734"
+   "where": "queue.js:8745"
   },
   "queue.on_with_your_pro_make": {
    "text": "On with your Pro: Make it vertical (AI fill). The top and bottom of this copy are real picture.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles vertical hint update",
-   "where": "queue.js:8958"
+   "where": "queue.js:8969"
   },
   "queue.on_with_your_pro_make_2": {
    "text": "On with your Pro: Make it vertical (AI fill), in the same menu, paints real picture instead of a blur.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles vertical hint update",
-   "where": "queue.js:8959"
+   "where": "queue.js:8970"
   },
   "queue.one_prompt_in_video": {
    "text": "one prompt in, video",
@@ -18468,7 +18468,7 @@
   "queue.one_render_at_a_time": {
    "text": "one render at a time",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles update batch summary · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «one render at a time … takes of this prompt»",
-   "where": "queue.js:10919"
+   "where": "queue.js:10930"
   },
   "queue.only_back_on": {
    "text": " only — back on ",
@@ -18478,22 +18478,22 @@
   "queue.open_folder_error": {
    "text": "Open folder error: ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open outputs folder",
-   "where": "queue.js:8402"
+   "where": "queue.js:8413"
   },
   "queue.open_folder_failed": {
    "text": "Open folder failed: ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open outputs folder",
-   "where": "queue.js:8399"
+   "where": "queue.js:8410"
   },
   "queue.open_in_audio_tab": {
    "text": "Open in Audio tab",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles select output",
-   "where": "queue.js:7475"
+   "where": "queue.js:7486"
   },
   "queue.open_in_editor": {
    "text": "Open in Editor",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open expand lightbox",
-   "where": "queue.js:8104"
+   "where": "queue.js:8115"
   },
   "queue.open_in_lip_sync_to": {
    "text": "Open in Lip-sync to split",
@@ -18523,7 +18523,7 @@
   "queue.opening_the_editor": {
    "text": "\" — opening the Editor.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open clip in editor",
-   "where": "queue.js:9104"
+   "where": "queue.js:9115"
   },
   "queue.or_install_the_2_3": {
    "text": "or install the 2.3 pack from the Train tab.",
@@ -18533,22 +18533,22 @@
   "queue.or_switch_to_text_mode": {
    "text": "or switch to Text mode and render from the prompt alone.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Image mode needs a reference image — drop one into the Image slot, … or switch to Text mode and render from the prompt alone.»",
-   "where": "queue.js:11179"
+   "where": "queue.js:11190"
   },
   "queue.or_switch_to_text_mode_2": {
    "text": "or switch to Text mode.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Control needs a clip to follow — pick one in the Control video picker, … or switch to Text mode.»",
-   "where": "queue.js:11188"
+   "where": "queue.js:11199"
   },
   "queue.output": {
    "text": "Output",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10390"
+   "where": "queue.js:10401"
   },
   "queue.output_codec": {
    "text": "Output codec",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10563"
+   "where": "queue.js:10574"
   },
   "queue.outputs_folder_offline": {
    "text": "Your saved files folder ({folder}) is not connected. New videos and pictures stay on this Mac and are copied there when it is back.",
@@ -18558,17 +18558,17 @@
   "queue.part": {
    "text": "Part",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop",
-   "where": "queue.js:9299"
+   "where": "queue.js:9310"
   },
   "queue.paste_at_least_two_prompts": {
    "text": "Paste at least two prompts, separated by a line of three dashes.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue batch",
-   "where": "queue.js:10955"
+   "where": "queue.js:10966"
   },
   "queue.pause": {
    "text": "Pause",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles build viewer bar",
-   "where": "queue.js:7159"
+   "where": "queue.js:7170"
   },
   "queue.pause_queue": {
    "text": "Pause queue",
@@ -18578,7 +18578,7 @@
   "queue.pause_stay_on_this_one": {
    "text": "Pause — stay on this one",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles lb sync bar",
-   "where": "queue.js:7938"
+   "where": "queue.js:7949"
   },
   "queue.paused": {
    "text": "Paused",
@@ -18648,17 +18648,17 @@
   "queue.photo": {
    "text": "Photo",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles select output",
-   "where": "queue.js:7561"
+   "where": "queue.js:7572"
   },
   "queue.pick_a_clip_first": {
    "text": "Pick a clip first.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles use as add sound source",
-   "where": "queue.js:8443"
+   "where": "queue.js:8454"
   },
   "queue.pick_a_clip_in_outputs": {
    "text": "Pick a clip in Outputs first.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles face fix active",
-   "where": "queue.js:8875"
+   "where": "queue.js:8886"
   },
   "queue.pick_an_output_first": {
    "text": "Pick an output first.",
@@ -18683,37 +18683,37 @@
   "queue.pick_the_clip_to_fix": {
    "text": "Pick the clip to fix first — choose it in the list, or press Upscale & Face Fix on a clip in Outputs.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11148"
+   "where": "queue.js:11159"
   },
   "queue.pick_the_end_frame_the": {
    "text": "Pick the end frame — the still the clip should land on. The start frame is optional on Hailuo H3.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11300"
+   "where": "queue.js:11311"
   },
   "queue.picture_model_consent_body": {
    "text": "{name} needs a {size} download first. The picture is made as soon as it finishes. Your other models stay as they are.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles image model offer download modal · placeholders {name} {size} are filled in by the app",
-   "where": "queue.js:11930"
+   "where": "queue.js:11941"
   },
   "queue.picture_model_consent_body_nosize": {
    "text": "{name} needs a large download first. The picture is made as soon as it finishes. Your other models stay as they are.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles image model offer download modal · placeholders {name} are filled in by the app",
-   "where": "queue.js:11931"
+   "where": "queue.js:11942"
   },
   "queue.picture_model_downloading": {
    "text": "Downloading Quick pictures. Generate again when it finishes.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles image model offer download modal",
-   "where": "queue.js:11953"
+   "where": "queue.js:11964"
   },
   "queue.picture_model_not_downloaded_title": {
    "text": "Quick pictures is not downloaded yet",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles image model offer download modal",
-   "where": "queue.js:11942"
+   "where": "queue.js:11953"
   },
   "queue.picture_model_not_here_title": {
    "text": "{name} is not on this Mac yet",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles image model offer download modal · placeholders {name} are filled in by the app",
-   "where": "queue.js:11928"
+   "where": "queue.js:11939"
   },
   "queue.picture_stall_help": {
    "text": "The picture engine stopped responding for 30 minutes, so Phosphene stopped it. Press Generate again; if a download was running it continues where the finished files left off. If it happens again, restart Phosphene.",
@@ -18733,17 +18733,17 @@
   "queue.play": {
    "text": "Play",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles build viewer bar",
-   "where": "queue.js:7159"
+   "where": "queue.js:7170"
   },
   "queue.play_all": {
    "text": "Play all",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles lb sync bar",
-   "where": "queue.js:7937"
+   "where": "queue.js:7948"
   },
   "queue.play_all_each_clip_plays": {
    "text": "Play all — each clip plays once, then the next",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles lb sync bar",
-   "where": "queue.js:7938"
+   "where": "queue.js:7949"
   },
   "queue.pre_fill_i2v_with_this": {
    "text": "Pre-fill i2v with this image (does not auto-submit)",
@@ -18773,12 +18773,12 @@
   "queue.prompt": {
    "text": "Prompt",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body · this label is the term “Prompt”: the text where the user describes the video or picture they want",
-   "where": "queue.js:10587"
+   "where": "queue.js:10598"
   },
   "queue.put_back": {
    "text": "Put back · ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles restore deleted",
-   "where": "queue.js:8637"
+   "where": "queue.js:8648"
   },
   "queue.q8_not_installed_optional_needed": {
    "text": "Q8 not installed (optional — needed for High quality + FFLF)",
@@ -18788,27 +18788,27 @@
   "queue.quality": {
    "text": "✦ Quality",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render carousel",
-   "where": "queue.js:6978"
+   "where": "queue.js:6989"
   },
   "queue.quality_2": {
    "text": "Quality",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10440"
+   "where": "queue.js:10451"
   },
   "queue.queue": {
    "text": "Queue ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles update batch summary · this label is the term “Queue”: the list of videos waiting to be made, one after another · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Queue … Queue batch»",
-   "where": "queue.js:10916"
+   "where": "queue.js:10927"
   },
   "queue.queue_batch": {
    "text": "Queue batch",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles update batch summary",
-   "where": "queue.js:10916"
+   "where": "queue.js:10927"
   },
   "queue.queue_id": {
    "text": "Queue ID",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10617"
+   "where": "queue.js:10628"
   },
   "queue.queue_renders_resumed": {
    "text": "queue + renders resumed",
@@ -18818,22 +18818,22 @@
   "queue.queued": {
    "text": "Queued",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles face fix clip",
-   "where": "queue.js:8859"
+   "where": "queue.js:8870"
   },
   "queue.queued_again_without_the_speed": {
    "text": "Queued again without the speed-up: same prompt, seed and settings.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles speedup quiet retry",
-   "where": "queue.js:8984"
+   "where": "queue.js:8995"
   },
   "queue.queued_job_updated": {
    "text": "Queued job updated.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles update queued job",
-   "where": "queue.js:10711"
+   "where": "queue.js:10722"
   },
   "queue.queueing": {
    "text": "Queueing…",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles submit retake",
-   "where": "queue.js:8797"
+   "where": "queue.js:8808"
   },
   "queue.re_download_the_corrupt": {
    "text": "Re-download the corrupt ",
@@ -18843,17 +18843,17 @@
   "queue.re_imagine_full_re_render": {
    "text": "Re-imagine — full re-render from noise",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10409"
+   "where": "queue.js:10420"
   },
   "queue.re_render_this_clip_faithfully": {
    "text": "re-render this clip faithfully.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles load params · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «the library — everything else was restored, but the … cast could not be. Re-train or re-download it to … re-render this clip faithfully.»",
-   "where": "queue.js:10016"
+   "where": "queue.js:10027"
   },
   "queue.re_run_this_prompt_seed": {
    "text": "Re-run this prompt + seed + refs at Quality (auto-submits)",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render carousel",
-   "where": "queue.js:6977"
+   "where": "queue.js:6988"
   },
   "queue.re_submit_this_job_with": {
    "text": "Re-submit this job with the same params",
@@ -18878,37 +18878,37 @@
   "queue.recipe": {
    "text": "Recipe",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10412"
+   "where": "queue.js:10423"
   },
   "queue.recipe_ltx_needs_48": {
    "text": "This job was made with LTX Start & end, Keyframes or Extend, which need a Mac with 48 GB or more. It was not loaded.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles load params",
-   "where": "queue.js:9537"
+   "where": "queue.js:9548"
   },
   "queue.recipe_needs_h3": {
    "text": "This job was made with Hailuo H3, which is not ready on this Mac. Once Hailuo H3 is installed, load it again.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles load params",
-   "where": "queue.js:9531"
+   "where": "queue.js:9542"
   },
   "queue.recipe_no_ingredients": {
    "text": "This job used Ingredients, which is not available on this Mac. It was not loaded.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles load params",
-   "where": "queue.js:9550"
+   "where": "queue.js:9561"
   },
   "queue.recipe_not_restorable": {
    "text": "This kind of job cannot be reopened in the form.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles load params",
-   "where": "queue.js:9523"
+   "where": "queue.js:9534"
   },
   "queue.recipe_retake": {
    "text": "Retake jobs open from the player: select the clip, then use its Retake button.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles load params",
-   "where": "queue.js:9556"
+   "where": "queue.js:9567"
   },
   "queue.reference_use": {
    "text": "Reference use",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10494"
+   "where": "queue.js:10505"
   },
   "queue.remake": {
    "text": "Remake: ",
@@ -18936,17 +18936,17 @@
     "other": "Remove {count} waiting renders — the running one continues. Undo brings them right back."
    },
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles sync destructive queue buttons · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "queue.js:9231"
+   "where": "queue.js:9242"
   },
   "queue.render_a_new_take": {
    "text": "Render a new take",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles duplicate of loaded recipe",
-   "where": "queue.js:11081"
+   "where": "queue.js:11092"
   },
   "queue.render_time_file_size": {
    "text": "Render time · file size",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render carousel",
-   "where": "queue.js:7013"
+   "where": "queue.js:7024"
   },
   "queue.rendering": {
    "text": "Rendering",
@@ -19051,12 +19051,12 @@
   "queue.restore_needs_a_clip": {
    "text": "Colorize needs a source clip — pick one in Source video to colorize, or switch to Text mode.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11192"
+   "where": "queue.js:11203"
   },
   "queue.restored_your_draft_prompt_and": {
    "text": "Restored your draft prompt and settings from last time.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles restore draft on boot",
-   "where": "queue.js:11689"
+   "where": "queue.js:11700"
   },
   "queue.resume_queue": {
    "text": "Resume queue",
@@ -19071,22 +19071,22 @@
   "queue.resuming_from_part_of": {
    "text": "Resuming from part {v} of {v2}",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles take resume from path · placeholders {v2} {v} are filled in by the app",
-   "where": "queue.js:9385"
+   "where": "queue.js:9396"
   },
   "queue.retake": {
    "text": "Retake ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles submit retake",
-   "where": "queue.js:8806"
+   "where": "queue.js:8817"
   },
   "queue.retake_failed": {
    "text": "Retake failed: ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles submit retake",
-   "where": "queue.js:8817"
+   "where": "queue.js:8828"
   },
   "queue.retake_queued": {
    "text": "Retake queued (",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles submit retake",
-   "where": "queue.js:8811"
+   "where": "queue.js:8822"
   },
   "queue.retry": {
    "text": "Retry",
@@ -19131,17 +19131,17 @@
   "queue.reveal_in_finder": {
    "text": "Reveal in Finder",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open expand lightbox",
-   "where": "queue.js:8105"
+   "where": "queue.js:8116"
   },
   "queue.revoice_action": {
    "text": "Re-voice",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open audio use menu",
-   "where": "queue.js:7800"
+   "where": "queue.js:7811"
   },
   "queue.revoice_audio_sub": {
    "text": "Give any line a different saved voice, in a new copy",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open audio use menu",
-   "where": "queue.js:7801"
+   "where": "queue.js:7812"
   },
   "queue.right": {
    "text": "Right",
@@ -19156,7 +19156,7 @@
   "queue.s_anchored_on_the_last": {
    "text": "s, anchored on the last closed-mouth frame.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles continue song from clip · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Continuing from … s, anchored on the last closed-mouth frame.»",
-   "where": "queue.js:8709"
+   "where": "queue.js:8720"
   },
   "queue.s_clips_it_renders_the": {
    "text": " s clips: it renders the whole ",
@@ -19166,7 +19166,7 @@
   "queue.s_lands_next_to_the": {
    "text": "s) — lands next to the original, watch Now",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles submit retake · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Retake queued ( … s) — lands next to the original, watch Now»",
-   "where": "queue.js:8812"
+   "where": "queue.js:8823"
   },
   "queue.s_per_clip_open_it": {
    "text": " s per clip. Open it in ",
@@ -19176,17 +19176,17 @@
   "queue.same_clip_again": {
    "text": "Same clip again?",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles duplicate of loaded recipe",
-   "where": "queue.js:11076"
+   "where": "queue.js:11087"
   },
   "queue.schedule": {
    "text": "Schedule",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10491"
+   "where": "queue.js:10502"
   },
   "queue.score_abc": {
    "text": "Score (ABC)",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10308"
+   "where": "queue.js:10319"
   },
   "queue.see_logs": {
    "text": "(see Logs)",
@@ -19196,22 +19196,22 @@
   "queue.see_pro": {
    "text": "See Pro",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles pro hint row",
-   "where": "queue.js:11902"
+   "where": "queue.js:11913"
   },
   "queue.seed": {
    "text": "Seed",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body · this label is the term “Seed”: the number that makes a result repeatable; same seed + same settings = same video",
-   "where": "queue.js:10305"
+   "where": "queue.js:10316"
   },
   "queue.separate_prompts_remove_it_or": {
    "text": "separate prompts. Remove it, or use Many prompts instead.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles update batch summary · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This prompt contains a line of three dashes, which Batch uses to … separate prompts. Remove it, or use Many prompts instead.»",
-   "where": "queue.js:10910"
+   "where": "queue.js:10921"
   },
   "queue.separate_prompts_so_it_cannot": {
    "text": "separate prompts, so it cannot repeat this one — remove the ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue batch · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Your prompt contains a line of three dashes. Batch uses that to … separate prompts, so it cannot repeat this one — remove the … dashes, or switch to Many prompts.»",
-   "where": "queue.js:10958"
+   "where": "queue.js:10969"
   },
   "queue.set_it_up": {
    "text": "Set it up",
@@ -19361,37 +19361,37 @@
   "queue.share": {
    "text": "Share",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open expand lightbox",
-   "where": "queue.js:8106"
+   "where": "queue.js:8117"
   },
   "queue.sharp_export": {
    "text": "Sharp export",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open expand lightbox",
-   "where": "queue.js:8098"
+   "where": "queue.js:8109"
   },
   "queue.sharp_export_is_already_queued": {
    "text": "Sharp export is already queued for ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue sharp export · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Sharp export is already queued for … Sharp export queued for … — a sharper file lands next to it in Outputs.»",
-   "where": "queue.js:8901"
+   "where": "queue.js:8912"
   },
   "queue.sharp_export_queued_for": {
    "text": "Sharp export queued for ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue sharp export · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Sharp export is already queued for … Sharp export queued for … — a sharper file lands next to it in Outputs.»",
-   "where": "queue.js:8902"
+   "where": "queue.js:8913"
   },
   "queue.show_generation_info": {
    "text": "Show generation info",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render carousel",
-   "where": "queue.js:7000"
+   "where": "queue.js:7011"
   },
   "queue.show_the_regular_gallery_again": {
    "text": "Show the regular gallery again",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles sync hidden filter toggle",
-   "where": "queue.js:9194"
+   "where": "queue.js:9205"
   },
   "queue.showing_hidden_back_to_outputs": {
    "text": "Showing hidden — back to Outputs",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles sync hidden filter toggle",
-   "where": "queue.js:9192"
+   "where": "queue.js:9203"
   },
   "queue.song_as_a_sequence_each": {
    "text": "song as a sequence, each part starting where the last one’s mouth ",
@@ -19401,7 +19401,7 @@
   "queue.sound": {
    "text": "Sound",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10464"
+   "where": "queue.js:10475"
   },
   "queue.sound_out_in_a_single": {
    "text": "sound out, in a single pass. It runs fully\n        locally and sits beside LTX in the engine switcher — installing it\n        changes nothing about your existing renders. H3 covers Text and\n        Image; LTX still covers every other mode.",
@@ -19416,27 +19416,27 @@
   "queue.sound_steps": {
    "text": " sound steps",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Sound … Cleaned up · made again with the full model … sound steps»",
-   "where": "queue.js:10465"
+   "where": "queue.js:10476"
   },
   "queue.soundtrack_for_a_video": {
    "text": "Soundtrack for a video",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles audio use targets",
-   "where": "queue.js:7729"
+   "where": "queue.js:7740"
   },
   "queue.soundtrack_loaded_pick_the_picture": {
    "text": "Soundtrack loaded — pick the picture to animate, then Generate.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles use audio as soundtrack",
-   "where": "queue.js:7784"
+   "where": "queue.js:7795"
   },
   "queue.speed": {
    "text": "Speed",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10454"
+   "where": "queue.js:10465"
   },
   "queue.started": {
    "text": "Started",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10615"
+   "where": "queue.js:10626"
   },
   "queue.starting_the_next_clip": {
    "text": "Starting the next clip",
@@ -19446,7 +19446,7 @@
   "queue.steps": {
    "text": "Steps",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10574"
+   "where": "queue.js:10585"
   },
   "queue.stop": {
    "text": "Stop",
@@ -19456,22 +19456,22 @@
   "queue.stop_after_this": {
    "text": "Stop after this {unit}",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop · placeholders {unit} are filled in by the app",
-   "where": "queue.js:9305"
+   "where": "queue.js:9316"
   },
   "queue.stop_after_this_keeps_everything": {
    "text": "Stop after this {unit} keeps everything already rendered",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop · placeholders {unit} are filled in by the app",
-   "where": "queue.js:9301"
+   "where": "queue.js:9312"
   },
   "queue.stop_now_loses_this": {
    "text": "Stop now (loses this {unit})",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop · placeholders {unit} are filled in by the app",
-   "where": "queue.js:9306"
+   "where": "queue.js:9317"
   },
   "queue.stop_now_throws_away_the": {
    "text": "Stop now throws away the {unit} in progress too",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop · placeholders {unit} are filled in by the app",
-   "where": "queue.js:9303"
+   "where": "queue.js:9314"
   },
   "queue.stop_the_current_render": {
    "text": "Stop the current render",
@@ -19486,17 +19486,17 @@
   "queue.stop_this_chained_render": {
    "text": "Stop this chained render?",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop",
-   "where": "queue.js:9297"
+   "where": "queue.js:9308"
   },
   "queue.stop_this_one_shot": {
    "text": "Stop this One Shot?",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop",
-   "where": "queue.js:9297"
+   "where": "queue.js:9308"
   },
   "queue.stop_this_render": {
    "text": "Stop this render?",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop",
-   "where": "queue.js:9298"
+   "where": "queue.js:9309"
   },
   "queue.stopped_before_generating_the_music": {
    "text": "Stopped before generating — the music engine is not ready.",
@@ -19521,7 +19521,7 @@
   "queue.stopping_after_this_keeping_everything": {
    "text": "Stopping after this {label} — keeping everything already rendered.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop · placeholders {label} are filled in by the app",
-   "where": "queue.js:9281"
+   "where": "queue.js:9292"
   },
   "queue.studio_restart_engine": {
    "text": "Studio → Restart Engine",
@@ -19531,12 +19531,12 @@
   "queue.style": {
    "text": "Style",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10305"
+   "where": "queue.js:10316"
   },
   "queue.switched_to_ltx_hailuo_h3": {
    "text": "Switched to LTX (Hailuo H3 makes its own sound). ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles use audio as soundtrack · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Switched to LTX (Hailuo H3 makes its own sound). … Soundtrack loaded — pick the picture to animate, then Generate.»",
-   "where": "queue.js:7783"
+   "where": "queue.js:7794"
   },
   "queue.synced_dialogue": {
    "text": "synced\n        dialogue",
@@ -19546,17 +19546,17 @@
   "queue.take_uses_the_same_recipe": {
    "text": "take uses the same recipe with a fresh seed; Generate anyway repeats ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles duplicate of loaded recipe · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «The prompt, seed, size, quality and LoRAs all match. Render a new … take uses the same recipe with a fresh seed; Generate anyway repeats … this exact clip.»",
-   "where": "queue.js:11079"
+   "where": "queue.js:11090"
   },
   "queue.takes_of_this_prompt": {
    "text": " takes of this prompt",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles update batch summary · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «one render at a time … takes of this prompt»",
-   "where": "queue.js:10921"
+   "where": "queue.js:10932"
   },
   "queue.text_video": {
    "text": "Text → Video",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10344"
+   "where": "queue.js:10355"
   },
   "queue.than_an_error_so_phosphene": {
    "text": "than an error, so Phosphene stops instead.",
@@ -19566,12 +19566,12 @@
   "queue.that_job_is_no_longer": {
    "text": "That job is no longer queued.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles edit queued job",
-   "where": "queue.js:10663"
+   "where": "queue.js:10674"
   },
   "queue.that_render_already_finished_nothing": {
    "text": "That render already finished — nothing was stopped.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop",
-   "where": "queue.js:9273"
+   "where": "queue.js:9284"
   },
   "queue.the_base_model_weights_aren": {
    "text": "The base model weights aren't all downloaded yet — ",
@@ -19581,17 +19581,17 @@
   "queue.the_clip_costs_full_two": {
    "text": "the clip costs full two-stage time.\n\n",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Ingredients needs the LTX-2.3 generation — its reference adapter … has no 2.5 release yet, so on 2.5 the references are ignored and … the clip costs full two-stage time. … For reference-guided work on 2.5, use Image mode with Inspire — … or install the 2.3 pack from the Train tab.»",
-   "where": "queue.js:11163"
+   "where": "queue.js:11174"
   },
   "queue.the_clip_is_selected_in": {
    "text": "The clip is selected in Finder. Caption: ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles share clip · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «The clip is selected in Finder. Caption: … Could not copy or open Finder. Caption:»",
-   "where": "queue.js:9082"
+   "where": "queue.js:9093"
   },
   "queue.the_library_everything_else_was": {
    "text": "the library — everything else was restored, but the ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles load params · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «the library — everything else was restored, but the … cast could not be. Re-train or re-download it to … re-render this clip faithfully.»",
-   "where": "queue.js:10014"
+   "where": "queue.js:10025"
   },
   "queue.the_macos_gpu_watchdog_killed": {
    "text": "The macOS GPU watchdog killed a Metal command buffer that ran ",
@@ -19601,17 +19601,17 @@
   "queue.the_model_will_not_reproduce": {
    "text": "The model will NOT reproduce these characters/styles. Toggle the LoRA on in the picker, then Generate.\n\n",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Your prompt mentions trigger word(s) from LoRA(s) that are NOT attached: … The model will NOT reproduce these characters/styles. Toggle the LoRA on in the picker, then Generate. … Generate without the LoRA anyway?»",
-   "where": "queue.js:11491"
+   "where": "queue.js:11502"
   },
   "queue.the_music_engine_needs_more": {
    "text": "The music engine needs more memory than this Mac has.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles audio use targets",
-   "where": "queue.js:7717"
+   "where": "queue.js:7728"
   },
   "queue.the_prompt_seed_size_quality": {
    "text": "The prompt, seed, size, quality and LoRAs all match. Render a new ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles duplicate of loaded recipe · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «The prompt, seed, size, quality and LoRAs all match. Render a new … take uses the same recipe with a fresh seed; Generate anyway repeats … this exact clip.»",
-   "where": "queue.js:11078"
+   "where": "queue.js:11089"
   },
   "queue.the_render_crashed": {
    "text": "The render crashed.",
@@ -19636,22 +19636,22 @@
   "queue.this_clip_has_no_sound": {
    "text": "This clip has no sound. Hailuo H3 can make sound for it — the picture stays exactly as it is.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render carousel",
-   "where": "queue.js:6996"
+   "where": "queue.js:7007"
   },
   "queue.this_clip_is_what_finished": {
    "text": "This clip is what finished before the Windows chain stopped — ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles windows continue from partial · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This clip is what finished before the Windows chain stopped — … Extend continues it. The prompt below is the ORIGINAL clip’s; edit it … for what should happen next.»",
-   "where": "queue.js:8661"
+   "where": "queue.js:8672"
   },
   "queue.this_clip_s_sound_came": {
    "text": "This clip’s sound came out almost silent, and the prompt asked for sound. That can happen with the Pro speed-up.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles speedup quiet update",
-   "where": "queue.js:8977"
+   "where": "queue.js:8988"
   },
   "queue.this_clip_was_made_with": {
    "text": "This clip was made with Hailuo H3. ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles load params",
-   "where": "queue.js:10083"
+   "where": "queue.js:10094"
   },
   "queue.this_deletes_the_bad_files": {
    "text": "This deletes the bad files and fetches fresh copies (resumable).",
@@ -19661,12 +19661,12 @@
   "queue.this_exact_clip": {
    "text": "this exact clip.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles duplicate of loaded recipe · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «The prompt, seed, size, quality and LoRAs all match. Render a new … take uses the same recipe with a fresh seed; Generate anyway repeats … this exact clip.»",
-   "where": "queue.js:11080"
+   "where": "queue.js:11091"
   },
   "queue.this_job_type_can_t": {
    "text": "This job type can’t be edited inline yet — remove it and queue a new one.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles edit queued job",
-   "where": "queue.js:10666"
+   "where": "queue.js:10677"
   },
   "queue.this_mac_renders_lip_sync": {
    "text": "This Mac renders Lip-sync up to ",
@@ -19691,12 +19691,12 @@
   "queue.this_one_shot_stopped_early": {
    "text": "This One Shot stopped early — the parts already rendered are kept.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles select output",
-   "where": "queue.js:7603"
+   "where": "queue.js:7614"
   },
   "queue.this_picture_model": {
    "text": "This picture model",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles image model offer download modal",
-   "where": "queue.js:11925"
+   "where": "queue.js:11936"
   },
   "queue.this_produces_garbled_mosaic_output": {
    "text": " — this produces garbled / \"mosaic\" output (usually an interrupted ",
@@ -19706,7 +19706,7 @@
   "queue.this_prompt_contains_a_line": {
    "text": "This prompt contains a line of three dashes, which Batch uses to ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles update batch summary · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This prompt contains a line of three dashes, which Batch uses to … separate prompts. Remove it, or use Many prompts instead.»",
-   "where": "queue.js:10909"
+   "where": "queue.js:10920"
   },
   "queue.this_size_is_paused_on": {
    "text": "This size is paused on this Mac.",
@@ -19716,17 +19716,17 @@
   "queue.this_will_render_the_same": {
    "text": "This will render the same clip as {name}",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles duplicate of loaded recipe · placeholders {name} are filled in by the app",
-   "where": "queue.js:11077"
+   "where": "queue.js:11088"
   },
   "queue.this_window_does_not_allow": {
    "text": "This window does not allow full screen — the viewer already fills it.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles lb toggle fullscreen",
-   "where": "queue.js:8005"
+   "where": "queue.js:8016"
   },
   "queue.timing": {
    "text": "Timing",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10621"
+   "where": "queue.js:10632"
   },
   "queue.too_long_for_one_lip": {
    "text": "Too long for one Lip-sync clip on this Mac.",
@@ -19806,27 +19806,27 @@
   "queue.undo": {
    "text": "Undo",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles hide",
-   "where": "queue.js:8332"
+   "where": "queue.js:8343"
   },
   "queue.unit_part": {
    "text": "part",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop",
-   "where": "queue.js:9295"
+   "where": "queue.js:9306"
   },
   "queue.unit_window": {
    "text": "window",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop",
-   "where": "queue.js:9295"
+   "where": "queue.js:9306"
   },
   "queue.unknown": {
    "text": "Unknown",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10307"
+   "where": "queue.js:10318"
   },
   "queue.unmute": {
    "text": "Unmute",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles build viewer bar",
-   "where": "queue.js:7170"
+   "where": "queue.js:7181"
   },
   "queue.unverifiable_the_ltx_2_5": {
    "text": " unverifiable — the LTX-2.5 packs carry their own ",
@@ -19846,17 +19846,17 @@
   "queue.upscale": {
    "text": "Upscale",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body · this label is the term “Upscale”: make a finished video sharper and bigger (higher resolution)",
-   "where": "queue.js:10533"
+   "where": "queue.js:10544"
   },
   "queue.upscale_face_fix": {
    "text": "Upscale & Face Fix",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles submit retake",
-   "where": "queue.js:8831"
+   "where": "queue.js:8842"
   },
   "queue.use": {
    "text": "Use…",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render carousel",
-   "where": "queue.js:7006"
+   "where": "queue.js:7017"
   },
   "queue.use_hailuo_h3": {
    "text": "Use Hailuo H3",
@@ -19871,22 +19871,22 @@
   "queue.use_it_from_your_pinokio": {
    "text": "Use it from your Pinokio install",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11536"
+   "where": "queue.js:11547"
   },
   "queue.use_last_frame": {
    "text": "Use last frame",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles open expand lightbox",
-   "where": "queue.js:8103"
+   "where": "queue.js:8114"
   },
   "queue.use_this_audio_for": {
    "text": "Use this audio for…",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles select output",
-   "where": "queue.js:7478"
+   "where": "queue.js:7489"
   },
   "queue.use_this_audio_for_lip": {
    "text": "Use this audio for Lip-sync, a Music video, a video soundtrack or a cover (nothing renders until you press Generate)",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render carousel",
-   "where": "queue.js:7006"
+   "where": "queue.js:7017"
   },
   "queue.used_the_notes_of": {
    "text": "Used the notes of ",
@@ -19906,7 +19906,7 @@
   "queue.v2a_needs_a_clip": {
    "text": "Add sound needs a clip — pick one in Clip to add sound to, or choose one from Outputs.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11200"
+   "where": "queue.js:11211"
   },
   "queue.verify_error": {
    "text": "verify error: ",
@@ -19921,12 +19921,12 @@
   "queue.video": {
    "text": "Video",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles select output · this label is the term “Video”: a video the user makes",
-   "where": "queue.js:7561"
+   "where": "queue.js:7572"
   },
   "queue.video_controls": {
    "text": "Video controls",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles build viewer bar",
-   "where": "queue.js:7141"
+   "where": "queue.js:7152"
   },
   "queue.video_model_not_downloaded": {
    "text": "The video model is not downloaded. Click to manage models.",
@@ -19936,7 +19936,7 @@
   "queue.video_model_not_downloaded_title": {
    "text": "Video model is not downloaded yet",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles video model offer download modal",
-   "where": "queue.js:11997"
+   "where": "queue.js:12008"
   },
   "queue.video_model_not_here_yet": {
    "text": "Video with sound is not on this Mac yet.",
@@ -19946,22 +19946,22 @@
   "queue.voice_needs_training": {
    "text": "Train \"{name}\" in Voices before rendering, or switch Voice to \"No saved voice\".",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form · placeholders {name} are filled in by the app",
-   "where": "queue.js:11287"
+   "where": "queue.js:11298"
   },
   "queue.voice_ref_max_two_pics": {
    "text": "A voice sample and pictures share 3 reference slots — remove one picture, or switch How to 'After render · closest match'.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11279"
+   "where": "queue.js:11290"
   },
   "queue.voice_ref_needs_refs": {
    "text": "Voice sample guidance needs H3 References in Text mode — add another picture, or switch How to 'After render · closest match'.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11273"
+   "where": "queue.js:11284"
   },
   "queue.voice_ref_no_sample": {
    "text": "This voice has no reference sample on disk — switch How to 'After render · closest match'.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11283"
+   "where": "queue.js:11294"
   },
   "queue.waiting": {
    "text": "Waiting",
@@ -19986,22 +19986,22 @@
   "queue.window": {
    "text": "Window",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles request stop",
-   "where": "queue.js:9299"
+   "where": "queue.js:9310"
   },
   "queue.window_prompts": {
    "text": "Window prompts",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10555"
+   "where": "queue.js:10566"
   },
   "queue.write_a_prompt_above_every": {
    "text": "Write a prompt above — every take renders that prompt.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles update batch summary",
-   "where": "queue.js:10907"
+   "where": "queue.js:10918"
   },
   "queue.write_a_prompt_above_first": {
    "text": "Write a prompt above first — a batch of takes renders that prompt.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue batch",
-   "where": "queue.js:10960"
+   "where": "queue.js:10971"
   },
   "queue.write_it_for_me": {
    "text": "Write it for me",
@@ -20051,7 +20051,7 @@
   "queue.yes": {
    "text": "Yes",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles render output info body",
-   "where": "queue.js:10307"
+   "where": "queue.js:10318"
   },
   "queue.your_first_video_is_ready": {
    "text": "Your first video is ready",
@@ -20066,27 +20066,27 @@
   "queue.your_pictures_planned_and_cut": {
    "text": "your pictures, planned and cut to it",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles audio use targets",
-   "where": "queue.js:7728"
+   "where": "queue.js:7739"
   },
   "queue.your_prompt_contains_a_line": {
    "text": "Your prompt contains a line of three dashes. Batch uses that to ",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue batch · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Your prompt contains a line of three dashes. Batch uses that to … separate prompts, so it cannot repeat this one — remove the … dashes, or switch to Many prompts.»",
-   "where": "queue.js:10957"
+   "where": "queue.js:10968"
   },
   "queue.your_prompt_is_still_here": {
    "text": "Your prompt is still here; try again once it reconnects.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form",
-   "where": "queue.js:11552"
+   "where": "queue.js:11563"
   },
   "queue.your_prompt_mentions_trigger_word": {
    "text": "Your prompt mentions trigger word(s) from LoRA(s) that are NOT attached:\n\n",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles prepare and validate video form · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Your prompt mentions trigger word(s) from LoRA(s) that are NOT attached: … The model will NOT reproduce these characters/styles. Toggle the LoRA on in the picker, then Generate. … Generate without the LoRA anyway?»",
-   "where": "queue.js:11489"
+   "where": "queue.js:11500"
   },
   "queue.your_tall_copy_is_ready": {
    "text": "Your tall copy is ready. Pro adds: Make it vertical (AI fill), real picture above and below instead of a blur.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles vertical hint update",
-   "where": "queue.js:8956"
+   "where": "queue.js:8967"
   },
   "queue.your_weights_are_still": {
    "text": "Your weights are still on disk and are",
@@ -20657,17 +20657,17 @@
   "revoice.choose": {
    "text": "Pick a voice for the lines you want to change. Press play to hear who says each line.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice draw",
-   "where": "queue.js:12250"
+   "where": "queue.js:12261"
   },
   "revoice.choose_clip_first": {
    "text": "Choose a clip first",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice selection changed",
-   "where": "queue.js:12305"
+   "where": "queue.js:12316"
   },
   "revoice.choose_training": {
    "text": "Pick a voice for the lines you want to change. Voices still training can be picked once they are ready.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice draw",
-   "where": "queue.js:12249"
+   "where": "queue.js:12260"
   },
   "revoice.clip": {
    "text": "Clip",
@@ -20687,17 +20687,17 @@
   "revoice.find_stopped_mode": {
    "text": "Finding the lines stopped. Choose the clip again to try once more.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice find",
-   "where": "queue.js:12157"
+   "where": "queue.js:12168"
   },
   "revoice.finding": {
    "text": "Finding who says what…",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice find",
-   "where": "queue.js:12146"
+   "where": "queue.js:12157"
   },
   "revoice.finding_short": {
    "text": "Finding the lines…",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice selection changed",
-   "where": "queue.js:12307"
+   "where": "queue.js:12318"
   },
   "revoice.hide_steps": {
    "text": "Hide these steps",
@@ -20707,12 +20707,12 @@
   "revoice.keep": {
    "text": "Keep the original voice",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice draw",
-   "where": "queue.js:12238"
+   "where": "queue.js:12249"
   },
   "revoice.keep_all": {
    "text": "Keep the original voices",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice draw",
-   "where": "queue.js:12211"
+   "where": "queue.js:12222"
   },
   "revoice.kept_lines": {
    "text": {
@@ -20720,27 +20720,27 @@
     "other": "Lines {lines} kept their original voices: {why}."
    },
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice kept text · placeholders {lines} {why} are filled in by the app · plural: {count} is the number",
-   "where": "queue.js:12349"
+   "where": "queue.js:12360"
   },
   "revoice.kept_why_failed": {
    "text": "making it in the new voice did not work, even on a second try",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice kept text",
-   "where": "queue.js:12347"
+   "where": "queue.js:12358"
   },
   "revoice.kept_why_long": {
    "text": "the new voice takes longer to say it than the gap before the next speaker",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice kept text",
-   "where": "queue.js:12344"
+   "where": "queue.js:12355"
   },
   "revoice.kept_why_voice": {
    "text": "none of its takes sounded like the chosen voice, even after more tries",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice kept text",
-   "where": "queue.js:12342"
+   "where": "queue.js:12353"
   },
   "revoice.kept_why_words": {
    "text": "the new voice did not say the words clearly, even on a second try",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice kept text",
-   "where": "queue.js:12346"
+   "where": "queue.js:12357"
   },
   "revoice.lines": {
    "text": "Lines",
@@ -20750,7 +20750,7 @@
   "revoice.mixed": {
    "text": "Mixed",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice draw",
-   "where": "queue.js:12212"
+   "where": "queue.js:12223"
   },
   "revoice.mode_intro": {
    "text": "Give any line a different voice. The picture and the rest of the sound stay exactly as they are, and a new copy is saved in Outputs.",
@@ -20765,7 +20765,7 @@
   "revoice.not_media": {
    "text": "Choose a video or audio file.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice upload",
-   "where": "queue.js:12116"
+   "where": "queue.js:12127"
   },
   "revoice.other_file": {
    "text": "Choose another file",
@@ -20776,17 +20776,17 @@
   "revoice.pick_one": {
    "text": "Pick a voice for at least one line",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice selection changed",
-   "where": "queue.js:12310"
+   "where": "queue.js:12321"
   },
   "revoice.play_line": {
    "text": "Play this line",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice draw",
-   "where": "queue.js:12227"
+   "where": "queue.js:12238"
   },
   "revoice.queued": {
    "text": "Re-voicing “{name}”. Follow it in the queue; the new copy appears in Outputs as “{name} (re-voiced)”.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice submit · placeholders {name} are filled in by the app",
-   "where": "queue.js:12325"
+   "where": "queue.js:12336"
   },
   "revoice.run_lines": {
    "text": {
@@ -20794,7 +20794,7 @@
     "other": "Re-voice {count} lines"
    },
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice selection changed · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "queue.js:12309"
+   "where": "queue.js:12320"
   },
   "revoice.step_clip": {
    "text": "Choose a clip, or use the one in the player.",
@@ -20814,27 +20814,27 @@
   "revoice.too_big": {
    "text": "This file is bigger than 64 MB. Export a shorter or smaller copy and try again.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice upload",
-   "where": "queue.js:12119"
+   "where": "queue.js:12130"
   },
   "revoice.upload_failed": {
    "text": "Could not add this file.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice upload",
-   "where": "queue.js:12128"
+   "where": "queue.js:12139"
   },
   "revoice.uploading": {
    "text": "Adding the file…",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice upload",
-   "where": "queue.js:12123"
+   "where": "queue.js:12134"
   },
   "revoice.use_player": {
    "text": "Use the clip in the player: {name}",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice use player offer · placeholders {name} are filled in by the app",
-   "where": "queue.js:12089"
+   "where": "queue.js:12100"
   },
   "revoice.voice_for_line": {
    "text": "Voice for line {n}",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice draw · placeholders {n} are filled in by the app",
-   "where": "queue.js:12237"
+   "where": "queue.js:12248"
   },
   "revoice.waiting_ahead_mode": {
    "text": {
@@ -20842,7 +20842,7 @@
     "other": "Waiting for {count} jobs in the queue to finish first. Your clip keeps its place."
    },
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice find · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "queue.js:12165"
+   "where": "queue.js:12176"
   },
   "revoice.weak_lines": {
    "text": {
@@ -20850,27 +20850,27 @@
     "other": "Lines {lines} may look out of sync: {why}."
    },
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice weak text · placeholders {lines} {why} are filled in by the app · plural: {count} is the number",
-   "where": "queue.js:12366"
+   "where": "queue.js:12377"
   },
   "revoice.weak_why_late": {
    "text": "its words start late against the mouth",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice weak text",
-   "where": "queue.js:12364"
+   "where": "queue.js:12375"
   },
   "revoice.weak_why_one_late": {
    "text": "one word starts late against the mouth",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice weak text",
-   "where": "queue.js:12363"
+   "where": "queue.js:12374"
   },
   "revoice.weak_why_silent": {
    "text": "the mouth moves for a moment with no voice",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice weak text",
-   "where": "queue.js:12361"
+   "where": "queue.js:12372"
   },
   "revoice.weak_why_words": {
    "text": "the new voice did not say every word",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles revoice weak text",
-   "where": "queue.js:12359"
+   "where": "queue.js:12370"
   },
   "rmAllow.all_my_clips": {
    "text": "All my clips",

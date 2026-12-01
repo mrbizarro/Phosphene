@@ -29670,18 +29670,50 @@ def upscale_output_refusal(src_w, src_h) -> str | None:
 # at, UPSCALE_FULL_CLIP_FRAMES), scaled by the output area. Lab numbers from a
 # 64 GB Mac running the Compact settings, not a real 16/24 GB Mac.
 FACE_FIX_COMPACT_PIXEL_FRAMES = 768 * 512 * UPSCALE_FULL_CLIP_FRAMES
-# Larger Macs also need a ceiling: only this work was measured without swap.
-# In particular, 768×768 × 241 is beyond it even on a 64 GB Mac.
-FACE_FIX_LARGE_PIXEL_FRAMES = 768 * 512 * 241
+# Issue #137: larger Macs run full ×2 canvases (up to 2048×1152 under 96 GB
+# per H14, QHD 2560×1440 from 96 GB), so sizing their budget from the Compact
+# 768×512 run (94.8M pixel-frames) cut 1152×2048 to 33 frames (1 s) and
+# 1536×896 to 65 frames (2 s) on 64 GB and 128 GB Macs.
+# Measured budgets by RAM class:
+#   - 48-63 GB: unchanged at 768×512 × 241 f (94.8M px·f). 5.0.102 review: a
+#     larger 48 GB budget was only backed by a Remake Q4 footprint, while Face
+#     Fix runs Q8 there; keep the old ceiling until a 48 GB run is measured.
+#   - 64-95 GB: 2048×1152 × 129 f (304.3M px·f; lab L53 / H14 measured 53.4 GiB
+#     peak on M4 Max 64 GB, 5 s clips in both landscape and portrait 1152×2048).
+#   - 96 GB+:   2560×1440 × 129 f (475.5M px·f; H14 QHD lane, ~80 GiB peak).
+# Every large tier also keeps the 241-frame (~10 s) ceiling so unmeasured
+# 30-60 s clips are still refused before queueing even at small canvases.
+FACE_FIX_MAX_FRAMES = 241
+FACE_FIX_48GB_PIXEL_FRAMES = 768 * 512 * 241
+FACE_FIX_64GB_PIXEL_FRAMES = (
+    UPSCALE_MAX_OUTPUT_SMALL_W * UPSCALE_MAX_OUTPUT_SMALL_H * UPSCALE_FULL_CLIP_FRAMES
+)
+FACE_FIX_96GB_PIXEL_FRAMES = (
+    UPSCALE_MAX_OUTPUT_W * UPSCALE_MAX_OUTPUT_H * UPSCALE_FULL_CLIP_FRAMES
+)
+FACE_FIX_LARGE_PIXEL_FRAMES = FACE_FIX_64GB_PIXEL_FRAMES
+
+
+def face_fix_pixel_frame_budget() -> int:
+    """Measured pixel × frame ceiling for Upscale & Face Fix on this Mac."""
+    if SYSTEM_TIER == "base":
+        return FACE_FIX_COMPACT_PIXEL_FRAMES
+    ram = float(SYSTEM_RAM_GB or 0)
+    if ram >= UPSCALE_MAX_OUTPUT_RAM_GB or (ram <= 0 and SYSTEM_TIER in ("high", "pro")):
+        return FACE_FIX_96GB_PIXEL_FRAMES
+    if ram >= 64:
+        return FACE_FIX_64GB_PIXEL_FRAMES
+    return FACE_FIX_48GB_PIXEL_FRAMES
 
 
 def face_fix_compact_max_frames(out_w: int, out_h: int) -> int:
     """Longest LTX grid (1 + 8k) Upscale & Face Fix renders at out_w×out_h on
     this Mac, bounded by measured pixel × frame work on every tier."""
-    budget = (FACE_FIX_COMPACT_PIXEL_FRAMES if SYSTEM_TIER == "base"
-              else FACE_FIX_LARGE_PIXEL_FRAMES)
+    budget = face_fix_pixel_frame_budget()
     area = max(1, int(out_w) * int(out_h))
     frames = budget // area
+    if SYSTEM_TIER != "base":
+        frames = min(frames, FACE_FIX_MAX_FRAMES)
     return max(9, 1 + 8 * ((frames - 1) // 8))
 
 
