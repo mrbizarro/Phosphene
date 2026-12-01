@@ -1408,42 +1408,42 @@
   "characters.1080p_export": {
    "text": "1080p export",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update finish summary",
-   "where": "characters.js:4655"
+   "where": "characters.js:4696"
   },
   "characters.12_24fps_long_clip": {
    "text": "12→24fps long clip",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update advanced summary",
-   "where": "characters.js:4703"
+   "where": "characters.js:4744"
   },
   "characters.17_min_wall": {
    "text": "~17 min wall",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1868"
+   "where": "characters.js:1909"
   },
   "characters.2_export": {
    "text": "2× export",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update finish summary",
-   "where": "characters.js:4664"
+   "where": "characters.js:4705"
   },
   "characters.30_steps": {
    "text": "30 steps",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles apply extend pill prices",
-   "where": "characters.js:4755"
+   "where": "characters.js:4796"
   },
   "characters.33_min_wall": {
    "text": "~33 min wall",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1869"
+   "where": "characters.js:1910"
   },
   "characters.720p_export": {
    "text": "720p export",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update finish summary",
-   "where": "characters.js:4650"
+   "where": "characters.js:4691"
   },
   "characters.7_min_wall": {
    "text": "~7 min wall",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1867"
+   "where": "characters.js:1908"
   },
   "characters.832_480_has_been_reported": {
    "text": "832×480 has been reported clean at 721 frames, while 1024×576 ",
@@ -1453,32 +1453,32 @@
   "characters.8_steps": {
    "text": "8 steps",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles apply extend pill prices",
-   "where": "characters.js:4754"
+   "where": "characters.js:4795"
   },
   "characters.a2v_needs_audio": {
    "text": "Add the audio first: drop a WAV, MP3, M4A or FLAC (or a video with sound) into the Audio box above.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1625"
+   "where": "characters.js:1666"
   },
   "characters.a2v_not_started": {
    "text": "Not started: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1792"
+   "where": "characters.js:1833"
   },
   "characters.a2v_still_sending": {
    "text": "Still sending the last one — wait a moment, then check Now.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1617"
+   "where": "characters.js:1658"
   },
   "characters.a2v_used_default_prompt": {
    "text": "The prompt box was empty, so a standard singing performance was used — edit it and Generate again to direct it.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1778"
+   "where": "characters.js:1819"
   },
   "characters.a_rare_letters_only_token": {
    "text": "a rare, letters-only token the model will associate with this character",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train trigger digit warn",
-   "where": "characters.js:3082"
+   "where": "characters.js:3123"
   },
   "characters.a_scene_sound_pass": {
    "text": " + a scene sound pass",
@@ -1488,17 +1488,17 @@
   "characters.a_split_is_already_running": {
    "text": "A split is already running — Stop it first, or wait for it to finish.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips",
-   "where": "characters.js:1437"
+   "where": "characters.js:1471"
   },
   "characters.a_style_adapter_teaches_a": {
    "text": "A style adapter teaches a look, not a person, so Quick is a fair place to start; Medium and High buy capacity for a more complex look. None of the style presets has been graded.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note",
-   "where": "characters.js:1940"
+   "where": "characters.js:1981"
   },
   "characters.adapter_has_no_2_5": {
    "text": "adapter has no 2.5 release yet, so on 2.5 your references would ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Ingredients needs the LTX-2.3 generation — its reference … adapter has no 2.5 release yet, so on 2.5 your references would … be ignored. For reference-guided work here, use Image mode with … Inspire.»",
-   "where": "characters.js:4845"
+   "where": "characters.js:4886"
   },
   "characters.adapter_strength": {
    "text": "Adapter strength",
@@ -1508,7 +1508,7 @@
   "characters.adds_25_125_min_depending": {
    "text": "(adds ~25–125 min depending on preset)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render voice",
-   "where": "characters.js:4052"
+   "where": "characters.js:4093"
   },
   "characters.against_silence_the_file_ends": {
    "text": "against silence (the file ends at ",
@@ -1518,7 +1518,7 @@
   "characters.already_installed_bizarro_is_in": {
    "text": "Already installed — \"Bizarro\" is in your characters.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles download sample character",
-   "where": "characters.js:2114"
+   "where": "characters.js:2155"
   },
   "characters.also_available_from_the_phosphene": {
    "text": " Also available from the Phosphene sidebar in Pinokio.",
@@ -1528,7 +1528,7 @@
   "characters.and_no_preset_on_this": {
    "text": "and no preset on this machine can reach it. Expect a weak adapter and treat the result as a look rather than an identity — that is the hardware, not your photos.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «It trains rank 8 / 500 steps / 448px on two of the four attention projections. The recipe that has carried a face is rank 32 / ~100 epochs / 512px on all four, … and no preset on this machine can reach it. Expect a weak adapter and treat the result as a look rather than an identity — that is the har»",
-   "where": "characters.js:1948"
+   "where": "characters.js:1989"
   },
   "characters.applies_per_part_so_a": {
    "text": "applies per part, so a long song is a long wait, not a fast one.",
@@ -1553,72 +1553,72 @@
   "characters.auto_caption_with_gemma_3": {
    "text": "Auto-caption with Gemma 3",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train auto caption finish",
-   "where": "characters.js:3631"
+   "where": "characters.js:3672"
   },
   "characters.available_for_q4_text_image": {
    "text": "Available for Q4 Text/Image renders. Off for High, FFLF, Extend, and external-audio I2V.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update temporal availability",
-   "where": "characters.js:4502"
+   "where": "characters.js:4543"
   },
   "characters.be_ignored_for_reference_guided": {
    "text": "be ignored. For reference-guided work here, use Image mode with ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Ingredients needs the LTX-2.3 generation — its reference … adapter has no 2.5 release yet, so on 2.5 your references would … be ignored. For reference-guided work here, use Image mode with … Inspire.»",
-   "where": "characters.js:4846"
+   "where": "characters.js:4887"
   },
   "characters.best": {
    "text": "Best",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4559"
+   "where": "characters.js:4600"
   },
   "characters.bundle_error": {
    "text": "Bundle error: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload bundle",
-   "where": "characters.js:3159"
+   "where": "characters.js:3200"
   },
   "characters.bundle_must_be_a_zip": {
    "text": "Bundle must be a .zip file.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload bundle",
-   "where": "characters.js:3147"
+   "where": "characters.js:3188"
   },
   "characters.bundle_upload_failed": {
    "text": "Bundle upload failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload bundle",
-   "where": "characters.js:3174"
+   "where": "characters.js:3215"
   },
   "characters.cap": {
    "text": "✓ cap",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render thumbs",
-   "where": "characters.js:3409"
+   "where": "characters.js:3450"
   },
   "characters.caption_paired": {
    "text": "caption paired",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render thumbs",
-   "where": "characters.js:3411"
+   "where": "characters.js:3452"
   },
   "characters.caption_strategy_is_user_provided": {
    "text": "Caption strategy is \"user_provided\" but no .txt captions were uploaded. ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Caption strategy is \"user_provided\" but no .txt captions were uploaded. … Continue with the trigger_simple fallback for every image?»",
-   "where": "characters.js:3759"
+   "where": "characters.js:3800"
   },
   "characters.caption_upload_error": {
    "text": "Caption upload error: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload files",
-   "where": "characters.js:3331"
+   "where": "characters.js:3372"
   },
   "characters.caption_upload_failed": {
    "text": "Caption upload failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload files",
-   "where": "characters.js:3343"
+   "where": "characters.js:3384"
   },
   "characters.captioning": {
    "text": "Captioning…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train auto caption",
-   "where": "characters.js:3568"
+   "where": "characters.js:3609"
   },
   "characters.chained_windows": {
    "text": "chained windows",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update advanced summary",
-   "where": "characters.js:4704"
+   "where": "characters.js:4745"
   },
   "characters.checking_the_mouth_in_this": {
    "text": "Checking the mouth in this picture…",
@@ -1628,27 +1628,27 @@
   "characters.click_to_switch_to_ltx": {
    "text": "click to switch to LTX-2.3",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable",
-   "where": "characters.js:4887"
+   "where": "characters.js:4928"
   },
   "characters.clips_at": {
    "text": " clips at ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split stopped after … clips at … s — the rest of the song was not queued. The clips made are safe in Outputs.»",
-   "where": "characters.js:1576"
+   "where": "characters.js:1617"
   },
   "characters.clips_done_join_them_in": {
    "text": " clips done — join them in the Editor.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split into … clips done — join them in the Editor.»",
-   "where": "characters.js:1582"
+   "where": "characters.js:1623"
   },
   "characters.clips_finished_join_them_in": {
    "text": " clips finished — join them in the Editor.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split into … clips finished — join them in the Editor.»",
-   "where": "characters.js:1584"
+   "where": "characters.js:1625"
   },
   "characters.clips_of_up_to": {
    "text": " clips of up to ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Queue … clips of up to … s each, one at a time — … this Mac’s own a2v speed applies per part, so this can take a while. Continue?»",
-   "where": "characters.js:1452"
+   "where": "characters.js:1486"
   },
   "characters.compose_writes_a_whole_song": {
    "text": "Compose writes a whole song — vocals and arrangement — from your lyrics and a style. It needs the YuE2 music engine: a one-time ~11 GB download that resumes if interrupted.",
@@ -1658,12 +1658,12 @@
   "characters.continue_with_the_trigger_simple": {
    "text": "Continue with the trigger_simple fallback for every image?",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start",
-   "where": "characters.js:3760"
+   "where": "characters.js:3801"
   },
   "characters.could_not_start": {
    "text": "Could not start: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles download sample character",
-   "where": "characters.js:2132"
+   "where": "characters.js:2173"
   },
   "characters.could_not_start_the_download": {
    "text": "Could not start the download: {v}",
@@ -1693,47 +1693,47 @@
   "characters.delete_error": {
    "text": "Delete error: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train delete lora",
-   "where": "characters.js:4239"
+   "where": "characters.js:4280"
   },
   "characters.delete_failed": {
    "text": "Delete failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train delete lora",
-   "where": "characters.js:4234"
+   "where": "characters.js:4275"
   },
   "characters.delete_this_lora": {
    "text": "Delete this LoRA?\n\n",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train delete lora",
-   "where": "characters.js:4227"
+   "where": "characters.js:4268"
   },
   "characters.describe_how_the_reference_image": {
    "text": "Describe how the reference image should move. Include dialogue and sound cues — they are generated with the video.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4785"
+   "where": "characters.js:4826"
   },
   "characters.describe_the_full_first_to": {
    "text": "Describe the full first-to-last transition in one prompt. Include motion, camera, mood, and audio cues; the start/end images anchor the visual endpoints.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4782"
+   "where": "characters.js:4823"
   },
   "characters.describe_the_new_subject_scene": {
    "text": "Describe the NEW subject/scene to paint onto the control clip's motion and structure — plus sound cues. e.g. a red origami crane unfolding on a black table · soft paper rustle. The control video drives the composition; this prompt swaps what's in it.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4797"
+   "where": "characters.js:4838"
   },
   "characters.describe_the_sound_this_clip": {
    "text": "Describe the sound this clip should have — e.g. a busy kitchen, a pan sizzling, a knife on a board, two people murmuring off-screen. The picture stays exactly as it is.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4791"
+   "where": "characters.js:4832"
   },
   "characters.describe_what_s_in_the": {
    "text": "Describe WHAT'S in the reference sheet — each character, prop, and the location. e.g. a friendly cartoon hedgehog with rounded chestnut fur; a green coiled garden hose; the bright interior of a 'Greenfield' garden store. (The Action field above describes the shot itself.)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4788"
+   "where": "characters.js:4829"
   },
   "characters.did_not_finish": {
    "text": " did not finish (",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Part … did not finish (»",
-   "where": "characters.js:1542"
+   "where": "characters.js:1576"
   },
   "characters.died_around_frame_454_on": {
    "text": "died around frame 454 on the same machine ",
@@ -1743,12 +1743,12 @@
   "characters.digits_split_into_their_own": {
    "text": "digits split into their own very common tokens — every trigger that has carried a face here was letters-only (e.g. mrztrn)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train trigger digit warn",
-   "where": "characters.js:3081"
+   "where": "characters.js:3122"
   },
   "characters.download_failed": {
    "text": "Download failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles download sample character · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Download failed: … — try again.»",
-   "where": "characters.js:2127"
+   "where": "characters.js:2168"
   },
   "characters.download_it": {
    "text": "Download it",
@@ -1758,7 +1758,7 @@
   "characters.download_request_failed": {
    "text": "Download request failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train install",
-   "where": "characters.js:3034"
+   "where": "characters.js:3075"
   },
   "characters.download_the_lora_pack": {
    "text": "Download the LoRA pack",
@@ -1773,12 +1773,12 @@
   "characters.downloading": {
    "text": "Downloading… ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles download sample character",
-   "where": "characters.js:2121"
+   "where": "characters.js:2162"
   },
   "characters.downloading_2": {
    "text": "Downloading…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train install all",
-   "where": "characters.js:2962"
+   "where": "characters.js:3003"
   },
   "characters.downloading_the_cover_models": {
    "text": "Downloading the cover models…",
@@ -1803,12 +1803,12 @@
   "characters.draft_queued_3s_at_this": {
    "text": "Draft queued · ~3s at this seed — watch Now, then Generate for the full clip",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1783"
+   "where": "characters.js:1824"
   },
   "characters.draft_queued_3s_same_seed": {
    "text": "Draft queued (~3s, same seed) — check the mouth, then Generate the full clip.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1775"
+   "where": "characters.js:1816"
   },
   "characters.drag_right_for_tighter_sync": {
    "text": "). Drag right for tighter sync, ",
@@ -1823,7 +1823,7 @@
   "characters.drop_at_least_one_image": {
    "text": "Drop at least one image first.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update auto caption state",
-   "where": "characters.js:3650"
+   "where": "characters.js:3691"
   },
   "characters.drop_to_about_832_480": {
    "text": "Drop to about 832×480 or smaller and the length comes back. Longer still renders.",
@@ -1858,37 +1858,37 @@
   "characters.enqueue_failed": {
    "text": "Enqueue failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start",
-   "where": "characters.js:3833"
+   "where": "characters.js:3874"
   },
   "characters.external_audio": {
    "text": "external audio",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update advanced summary",
-   "where": "characters.js:4707"
+   "where": "characters.js:4748"
   },
   "characters.failed": {
    "text": "Failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train auto caption",
-   "where": "characters.js:3589"
+   "where": "characters.js:3630"
   },
   "characters.failed_to_enqueue": {
    "text": "Failed to enqueue: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start",
-   "where": "characters.js:3813"
+   "where": "characters.js:3854"
   },
   "characters.failed_to_queue": {
    "text": " failed to queue: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Part … failed to queue:»",
-   "where": "characters.js:1532"
+   "where": "characters.js:1566"
   },
   "characters.fast": {
    "text": "Fast",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4559"
+   "where": "characters.js:4600"
   },
   "characters.fast_draft": {
    "text": "fast draft",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4624"
+   "where": "characters.js:4665"
   },
   "characters.field_reports_not_a_limit": {
    "text": "— field reports, not a limit measured here). ",
@@ -1898,7 +1898,7 @@
   "characters.finishes_on_this_mac_every": {
    "text": "finishes on this Mac, every time. You can still use characters: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train apply ram gate · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This one has {ram} GB — the trainer runs out of memory before it … finishes on this Mac, every time. You can still use characters: … try the sample character below, or a community-trained one.»",
-   "where": "characters.js:2767"
+   "where": "characters.js:2808"
   },
   "characters.for_most_clips_it_picks": {
    "text": "for most clips — it picks the right value for this Mac's render ",
@@ -1913,12 +1913,12 @@
   "characters.generate_at_12fps_then_interpolate": {
    "text": "Generate at 12fps, then interpolate to a normal 24fps export.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update temporal availability",
-   "where": "characters.js:4501"
+   "where": "characters.js:4542"
   },
   "characters.get_ready_to_train_gb": {
    "text": "Get ready to train: ~{v} GB (LTX-2.3 training weights)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train check preflight · placeholders {v} are filled in by the app",
-   "where": "characters.js:2921"
+   "where": "characters.js:2962"
   },
   "characters.give_it_something_to_work": {
    "text": "Give it something to work with — lyrics, a style description, or both.",
@@ -1928,17 +1928,17 @@
   "characters.h3_a2v_trim_cancelled": {
    "text": "Not queued — your audio selection is unchanged.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1676"
+   "where": "characters.js:1717"
   },
   "characters.h3_a2v_trim_confirm": {
    "text": "Hailuo H3 Lip-sync renders up to 30 s per clip. This audio has {avail} s left from {start} s and would be trimmed to 30 s.\n\nTrim to 30 s and generate? Press Cancel to keep your selection, move Start at, or switch to LTX.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate · placeholders {avail} {start} are filled in by the app",
-   "where": "characters.js:1671"
+   "where": "characters.js:1712"
   },
   "characters.h3_a2v_trim_confirm_retry": {
    "text": "Trim to 30 s and generate anyway?",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1755"
+   "where": "characters.js:1796"
   },
   "characters.h3_a2v_trim_warn": {
    "text": "Hailuo H3 Lip-sync renders up to 30 s per clip ({avail} s left from {start} s). Move Start at later, switch to LTX for longer audio, or confirm trimming to 30 s when you press Generate.",
@@ -1948,22 +1948,22 @@
   "characters.held_an_identity_in_any": {
    "text": "held an identity in any measured run. ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Pick Quick for a fast look or a style, not for a person — it has not … held an identity in any measured run.»",
-   "where": "characters.js:1959"
+   "where": "characters.js:2000"
   },
   "characters.help_shot_h3": {
    "text": "Write the scene, the camera and the sound. The sound is made with the video.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4775"
+   "where": "characters.js:4816"
   },
   "characters.help_shot_ltx": {
    "text": "Write the scene, the action and the camera, plus any sound. The sound is made with the video.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4776"
+   "where": "characters.js:4817"
   },
   "characters.high": {
    "text": "High",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1838"
+   "where": "characters.js:1879"
   },
   "characters.how_hard_the_mouth_follows": {
    "text": "How hard the mouth follows the audio. Auto is best ",
@@ -1973,22 +1973,22 @@
   "characters.ingredients_needs_ltx_2_3": {
    "text": "Ingredients needs LTX-2.3. Click to switch to LTX-2.3 - the ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Ingredients needs LTX-2.3. Click to switch to LTX-2.3 - the … panel restarts, and you can switch back to 2.5 from the … LTX generation row in the engine menu.»",
-   "where": "characters.js:4884"
+   "where": "characters.js:4925"
   },
   "characters.ingredients_needs_the_ltx_2": {
    "text": "Ingredients needs the LTX-2.3 generation — its reference ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Ingredients needs the LTX-2.3 generation — its reference … adapter has no 2.5 release yet, so on 2.5 your references would … be ignored. For reference-guided work here, use Image mode with … Inspire.»",
-   "where": "characters.js:4844"
+   "where": "characters.js:4885"
   },
   "characters.inspire": {
    "text": "Inspire.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4847"
+   "where": "characters.js:4888"
   },
   "characters.inspire_new_shot_from_the": {
    "text": "inspire · new shot from the image",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update advanced summary",
-   "where": "characters.js:4712"
+   "where": "characters.js:4753"
   },
   "characters.install_music_engine": {
    "text": "Install music engine ({size})",
@@ -1998,7 +1998,7 @@
   "characters.installed_bizarro_is_in_your": {
    "text": "Installed! \"Bizarro\" is in your characters now — pick it to start.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles download sample character",
-   "where": "characters.js:2124"
+   "where": "characters.js:2165"
   },
   "characters.installing_the_music_engine": {
    "text": "Installing the music engine…",
@@ -2008,22 +2008,22 @@
   "characters.is_unavailable_train_a_voice": {
    "text": "is unavailable. Train a voice via the Train tab to enable.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters open compose · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This character has no voice LoRA — Turbo (audio skip-guidance) … is unavailable. Train a voice via the Train tab to enable.»",
-   "where": "characters.js:2321"
+   "where": "characters.js:2362"
   },
   "characters.it_starts_when_vocal_separation": {
    "text": " It starts when vocal separation finishes installing.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Submitted. Watch Now / Recent. … It starts when vocal separation finishes installing. … The prompt box was empty, so a standard singing performance was used — edit it and Generate again to direct it.»",
-   "where": "characters.js:1777"
+   "where": "characters.js:1818"
   },
   "characters.it_trains_rank_8_500": {
    "text": "It trains rank 8 / 500 steps / 448px on two of the four attention projections. The recipe that has carried a face is rank 32 / ~100 epochs / 512px on all four, ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «It trains rank 8 / 500 steps / 448px on two of the four attention projections. The recipe that has carried a face is rank 32 / ~100 epochs / 512px on all four, … and no preset on this machine can reach it. Expect a weak adapter and treat the result as a look rather than an identity — that is the har»",
-   "where": "characters.js:1947"
+   "where": "characters.js:1988"
   },
   "characters.just_now": {
    "text": "just now",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train fmt age",
-   "where": "characters.js:4149"
+   "where": "characters.js:4190"
   },
   "characters.lane": {
    "text": "lane (",
@@ -2043,12 +2043,12 @@
   "characters.loading_the_prompt_helper_3s": {
    "text": "Loading the prompt helper (~3s)…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train auto caption",
-   "where": "characters.js:3571"
+   "where": "characters.js:3612"
   },
   "characters.long": {
    "text": "Long",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1869"
+   "where": "characters.js:1910"
   },
   "characters.long_audio_video_renders_have": {
    "text": "long Audio → Video renders have been reported holding together. ",
@@ -2058,22 +2058,22 @@
   "characters.long_consider_trimming_to_10": {
    "text": " (long — consider trimming to 10–25 s)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload",
-   "where": "characters.js:3970"
+   "where": "characters.js:4011"
   },
   "characters.long_shot": {
    "text": "long shot",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update advanced fields",
-   "where": "characters.js:2052"
+   "where": "characters.js:2093"
   },
   "characters.ltx_generation_row_in_the": {
    "text": "LTX generation row in the engine menu.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable",
-   "where": "characters.js:4886"
+   "where": "characters.js:4927"
   },
   "characters.ltx_only": {
    "text": "LTX only",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update advanced summary",
-   "where": "characters.js:4684"
+   "where": "characters.js:4725"
   },
   "characters.ltx_two_faces_blend": {
    "text": "Two trained looks in one LTX shot can blend; for two clear faces use shot and reverse shot, or Hailuo H3.",
@@ -2093,22 +2093,22 @@
   "characters.make_a_clip_with_it": {
    "text": "Make a clip with it",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train announce ready",
-   "where": "characters.js:4180"
+   "where": "characters.js:4221"
   },
   "characters.measured_by_phosphene_when_the": {
    "text": "Measured by Phosphene when the run finished.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render verdict banner",
-   "where": "characters.js:4143"
+   "where": "characters.js:4184"
   },
   "characters.medium": {
    "text": "Medium",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1836"
+   "where": "characters.js:1877"
   },
   "characters.medium_shot": {
    "text": "medium shot",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update advanced fields",
-   "where": "characters.js:2051"
+   "where": "characters.js:2092"
   },
   "characters.melody_chords": {
    "text": "melody + chords",
@@ -2144,42 +2144,42 @@
   "characters.native_export": {
    "text": "native export",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update finish summary",
-   "where": "characters.js:4658"
+   "where": "characters.js:4699"
   },
   "characters.native_upscale_face_fix_after": {
    "text": "native + Upscale & Face Fix after",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update finish summary",
-   "where": "characters.js:4657"
+   "where": "characters.js:4698"
   },
   "characters.need_at_least_images": {
    "text": "Need at least {TRAIN_MIN} images.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start · placeholders {TRAIN_MIN} are filled in by the app",
-   "where": "characters.js:3743"
+   "where": "characters.js:3784"
   },
   "characters.need_at_least_images_have": {
    "text": "Need at least {TRAIN_MIN} images (have {n}).",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update button state · placeholders {TRAIN_MIN} {n} are filled in by the app",
-   "where": "characters.js:3725"
+   "where": "characters.js:3766"
   },
   "characters.needs_ltx_2_3": {
    "text": "needs LTX-2.3",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable",
-   "where": "characters.js:4881"
+   "where": "characters.js:4922"
   },
   "characters.needs_ltx_2_3_the": {
    "text": "Needs LTX-2.3 — the 2.5 reference adapter is not published ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Needs LTX-2.3 — the 2.5 reference adapter is not published … yet. Use Image mode with Inspire for reference-guided work … on 2.5, or install the 2.3 pack from the Train tab. … (The same two routes the server names if you get here.)»",
-   "where": "characters.js:4875"
+   "where": "characters.js:4916"
   },
   "characters.needs_more_memory_than_this": {
    "text": "needs more memory than this Mac has",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4606"
+   "where": "characters.js:4647"
   },
   "characters.network_error": {
    "text": "Network error: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train auto caption",
-   "where": "characters.js:3583"
+   "where": "characters.js:3624"
   },
   "characters.new": {
    "text": "New character",
@@ -2206,7 +2206,7 @@
   "characters.new_max": {
    "text": "Choose up to three pictures.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles new character save",
-   "where": "characters.js:5529"
+   "where": "characters.js:5570"
   },
   "characters.new_pictures": {
    "text": "Pictures · up to 3, optional",
@@ -2223,7 +2223,7 @@
   "characters.new_saving": {
    "text": "Saving character…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles new character save",
-   "where": "characters.js:5535"
+   "where": "characters.js:5576"
   },
   "characters.new_short": {
    "text": "+ Character",
@@ -2250,47 +2250,52 @@
   "characters.no_cap": {
    "text": "no cap",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render thumbs",
-   "where": "characters.js:3409"
+   "where": "characters.js:3450"
   },
   "characters.no_dataset_yet_drop_some": {
    "text": "No dataset yet — drop some images first.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train auto caption",
-   "where": "characters.js:3548"
+   "where": "characters.js:3589"
   },
   "characters.no_jump_cuts_at_the": {
    "text": "no jump cuts at the joins. One at a time; this Mac’s own a2v speed ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split into … sequence, each part starting where the last one’s mouth closed, … no jump cuts at the joins. One at a time; this Mac’s own a2v speed … applies per part, so a long song is a long wait, not a fast one.»",
    "where": "characters.js:1092"
   },
+  "characters.no_progress_for_3_hours": {
+   "text": "no progress for 3 hours",
+   "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles wait for job",
+   "where": "characters.js:1434"
+  },
   "characters.no_supported_files_in_that": {
    "text": "No supported files in that selection. Skipped: {v}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload files · placeholders {v} are filled in by the app",
-   "where": "characters.js:3247"
+   "where": "characters.js:3288"
   },
   "characters.no_supported_files_in_that_2": {
    "text": "No supported files in that selection (need PNG / JPG / WEBP / HEIC / TXT).",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload files",
-   "where": "characters.js:3248"
+   "where": "characters.js:3289"
   },
   "characters.no_voice_lora_character_is": {
    "text": "No voice LoRA — character is silent",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters render grid",
-   "where": "characters.js:2190"
+   "where": "characters.js:2231"
   },
   "characters.no_voice_lora_on_disk": {
    "text": "No voice LoRA on disk — train one via the Train tab",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters render grid",
-   "where": "characters.js:2195"
+   "where": "characters.js:2236"
   },
   "characters.no_voice_lora_train_one": {
    "text": "No voice LoRA — train one via the Train tab",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters open compose",
-   "where": "characters.js:2300"
+   "where": "characters.js:2341"
   },
   "characters.on_2_5_or_install": {
    "text": "on 2.5, or install the 2.3 pack from the Train tab. ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Needs LTX-2.3 — the 2.5 reference adapter is not published … yet. Use Image mode with Inspire for reference-guided work … on 2.5, or install the 2.3 pack from the Train tab. … (The same two routes the server names if you get here.)»",
-   "where": "characters.js:4877"
+   "where": "characters.js:4918"
   },
   "characters.on_this_mac_a_lora": {
    "text": "On this Mac a LoRA shapes the whole lip-sync render, which can make the mouth move less — lower its strength if the mouth barely moves.",
@@ -2300,22 +2305,22 @@
   "characters.one_prompt_controls_the_whole": {
    "text": "One prompt controls the whole {_kfMode}-keyframe shot; the Beat at(s) controls define segment timing. Write one continuous action with the beats described in order, plus audio cues.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder · placeholders {_kfMode} are filled in by the app",
-   "where": "characters.js:4779"
+   "where": "characters.js:4820"
   },
   "characters.opens_when_done": {
    "text": "opens when done",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update finish summary",
-   "where": "characters.js:4667"
+   "where": "characters.js:4708"
   },
   "characters.panel_restarts_and_you_can": {
    "text": "panel restarts, and you can switch back to 2.5 from the ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Ingredients needs LTX-2.3. Click to switch to LTX-2.3 - the … panel restarts, and you can switch back to 2.5 from the … LTX generation row in the engine menu.»",
-   "where": "characters.js:4885"
+   "where": "characters.js:4926"
   },
   "characters.part": {
    "text": "Part ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Part … failed to queue:»",
-   "where": "characters.js:1532"
+   "where": "characters.js:1566"
   },
   "characters.paused_by_instrumental": {
    "text": "paused by Instrumental",
@@ -2325,47 +2330,47 @@
   "characters.ph_control": {
    "text": "The new subject to paint onto the motion",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4796"
+   "where": "characters.js:4837"
   },
   "characters.ph_image": {
    "text": "How the picture moves, plus sound",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4784"
+   "where": "characters.js:4825"
   },
   "characters.ph_ingredients": {
    "text": "What's in the sheet: who, what, where",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4787"
+   "where": "characters.js:4828"
   },
   "characters.ph_keyframes": {
    "text": "One action, beat by beat, in order",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4778"
+   "where": "characters.js:4819"
   },
   "characters.ph_next": {
    "text": "What happens next",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4793"
+   "where": "characters.js:4834"
   },
   "characters.ph_shot": {
    "text": "Describe the shot: action, camera, sound",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4773"
+   "where": "characters.js:4814"
   },
   "characters.ph_sound": {
    "text": "The sound this clip should have",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4790"
+   "where": "characters.js:4831"
   },
   "characters.ph_start_end": {
    "text": "What happens from the first picture to the last",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4781"
+   "where": "characters.js:4822"
   },
   "characters.phosphene_installs_only_what_it": {
    "text": "Phosphene installs only what it renders with. Training runs against\n          LTX-2.3 and needs its own weights, so they are downloaded on demand\n          rather than shipped to everyone. Each download is resumable, and\n          nothing above is needed to render.{q8ExtraNote}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train check preflight · placeholders {q8ExtraNote} are filled in by the app",
-   "where": "characters.js:2938"
+   "where": "characters.js:2979"
   },
   "characters.pic_only_ltx_many": {
    "text": "Picture characters have no trained LTX look yet — start from a picture here, or switch to Hailuo H3 to use up to 3 pictures.",
@@ -2385,7 +2390,7 @@
   "characters.pick_quick_for_a_fast": {
    "text": "Pick Quick for a fast look or a style, not for a person — it has not ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Pick Quick for a fast look or a style, not for a person — it has not … held an identity in any measured run.»",
-   "where": "characters.js:1958"
+   "where": "characters.js:1999"
   },
   "characters.pick_speakers_for_lines": {
    "text": "pick characters for their voices",
@@ -2400,12 +2405,12 @@
   "characters.pika_h3_flex": {
    "text": "Pika H3 Flex",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4559"
+   "where": "characters.js:4600"
   },
   "characters.press_play_above_to_preview": {
    "text": "Press play above to preview, then start training.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload",
-   "where": "characters.js:3975"
+   "where": "characters.js:4016"
   },
   "characters.prompt_enhanced": {
    "text": "Prompt enhanced.",
@@ -2415,47 +2420,47 @@
   "characters.prompt_lines_help": {
    "text": "Spoken lines go on their own line, with who says it first, like Bizarro: Did you hear that?",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4772"
+   "where": "characters.js:4813"
   },
   "characters.q8_draft": {
    "text": "Q8 Draft",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4598"
+   "where": "characters.js:4639"
   },
   "characters.q8_pack_too_that_one": {
    "text": "Q8 pack too — that one's offered from Character mode when you get there.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train check preflight",
-   "where": "characters.js:2917"
+   "where": "characters.js:2958"
   },
   "characters.q8_pro_the_graded_default": {
    "text": "Q8 Pro — the graded default character recipe",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters quality",
-   "where": "characters.js:2079"
+   "where": "characters.js:2120"
   },
   "characters.q8_two_stage": {
    "text": "Q8 two-stage",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4594"
+   "where": "characters.js:4635"
   },
   "characters.queue": {
    "text": "Queue ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips · this label is the term “Queue”: the list of videos waiting to be made, one after another · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Queue … clips of up to … s each, one at a time — … this Mac’s own a2v speed applies per part, so this can take a while. Continue?»",
-   "where": "characters.js:1452"
+   "where": "characters.js:1486"
   },
   "characters.queue_this_training_job": {
    "text": "Queue this training job.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update button state",
-   "where": "characters.js:3729"
+   "where": "characters.js:3770"
   },
   "characters.queued_audio_video_clip_watch": {
    "text": "Queued Audio → Video clip · watch Now",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1784"
+   "where": "characters.js:1825"
   },
   "characters.queued_job_watch_the_now": {
    "text": "Queued · job {queued_id}. Watch the Now / Queue pane for progress.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start · placeholders {queued_id} are filled in by the app",
-   "where": "characters.js:3818"
+   "where": "characters.js:3859"
   },
   "characters.queueing": {
    "text": "Queueing…",
@@ -2465,27 +2470,27 @@
   "characters.queueing_part": {
    "text": "Queueing part ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain",
-   "where": "characters.js:1499"
+   "where": "characters.js:1533"
   },
   "characters.quick": {
    "text": "Quick",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1834"
+   "where": "characters.js:1875"
   },
   "characters.rank_8_has_measured_1": {
    "text": "rank 8 has measured 1.54e-04 and 1.98e-04 on real datasets — at or ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note",
-   "where": "characters.js:1963"
+   "where": "characters.js:2004"
   },
   "characters.ready_20_50_is_the": {
    "text": "ready · 20–50 is the sweet spot, more helps variety",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update counter",
-   "where": "characters.js:3441"
+   "where": "characters.js:3482"
   },
   "characters.remove": {
    "text": "Remove",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render thumbs",
-   "where": "characters.js:3416"
+   "where": "characters.js:3457"
   },
   "characters.render_a_fully_silent_clip": {
    "text": "render a fully silent clip. Pick a start under ",
@@ -2505,7 +2510,7 @@
   "characters.s_each_one_at_a": {
    "text": "s each, one at a time — ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Queue … clips of up to … s each, one at a time — … this Mac’s own a2v speed applies per part, so this can take a while. Continue?»",
-   "where": "characters.js:1452"
+   "where": "characters.js:1486"
   },
   "characters.s_is_past": {
    "text": " s) is past ",
@@ -2515,7 +2520,7 @@
   "characters.s_is_past_the_end": {
    "text": " s) is past the end of this file (",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Start at ( … s) is past the end of this file (»",
-   "where": "characters.js:1662"
+   "where": "characters.js:1703"
   },
   "characters.s_long_this_would": {
    "text": " s long) — this would ",
@@ -2530,7 +2535,7 @@
   "characters.s_the_rest_of_the": {
    "text": "s — the rest of the song was not queued. The clips made are safe in Outputs.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split stopped after … clips at … s — the rest of the song was not queued. The clips made are safe in Outputs.»",
-   "where": "characters.js:1577"
+   "where": "characters.js:1618"
   },
   "characters.sequence_each_part_starting_where": {
    "text": "sequence, each part starting where the last one’s mouth closed, ",
@@ -2540,7 +2545,7 @@
   "characters.set_a_trigger_word_first": {
    "text": "Set a trigger word first.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train auto caption",
-   "where": "characters.js:3553"
+   "where": "characters.js:3594"
   },
   "characters.set_up_the_music_engine": {
    "text": "Set up the music engine",
@@ -2550,22 +2555,22 @@
   "characters.short_captions_usually_train_weaker": {
    "text": "Short captions usually train weaker LoRAs. Continue anyway?",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start",
-   "where": "characters.js:3763"
+   "where": "characters.js:3804"
   },
   "characters.short_recommend_5_s": {
    "text": " (short — recommend ≥5 s)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload",
-   "where": "characters.js:3971"
+   "where": "characters.js:4012"
   },
   "characters.silent": {
    "text": "Silent",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters render grid",
-   "where": "characters.js:2196"
+   "where": "characters.js:2237"
   },
   "characters.smoke": {
    "text": "Smoke",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1867"
+   "where": "characters.js:1908"
   },
   "characters.song_loaded_drop_your_pictures": {
    "text": "Song loaded — drop your pictures, then Plan the video.",
@@ -2580,7 +2585,7 @@
   "characters.split": {
    "text": "Split ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain",
-   "where": "characters.js:1524"
+   "where": "characters.js:1558"
   },
   "characters.split_into": {
    "text": "Split into ",
@@ -2590,27 +2595,27 @@
   "characters.split_stopped_after": {
    "text": "Split stopped after ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split stopped after … clips at … s — the rest of the song was not queued. The clips made are safe in Outputs.»",
-   "where": "characters.js:1576"
+   "where": "characters.js:1617"
   },
   "characters.split_stopped_after_part": {
    "text": "Split stopped after part ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain",
-   "where": "characters.js:1495"
+   "where": "characters.js:1529"
   },
   "characters.standard": {
    "text": "Standard",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1868"
+   "where": "characters.js:1909"
   },
   "characters.start_at": {
    "text": "Start at (",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1661"
+   "where": "characters.js:1702"
   },
   "characters.start_at_is_already_past": {
    "text": "Start at is already past the end of this file.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips",
-   "where": "characters.js:1450"
+   "where": "characters.js:1484"
   },
   "characters.start_from_pic": {
    "text": "Start from {name}'s picture",
@@ -2625,7 +2630,7 @@
   "characters.starting_817_mb_one_time": {
    "text": "Starting… (~817 MB, one-time)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles download sample character",
-   "where": "characters.js:2103"
+   "where": "characters.js:2144"
   },
   "characters.stop": {
    "text": "Stop",
@@ -2640,12 +2645,17 @@
   "characters.submitted_watch_now_recent": {
    "text": "Submitted. Watch Now / Recent.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1776"
+   "where": "characters.js:1817"
   },
   "characters.the_end_of_this_file": {
    "text": "the end of this file (",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «s) is past … the end of this file ( … s long) — this would … render a fully silent clip. Pick a start under»",
    "where": "characters.js:1055"
+  },
+  "characters.the_job_is_no_longer_in": {
+   "text": "the job is no longer in the queue",
+   "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles wait for job",
+   "where": "characters.js:1462"
   },
   "characters.the_music_engine_is_installed": {
    "text": "The music engine is installed.",
@@ -2670,7 +2680,7 @@
   "characters.the_same_two_routes_the": {
    "text": "(The same two routes the server names if you get here.)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable",
-   "where": "characters.js:4878"
+   "where": "characters.js:4919"
   },
   "characters.the_sung_line": {
    "text": "the sung line",
@@ -2685,12 +2695,12 @@
   "characters.this_character_has_no_voice": {
    "text": "This character has no voice LoRA — Turbo (audio skip-guidance) ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters open compose · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This character has no voice LoRA — Turbo (audio skip-guidance) … is unavailable. Train a voice via the Train tab to enable.»",
-   "where": "characters.js:2320"
+   "where": "characters.js:2361"
   },
   "characters.this_file_s_length_is": {
    "text": "This file’s length is not known yet — wait for the upload to finish, or re-drop it.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips",
-   "where": "characters.js:1444"
+   "where": "characters.js:1478"
   },
   "characters.this_freezes_the_mouth": {
    "text": "This freezes the mouth: ",
@@ -2700,7 +2710,7 @@
   "characters.this_length_fits_one_window": {
    "text": "this length fits one window — pick a longer clip",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles render windows slots from plan · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «this length fits one window — pick a longer clip … windows · window 1 is the prompt above · blank holds the last moment»",
-   "where": "characters.js:4418"
+   "where": "characters.js:4459"
   },
   "characters.this_mac_renders_audio_video": {
    "text": "This Mac renders Audio → Video up to {cap} px on the longer side — size adjusted to fit.",
@@ -2710,17 +2720,17 @@
   "characters.this_mac_s_own_a2v": {
    "text": "this Mac’s own a2v speed applies per part, so this can take a while. Continue?",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Queue … clips of up to … s each, one at a time — … this Mac’s own a2v speed applies per part, so this can take a while. Continue?»",
-   "where": "characters.js:1453"
+   "where": "characters.js:1487"
   },
   "characters.this_mac_trains_on_the": {
    "text": "This Mac trains on the compact profile (rank 4–8, 384–448px, capped steps), so a style adapter here will be a light touch. No style preset has been graded.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note",
-   "where": "characters.js:1939"
+   "where": "characters.js:1980"
   },
   "characters.this_one_has_gb_the": {
    "text": "This one has {ram} GB — the trainer runs out of memory before it ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train apply ram gate · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This one has {ram} GB — the trainer runs out of memory before it … finishes on this Mac, every time. You can still use characters: … try the sample character below, or a community-trained one.» · placeholders {ram} are filled in by the app",
-   "where": "characters.js:2766"
+   "where": "characters.js:2807"
   },
   "characters.this_picture_s_mouth_looks": {
    "text": "This picture’s mouth looks open — lip-sync tends to ",
@@ -2730,62 +2740,62 @@
   "characters.train_character": {
    "text": "Train Character",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start label text · this label is the term “Train Character”: teaching the model a character from the user's photos (takes a while, runs on the Mac)",
-   "where": "characters.js:3846"
+   "where": "characters.js:3887"
   },
   "characters.train_character_voice": {
    "text": "Train Character + Voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start label text",
-   "where": "characters.js:3845"
+   "where": "characters.js:3886"
   },
   "characters.train_download_retry": {
    "text": "Press the button to try again.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train install",
-   "where": "characters.js:3028"
+   "where": "characters.js:3069"
   },
   "characters.train_download_started": {
    "text": "Downloading… it continues if you leave this page.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train install",
-   "where": "characters.js:3006"
+   "where": "characters.js:3047"
   },
   "characters.train_download_stopped": {
    "text": "The download stopped before it finished.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train install",
-   "where": "characters.js:3027"
+   "where": "characters.js:3068"
   },
   "characters.train_downloading_pct": {
    "text": "Downloading…{pct} It continues if you leave this page.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train install · placeholders {pct} are filled in by the app",
-   "where": "characters.js:3024"
+   "where": "characters.js:3065"
   },
   "characters.train_style": {
    "text": "Train Style",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start label text",
-   "where": "characters.js:3843"
+   "where": "characters.js:3884"
   },
   "characters.train_try_again": {
    "text": "Try the download again",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train install note",
-   "where": "characters.js:3055"
+   "where": "characters.js:3096"
   },
   "characters.training_a_character_needs_a": {
    "text": "Training a character needs a Mac with {minRam} GB or more",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train apply ram gate · placeholders {minRam} are filled in by the app",
-   "where": "characters.js:2764"
+   "where": "characters.js:2805"
   },
   "characters.trigger_word_is_too_long": {
    "text": "Trigger word is too long (max 32).",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update auto caption state",
-   "where": "characters.js:3652"
+   "where": "characters.js:3693"
   },
   "characters.trigger_word_must_be_3": {
    "text": "Trigger word must be 3+ characters.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update auto caption state",
-   "where": "characters.js:3651"
+   "where": "characters.js:3692"
   },
   "characters.trigger_word_required": {
    "text": "Trigger word required.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start",
-   "where": "characters.js:3748"
+   "where": "characters.js:3789"
   },
   "characters.try_again": {
    "text": "Try again",
@@ -2795,7 +2805,7 @@
   "characters.try_again_2": {
    "text": " — try again.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles download sample character · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Download failed: … — try again.»",
-   "where": "characters.js:2127"
+   "where": "characters.js:2168"
   },
   "characters.try_the_repair_again": {
    "text": "Try the repair again",
@@ -2805,7 +2815,7 @@
   "characters.try_the_sample_character_below": {
    "text": "try the sample character below, or a community-trained one.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train apply ram gate · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This one has {ram} GB — the trainer runs out of memory before it … finishes on this Mac, every time. You can still use characters: … try the sample character below, or a community-trained one.»",
-   "where": "characters.js:2768"
+   "where": "characters.js:2809"
   },
   "characters.type_a_prompt_before_enhancing": {
    "text": "Type a prompt before enhancing it.",
@@ -2815,7 +2825,7 @@
   "characters.under_64_gb": {
    "text": "under 64 GB",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note",
-   "where": "characters.js:1944"
+   "where": "characters.js:1985"
   },
   "characters.undo": {
    "text": "Undo",
@@ -2825,37 +2835,37 @@
   "characters.unsupported_audio_type_use_wav": {
    "text": "Unsupported audio type {ext} — use WAV / MP3 / M4A / FLAC.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload · placeholders {ext} are filled in by the app",
-   "where": "characters.js:3919"
+   "where": "characters.js:3960"
   },
   "characters.upload_a_clip_to_enable": {
    "text": "upload a clip to enable",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render voice",
-   "where": "characters.js:4065"
+   "where": "characters.js:4106"
   },
   "characters.upload_at_least_one_training": {
    "text": "Upload at least one training image first — the voice clip attaches to that dataset.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload",
-   "where": "characters.js:3911"
+   "where": "characters.js:3952"
   },
   "characters.upload_error": {
    "text": "Upload error: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload files",
-   "where": "characters.js:3292"
+   "where": "characters.js:3333"
   },
   "characters.upload_failed": {
    "text": "upload failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters handle audio upload",
-   "where": "characters.js:2389"
+   "where": "characters.js:2430"
   },
   "characters.upload_failed_2": {
    "text": "Upload failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload files",
-   "where": "characters.js:3314"
+   "where": "characters.js:3355"
   },
   "characters.uploaded_but_training_skipped": {
    "text": "(uploaded but training skipped)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render voice",
-   "where": "characters.js:4053"
+   "where": "characters.js:4094"
   },
   "characters.uploading_audio": {
    "text": "Uploading audio…",
@@ -2870,32 +2880,32 @@
   "characters.using_a_trained_character_afterward": {
    "text": " Using a trained character afterward needs the separate 30 GB ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train check preflight · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Using a trained character afterward needs the separate 30 GB … Q8 pack too — that one's offered from Character mode when you get there.»",
-   "where": "characters.js:2916"
+   "where": "characters.js:2957"
   },
   "characters.vocal_separation_did_not_install": {
    "text": "Vocal separation did not install - press Try again just above, or untick “Listen to the voice only”.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1692"
+   "where": "characters.js:1733"
   },
   "characters.voice_clip_ready_mb": {
    "text": "Voice clip ready ({sizeMB} MB{durMsg}). ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Voice clip ready ({sizeMB} MB{durMsg}). … Press play above to preview, then start training.» · placeholders {durMsg} {sizeMB} are filled in by the app",
-   "where": "characters.js:3974"
+   "where": "characters.js:4015"
   },
   "characters.voice_clip_too_large_mb": {
    "text": "Voice clip too large ({v} MB) — max 50 MB.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload · placeholders {v} are filled in by the app",
-   "where": "characters.js:3925"
+   "where": "characters.js:3966"
   },
   "characters.voice_upload_failed": {
    "text": "Voice upload failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload",
-   "where": "characters.js:3937"
+   "where": "characters.js:3978"
   },
   "characters.wait_for_the_current_render": {
    "text": "Wait for the current render to finish first.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips",
-   "where": "characters.js:1441"
+   "where": "characters.js:1475"
   },
   "characters.what_gives_out_is_the": {
    "text": "What gives out is the picture, not the sound: the audio plays to the ",
@@ -2905,7 +2915,7 @@
   "characters.what_happens_next_the_action": {
    "text": "What happens next — the action, the camera, and the sound. Hailuo H3 carries on from the last 17 frames and their sound.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4794"
+   "where": "characters.js:4835"
   },
   "characters.who_is_in_it": {
    "text": "Who's in it",
@@ -2920,12 +2930,12 @@
   "characters.window": {
    "text": "Window ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles render windows slots from plan",
-   "where": "characters.js:4438"
+   "where": "characters.js:4479"
   },
   "characters.windows_window_1_is_the": {
    "text": " windows · window 1 is the prompt above · blank holds the last moment",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles render windows slots from plan · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «this length fits one window — pick a longer clip … windows · window 1 is the prompt above · blank holds the last moment»",
-   "where": "characters.js:4419"
+   "where": "characters.js:4460"
   },
   "characters.without_it_the_model_is": {
    "text": "Without it the model is only asked in words for a track with no vocal line. ",
@@ -2940,7 +2950,7 @@
   "characters.yet_use_image_mode_with": {
    "text": "yet. Use Image mode with Inspire for reference-guided work ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Needs LTX-2.3 — the 2.5 reference adapter is not published … yet. Use Image mode with Inspire for reference-guided work … on 2.5, or install the 2.3 pack from the Train tab. … (The same two routes the server names if you get here.)»",
-   "where": "characters.js:4876"
+   "where": "characters.js:4917"
   },
   "characters.you_can_keep_using_phosphene": {
    "text": "You can keep using Phosphene. Compose unlocks by itself when it finishes.",
@@ -2950,7 +2960,7 @@
   "characters.you_can_re_check_any": {
    "text": "You can re-check any adapter yourself:",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render verdict banner",
-   "where": "characters.js:4144"
+   "where": "characters.js:4185"
   },
   "characters.your_prompt_changed_while_enhance": {
    "text": "Your prompt changed while Enhance was working, so it was kept.",
@@ -29446,22 +29456,22 @@
   "voices.char_many_voices": {
    "text": "{names} (from characters)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices sync render field · placeholders {names} are filled in by the app",
-   "where": "characters.js:5330"
+   "where": "characters.js:5371"
   },
   "voices.char_one_voice": {
    "text": "{name} (from character)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices sync render field · placeholders {name} are filled in by the app",
-   "where": "characters.js:5328"
+   "where": "characters.js:5369"
   },
   "voices.choose": {
    "text": "Choose or record a clip first.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices upload",
-   "where": "characters.js:5153"
+   "where": "characters.js:5194"
   },
   "voices.cleaning_job": {
    "text": "Cleaning voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices job label",
-   "where": "characters.js:5254"
+   "where": "characters.js:5295"
   },
   "voices.close": {
    "text": "Close",
@@ -29482,32 +29492,32 @@
   "voices.dynamic_drop_main": {
    "text": "Drop an audio or video file here, or click to choose one",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices show file",
-   "where": "characters.js:5096"
+   "where": "characters.js:5137"
   },
   "voices.dynamic_from_character": {
    "text": "From the character",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices options",
-   "where": "characters.js:4989"
+   "where": "characters.js:5030"
   },
   "voices.dynamic_record_mic": {
    "text": "Record with the microphone",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices record",
-   "where": "characters.js:5138"
+   "where": "characters.js:5179"
   },
   "voices.dynamic_voice": {
    "text": "Voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices character field",
-   "where": "characters.js:5169"
+   "where": "characters.js:5210"
   },
   "voices.empty_library_dl": {
    "text": "No saved voices yet. Add one below: 10 to 60 seconds of someone talking is enough. Phosphene cleans it and learns the voice on its own. The first voice also downloads about 29 GB of model files.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh",
-   "where": "characters.js:5042"
+   "where": "characters.js:5083"
   },
   "voices.file_chosen": {
    "text": "Chosen: {name}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices show file · placeholders {name} are filled in by the app",
-   "where": "characters.js:5096"
+   "where": "characters.js:5137"
   },
   "voices.from_character": {
    "text": "From the character",
@@ -29518,7 +29528,7 @@
   "voices.from_characters": {
    "text": "Also ready, from your trained characters: {names}.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh · placeholders {names} are filled in by the app",
-   "where": "characters.js:5047"
+   "where": "characters.js:5088"
   },
   "voices.intro": {
    "text": "Save a voice once. Use it in new videos, give it to a character, or re-voice a clip you already made.",
@@ -29533,7 +29543,7 @@
   "voices.load_failed": {
    "text": "Could not load voices",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh",
-   "where": "characters.js:5013"
+   "where": "characters.js:5054"
   },
   "voices.manage_aria": {
    "text": "Your voices",
@@ -29548,72 +29558,72 @@
   "voices.mark_no_voice": {
    "text": "No voice yet: the model voices {name}. Click to add a voice.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voice mark html · placeholders {name} are filled in by the app",
-   "where": "characters.js:5404"
+   "where": "characters.js:5445"
   },
   "voices.mark_own_voice": {
    "text": "{name} speaks in their own voice · click for this shot's voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voice mark html · placeholders {name} are filled in by the app",
-   "where": "characters.js:5398"
+   "where": "characters.js:5439"
   },
   "voices.mark_speaks_in": {
    "text": "{name} speaks in {voice} · click for this shot's voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voice mark html · placeholders {name} {voice} are filled in by the app",
-   "where": "characters.js:5397"
+   "where": "characters.js:5438"
   },
   "voices.menu_add_head": {
    "text": "{name} has no voice yet",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open · placeholders {name} are filled in by the app",
-   "where": "characters.js:5429"
+   "where": "characters.js:5470"
   },
   "voices.menu_how_head": {
    "text": "How the voice goes in",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open",
-   "where": "characters.js:5442"
+   "where": "characters.js:5483"
   },
   "voices.menu_keep_head": {
    "text": "Give them a voice for good",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open",
-   "where": "characters.js:5447"
+   "where": "characters.js:5488"
   },
   "voices.menu_library": {
    "text": "Your voices…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open",
-   "where": "characters.js:5451"
+   "where": "characters.js:5492"
   },
   "voices.menu_model": {
    "text": "Let the model voice them",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open",
-   "where": "characters.js:5432"
+   "where": "characters.js:5473"
   },
   "voices.menu_new": {
    "text": "Add a new voice…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open",
-   "where": "characters.js:5451"
+   "where": "characters.js:5492"
   },
   "voices.menu_own": {
    "text": "Their own voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open",
-   "where": "characters.js:5431"
+   "where": "characters.js:5472"
   },
   "voices.menu_own_named": {
    "text": "Their own ({voice})",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open · placeholders {voice} are filled in by the app",
-   "where": "characters.js:5431"
+   "where": "characters.js:5472"
   },
   "voices.menu_shot_head": {
    "text": "This shot's voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open",
-   "where": "characters.js:5429"
+   "where": "characters.js:5470"
   },
   "voices.menu_this_shot": {
    "text": "{voice}, this shot",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open · placeholders {voice} are filled in by the app",
-   "where": "characters.js:5436"
+   "where": "characters.js:5477"
   },
   "voices.menu_use": {
    "text": "Give them {voice}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open · placeholders {voice} are filled in by the app",
-   "where": "characters.js:5448"
+   "where": "characters.js:5489"
   },
   "voices.method": {
    "text": "How",
@@ -29624,17 +29634,17 @@
   "voices.min_left": {
    "text": "about {n} min left",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state · placeholders {n} are filled in by the app",
-   "where": "characters.js:5001"
+   "where": "characters.js:5042"
   },
   "voices.model_voice": {
    "text": "The model’s own voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices options",
-   "where": "characters.js:4991"
+   "where": "characters.js:5032"
   },
   "voices.model_voice_short": {
    "text": "The model's voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices sync render field",
-   "where": "characters.js:5332"
+   "where": "characters.js:5373"
   },
   "voices.name": {
    "text": "Name",
@@ -29645,7 +29655,7 @@
   "voices.name_first": {
    "text": "Give the voice a name first.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices upload",
-   "where": "characters.js:5154"
+   "where": "characters.js:5195"
   },
   "voices.name_placeholder": {
    "text": "Who is talking?",
@@ -29661,7 +29671,7 @@
   "voices.none": {
    "text": "No saved voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices options",
-   "where": "characters.js:4991"
+   "where": "characters.js:5032"
   },
   "voices.oneshot_voice": {
    "text": "Voice",
@@ -29678,7 +29688,7 @@
   "voices.queued": {
    "text": "Training added to the queue.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices train",
-   "where": "characters.js:5202"
+   "where": "characters.js:5243"
   },
   "voices.record_mic": {
    "text": "Record with the microphone",
@@ -29689,12 +29699,12 @@
   "voices.recorded": {
    "text": "Recording ready. Play it, then save your voice.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices record",
-   "where": "characters.js:5140"
+   "where": "characters.js:5181"
   },
   "voices.recording": {
    "text": "Recording… Speak for 10–60 seconds.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices record",
-   "where": "characters.js:5145"
+   "where": "characters.js:5186"
   },
   "voices.reference_short": {
    "text": "Voice sample · with References",
@@ -29705,27 +29715,27 @@
   "voices.remove": {
    "text": "Remove",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh",
-   "where": "characters.js:5039"
+   "where": "characters.js:5080"
   },
   "voices.remove_confirm": {
    "text": "Remove the voice “{name}”? Characters using it go back to no saved voice.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices remove · placeholders {name} are filled in by the app",
-   "where": "characters.js:5184"
+   "where": "characters.js:5225"
   },
   "voices.removed": {
    "text": "Removed “{name}”.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices remove · placeholders {name} are filled in by the app",
-   "where": "characters.js:5190"
+   "where": "characters.js:5231"
   },
   "voices.revoice_find_job": {
    "text": "Re-voice · finding the lines",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices job label",
-   "where": "characters.js:5256"
+   "where": "characters.js:5297"
   },
   "voices.revoice_job": {
    "text": "Re-voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices job label",
-   "where": "characters.js:5257"
+   "where": "characters.js:5298"
   },
   "voices.revoice_line": {
    "text": "Swap the voice of any line in a finished video or audio file.",
@@ -29746,7 +29756,7 @@
   "voices.sample_seconds": {
    "text": "{n} s sample",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh · placeholders {n} are filled in by the app",
-   "where": "characters.js:5032"
+   "where": "characters.js:5073"
   },
   "voices.save": {
    "text": "Save voice",
@@ -29757,17 +29767,17 @@
   "voices.saved_learning_any": {
    "text": "Saved. Phosphene is learning this voice now, in the queue. It takes several minutes; you can close this window.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices upload",
-   "where": "characters.js:5162"
+   "where": "characters.js:5203"
   },
   "voices.saving": {
    "text": "Saving voice…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices upload",
-   "where": "characters.js:5157"
+   "where": "characters.js:5198"
   },
   "voices.shot_model_voice": {
    "text": "This shot: the model's own voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices sync render field",
-   "where": "characters.js:5359"
+   "where": "characters.js:5400"
   },
   "voices.shot_reset_title": {
    "text": "Back to the characters' own voices",
@@ -29777,47 +29787,47 @@
   "voices.shot_voice": {
    "text": "This shot speaks in {name}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices sync render field · placeholders {name} are filled in by the app",
-   "where": "characters.js:5362"
+   "where": "characters.js:5403"
   },
   "voices.shot_voice_rest": {
    "text": "Lines without their own voice speak in {name}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices sync render field · placeholders {name} are filled in by the app",
-   "where": "characters.js:5361"
+   "where": "characters.js:5402"
   },
   "voices.speaker_auto": {
    "text": "Use the description made from the sample",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices edit speaker",
-   "where": "characters.js:5231"
+   "where": "characters.js:5272"
   },
   "voices.speaker_edit": {
    "text": "Change",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices speaker row",
-   "where": "characters.js:5216"
+   "where": "characters.js:5257"
   },
   "voices.speaker_example": {
    "text": "a man in his fifties with a deep, slightly raspy voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices edit speaker",
-   "where": "characters.js:5227"
+   "where": "characters.js:5268"
   },
   "voices.speaker_hint": {
    "text": "Re-voice shows this person in every take, so the voice stays the one you describe.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices edit speaker",
-   "where": "characters.js:5228"
+   "where": "characters.js:5269"
   },
   "voices.speaker_label": {
    "text": "Who is speaking",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices speaker row",
-   "where": "characters.js:5214"
+   "where": "characters.js:5255"
   },
   "voices.speaker_save": {
    "text": "Save",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices edit speaker",
-   "where": "characters.js:5230"
+   "where": "characters.js:5271"
   },
   "voices.speaker_saved": {
    "text": "Saved. New Re-voice takes show this person.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices save speaker",
-   "where": "characters.js:5246"
+   "where": "characters.js:5287"
   },
   "voices.speakers_lines": {
    "text": "Write each line with the character's name, like Bizarro: Did you hear that? One character picked? A line in quotes is theirs. Anyone without a saved voice keeps the voice the model gave them.",
@@ -29827,67 +29837,67 @@
   "voices.state_cleaning": {
    "text": "Cleaning the clip…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state",
-   "where": "characters.js:5005"
+   "where": "characters.js:5046"
   },
   "voices.state_failed": {
    "text": "Did not finish",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state",
-   "where": "characters.js:5007"
+   "where": "characters.js:5048"
   },
   "voices.state_training": {
    "text": "Training…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state",
-   "where": "characters.js:5003"
+   "where": "characters.js:5044"
   },
   "voices.state_training_steps": {
    "text": "Training · step {step} of {total}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state · placeholders {step} {total} are filled in by the app",
-   "where": "characters.js:5002"
+   "where": "characters.js:5043"
   },
   "voices.state_untrained": {
    "text": "Not trained yet",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state",
-   "where": "characters.js:5008"
+   "where": "characters.js:5049"
   },
   "voices.state_waiting": {
    "text": "Waiting its turn in the queue",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state",
-   "where": "characters.js:4998"
+   "where": "characters.js:5039"
   },
   "voices.still_training": {
    "text": "still training",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices pick list",
-   "where": "characters.js:4984"
+   "where": "characters.js:5025"
   },
   "voices.stop": {
    "text": "Stop recording",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices record",
-   "where": "characters.js:5144"
+   "where": "characters.js:5185"
   },
   "voices.train": {
    "text": "Train this voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh",
-   "where": "characters.js:5038"
+   "where": "characters.js:5079"
   },
   "voices.trained": {
    "text": "Ready",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state",
-   "where": "characters.js:5006"
+   "where": "characters.js:5047"
   },
   "voices.training_job": {
    "text": "Training voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices job label",
-   "where": "characters.js:5255"
+   "where": "characters.js:5296"
   },
   "voices.try_again": {
    "text": "Try again",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh",
-   "where": "characters.js:5038"
+   "where": "characters.js:5079"
   },
   "voices.used_by": {
    "text": "Used by {names}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh · placeholders {names} are filled in by the app",
-   "where": "characters.js:5028"
+   "where": "characters.js:5069"
   },
   "voices.voice": {
    "text": "Voice",

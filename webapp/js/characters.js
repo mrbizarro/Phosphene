@@ -1410,26 +1410,60 @@ let _a2vSplitCancel = false;
 // chain that queued duplicate parts and reset the first one's cancel flag.
 let _a2vSplitRunning = false;
 function audioStudioSplitCancel() { _a2vSplitCancel = true; }
+// PZWH2VYA (1 Dec 2026): this used to give up after a fixed 40 minutes and
+// report the part as "did not finish (timed out)" while the render carried
+// on — on a 24 GB Mac one clip can take longer than that, so a healthy split
+// stopped after part 1. The wait now follows the job's REAL state on the
+// server: it keeps waiting for as long as the job is queued or running (it
+// sits in /status current/queue), returns its outcome once it reaches
+// history, and gives up only when the job is gone from /status altogether,
+// or when a RUNNING job (or an unreachable panel) has shown no new progress
+// or log line for hours. The server has its own idle watchdogs that fail a
+// truly stuck render long before that.
 async function _waitForJob(jobId, onProgress) {
-  const started = Date.now();
-  const timeoutMs = 40 * 60 * 1000;   // generous over the measured 10-25 min a2v ceiling
-  while (Date.now() - started < timeoutMs) {
+  const _A2V_WAIT_POLL_MS = 4000;
+  const _A2V_WAIT_GONE_MS = 3 * 60 * 1000;          // missing from /status this long = gone
+  const _A2V_WAIT_STALL_MS = 3 * 60 * 60 * 1000;    // running, nothing new this long = stalled
+  let lastSeen = Date.now();
+  let lastChange = Date.now();
+  let lastSign = null;
+  for (;;) {
     if (_a2vSplitCancel) return { status: 'cancelled' };
+    if (Date.now() - lastChange > _A2V_WAIT_STALL_MS) {
+      return { status: 'stalled',
+               error: T('characters.no_progress_for_3_hours', 'no progress for 3 hours') };
+    }
     try {
       const r = await fetch('/status');
       const s = await r.json();
-      const all = [].concat(s.current ? [s.current] : [], s.queue || [], s.history || []);
-      const job = all.find(j => j && j.id === jobId);
-      if (job) {
-        if (job.status === 'done') return { status: 'done', output_path: job.output_path };
-        if (job.status === 'failed' || job.status === 'error') return { status: job.status, error: job.error };
-        if (job.status === 'stopped' || job.status === 'cancelled') return { status: job.status };
-        if (onProgress) onProgress(job.status === 'running' ? 'rendering…' : 'queued…');
+      const now = Date.now();
+      const cur = (s.current && s.current.id === jobId) ? s.current : null;
+      const queued = cur ? null : (s.queue || []).find(j => j && j.id === jobId);
+      const past = (cur || queued) ? null : (s.history || []).find(j => j && j.id === jobId);
+      if (past) {
+        if (past.status === 'done') return { status: 'done', output_path: past.output_path };
+        if (past.status === 'stopped' || past.status === 'cancelled') return { status: past.status };
+        return { status: past.status || 'failed', error: past.error };
       }
-    } catch (e) { /* transient network hiccup — keep polling */ }
-    await new Promise(res => setTimeout(res, 4000));
+      if (cur || queued) {
+        lastSeen = now;
+        const job = cur || queued;
+        if (cur && cur.status !== 'queued') {
+          // Running: progress or a new log line counts as alive.
+          const log = s.log || [];
+          const sign = JSON.stringify([job.progress || null, log.length ? log[log.length - 1] : '']);
+          if (sign !== lastSign) { lastSign = sign; lastChange = now; }
+        } else {
+          lastChange = now;   // waiting in the queue is not a stall
+        }
+        if (onProgress) onProgress(cur && cur.status !== 'queued' ? 'rendering…' : 'queued…');
+      } else if (now - lastSeen > _A2V_WAIT_GONE_MS) {
+        return { status: 'vanished',
+                 error: T('characters.the_job_is_no_longer_in', 'the job is no longer in the queue') };
+      }
+    } catch (e) { /* panel unreachable for a moment — keep polling */ }
+    await new Promise(res => setTimeout(res, _A2V_WAIT_POLL_MS));
   }
-  return null;   // timed out
 }
 async function audioStudioSplitIntoClips(capSec) {
   if (_a2vSplitRunning) {
@@ -1480,11 +1514,11 @@ async function _a2vSplitChain(capSec, totalDur, fromSec, n) {
   const audioConditioningScale = (acsEl && !acsEl.dataset.auto) ? parseFloat(acsEl.value) : null;
   const stemAutoEl = document.getElementById('audioStudioStemAuto');
   const stemAuto = !!(stemAutoEl && stemAutoEl.checked);
-  // LIPSYNC-4: each closed-mouth anchor sits a little before its part's end,
-  // so the parts overlap and the song needs MORE parts than the first
-  // estimate. Loop until the rendered audio reaches the end of the file; `n`
-  // is re-estimated as it goes. A non-advancing anchor falls back to the
-  // plain cut, and a hard ceiling stops any runaway.
+  // LIPSYNC-4: loop until the rendered audio reaches the end of the file; `n`
+  // is re-estimated as it goes (a clip the server delivered shorter than
+  // planned needs one more part). Parts never overlap since PZWH2VYA: each
+  // starts at the previous part's measured end. A non-advancing answer falls
+  // back to the plain cut, and a hard ceiling stops any runaway.
   const EPS = 0.05;
   const maxParts = 2 * n + 2;
   let nextStart = fromSec;
@@ -1546,13 +1580,20 @@ async function _a2vSplitChain(capSec, totalDur, fromSec, n) {
       return;
     }
     done = i + 1;
-    const partEnd = nextStart + partDur;
+    // PZWH2VYA: the part PLAYS frames / 24 s of the song (every one of its
+    // 8k+1 frames is in the file, and the sound runs that long), which is a
+    // little MORE than partDur once frames are rounded up. Ending the part at
+    // nextStart + partDur made the next part start inside this one, so the
+    // joined film repeated up to 0.33 s at every seam.
+    const partEnd = nextStart + frames / 24;
     if (partEnd < totalDur - EPS) {
-      // Anchor the NEXT part on THIS part's own closed-mouth frame — the
-      // same primitive "Continue the song" uses — instead of a naive fixed
-      // cut, so the joins don't show a mid-syllable jump. Falls back to the
-      // naive cut (still correct, just un-anchored) if the probe fails or
-      // the anchor would not move the song forward.
+      // Open the NEXT part on THIS part's own closed-mouth frame — the same
+      // primitive "Continue the song" uses — so the picture at the join
+      // starts on a closed mouth. The SONG continues exactly where this part
+      // ends (the server measures the delivered clip): the anchor only
+      // picks the picture and never rewinds the audio (PZWH2VYA). Falls back
+      // to the plain cut (still correct, just un-anchored) if the probe fails
+      // or its answer is not this part's end.
       let anchored = false;
       try {
         const cr = await fetch('/a2v/continue_song', { method: 'POST', body: new URLSearchParams({ clip: result.output_path }) });
@@ -1562,7 +1603,7 @@ async function _a2vSplitChain(capSec, totalDur, fromSec, n) {
             && at > nextStart + EPS && at <= partEnd + EPS) {
           imagePath = cres.anchor_image;
           cropFocus = '';
-          nextStart = at;
+          nextStart = at;          // the delivered clip's measured end
           anchored = true;
         }
       } catch (e) { /* fall through to the plain cut */ }

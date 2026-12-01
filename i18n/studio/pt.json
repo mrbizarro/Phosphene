@@ -6632,7 +6632,9 @@
   "yourProModal.close": "Fechar",
   "yourProModal.title.close": "Fechar",
   "yourProModal.your_licence": "Sua licença",
-  "yourProTitle.your_pro": "Seu Pro"
+  "yourProTitle.your_pro": "Seu Pro",
+  "characters.no_progress_for_3_hours": "sem progresso há 3 horas",
+  "characters.the_job_is_no_longer_in": "o trabalho não está mais na fila"
  },
  "source": {
   "a2vEngineGroup.aria-label.lip_sync_engine": "274870c4f1",

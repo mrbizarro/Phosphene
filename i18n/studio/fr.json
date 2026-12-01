@@ -6632,7 +6632,9 @@
   "yourProModal.close": "Fermer",
   "yourProModal.title.close": "Fermer",
   "yourProModal.your_licence": "Votre licence",
-  "yourProTitle.your_pro": "Votre Pro"
+  "yourProTitle.your_pro": "Votre Pro",
+  "characters.no_progress_for_3_hours": "aucune progression depuis 3 heures",
+  "characters.the_job_is_no_longer_in": "la tâche n’est plus dans la file"
  },
  "source": {
   "a2vEngineGroup.aria-label.lip_sync_engine": "274870c4f1",

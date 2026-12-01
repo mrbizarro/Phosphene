@@ -6605,7 +6605,9 @@
   "yourProModal.close": "Schließen",
   "yourProModal.title.close": "Schließen",
   "yourProModal.your_licence": "Deine Lizenz",
-  "yourProTitle.your_pro": "Dein Pro"
+  "yourProTitle.your_pro": "Dein Pro",
+  "characters.no_progress_for_3_hours": "seit 3 Stunden kein Fortschritt",
+  "characters.the_job_is_no_longer_in": "der Auftrag ist nicht mehr in der Warteschlange"
  },
  "source": {
   "a2vEngineGroup.aria-label.lip_sync_engine": "274870c4f1",

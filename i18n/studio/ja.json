@@ -6572,7 +6572,9 @@
   "yourProModal.close": "閉じる",
   "yourProModal.title.close": "閉じる",
   "yourProModal.your_licence": "ライセンス",
-  "yourProTitle.your_pro": "Proの内容"
+  "yourProTitle.your_pro": "Proの内容",
+  "characters.no_progress_for_3_hours": "3 時間進行がありません",
+  "characters.the_job_is_no_longer_in": "ジョブがキューにありません"
  },
  "source": {
   "a2vEngineGroup.aria-label.lip_sync_engine": "274870c4f1",

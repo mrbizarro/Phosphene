@@ -19890,6 +19890,61 @@ def _ming_fetch_bg(target_dir: Path, push_log, runner=None) -> None:
             pass
 
 
+def _ming_broken_link(target: Path) -> Path | None:
+    """The first link on the way to `target` that points nowhere (an unplugged drive, a deleted folder)."""
+    for p in (target, *target.parents):
+        try:
+            if p.is_symlink() and not p.exists():
+                return p
+        except OSError:
+            return p
+    return None
+
+
+def _ming_dest_problem(target: Path) -> str | None:
+    """Make sure the Ming folder exists and is writable. Returns a plain message naming the folder
+    problem, or None when it's fine."""
+    def _why(exc: OSError) -> str:
+        broken = _ming_broken_link(target)
+        if broken is not None:
+            try:
+                where = os.readlink(broken)
+            except OSError:
+                where = "a place that is gone"
+            return (f"{broken} is a link to {where}, which can't be reached. If you moved the models "
+                    "folder, plug in that drive or point the link at the new folder, then try again.")
+        code = getattr(exc, "errno", None)
+        if code in (errno.EACCES, errno.EPERM):
+            return "Phosphene isn't allowed to write there. Check the folder's permissions (Get Info > Sharing & Permissions)."
+        if code == errno.EROFS:
+            return "that disk is read-only."
+        if code == errno.ENOSPC:
+            return "that disk is full."
+        if code == errno.ENOTDIR or isinstance(exc, FileExistsError):
+            return "something that isn't a folder is in the way on that path."
+        return exc.strerror or str(exc)
+
+    prefix = f"Can't download Ming-Image 0.2 Design into {target}: "
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        return prefix + _why(exc)
+    if not target.is_dir():
+        return prefix + "something that isn't a folder is in the way on that path."
+    probe = target / f".phosphene-write-test-{os.getpid()}"
+    try:
+        with open(probe, "wb") as fh:
+            fh.write(b"ok")
+    except OSError as exc:
+        return prefix + _why(exc)
+    finally:
+        try:
+            probe.unlink()
+        except OSError:
+            pass
+    return None
+
+
 def _ming_install(push_log, fetch_fn=None) -> dict:
     if not ming_supported():
         return {"ok": False, "error": "Ming-Image 0.2 Design needs the Phosphene MLX runtime. Finish setup first."}
@@ -19900,8 +19955,13 @@ def _ming_install(push_log, fetch_fn=None) -> dict:
     with _ming_dl_lock:
         if _ming_dl_state.get("status") == "downloading":
             return {"ok": False, "error": "a Ming-Image 0.2 Design download is already active"}
+        # A folder Phosphene can't create or write (models folder moved by hand to a link whose drive
+        # is unplugged, permissions, read-only disk) used to be swallowed here and still answered
+        # "download started"; the fetch then died in the background and the user saw nothing (ZHWAPHMV).
+        dest_problem = _ming_dest_problem(target)
+        if dest_problem:
+            return {"ok": False, "error": dest_problem, "dir": str(target)}
         try:
-            target.mkdir(parents=True, exist_ok=True)
             free_gb = shutil.disk_usage(target).free / 1e9
         except OSError:
             free_gb = None
@@ -26682,8 +26742,10 @@ def _analytics_boot_events() -> None:
             "engine_env", "failed" if _env_fault else "ok",
             _analytics_error_class(_env_fault) if _env_fault else "",
             cause=engine_env_cause() if _env_fault else "")
+        _wts_ok = _analytics_weights_ready()
         _analytics_install_step(
-            "weights_check", "ok" if _analytics_weights_ready() else "failed")
+            "weights_check", "ok" if _wts_ok else "failed",
+            cause=_analytics_weights_cause() if not _wts_ok else "")
         # ---- did the last Update actually land ---------------------------
         _pressed = str(get_settings().get("analytics_update_pressed") or "")
         if _pressed:
@@ -26826,6 +26888,26 @@ def _analytics_weights_ready() -> bool:
         return d.is_dir() and any(d.glob("*.safetensors"))
     except Exception:                                          # noqa: BLE001
         return False
+
+
+def _analytics_weights_cause() -> str:
+    """Why weights_check failed; meaningful only when _analytics_weights_ready() is False.
+
+    Returns a value from ENGINE_ENV_CAUSES so the fleet can count failure
+    reasons rather than only failure counts:
+      "disk"    — weights directory is absent (download never finished or
+                  install is pointing at a path that does not exist)
+      "other"   — directory is present but holds no .safetensors (partial
+                  download: the directory was created but weights are missing)
+      "unknown" — could not evaluate (filesystem or path error)
+    """
+    try:
+        d = Path(base_model_dir())
+        if not d.is_dir():
+            return "disk"
+        return "other"
+    except Exception:                                          # noqa: BLE001
+        return "unknown"
 
 
 def _analytics_job_secrets(job: dict) -> list:

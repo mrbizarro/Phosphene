@@ -6576,7 +6576,9 @@
   "yourProModal.close": "关闭",
   "yourProModal.title.close": "关闭",
   "yourProModal.your_licence": "你的许可证",
-  "yourProTitle.your_pro": "你的 Pro"
+  "yourProTitle.your_pro": "你的 Pro",
+  "characters.no_progress_for_3_hours": "3 小时没有进展",
+  "characters.the_job_is_no_longer_in": "任务已不在队列中"
  },
  "source": {
   "a2vEngineGroup.aria-label.lip_sync_engine": "274870c4f1",

@@ -6665,7 +6665,9 @@
   "yourProModal.close": "Закрыть",
   "yourProModal.title.close": "Закрыть",
   "yourProModal.your_licence": "Ваша лицензия",
-  "yourProTitle.your_pro": "Ваш Pro"
+  "yourProTitle.your_pro": "Ваш Pro",
+  "characters.no_progress_for_3_hours": "нет прогресса уже 3 часа",
+  "characters.the_job_is_no_longer_in": "задачи больше нет в очереди"
  },
  "source": {
   "a2vEngineGroup.aria-label.lip_sync_engine": "274870c4f1",

@@ -6572,7 +6572,9 @@
   "yourProModal.close": "닫기",
   "yourProModal.title.close": "닫기",
   "yourProModal.your_licence": "내 라이선스",
-  "yourProTitle.your_pro": "내 Pro"
+  "yourProTitle.your_pro": "내 Pro",
+  "characters.no_progress_for_3_hours": "3시간 동안 진행이 없습니다",
+  "characters.the_job_is_no_longer_in": "작업이 더 이상 대기열에 없습니다"
  },
  "source": {
   "a2vEngineGroup.aria-label.lip_sync_engine": "274870c4f1",

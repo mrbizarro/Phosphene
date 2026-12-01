@@ -1389,25 +1389,57 @@ def post_a2v_continue_song(h, path, qs, ctype) -> None:
     dest = P.UPLOADS / f"{int(P.time.time() * 1000)}_continue_anchor.png"
     if not P.extract_frame_png(src, hit["time_s"], dest):
         h._json({"error": "could not extract the anchor frame"}, 500); return
-    # Where the NEXT clip should start reading the song: the source clip's
-    # own offset into the file, plus how far into the CLIP the anchor sits
-    # (the anchor is picked from the last ~0.5s, not necessarily the very
-    # last frame, so this is a few frames short of "start + full duration").
+    # Where the NEXT clip should start reading the song: exactly where this
+    # clip's sound ENDS — its own offset into the file plus its real length.
+    # PZWH2VYA (1 Dec 2026): this used to be offset + the ANCHOR's time, and
+    # the anchor sits up to ~0.5 s before the end, so every continued clip
+    # sang the last few hundred ms of the previous one again and the joined
+    # film repeated a bit of the song at each seam. The anchor stays only the
+    # PICTURE the next clip opens on (a closed mouth); the song never rewinds.
     src_start = 0.0
+    meta = {}
     sidecar_path = P.Path(str(src) + ".json")
     if sidecar_path.exists():
         try:
-            meta = P.json.loads(sidecar_path.read_text())
+            meta = P.json.loads(sidecar_path.read_text()) or {}
             src_start = float((meta.get("params") or {}).get("audio_start_time") or 0.0)
         except Exception:                                       # noqa: BLE001
-            src_start = 0.0
+            meta, src_start = {}, 0.0
+    clip_end = _a2v_clip_length_s(src, meta)
+    next_start = src_start + (clip_end if clip_end is not None else hit["time_s"])
     h._json({
         "ok": True,
         "anchor_image": str(dest),
         "anchor_time_s": hit["time_s"],
         "anchor_openness": hit["openness"],
-        "audio_start_time": round(src_start + hit["time_s"], 3),
+        "clip_length_s": None if clip_end is None else round(clip_end, 3),
+        "audio_start_time": round(next_start, 3),
     })
+
+
+def _a2v_clip_length_s(src: str, meta: dict):
+    """PZWH2VYA: how many seconds of the song a finished a2v clip really
+    plays. An a2v file holds every one of its 8k+1 frames and its sound runs
+    frames / fps (121 frames at 24 fps = 5.042 s video, 5.041 s audio,
+    measured), so the length is the DELIVERED frame count over its rate —
+    probed from the file first (the lip-sync hold re-encode keeps the count),
+    then the sidecar's frames / frame_rate. None when neither is known."""
+    try:
+        frames = int(P._probe_video_frames(str(src)) or 0)
+        fps = float(P._probe_video_fps(str(src)) or 0.0)
+    except Exception:                                           # noqa: BLE001
+        frames, fps = 0, 0.0
+    if frames > 0 and fps > 0:
+        return frames / fps
+    try:
+        prm = (meta or {}).get("params") or {}
+        frames = int(prm.get("frames") or 0)
+        fps = float(prm.get("frame_rate") or meta.get("fps") or P.FPS)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if frames > 0 and fps > 0:
+        return frames / fps
+    return None
 
 
 @get("/ltx/windows_plan")
