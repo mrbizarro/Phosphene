@@ -15941,32 +15941,32 @@
   "pro.asterisk": {
    "text": "* Based on real renders from {macs} Macs like yours and our measured Pro speed-up. Your times can differ with settings, clip length, other apps and memory pressure.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render · placeholders {macs} are filled in by the app",
-   "where": "settings.js:3110"
+   "where": "settings.js:3141"
   },
   "pro.asterisk_measured": {
    "text": "* Measured Pro speed-up on a Mac like yours. Your times can differ with settings, clip length, other apps and memory pressure.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
-   "where": "settings.js:3111"
+   "where": "settings.js:3142"
   },
   "pro.checkout_unavailable": {
    "text": "The checkout could not open. Check your internet connection, then try again.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro checkout hrefs",
-   "where": "settings.js:3193"
+   "where": "settings.js:3224"
   },
   "pro.free": {
    "text": "Free",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro bars html",
-   "where": "settings.js:3013"
+   "where": "settings.js:3044"
   },
   "pro.kind_estimate": {
    "text": "estimate",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro mac line html",
-   "where": "settings.js:3019"
+   "where": "settings.js:3050"
   },
   "pro.kind_measured": {
    "text": "measured",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro mac line html",
-   "where": "settings.js:3019"
+   "where": "settings.js:3050"
   },
   "pro.media_crisper": {
    "text": "The same LTX-2.5 shot: Free, then Pro with Crisper detail.",
@@ -16006,122 +16006,122 @@
   "pro.opening_checkout": {
    "text": "Opening the secure Whop checkout in your browser…",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro checkout hrefs",
-   "where": "settings.js:3192"
+   "where": "settings.js:3223"
   },
   "pro.race_less_short": {
    "text": "{pct}% less waiting",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render · placeholders {pct} are filled in by the app",
-   "where": "settings.js:3069"
+   "where": "settings.js:3100"
   },
   "pro.time_m": {
    "text": "{m} min",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro fmt time · placeholders {m} are filled in by the app",
-   "where": "settings.js:2989"
+   "where": "settings.js:3020"
   },
   "pro.time_m_s": {
    "text": "{m} min {s} s",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro fmt time · placeholders {m} {s} are filled in by the app",
-   "where": "settings.js:2989"
+   "where": "settings.js:3020"
   },
   "pro.time_s": {
    "text": "{s} s",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro fmt time · placeholders {s} are filled in by the app",
-   "where": "settings.js:2988"
+   "where": "settings.js:3019"
   },
   "pro.v2_coming": {
    "text": "coming",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
-   "where": "settings.js:3088"
+   "where": "settings.js:3119"
   },
   "pro.v2_cond_app": {
    "text": "In the Mac app.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro cond text",
-   "where": "settings.js:3034"
+   "where": "settings.js:3065"
   },
   "pro.v2_cond_app_gb": {
    "text": "In the Mac app, on Macs with {gb} GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro cond text · placeholders {gb} are filled in by the app",
-   "where": "settings.js:3033"
+   "where": "settings.js:3064"
   },
   "pro.v2_cond_gb": {
    "text": "On Macs with {gb} GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro cond text · placeholders {gb} are filled in by the app",
-   "where": "settings.js:3035"
+   "where": "settings.js:3066"
   },
   "pro.v2_h3_clip": {
    "text": "5-second picture-to-video clips.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
-   "where": "settings.js:3074"
+   "where": "settings.js:3105"
   },
   "pro.v2_h3_longer": {
    "text": "Longer Hailuo H3 clips run at Free speed for now.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
-   "where": "settings.js:3075"
+   "where": "settings.js:3106"
   },
   "pro.v2_ltx_when": {
    "text": "Faster LTX clips run on Balanced clips up to 10 seconds at 1024x576 or smaller, without characters, added styles, HDR, Inspire or a speed preset. Fast draft makes a different take of the same scene, for trying ideas.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
-   "where": "settings.js:3062"
+   "where": "settings.js:3093"
   },
   "pro.v2_mac_pair": {
    "text": "Free {free}, Pro* {pro}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro mac line html · placeholders {free} {pro} are filled in by the app",
-   "where": "settings.js:3021"
+   "where": "settings.js:3052"
   },
   "pro.v2_measured_prompt": {
    "text": "Measured on {machine}, same prompt and seed.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render · placeholders {machine} are filled in by the app",
-   "where": "settings.js:3073"
+   "where": "settings.js:3104"
   },
   "pro.v2_measured_same": {
    "text": "Measured on {machine}, same clip and seed.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render · placeholders {machine} are filled in by the app",
-   "where": "settings.js:3063"
+   "where": "settings.js:3094"
   },
   "pro.v2_next_pair": {
    "text": "about {pro} instead of {free}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render · placeholders {free} {pro} are filled in by the app",
-   "where": "settings.js:3121"
+   "where": "settings.js:3152"
   },
   "pro.v2_on_by_default": {
    "text": "on by default",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
-   "where": "settings.js:3057"
+   "where": "settings.js:3088"
   },
   "pro.v2_on_your_mac": {
    "text": "On your Mac ({chip}, {gb} GB):",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro mac line html · placeholders {chip} {gb} are filled in by the app",
-   "where": "settings.js:3020"
+   "where": "settings.js:3051"
   },
   "pro.v2_pinokio_hint": {
    "text": "You are using Phosphene in Pinokio: this speed-up runs in the Phosphene Mac app.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
-   "where": "settings.js:3045"
+   "where": "settings.js:3076"
   },
   "pro.v3_draft_instead": {
    "text": "instead of {free} for today's draft",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render · placeholders {free} are filled in by the app",
-   "where": "settings.js:3087"
+   "where": "settings.js:3118"
   },
   "pro.v3_draft_per_clip": {
    "text": "for a 5-second draft",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
-   "where": "settings.js:3091"
+   "where": "settings.js:3122"
   },
   "pro.v3_drafts_coming": {
    "text": "A draft marked coming is not in this version yet; it arrives in an update, included in Pro.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
-   "where": "settings.js:3102"
+   "where": "settings.js:3133"
   },
   "pro.v3_drafts_measured": {
    "text": "Times from our own tests on {machine}.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render · placeholders {machine} are filled in by the app",
-   "where": "settings.js:3101"
+   "where": "settings.js:3132"
   },
   "pro.v3_in_pro_now": {
    "text": "in Pro now",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro value render",
-   "where": "settings.js:3088"
+   "where": "settings.js:3119"
   },
   "proCompare.the_race_side_by": {
    "text": "The race, side by side. The clock is sped up.",
@@ -23574,32 +23574,32 @@
   "settings.h3_source_download_btn": {
    "text": "Download it",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row",
-   "where": "settings.js:3308"
+   "where": "settings.js:3339"
   },
   "settings.h3_source_downloading_size": {
    "text": "Downloading the full-precision copy ({gb} GB)…",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:3294"
+   "where": "settings.js:3325"
   },
   "settings.h3_source_free_btn": {
    "text": "Free {gb} GB",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:3302"
+   "where": "settings.js:3333"
   },
   "settings.h3_source_freeing": {
    "text": "Checking the Compact engine, then freeing the space…",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row",
-   "where": "settings.js:3293"
+   "where": "settings.js:3324"
   },
   "settings.h3_source_gone": {
    "text": "The full-precision copy is not on this Mac. Full (bf16) needs it: {gb} GB download.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:3307"
+   "where": "settings.js:3338"
   },
   "settings.h3_source_kept": {
    "text": "The {gb} GB full-precision copy is only used by Full (bf16). Removing it does not change Compact videos.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:3301"
+   "where": "settings.js:3332"
   },
   "settings.hailuo_h3_can_run_on": {
    "text": "Hailuo H3 can run on this Mac",
@@ -23914,47 +23914,47 @@
   "settings.outputs_choose_first": {
    "text": "Choose a folder first.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder",
-   "where": "settings.js:3242"
+   "where": "settings.js:3273"
   },
   "settings.outputs_could_not_use": {
    "text": "That folder could not be used.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder",
-   "where": "settings.js:3246"
+   "where": "settings.js:3277"
   },
   "settings.outputs_default_folder": {
    "text": "Saving to the default folder: {path}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {path} are filled in by the app",
-   "where": "settings.js:3218"
+   "where": "settings.js:3249"
   },
   "settings.outputs_not_connected": {
    "text": "{folder} is not connected. New videos and pictures stay on this Mac and are copied there when it is back.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {folder} are filled in by the app",
-   "where": "settings.js:3221"
+   "where": "settings.js:3252"
   },
   "settings.outputs_picker_failed": {
    "text": "The folder window could not open. Paste the folder's full path instead.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pick outputs folder",
-   "where": "settings.js:3259"
+   "where": "settings.js:3290"
   },
   "settings.outputs_picker_open": {
    "text": "A folder window is open. It may be behind this window.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pick outputs folder",
-   "where": "settings.js:3253"
+   "where": "settings.js:3284"
   },
   "settings.outputs_reset_done": {
    "text": "New files go to the default folder again. Files already copied stay where they are.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles reset outputs folder",
-   "where": "settings.js:3271"
+   "where": "settings.js:3302"
   },
   "settings.outputs_saving_to": {
    "text": "Saving new videos and pictures to {folder}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {folder} are filled in by the app",
-   "where": "settings.js:3223"
+   "where": "settings.js:3254"
   },
   "settings.outputs_set_done": {
    "text": "Done. New videos and pictures will be saved in {folder}.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder · placeholders {folder} are filled in by the app",
-   "where": "settings.js:3247"
+   "where": "settings.js:3278"
   },
   "settings.outputs_waiting": {
    "text": {
@@ -23962,7 +23962,7 @@
     "other": "({count} files are waiting to be copied.)"
    },
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "settings.js:3224"
+   "where": "settings.js:3255"
   },
   "settings.own_words_hint": {
    "text": "A sentence or two in your own words. Diagnostics say what your Mac did, but not what you saw.",
@@ -24546,7 +24546,7 @@
   "settings.video_models_queued_progress_appears": {
    "text": "Video models queued. Progress appears here.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles download first video",
-   "where": "settings.js:3369"
+   "where": "settings.js:3400"
   },
   "settings.what_pro_turns_on": {
    "text": "What Pro turns on",

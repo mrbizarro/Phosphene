@@ -17423,8 +17423,11 @@ def _set_h3_tristep_dl(**kw) -> None:
 # render (+67 s, measured).
 H3_REFERENCE_SIZE = 1024
 H3_REFERENCE_MODES = ("t2v", "i2v")
+# No "facial hair" here (owner, 30 Nov 2026): the text encoder reads it as "this person has
+# facial hair", so a woman from a single clear picture came out with a mustache and goatee. The
+# picture itself carries a beard when there is one.
 H3_REFERENCE_SENTENCE = ("The person from <Picture {n}> is in this shot, with the same "
-                         "face, hair and facial hair.")
+                         "face and hair.")
 
 
 def h3_supports_reference() -> bool:

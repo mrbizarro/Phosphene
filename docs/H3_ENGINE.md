@@ -718,7 +718,7 @@ In the panel: **Face to keep** (an optional picker above the prompt, H3 Text and
 Image only, `h3_reference` in the make_job allowlist). The panel passes
 `--reference <file> --reference-size 1024` and, unless the prompt already names
 a picture, appends "The person from <Picture n> is in this shot, with the same
-face, hair and facial hair." to the description (n = 2 when a first frame is
+face and hair." to the description (n = 2 when a first frame is
 Picture 1). The prompt the user typed is kept in the sidecar; `h3.reference`
 records the still that was packed.
 

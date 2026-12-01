@@ -2959,11 +2959,42 @@ async function proLicenceMacAppHandoff(inp, key) {
     : T('settings.mac_app_licence_menu', 'Your key is copied. In the Mac app menu bar, choose Phosphene > Phosphene Pro… and paste it there.') });
   const st = document.getElementById('proLicenceState'); if (st) { st.hidden = false; st.scrollIntoView({ block: 'nearest' }); }
 }
+// Mac app 5.0.99+: the app takes the key itself (NativeBridge "activatePro") and answers with phosProActivated({ok,
+// message}), so one click turns Pro on (owner, 30 Nov 2026: pasting the key here opened the app's Pro window and asked
+// for it again). An older app has no such message: it keeps the copy-and-open hand-off above.
+function proLicenceAppActivates() {
+  return Array.isArray(globalThis.__phosNativeCaps) && globalThis.__phosNativeCaps.includes('activatePro');
+}
+let proLicenceAppWait = null;
+function proLicenceAppActivate(inp, key) {
+  const go = document.getElementById('proLicenceGo'); if (go) go.disabled = true;
+  clearTimeout(proLicenceAppWait);
+  proLicenceAppWait = setTimeout(() => { if (go) go.disabled = false; }, 90000);
+  try { window.webkit.messageHandlers.phosphene.postMessage({ type: 'activatePro', key: key }); }
+  catch (_) { clearTimeout(proLicenceAppWait); if (go) go.disabled = false; return proLicenceMacAppHandoff(inp, key); }
+}
+globalThis.phosProActivated = async function (r) {
+  clearTimeout(proLicenceAppWait);
+  const go = document.getElementById('proLicenceGo'); if (go) go.disabled = false;
+  const inp = document.getElementById('proLicenceKey');
+  if (r && r.ok) {
+    if (inp) inp.value = '';
+    proUiEvent({where: 'pro_modal', action: 'activated', from: proLicenceFrom});
+    proLicenceShow({ active: true, licence: { pro: true, via: 'app' } });
+    try { await proStatusRefresh(); } catch (_) {}
+  } else {
+    proLicenceShow({ message: (r && r.message) || T('settings.free_paste_the_licence_key', 'Free. Paste the licence key from your purchase email to turn Pro on.') });
+  }
+  const st = document.getElementById('proLicenceState'); if (st) { st.hidden = false; st.scrollIntoView({ block: 'nearest' }); }
+};
 async function proLicenceActivate(ev) {
   ev.preventDefault();
   const inp = document.getElementById('proLicenceKey'); const key = inp.value.trim();
   if (!key) return;
-  if (typeof isMacApp === 'function' && isMacApp()) { proUiEvent({where: 'pro_modal', action: 'key'}); return proLicenceMacAppHandoff(inp, key); }
+  if (typeof isMacApp === 'function' && isMacApp()) {
+    proUiEvent({where: 'pro_modal', action: 'key'});
+    return proLicenceAppActivates() ? proLicenceAppActivate(inp, key) : proLicenceMacAppHandoff(inp, key);
+  }
   proUiEvent({where: 'pro_modal', action: 'key'});
   const d = await proLicencePost('/pro/activate', 'key=' + encodeURIComponent(key));
   const st = document.getElementById('proLicenceState'); if (st && !st.hidden) st.scrollIntoView({ block: 'nearest' });
