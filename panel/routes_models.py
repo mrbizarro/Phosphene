@@ -7,6 +7,7 @@ panel/__init__.py for why P is assigned rather than imported.
 """
 from __future__ import annotations
 
+import json
 from urllib.parse import parse_qs
 
 from panel.routes import get, post

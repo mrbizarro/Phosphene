@@ -19,3 +19,8 @@ bash "$APP_ROOT/scripts/pinokio/h3_checkout.sh" "$H3_CHECKOUT"
 cd "$H3_CHECKOUT"
 bash "$APP_ROOT/scripts/pinokio/h3_venv.sh"
 bash "$APP_ROOT/scripts/pinokio/h3_deps.sh" "$H3_CHECKOUT"
+# The Studio's download step (mlx_ltx_panel._h3_app_install_thread) treats the runner as done
+# only on this word, the same contract as h3_app_runner.sh. Without it every in-Studio H3
+# download on Pinokio stopped at "Setting up the Hailuo H3 engine failed: it ended with '0'"
+# after a successful setup (5.0.94 to 5.0.99). set -e: a failed step never reaches it.
+echo "@@result h3 built"

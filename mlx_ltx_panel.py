@@ -25773,7 +25773,12 @@ def _h3_app_install_thread() -> None:
         if key == "runner" and result_word not in ("have", "built"):
             # h3_app_runner.sh always exits 0; its result word says what happened.
             reason = next((l for l in reversed(tail) if l.startswith("H3 runner:")), "")
-            reason = reason[len("H3 runner:"):].strip() if reason else f"it ended with '{result_word or rc}'"
+            # The Pinokio runner (h3_choice_runner.sh) reports a failure as a FATAL line
+            # (h3_venv.sh, h3_deps.sh): show that, not a bare exit code (5.0.100).
+            fatal = next((l for l in reversed(tail) if l.startswith("FATAL error:")), "")
+            reason = (reason[len("H3 runner:"):].strip() if reason
+                      else fatal[len("FATAL error:"):].strip() if fatal
+                      else f"it ended with '{result_word or rc}'")
             error = ("Hailuo H3's engine is being set up by Phosphene right now. Try again in a few minutes."
                      if result_word == "busy" else f"Setting up the Hailuo H3 engine failed: {reason}")
             break

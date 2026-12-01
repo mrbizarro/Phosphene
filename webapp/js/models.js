@@ -2265,7 +2265,7 @@ function modelsRowActions(row, plan, st) {
   if (row.kind === 'hub') {
     const hub = async action => {
       const result = await api(row.endpoint, 'POST', new URLSearchParams({model: row.id, action}).toString());
-      if (result.error || result.error_code) phosToast(result.error || (result.error_code === 'disk' ? T('choose.space2', 'Not enough free space. Choose fewer models or another drive.') : result.error_code === 'drive' ? T('center.disconnected', 'Drive not connected') : T('choose.error', 'Could not finish the download. Your files are kept. Try again.')), {kind: 'danger'});
+      if (result.error || result.error_code) phosToast(result.error || (result.error_code === 'disk' ? T('choose.space2', 'Not enough free space. Choose fewer models or another drive.') : result.error_code === 'drive' ? T('center.disconnected', 'Drive not connected') : T('choose.error', 'Could not finish the download. Your files are kept. Try again.')), {kind: 'danger', duration: 0});
       await modelsRefresh();
     };
     if (row.state === 'downloading') add(T('choose.pause', 'Pause'), () => hub('pause'));
@@ -2281,7 +2281,7 @@ function modelsRowActions(row, plan, st) {
     if (row.complete) removable();
     if (row.state === 'damaged' && !blocked) add(T('choose.repair', 'Repair'), async () => {
       const result = await api('/models/repair', 'POST', 'repo_key=' + encodeURIComponent(row.repoKey));
-      if (result.error) phosToast(result.error, {kind: 'danger'});
+      if (result.error) phosToast(result.error, {kind: 'danger', duration: 0});
       await modelsRefresh();
     });
     return actions;
@@ -2289,7 +2289,7 @@ function modelsRowActions(row, plan, st) {
   if (row.state !== 'downloading') {
     if (row.enabled && row.state !== 'installed' && !blocked) add(row.state === 'failed' ? T('choose.retry', 'Retry') : T('models.download', 'Download'), async () => {
       const result = await api(row.endpoint, 'POST', '');
-      if (result.error) phosToast(result.error, {kind: 'danger'});
+      if (result.error) phosToast(result.error, {kind: 'danger', duration: 0});
       await modelsRefresh();
     }, row.state === 'failed' ? '' : 'is-download');
     removable();
@@ -2322,9 +2322,9 @@ async function modelsPostIds(ids, append) {
     const r = await fetch('/models/choices', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
       body: new URLSearchParams({selected: ids.join(','), skip: '0', ...(append ? {center: '1'} : {}), ...modelsH3OptionField(ids)})});
     const result = await r.json().catch(() => ({}));
-    if (!r.ok) phosToast(modelsSubmitError(r.status, result), {kind: 'danger'});
+    if (!r.ok) phosToast(modelsSubmitError(r.status, result), {kind: 'danger', duration: 0});
     else M.firstRun = false;
-  } catch (_) { phosToast(T('choose.error', 'Could not finish the download. Your files are kept. Try again.'), {kind: 'danger'}); }
+  } catch (_) { phosToast(T('choose.error', 'Could not finish the download. Your files are kept. Try again.'), {kind: 'danger', duration: 0}); }
   await modelsRefresh();
 }
 function modelsSubmitError(status, result) {
