@@ -410,6 +410,69 @@ strength each) and a one-line download affordance under the Instrumental pill.
 - **The `_comfyui` adapter layout** (block-diagonal fused qkv / gate_up) is
   not read. The plain layout is.
 
+## Fast decode
+
+`scripts/music/yue2_fast_ar.py` — Phosphene's own code, like the LoRA module,
+installed from the runner with `--fast-decode`. The engine decodes one
+semantic token at a time: ~1,300 eager MLX ops per CFG branch built in Python
+for every token, then a block on the sampled id. On an M4 Max that is ~2.9 ms
+of CPU per branch against ~3-5 ms of GPU, serialised, so the GPU idles through
+about half of every token.
+
+Three changes, same ops in the same order:
+
+- **Compiled layers.** Each layer's norms, projections, RoPE, residuals and
+  MLP is one `mx.compile` graph, built once per model load. The KV-cache
+  write and the attention call stay eager (compile cannot write its inputs).
+- **Shared CFG projections.** With guidance the two branches read every weight
+  anyway, so their projections run as one batch-2 matmul; only attention
+  (separate caches, separate positions) stays per branch. ~2,600 → ~700 ops
+  per token.
+- **Batched token reads.** The sampled id is only needed on the CPU for the
+  EOS check, the repetition window and progress. The window lives on the
+  device, so 8 tokens are built per round trip and the CPU encodes token t+1
+  while the GPU runs token t. EOS is observed up to 7 tokens late and the
+  extra tokens are discarded.
+
+### What changes in the output
+
+Same weights, prompt layout, sampler and seed; **not byte-identical to the
+stock decode.** MLX rounds a batch-2 matrix multiply differently from two
+batch-1 ones (one layer: 1 BF16 ulp), and a compiled reduction and a fused
+multiply-subtract round differently from eager. That compounds to ~1% in the
+logits, so a near-tied sample can go the other way, and after that two runs
+differ like two seeds. The sidecar records `fast_decode: true` and the stage
+reports `execution: compiled-batched`. Tokens and caches are identical between
+two fast runs of one request.
+
+### Measured
+
+M4 Max 40-core GPU, 64 GB, macOS 26.6, MLX 0.32.2, one song per process, GPU
+otherwise idle. Prompt: a 2-minute battle take, `--mode off` (two CFG
+branches), 8-bit AR, 24 steps.
+
+| | Semantic stage | 120 s song | RTF |
+|---|---|---|---|
+| stock | 80 tok/s | 92.1 s | 0.77 |
+| `--fast-decode` | 144 tok/s | ~75 s | 0.63 |
+
+Per decode token (two branches, short context): 12.4 ms stock, 8.7 with shared
+projections only, 6.6 with the compiled layers too. Score planning (one
+branch, guidance 1.0) runs the compiled single-row graphs: 8.9 → 7.1 ms per
+token. A song with a voice LoRA renders through the same graphs; they are
+rebuilt whenever an adapter changes the model (`_model_signature`).
+
+### Flags and wiring
+
+Runner: `--fast-decode`. Not on the panel: the stock decode stays the default
+until a listening pass has compared the two.
+
+### What is not done
+
+- **No listening comparison** against the stock decode; the evidence is the
+  token- and logit-level difference above.
+- **Only M4 Max, 8-bit/BF16/4-bit AR, songs up to 3 minutes** were measured.
+
 ## The real-audio tokenizer head — YuE2 can listen now
 
 YuE2 writes from words. `tokenizer_head_joint_v9` is the piece that lets a
