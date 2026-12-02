@@ -28,6 +28,22 @@ def _output_roots() -> list:
 _TAKE_JOIN_LOCK = threading.Lock()
 
 
+def _refusal_reply(h, params, refusal) -> None:
+    # Hailuo H3 Remake (mode=remake) answers its Pro refusals as 402/503 so the page opens the
+    # Pro window or waits for Pro setup; every other refusal stays a 400 with its own code.
+    if (params or {}).get("mode") == "remake":
+        detail = P._remake_jobs.refusal_detail(params)
+        if detail and detail[1] == refusal:
+            code = detail[0]
+            if code == "pro_required":
+                h._json({"error": refusal, "code": code, "pro_required": True}, 402); return
+            if code == "pro_setup":
+                h._json({"error": refusal, "code": code, "pro_setup": True}, 503); return
+    _h3_ref = P.h3_job_settings_refusal(params)
+    _code = _h3_ref[0] if (_h3_ref and _h3_ref[1] == refusal) else "input_missing"
+    h._json({"error": refusal, "code": _code}, 400)
+
+
 # ---- /status: send only what changed (L144) --------------------------------
 # The Studio page asks for /status every 1.5 s and the answer carries the whole
 # job history, log, gallery and model lists (~350 KB on a busy Mac). A page that
@@ -644,9 +660,7 @@ def post_queue_retry(h, path, qs, ctype) -> None:
     # only fail again - say so now instead of after its turn in the queue.
     refusal = P.job_input_refusal(new_job["params"])
     if refusal:
-        _h3_ref = P.h3_job_settings_refusal(new_job["params"])
-        _code = _h3_ref[0] if (_h3_ref and _h3_ref[1] == refusal) else "input_missing"
-        h._json({"error": refusal, "code": _code}, 400); return
+        _refusal_reply(h, new_job["params"], refusal); return
     # Fleet 2 Nov 2026: Retry on a failed training run re-queued the same run
     # the trainer had just refused for want of its weights. Say it here.
     if str(new_job["params"].get("mode") or "") == "train":
@@ -706,9 +720,7 @@ def post_queue_batch(h, path, qs, ctype) -> None:
     for job in built:
         refusal = P.job_input_refusal(job.get("params") or {})
         if refusal:
-            _h3_ref = P.h3_job_settings_refusal(job.get("params") or {})
-            _code = _h3_ref[0] if (_h3_ref and _h3_ref[1] == refusal) else "input_missing"
-            h._json({"error": refusal, "code": _code}, 400); return
+            _refusal_reply(h, job.get("params") or {}, refusal); return
     for job in built[:1]:            # the form is shared; one base-model check
         _base = P.base_models_refusal(job.get("params") or {})
         if _base:
@@ -1072,9 +1084,7 @@ def post_run(h, path, qs, ctype) -> None:
     # here, in the form's own words, instead of failing after its turn.
     refusal = P.job_input_refusal(job.get("params") or {})
     if refusal:
-        _h3_ref = P.h3_job_settings_refusal(job.get("params") or {})
-        _code = _h3_ref[0] if (_h3_ref and _h3_ref[1] == refusal) else "input_missing"
-        h._json({"error": refusal, "code": _code}, 400); return
+        _refusal_reply(h, job.get("params") or {}, refusal); return
     # App review 10 Nov, row 4: no base video model on this Mac = not queued,
     # for the API exactly as for the page's Generate button.
     _base = P.base_models_refusal(job.get("params") or {})
@@ -1105,7 +1115,8 @@ def post_run(h, path, qs, ctype) -> None:
     # Upscale ×2 above QHD exhausted 96 GB + swap: refused before it queues.
     _up = job["params"]
     if _up.get("mode") == "upscale":
-        plan = P.face_fix_preflight(str(_up.get("upscale_source_path") or _up.get("restore_video_path") or ""))
+        plan = P.face_fix_preflight(str(_up.get("upscale_source_path") or _up.get("restore_video_path") or ""),
+                                    remake_better=P._remake_on(_up.get("remake_better")), recipe=_up)
         if not plan["ok"]:
             h._json(plan, 400); return
     # "Listen to the voice only" on an install that cannot separate a voice:
@@ -1642,6 +1653,27 @@ def post_queue_newtake(h, path, qs, ctype) -> None:
         "started_at": None, "finished_at": None, "elapsed_sec": None,
         "params": new_params, "raw_path": None, "output_path": None, "error": None,
     }
+    # L40/H77 follow-up: New Take / Take Resume replayed sidecars whose
+    # reference picture was later moved or deleted, reaching run_job_inner and
+    # failing as "The reference image is no longer on disk". Refuse missing
+    # references up front and snapshot any still-present external file into UPLOADS.
+    _nt_p = new_job.get("params") or {}
+    _nt_mode = str(_nt_p.get("mode") or "t2v").strip().lower()
+    if _nt_mode == "image":
+        _nt_refusal = P.image_job_input_refusal(_nt_p)
+        if _nt_refusal:
+            h._json({"error": _nt_refusal, "code": "input_missing"}, 400); return
+    elif _nt_mode in P._IMAGE_CONDITIONED_MODES:
+        _nt_img = str(_nt_p.get("image") or "").strip()
+        if _nt_img and not P.Path(_nt_img).exists():
+            h._json({"error": (f"The reference image is no longer on disk: {_nt_img}. It was "
+                               "moved, renamed or deleted after it was picked. Pick it "
+                               "again, or choose another image."),
+                     "code": "input_missing"}, 400); return
+    try:
+        new_job["params"] = P._copy_reference_form(new_job["params"])
+    except ValueError as exc:
+        h._json({"error": str(exc)}, 400); return
     # H71: refuse before queueing when the base video model is missing.
     _base = P.base_models_refusal(new_job.get("params") or {})
     if _base:
@@ -1780,6 +1812,27 @@ def post_take_resume(h, path, qs, ctype) -> None:
         "started_at": None, "finished_at": None, "elapsed_sec": None,
         "params": base_params, "raw_path": None, "output_path": None, "error": None,
     }
+    # L40/H77 follow-up: New Take / Take Resume replayed sidecars whose
+    # reference picture was later moved or deleted, reaching run_job_inner and
+    # failing as "The reference image is no longer on disk". Refuse missing
+    # references up front and snapshot any still-present external file into UPLOADS.
+    _nt_p = new_job.get("params") or {}
+    _nt_mode = str(_nt_p.get("mode") or "t2v").strip().lower()
+    if _nt_mode == "image":
+        _nt_refusal = P.image_job_input_refusal(_nt_p)
+        if _nt_refusal:
+            h._json({"error": _nt_refusal, "code": "input_missing"}, 400); return
+    elif _nt_mode in P._IMAGE_CONDITIONED_MODES:
+        _nt_img = str(_nt_p.get("image") or "").strip()
+        if _nt_img and not P.Path(_nt_img).exists():
+            h._json({"error": (f"The reference image is no longer on disk: {_nt_img}. It was "
+                               "moved, renamed or deleted after it was picked. Pick it "
+                               "again, or choose another image."),
+                     "code": "input_missing"}, 400); return
+    try:
+        new_job["params"] = P._copy_reference_form(new_job["params"])
+    except ValueError as exc:
+        h._json({"error": str(exc)}, 400); return
     # H71: refuse before queueing when the base video model is missing.
     _base = P.base_models_refusal(new_job.get("params") or {})
     if _base:

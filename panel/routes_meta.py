@@ -695,6 +695,13 @@ def post_analytics_ui(h, path, qs, ctype) -> None:
         if where not in P.SUPPORT_CLICK_WHERE or bar not in P.PRO_TOPBAR_DESIGNS:
             h._json({"ok": False, "error": "unknown support_click"}, 400); return
         P._analytics_capture("support_click", {"where": where, "bar": bar, "version": P.running_version()})
+    elif event == "feature_used" and str(_f("feature")).strip() == "first_clip":
+        # The first-run starter card: three closed answers, once per install
+        # each (first_clip_report); `done` is the server's, never the page's.
+        detail = str(_f("detail")).strip()
+        if detail not in P.FIRST_CLIP_PAGE_EVENTS:
+            h._json({"ok": False, "error": "unknown detail"}, 400); return
+        P.first_clip_report(detail)
     elif event == "feature_used":
         feature = str(_f("feature")).strip()
         if feature not in ("editor_open", "editor_export", "enhance_prompt", "share"):
@@ -790,8 +797,24 @@ def post_star_prompt_star(h, path, qs, ctype) -> None:
              "stars": (P.star_github_check().get("stars"))})
 
 
+#: How many edited file names a local-edits refusal carries; `files_total` has the count.
+VERSION_PULL_FILES_MAX = 20
+
+
 @post("/version/pull")
 def post_version_pull(h, path, qs, ctype) -> None:
+    # `edits` (form field) is the person's consent to a local-edits refusal:
+    # "stash" only (Update never discards edits). Without it local edits stop
+    # the update exactly as before; nothing is set aside unless the request asks.
+    _read_form = getattr(h, "_read_form_body", None)
+    if _read_form is not None:
+        _rb = _read_form()
+        if _rb is None:
+            return
+        _, form = _rb
+    else:
+        form = {}
+    edits = (form.get("edits") or [None])[0]
     if P._dist.is_mac_app():
         h._json({"ok": False, "app_updates": True,
                  "error": P._dist.MAC_APP_UPDATES}, 409)
@@ -800,10 +823,14 @@ def post_version_pull(h, path, qs, ctype) -> None:
     if branch != "main":
         h._json({"ok": False, "error": f"Update needs main; this copy is on '{branch}'. Keep local branch work before switching."}, 409)
         return
+    if edits is not None and edits not in P.update_transaction.EDITS_CHOICES:
+        h._json({"ok": False, "code": "bad_choice",
+                 "error": "Unknown choice for local edits. Nothing was changed."}, 400)
+        return
     try:
         tx = P.update_transaction.Transaction(P.ROOT)
         before = P._git_capture(["rev-parse", "HEAD"])
-        rec = tx.prepare()
+        rec = tx.prepare(edits)
         P._detect_local_install_state()
         current = rec["phase"] in ("current", "succeeded") and not P.get_version_state().get("stale_process")
         changed = tx.git("diff", "--name-only", before, rec["candidate"]).splitlines()
@@ -826,7 +853,20 @@ def post_version_pull(h, path, qs, ctype) -> None:
             if code >= 400:
                 h._json(payload, code)
                 return
-        h._json({"ok": True, "moved": before != rec["candidate"], "state": P.get_version_state()})
+        aside = (rec.get("set_aside") or None) if edits else None
+        if aside:
+            aside = {"how": aside.get("how"), "message": aside.get("message", ""),
+                     "files": aside.get("files", [])[:VERSION_PULL_FILES_MAX],
+                     "files_total": len(aside.get("files", []))}
+        h._json({"ok": True, "moved": before != rec["candidate"], "set_aside": aside,
+                 "state": P.get_version_state()})
+    except P.update_transaction.LocalEdits as exc:
+        # No update is in flight, so the page may ask to set edits aside or cancel.
+        with P._VERSION_LOCK:
+            P._VERSION_STATE.update(pull_state="error", pull_message=str(exc))
+        h._json({"ok": False, "error": str(exc), "code": "local_edits",
+                 "files": exc.files[:VERSION_PULL_FILES_MAX], "files_total": len(exc.files),
+                 "state": P.get_version_state()}, 409)
     except P.update_transaction.UpdateError as exc:
         with P._VERSION_LOCK:
             P._VERSION_STATE.update(pull_state="error", pull_message=str(exc))

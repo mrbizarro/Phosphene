@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import bisect
+import collections
 from fractions import Fraction
 import json
 import math
@@ -470,27 +471,29 @@ def relax_guard():
     and aborts on any non-normal reading. Inside Phosphene the panel, the
     browser and other apps move those numbers, so a single transient sample
     killed whole songs. Keep the per-process footprint budget and minimum
-    available RAM strict; tolerate cold background page-outs while memory
-    pressure is normal and real headroom remains (H78: macOS routinely pages
-    out >1 GiB of idle compressed pages from other apps when YuE2 wires ~10
-    GiB for Metal on 16-48 GB Macs), while still stopping on swapping under
-    sustained/critical pressure, tight headroom (<3 GiB), or runaway net swap
-    growth (>6 GiB)."""
+    available RAM strict; tolerate one-time cold page-outs during model load
+    and healthy 16-24 GB steady-state headroom (2.0-3.0 GiB free under normal
+    pressure), while still stopping on active swapping under sustained warning
+    pressure (>=5 s) or tight headroom (<2.0 GiB), critical pressure + swap,
+    or runaway net swap growth (>6 GiB)."""
     from lyra import measure
 
     gib, mib = measure._GIB, measure._MIB
     min_avail = float(os.environ.get("YUE2_MIN_AVAILABLE_GIB", "1.5"))
     swap_out = float(os.environ.get("YUE2_MAX_SWAP_OUT_MIB", "1024"))
     swap_growth = float(os.environ.get("YUE2_MAX_SWAP_GROWTH_MIB", "2048"))
-    swap_avail = float(os.environ.get("YUE2_SWAP_GUARD_AVAILABLE_GIB", str(max(3.0, min_avail * 2.0))))
+    swap_avail = float(os.environ.get("YUE2_SWAP_GUARD_AVAILABLE_GIB", str(max(2.0, min_avail + 0.5))))
     hard_swap_growth = float(os.environ.get("YUE2_HARD_SWAP_GROWTH_MIB", str(max(6144.0, swap_growth * 3.0))))
-    pressure_samples = max(1, int(os.environ.get("YUE2_PRESSURE_SAMPLES", "4")))
+    pressure_samples = max(1, int(os.environ.get("YUE2_PRESSURE_SAMPLES", "20")))
+    swap_window_samples = max(2, int(os.environ.get("YUE2_SWAP_WINDOW_SAMPLES", "40")))
+    active_swap_out = float(os.environ.get("YUE2_ACTIVE_SWAP_OUT_MIB", "512"))
     counters = {"pressure_warnings": 0, "peak_footprint_gib": 0.0, "min_available_gib": None}
 
     def check(self, sample):
         if self._baseline is None:
             self._baseline = sample
             self._pressure_streak = 0
+            self._swap_window = collections.deque(maxlen=swap_window_samples)
         footprint = sample["physical_footprint_bytes"]
         counters["peak_footprint_gib"] = max(counters["peak_footprint_gib"], round(footprint / gib, 2))
         avail = round(sample["system_available_bytes"] / gib, 2)
@@ -507,19 +510,31 @@ def relax_guard():
             self._pressure_streak = getattr(self, "_pressure_streak", 0) + 1
         else:
             self._pressure_streak = 0
-        under_pressure = pressure >= 3 or self._pressure_streak >= pressure_samples
-        swapped = sample["system_swap_out_bytes"] - self._baseline["system_swap_out_bytes"]
+        window = getattr(self, "_swap_window", None)
+        if window is None:
+            window = self._swap_window = collections.deque(maxlen=swap_window_samples)
+        cur_swap_out = sample["system_swap_out_bytes"]
+        window.append(cur_swap_out)
+        swapped = cur_swap_out - self._baseline["system_swap_out_bytes"]
+        recent_swapped = cur_swap_out - window[0]
         growth = sample["system_swap_used_bytes"] - self._baseline["system_swap_used_bytes"]
+        critical_pressure = pressure >= 3
+        sustained_pressure = self._pressure_streak >= pressure_samples
         low_headroom = sample["system_available_bytes"] < swap_avail * gib
         swap_over = swapped > swap_out * mib or growth > swap_growth * mib
-        if growth > hard_swap_growth * mib or (swap_over and (under_pressure or low_headroom)):
+        active_swap = recent_swapped > active_swap_out * mib or growth > swap_growth * mib
+        if (growth > hard_swap_growth * mib
+                or (critical_pressure and swap_over)
+                or (active_swap and (sustained_pressure or low_headroom))):
             raise MemoryError(f"Stopping: the system is swapping ({swapped / mib:.0f} MiB out, "
                               f"{growth / mib:.0f} MiB swap growth)")
 
     measure.GPUExecution._check_sample = check
     return {"min_available_gib": min_avail, "max_swap_out_mib": swap_out,
             "max_swap_growth_mib": swap_growth, "swap_guard_available_gib": swap_avail,
-            "hard_swap_growth_mib": hard_swap_growth, "counters": counters}
+            "hard_swap_growth_mib": hard_swap_growth, "pressure_samples": pressure_samples,
+            "swap_window_samples": swap_window_samples, "active_swap_out_mib": active_swap_out,
+            "counters": counters}
 
 
 def music_admission_snapshot() -> dict:

@@ -725,6 +725,11 @@
              title carries the adapter's real name so a user who read about
              LTX IC-LoRAs elsewhere recognises it here. -->
         <button type="button" class="mode-chip pill-btn" data-remix="control" title="Union Control IC-LoRA — the render copies the motion, camera move, composition and pose of a clip you supply, while the prompt repaints the subject and scene. Feed it an ordinary video, or a pose / depth / canny sequence you already have." data-i18n-title="remixSubGroup.title.union_control_ic_lora" data-i18n="remixSubGroup.motion_control_its_motion">Motion Control<span class="mc-sub sub">its motion → your scene</span></button>
+        <!-- Remake (25 Nov 2026): a video you bring, with someone or something
+             else in it. It is Motion Control with a start picture, so it sits
+             beside it. UI-only name: setMode('remake') keeps the backend mode
+             `control` and switches #remakeSection on (webapp/js/remake.js). -->
+        <button type="button" class="mode-chip pill-btn" data-remix="remake" title="Remake: bring a video and put someone or something else in it. The movement, the camera and the place stay; the first frame says who is in the shot." data-i18n-title="remixSubGroup.title.remake" data-i18n="remixSubGroup.remake">Remake<span class="mc-sub sub">your video → someone else in it</span></button>
         <button type="button" class="mode-chip pill-btn" data-remix="restore" title="Colorize IC-LoRA — adds natural color to a black-and-white or desaturated clip." data-i18n-title="remixSubGroup.title.colorize_ic_lora_adds" data-i18n="remixSubGroup.colorize_b_w_clip">Colorize<span class="mc-sub sub">B&amp;W clip → color</span></button>
         <!-- Upscale & Face Fix (was "Upscale ×2" / "LTX Upscale"; mode stays
              `upscale`) — the LTX-2.5 Pixel Spatial Upscaler IC-LoRA. A
@@ -746,19 +751,22 @@
            the sticky Generate footer can only stick within its own form, so a
            card above the form pushed the form's top down far enough that at
            1366x768 / 1280x800 Generate sat under the Now pane on a first run. -->
+      <!-- 18 Nov 2026 (first clip): ONE starter, one button. 41% of Macs that
+           opened the Studio never made a clip; three idea chips read as
+           suggestions, not as the way in. The prompt box is filled with the
+           same idea while the card shows (applyFirstRunCard), so Generate is
+           ready too. The starter renders on the video model already on disk at
+           this Mac's safe size (BOOT.first_clip); nothing here downloads. -->
       <div id="firstRunCard" class="first-run-card" style="display:none">
         <button type="button" class="first-run-dismiss" id="firstRunDismiss"
                 title="Hide this card" aria-label="Hide this card"
                 onclick="hideFirstRunCardByUser()" data-i18n-title="firstRunDismiss.title.hide_this_card" data-i18n-aria-label="firstRunDismiss.aria-label.hide_this_card"><svg class="ph" aria-hidden="true"><use href="#ph-x-bold"/></svg></button>
-        <div class="ttl" data-i18n="firstRunCard.make_your_first_clip">Make your first clip</div>
-        <div class="sub" data-i18n="firstRunCard.one_click_renders_a">One click renders a short starter clip at a size this Mac handles comfortably<span id="firstRunEta"></span>.</div>
-        <div class="first-run-prompts" id="firstRunPrompts">
-          <button type="button" class="first-run-prompt-btn" onclick="useFirstRunPrompt(this)" data-first-run-prompt="A colossal jellyfish made of soft blue light floats slowly above a rainy city street at night, its long glowing tentacles drifting between the buildings. People holding umbrellas stop on the wet pavement and look up at it. Slow upward camera tilt. Sound: rain tapping on umbrellas, a deep resonant hum, distant traffic." data-i18n="firstRunPrompts.a_glowing_jellyfish_over">A glowing jellyfish over a rainy city</button>
-          <button type="button" class="first-run-prompt-btn" onclick="useFirstRunPrompt(this)" data-first-run-prompt="A black grand piano stands alone in the middle of a frozen lake under a pink sunset sky, light snow falling. Its keys press down by themselves and small puffs of snow jump from the open lid with every note. Slow push-in toward the piano. Sound: a slow, gentle piano melody, soft wind, ice creaking." data-i18n="firstRunPrompts.a_piano_on_a">A piano on a frozen lake</button>
-          <button type="button" class="first-run-prompt-btn" onclick="useFirstRunPrompt(this)" data-first-run-prompt="An astronaut in a white spacesuit sits alone at the end of a long wooden pier at sunset, fishing in a calm golden sea, a giant ringed planet filling the sky behind him. Gentle waves roll under the pier and his fishing line sways in the breeze. Slow push-in. Sound: waves lapping loudly against the wooden posts, a warm low synth drone, seagulls calling." data-i18n="firstRunPrompts.an_astronaut_fishing_under">An astronaut fishing under a ringed planet</button>
-        </div>
-        <a href="#" class="first-run-sample-link" onclick="downloadSampleCharacter(); return false;" data-i18n="firstRunCard.or_get_the_sample">Or get the sample character (Bizarro) →</a>
+        <div class="ttl" data-i18n="firstRunCard.make_your_first_video">Make your first video</div>
+        <div class="sub" data-i18n="firstRunCard.one_click_and_it_is">One click and it is made right here on this Mac, with sound<span id="firstRunEta"></span>.</div>
+        <div class="first-run-idea" id="firstRunIdea" data-first-run-prompt="A colossal jellyfish made of soft blue light floats slowly above a rainy city street at night, its long glowing tentacles drifting between the buildings. People holding umbrellas stop on the wet pavement and look up at it. Slow upward camera tilt. Sound: rain tapping on umbrellas, a deep resonant hum, distant traffic." data-i18n="firstRunIdea.a_glowing_jellyfish_drifts">A glowing jellyfish drifts over a rainy city at night</div>
+        <button type="button" class="first-run-go" id="firstRunGo" onclick="useFirstRunPrompt()" data-i18n="firstRunGo.make_this_video">Make this video</button>
       </div>
+      <input type="hidden" name="source" id="formSource" value="">
       <input type="hidden" name="preset_label" id="preset_label" value="">
       <input type="hidden" name="mode" id="mode" value="t2v">
       <input type="hidden" name="quality" id="quality" value="balanced">
@@ -1454,6 +1462,125 @@
                  The sentence is LTX_CONTROL_GENERATION_NOTE, server-owned —
                  painted by _paintControlGenNote() at boot. -->
             <div class="hint" id="controlGenNote" style="margin-top:6px;display:none;padding:7px 9px;border-left:2px solid var(--warning);background:color-mix(in srgb, var(--text) 4%, transparent);border-radius:6px"></div>
+          </div>
+        
+          <!-- Remake: the clip, its first frame, who should be in it, and one
+               button (the footer's, which reads "Remake" here). Everything in
+               this block is painted by webapp/js/remake.js from
+               POST /remake/source; nothing here decides time, size or memory. -->
+          <div class="mode-only" id="remakeSection">
+            <h2 data-i18n="remakeSection.title">Remake <span class="hint" style="font-weight:400">· your video, someone else in it</span></h2>
+            <div class="clip-pick" id="clipPickRemake" data-input="remake_video_path">
+              <div class="clip-pick-row">
+                <div class="clip-pick-strip" role="listbox" aria-label="Recent clips" data-i18n-aria-label="clipPick.aria-label.recent_clips" hidden></div>
+                <button type="button" class="clip-pick-browse" title="Choose any video file on this Mac" data-i18n-title="clipPick.title.choose_any_video" data-i18n="remakeSection.choose_video">Drop a video here, or choose one…</button>
+              </div>
+              <input type="file" class="clip-pick-file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv" hidden>
+              <input id="remake_video_path" class="clip-pick-path" placeholder="/path/to/video.mp4" aria-label="Path of the video to remake" data-i18n-aria-label="remakeSection.aria.video_path" data-i18n-placeholder="remake_video_path.placeholder.path_to_video_mp4">
+            </div>
+            <div class="hint rmk-intro" id="rmkIntro" data-i18n="remakeSection.intro">The movement, the camera and the place stay. You choose who is in it.</div>
+
+            <div class="rmk-body" id="rmkBody" hidden>
+              <div class="rmk-pair">
+                <figure class="rmk-tile">
+                  <img id="rmkFirst" alt="First frame of your video" data-i18n-alt="rmkFirst.alt.first_frame_of_your">
+                  <figcaption data-i18n="remakeSection.first_frame">First frame</figcaption>
+                </figure>
+                <span class="rmk-arrow" aria-hidden="true">→</span>
+                <figure class="rmk-tile rmk-start" id="rmkStartTile">
+                  <img id="rmkStart" alt="Start picture of the Remake" hidden data-i18n-alt="rmkStart.alt.start_picture_of_the">
+                  <div class="rmk-start-empty" id="rmkStartEmpty"></div>
+                  <figcaption><span data-i18n="remakeSection.start_picture">Start picture</span><button type="button" class="rmk-link" id="rmkAgain" hidden data-i18n="remakeSection.make_again">Redo</button><button type="button" class="rmk-link" id="rmkStop" hidden data-i18n="remakeSection.stop_picture">Stop</button></figcaption>
+                </figure>
+              </div>
+
+              <div class="rmk-q" id="rmkQ" data-i18n="remakeSection.question">Who should be in it?</div>
+              <div class="pill-group rmk-ways" id="rmkWays" role="radiogroup" aria-labelledby="rmkQ">
+                <button type="button" class="pill-btn active" role="radio" aria-checked="true" data-way="person" data-i18n="remakeSection.way_person">A person<span class="sub">from a photo</span></button>
+                <button type="button" class="pill-btn" role="radio" aria-checked="false" data-way="edit" data-i18n="remakeSection.way_edit">Change it<span class="sub">in words</span></button>
+                <button type="button" class="pill-btn" role="radio" aria-checked="false" data-way="own" data-i18n="remakeSection.way_own">My picture<span class="sub">upload</span></button>
+                <button type="button" class="pill-btn" role="radio" aria-checked="false" data-way="keep" data-i18n="remakeSection.way_keep">As it is<span class="sub">no change</span></button>
+              </div>
+
+              <div class="rmk-way" data-for="person">
+                <div class="picker-drop rmk-drop" id="rmkPersonDrop" tabindex="0" role="button" aria-label="Add a photo of the person" data-i18n-aria-label="rmkPersonDrop.aria-label.add_a_photo_of">
+                  <div class="picker-empty">
+                    <div class="picker-icon"><svg class="ph"><use href="#ph-image"/></svg></div>
+                    <div class="picker-cta" data-i18n="remakeSection.person_cta">Drop a photo of the person, or <strong>click to browse</strong></div>
+                    <div class="hint" data-i18n="remakeSection.person_hint">One clear photo is enough. Phosphene puts them into the first frame for you.</div>
+                  </div>
+                  <img class="picker-preview" id="rmkPersonPreview" alt="" style="display:none">
+                  <button type="button" class="picker-clear" id="rmkPersonClear" title="Clear" style="display:none" data-i18n-title="picker_clear_image.title.clear"><svg class="ph" aria-hidden="true"><use href="#ph-x-bold"/></svg></button>
+                </div>
+                <input type="file" id="rmkPersonFile" accept="image/*" style="display:none">
+                <label class="rmk-check rmk-opt-check" for="rmkKeepWorn"><input type="checkbox" id="rmkKeepWorn"> <span data-i18n="remakeSection.keep_worn">Keep what they wear</span></label>
+              </div>
+              <div class="rmk-way" data-for="edit" hidden>
+                <label class="rmk-label" for="rmkRequest" data-i18n="remakeSection.edit_label">What should change in the first frame?</label>
+                <input type="text" id="rmkRequest" class="rmk-input" maxlength="400" placeholder="Make her a robot in a silver suit" data-i18n-placeholder="remakeSection.edit_placeholder">
+                <div class="hint" data-i18n="remakeSection.edit_hint">Phosphene changes the frame for you. Pose, framing and place stay.</div>
+              </div>
+              <div class="rmk-way" data-for="own" hidden>
+                <div class="picker-drop rmk-drop" id="rmkOwnDrop" tabindex="0" role="button" aria-label="Add your own start picture" data-i18n-aria-label="rmkOwnDrop.aria-label.add_your_own_start">
+                  <div class="picker-empty">
+                    <div class="picker-icon"><svg class="ph"><use href="#ph-image"/></svg></div>
+                    <div class="picker-cta" data-i18n="remakeSection.own_cta">Drop your start picture, or <strong>click to browse</strong></div>
+                    <div class="hint" data-i18n="remakeSection.own_hint">Best when it matches the first frame: same pose, same framing.</div>
+                  </div>
+                </div>
+                <input type="file" id="rmkOwnFile" accept="image/*" style="display:none">
+                <button type="button" class="rmk-link" id="rmkSaveFirst" data-i18n="remakeSection.open_first">Open the first frame, to edit it in another app</button>
+              </div>
+              <div class="rmk-way" data-for="keep" hidden>
+                <div class="hint" data-i18n="remakeSection.keep_hint">The video starts on its own first frame. Describe what should be different below, or the Remake will look like the video you brought.</div>
+              </div>
+
+              <div class="rmk-field">
+                <label class="rmk-label" for="rmkPrompt" data-i18n="remakeSection.describe_label">Describe who is in it <span class="hint">· optional</span></label>
+                <textarea id="rmkPrompt" class="composer-prompt rmk-prompt" rows="2" maxlength="600" placeholder="A woman with short dark hair, round glasses and a flowered shirt" data-i18n-placeholder="remakeSection.describe_placeholder" aria-label="Describe who is in it" data-i18n-aria-label="rmkPrompt.aria-label.describe_who"></textarea>
+                <div class="hint" data-i18n="remakeSection.describe_hint">A sentence about the person keeps them the same to the last frame, most of all when they look very different from the person in your video. These words make the start picture and the video.</div>
+              </div>
+
+              <div class="rmk-q" id="rmkEngineQ" data-i18n="remakeSection.engine_question">Which model?</div>
+              <div class="pill-group rmk-engines" id="rmkEngines" role="radiogroup" aria-labelledby="rmkEngineQ">
+                <button type="button" class="pill-btn active" role="radio" aria-checked="true" data-engine="ltx"><span>LTX-2.5</span><span class="sub" id="rmkEngineLtxSub" data-i18n="remakeSection.engine_ltx_sub">quick</span></button>
+                <button type="button" class="pill-btn" role="radio" aria-checked="false" data-engine="h3"><span>Hailuo H3</span><span class="sub" id="rmkEngineH3Sub" data-i18n="remakeSection.engine_h3_sub">best faces and lips</span></button>
+              </div>
+              <div class="rmk-h3-setup" id="rmkH3Setup" hidden>
+                <button type="button" class="btn" id="rmkSetup" data-i18n="remake.setup">Get Remake</button>
+                <p class="hint rmk-credit" data-i18n="remake.credit">Viggle Remake by Viggle AI. Powered by MiniMax H3. MiniMax H3 Community License.</p>
+              </div>
+
+              <div class="rmk-q" id="rmkPresetQ" data-i18n="remakeSection.preset_question">How good?</div>
+              <div class="pill-group rmk-presets" id="rmkPresets" role="radiogroup" aria-labelledby="rmkPresetQ">
+                <button type="button" class="pill-btn active" role="radio" aria-checked="true" data-preset="quick"><span data-i18n="remakeSection.preset_quick">Quick</span><span class="sub" id="rmkPresetQuickSub"></span></button>
+                <button type="button" class="pill-btn" role="radio" aria-checked="false" data-preset="better"><span data-i18n="remakeSection.preset_better">Better</span><span class="sub" id="rmkPresetBetterSub"></span></button>
+              </div>
+              <div class="pill-group rmk-presets rmk-presets-h3" id="rmkPresetsH3" role="radiogroup" aria-labelledby="rmkPresetQ" hidden>
+                <button type="button" class="pill-btn active" role="radio" aria-checked="true" data-preset="high"><span data-i18n="remakeSection.preset_high">High quality</span><span class="sub" id="rmkPresetHighSub"></span></button>
+                <button type="button" class="pill-btn" role="radio" aria-checked="false" data-preset="exact" data-pro-door="chip.h3-remake-fast"><span class="rmk-preset-name"><span data-i18n="remakeSection.preset_exact">Fast · exact</span><span class="pro-tag" id="rmkExactProTag" data-pro-feature="h3-remake-fast">Pro</span></span><span class="sub" id="rmkPresetExactSub"></span></button>
+                <button type="button" class="pill-btn" role="radio" aria-checked="false" data-preset="fast" data-pro-door="chip.h3-remake-fast"><span class="rmk-preset-name"><span data-i18n="remakeSection.preset_fast">Fast</span><span class="pro-tag" id="rmkFastProTag" data-pro-feature="h3-remake-fast">Pro</span></span><span class="sub" id="rmkPresetFastSub"></span></button>
+              </div>
+              <div class="hint rmk-preset-hint" id="rmkPresetHint"></div>
+
+              <label class="rmk-check" for="rmkSound"><input type="checkbox" id="rmkSound" checked> <span data-i18n="remakeSection.keep_sound">Keep the sound of my video</span></label>
+
+              <div class="rmk-est" id="rmkEst"></div>
+
+              <div class="rmk-rights" id="rmkRights">
+                <p class="rmk-rights-line"><strong data-i18n="remakeSection.rights_title">Only remake people who said yes.</strong> <span data-i18n="remakeSection.rights_line">Replacing or changing a real person's face, body or voice without their consent is against our Terms and may be a crime.</span> <a href="https://phosphene.video/terms/" data-utm-campaign="acceptable-use" data-utm-content="remake" target="_blank" rel="noopener" data-i18n="remakeSection.rights_terms">Terms</a></p>
+                <label class="rmk-check" for="rmkConsent"><input type="checkbox" id="rmkConsent"> <span data-i18n="remakeSection.consent">I confirm I have the rights to every clip, picture and sound I use here, and the consent of every real person who is shown, replaced or heard.</span></label>
+              </div>
+            </div>
+            <div class="rmk-msg" id="rmkMsg" role="status" aria-live="polite" hidden></div>
+
+            <div class="rmk-result" id="rmkResult" hidden>
+              <div class="rmk-result-head"><span data-i18n="remakeSection.result">Side by side</span><button type="button" class="rmk-link" id="rmkPlayBoth" data-i18n="remakeSection.play_both">Play both</button></div>
+              <div class="rmk-pair rmk-pair-video">
+                <figure class="rmk-tile"><video id="rmkSrcVideo" muted playsinline loop preload="metadata"></video><figcaption data-i18n="remakeSection.source">Your video</figcaption></figure>
+                <figure class="rmk-tile"><video id="rmkOutVideo" muted playsinline loop preload="metadata"></video><figcaption data-i18n="remakeSection.remake">Remake</figcaption></figure>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -5348,6 +5475,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
               <svg class="ph" width="14" height="14" aria-hidden="true"><use href="#ph-pencil-simple"/></svg>
               Edit this picture
             </button>
+            <button type="button" role="menuitem" onclick="kebabToggle('playerMorePop',false);captionsActive()" data-i18n="captions.title">Captions</button>
             <button type="button" role="menuitem" onclick="kebabToggle('playerMorePop',false);sharpExportActive()"
                     title="Re-run the Neural-Engine sharpen (PiperSR) on this clip — a new, crisper file lands next to it" data-i18n-title="playerMorePop.title.re_run_the_neural" data-i18n="playerMorePop.sharp_export">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2 L9.6 6.4 L14 8 L9.6 9.6 L8 14 L6.4 9.6 L2 8 L6.4 6.4 Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" fill="none"/></svg>
@@ -6376,6 +6504,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
              the same 1080-relative size the render rasterises it at, so the
              stage shows the card the file will carry. Same opacity rule as
              the card layer: its fade is its own. -->
+        <div id="sbeCaptionStage" class="sbe-caption-text"></div>
         <div id="sbeOvText" class="sbe-ov-text"></div>
         <div class="sbe-stage-badge" id="sbeBadge" data-i18n="sbeBadge.idle">idle</div>
         <div class="sbe-stage-empty" id="sbeStageEmpty" hidden></div>
@@ -6575,6 +6704,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
         <div class="sbe-gh sbe-gh-ov">
           <span class="sbe-gh-tag"><i>V2</i><b data-i18n="sbeGutter.overlay">Overlay</b></span>
         </div>
+        <div class="sbe-gh sbe-gh-cap"><button type="button" onclick="sbeCaptionsOpen()" data-i18n="captions.title">Captions</button></div>
         <div class="sbe-gh sbe-gh-pic">
           <span class="sbe-gh-tag"><i>V1</i><b data-i18n="sbeGutter.picture">Picture</b></span>
           <span class="sbe-gh-sub" id="sbeHeadPic"></span>
@@ -6681,6 +6811,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
                onpointermove="sbeOnOvMove(event)"
                onpointerup="sbeOnOvUp(event)"
                onpointercancel="sbeOnOvUp(event)"></div>
+          <div class="sbe-caption-lane" id="sbeCaptionLane"></div>
           <div class="sbe-track" id="sbeTrack"></div>
           <!-- THREE LAYERS, TOP TO BOTTOM: video blocks, each clip's own
                sound, the music. The owner's list exactly. A clip's strip sits
@@ -7718,8 +7849,70 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
       </div>
       <p class="pro-licence-note" data-i18n="proLicence.one_mac_3_days">One Mac per licence. Phosphene checks it once a day while you are online and keeps working for 3 days without internet. Your licence stays on this Mac if you delete and reinstall Phosphene.</p>
     </section>
-    <p class="pro-more-open pro-free-only"><button type="button" class="pro-more-btn pro-more-lead" id="proMoreBtn" aria-expanded="false" aria-controls="proMore" onclick="proExpand()"><span class="pro-more-ink"><span data-i18n="proModal.see_everything_pro_does">See everything Pro does</span> <span aria-hidden="true">↓</span></span></button></p>
+    <!-- New in Pro strip (5.0.102 showcase, PREVIEW, waits for the owner's yes): small looping clips on the same line as
+         "See everything Pro does", so the window is no taller when it opens (at 1280x800 the licence row stays on screen 1).
+         A tile opens the long part at its card in "#proNewMore". Clips load only after the window is open (proMediaWatch);
+         a missing file shows a labelled placeholder frame (proNewMediaCheck). Pose Transfer is gated off for 5.0.102 behind
+         PRO_SHOWCASE_POSE in settings.js (data-pose-showcase). Media names = showcase final/MANIFEST.json.
+         Words: pro.showcase.* placeholders, filled by the owner's writer (COPY_SLOTS.md). -->
+    <div class="pro-more-open pro-new-row pro-free-only">
+      <div class="pro-new-strip" id="proNew" role="group" aria-label="New in Pro in this release" data-i18n-aria-label="pro.showcase.strip_label">
+        <button type="button" class="pro-new-tile" data-new="remake" onclick="proShowNew('remake')"><span class="pro-new-media pro-new-thumb" data-file="remake_grid.mp4"><video data-src="/assets/pro/window/new/remake_grid.mp4" data-poster="/assets/pro/window/new/remake_grid.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></span><span class="pro-new-txt"><span class="pro-new-name" data-i18n="pro.showcase.tile_remake">H3 Remake Fast</span><span class="pro-new-ed" data-ed="pro"></span></span></button>
+        <button type="button" class="pro-new-tile" data-new="captions" onclick="proShowNew('captions')"><span class="pro-new-media pro-new-thumb" data-file="captions_dialogue.mp4"><video data-src="/assets/pro/window/new/captions_dialogue.mp4" data-poster="/assets/pro/window/new/captions_dialogue.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></span><span class="pro-new-txt"><span class="pro-new-name" data-i18n="pro.showcase.tile_captions">Smart captions</span><span class="pro-new-ed" data-ed="pro"></span></span></button>
+        <button type="button" class="pro-new-tile" data-new="drafts" onclick="proShowNew('drafts')"><span class="pro-new-media pro-new-thumb" data-file="drafts_compare.mp4"><video data-src="/assets/pro/window/new/drafts_compare.mp4" data-poster="/assets/pro/window/new/drafts_compare.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></span><span class="pro-new-txt"><span class="pro-new-name" data-i18n="pro.showcase.tile_drafts">Fast H3 drafts</span><span class="pro-new-ed" data-ed="pro"></span></span></button>
+        <button type="button" class="pro-new-tile" data-new="pose" data-pose-showcase hidden onclick="proShowNew('pose')"><span class="pro-new-media pro-new-thumb" data-file="pose_clip.mp4"><video data-src="/assets/pro/window/new/pose_clip.mp4" data-poster="/assets/pro/window/new/pose_result.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></span><span class="pro-new-txt"><span class="pro-new-name" data-i18n="pro.showcase.tile_pose">[[WRITER: tile name for Pose Transfer, ≤16 chars]]</span><span class="pro-new-ed" data-ed="free"></span></span></button>
+      </div>
+      <button type="button" class="pro-more-btn pro-more-lead" id="proMoreBtn" aria-expanded="false" aria-controls="proMore" onclick="proExpand()"><span class="pro-more-ink"><span data-i18n="proModal.see_everything_pro_does">See everything Pro does</span> <span aria-hidden="true">↓</span></span></button>
+    </div>
     <div class="pro-more pro-free-only" id="proMore" hidden>
+
+    <!-- See what Pro adds (5.0.102 showcase, PREVIEW): one card per new Pro part with its clip, then what this release adds
+         to Free, marked Free. Times and memory floors in these words must be CAPABILITIES.md Reply claims. -->
+    <section class="pro-new-more" id="proNewMore" aria-labelledby="proNewMoreTitle">
+      <div class="pro-sec-head"><span class="pro-new-kicker" id="proNewKicker"></span><h3 id="proNewMoreTitle" data-i18n="pro.showcase.detail_title">What this release adds</h3></div>
+      <article class="pro-new-card pro-new-lead" id="proNewCard-remake" data-new="remake">
+        <div class="pro-new-figs"><figure class="pro-new-media pro-new-fig" data-file="remake_grid.mp4"><video data-src="/assets/pro/window/new/remake_grid.mp4" data-poster="/assets/pro/window/new/remake_grid.jpg" muted loop playsinline preload="none" aria-label="Remake dance grid: Bizarro, Bigfoot, a knight and an alien" data-i18n-aria-label="pro.showcase.remake_media"></video></figure></div>
+        <div class="pro-new-body">
+          <span class="pro-new-ed" data-ed="pro"></span>
+          <h4 data-i18n="pro.showcase.remake_title">Faster Hailuo H3 Remake</h4>
+          <p class="pro-new-line" data-i18n="pro.showcase.remake_line">Bring a short video and one picture of someone new. Remake puts them in the same take: same moves, same camera, same sound.</p>
+          <p class="pro-new-free" data-i18n="pro.showcase.remake_free_note">Free: LTX-2.5 (32 GB+) and Hailuo H3 High quality (24 GB+). Pro: H3 Fast and Fast · exact (32 GB+), quicker than High quality.</p>
+        </div>
+      </article>
+
+      <article class="pro-new-card pro-new-two" id="proNewCard-captions" data-new="captions">
+        <div class="pro-new-figs"><figure class="pro-new-media pro-new-fig" data-file="captions_dialogue.mp4"><video data-src="/assets/pro/window/new/captions_dialogue.mp4" data-poster="/assets/pro/window/new/captions_dialogue.jpg" muted loop playsinline preload="none" aria-label="Astronaut in a laundromat at 3 a.m. with timed dialogue captions" data-i18n-aria-label="pro.showcase.captions_dialogue_media"></video><figcaption data-i18n="pro.showcase.captions_dialogue_caption">Dialogue, timed to the script</figcaption></figure><figure class="pro-new-media pro-new-fig" data-file="captions_song.mp4"><video data-src="/assets/pro/window/new/captions_song.mp4" data-poster="/assets/pro/window/new/captions_song.jpg" muted loop playsinline preload="none" aria-label="Crooner singing in a tilting ballroom with timed song lyrics" data-i18n-aria-label="pro.showcase.captions_song_media"></video><figcaption data-i18n="pro.showcase.captions_song_caption">Song, timed to the lyrics</figcaption></figure></div>
+        <div class="pro-new-body">
+          <span class="pro-new-ed" data-ed="pro"></span>
+          <h4 data-i18n="pro.showcase.captions_title">Smart captions</h4>
+          <p class="pro-new-line" data-i18n="pro.showcase.captions_line">Subtitles from your script or song lyrics, timed to the sound and burned in, with line editing and three styles. Free includes plain captions.</p>
+        </div>
+      </article>
+
+      <article class="pro-new-card " id="proNewCard-drafts" data-new="drafts">
+        <div class="pro-new-figs"><figure class="pro-new-media pro-new-fig" data-file="drafts_compare.mp4"><video data-src="/assets/pro/window/new/drafts_compare.mp4" data-poster="/assets/pro/window/new/drafts_compare.jpg" muted loop playsinline preload="none" aria-label="Flying letters clip comparing Ultra-fast draft, Fast draft and Final" data-i18n-aria-label="pro.showcase.drafts_media"></video></figure></div>
+        <div class="pro-new-body">
+          <span class="pro-new-ed" data-ed="pro"></span>
+          <h4 data-i18n="pro.showcase.drafts_title">Two fast Hailuo H3 drafts</h4>
+          <p class="pro-new-line" data-i18n="pro.showcase.drafts_line">Test framing, motion and timing on a 5-second Hailuo H3 shot with Fast draft or Ultra-fast draft before waiting on the final render.</p>
+          <p class="pro-new-free" data-i18n="pro.showcase.drafts_note">Pro adds Fast draft and Ultra-fast draft for 5-second takes on Macs with 36 GB or more. Free keeps Draft.</p>
+        </div>
+      </article>
+
+      <article class="pro-new-card pro-new-freecard" id="proNewCard-pose" data-new="pose">
+        <div class="pro-new-figs pro-new-figs-one"><figure class="pro-new-media pro-new-fig" data-file="pose_strip.jpg" data-pose-showcase hidden><img data-src="/assets/pro/window/new/pose_strip.jpg" alt="[[WRITER: what the Pose Transfer Jumpology judge strip shows, ≤12 words]]" data-i18n-alt="pro.showcase.pose_media" loading="lazy" decoding="async"></figure><figure class="pro-new-media pro-new-fig" data-file="languages.jpg"><img data-src="/assets/pro/window/new/languages.jpg" alt="Phosphene Studio in Traditional Chinese, Turkish and right-to-left Arabic" data-i18n-alt="pro.showcase.languages_media" loading="lazy" decoding="async"></figure></div>
+        <div class="pro-new-body">
+          <span class="pro-new-ed" data-ed="free"></span>
+          <h4 data-i18n="pro.showcase.free_title">Also new in Free</h4>
+          <ul class="pro-new-list">
+            <li data-i18n="pro.showcase.free_pose" data-pose-showcase hidden>[[WRITER: Pose Transfer in one line, ≤12 words]]</li>
+            <li data-i18n="pro.showcase.free_remake">Remake on LTX-2.5 (32 GB+) and Hailuo H3 High quality (24 GB+)</li>
+            <li data-i18n="pro.showcase.free_languages">Traditional Chinese, Turkish and Arabic in the Studio and Mac app</li>
+            <li data-i18n="pro.showcase.free_first_video">One click makes your first 5-second video with sound</li>
+          </ul>
+        </div>
+      </article>
+    </section>
 
     <!-- The value (v3, Mr Bizarro 28 Nov 2026): Hailuo H3 first (the race, then its two Pro drafts), LTX second,
          then what only Pro has, each with a picture or clip of our own output, then the iPhone app.
@@ -8346,10 +8539,33 @@ const BOOT = __BOOTSTRAP__;</script>
 <script type="module" src="/webapp/js/remote.js"></script>
 <script type="module" src="/webapp/js/oneshot.js"></script>
 <script type="module" src="/webapp/js/bench.js"></script>
+<script type="module" src="/webapp/js/remake.js"></script>
 <script type="module" src="/webapp/js/main.js"></script>
 <div class="phos-toast-container" id="phosToast" aria-live="polite" aria-atomic="false"></div>
 <!-- A picked character's voice menu (feedback 4): opened from the mic / "no voice yet" mark on its chip
      (Video form and One Shot), so it lives outside both forms. characters.js charVoiceMenuOpen fills it. -->
 <div class="cv-menu" id="charVoiceMenu" role="menu" hidden></div>
+
+<dialog id="sbeCaptionsDialog" class="sbe-captions-dialog" onclose="document.getElementById('sbeCaptionVideo').pause()">
+  <form method="dialog"><button class="sbe-captions-close" aria-label="Close" data-i18n-aria-label="captions.close">×</button></form>
+  <h2 data-i18n="captions.title">Captions</h2>
+  <div class="sbe-caption-controls">
+    <label><span data-i18n="captions.target">Source</span><select id="sbeCaptionTarget" onchange="sbeCaptionTargetChange(this.value)"><option value="clip" data-i18n="captions.clip">Selected clip</option><option value="cut" data-i18n="captions.cut">This cut (Pro)</option></select></label>
+    <label><span data-i18n="captions.words">Words</span><select id="sbeCaptionMode"><option value="plain" data-i18n="captions.plain">Plain captions</option><option value="smart" data-i18n="captions.smart">Smart captions (Pro)</option></select></label>
+    <button type="button" id="sbeCaptionMake" onclick="sbeCaptionMake()" data-i18n="captions.make">Make captions</button>
+  </div>
+  <p id="sbeCaptionNote" role="status"></p>
+  <div class="sbe-caption-monitor"><video id="sbeCaptionVideo" controls playsinline ontimeupdate="sbeCaptionPreview()"></video><div id="sbeCaptionPreview" class="sbe-caption-text"></div></div>
+  <div class="sbe-caption-controls">
+    <label><span data-i18n="captions.style">Style</span><select id="sbeCaptionStyle" onchange="sbeCaptionStyle(this.value)"><option value="plain" data-i18n="captions.white">White</option><option value="cinema" data-i18n="captions.cinema">Cinema</option><option value="large" data-i18n="captions.large">Large</option></select></label>
+    <button type="button" id="sbeCaptionSrt" onclick="sbeCaptionExport(false)" data-i18n="captions.srt">Export SRT</button>
+    <button type="button" id="sbeCaptionExport" onclick="sbeCaptionExport(true)" data-i18n="captions.burn">Export captioned video</button>
+    <button type="button" onclick="sbeCaptionRemove()" data-i18n="captions.remove">Remove captions</button>
+    <span id="sbeCaptionFiles"></span>
+  </div>
+  <p data-i18n="captions.review">Check the lines before exporting. Unconfirmed lines stay out of exports. Save the cut to keep your caption edits.</p>
+  <div id="sbeCaptionRows"></div>
+</dialog>
+
 </body>
 </html>

@@ -65,6 +65,11 @@ def specs() -> list[tuple[str, str, "list[str] | None", str]]:
                 "20a580c8606c06a0988d40375a61309e0fe5893d",
                 ["ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors"],
                 "Video: Control (Union IC-LoRA)"))
+    # Remake: the one adapter offered by the Studio, plus its licence notices.
+    out.append(("Viggle/Viggle-Remake", "7e5be143702dd53b9154482de673b8519ed2d4d6",
+                ["LICENSE", "MODIFICATIONS.md", "NOTICE",
+                 "lora_lowrank/swap-r128/pytorch_lora_weights.safetensors"],
+                "Video: H3 Remake (Viggle Remake)"))
     # Ming-Image-0.2-Design MLX weights + upstream edit range slices (MIT, ungated, port L92).
     from scripts.ming_image import pins as ming_pins
     out.append((ming_pins.WEIGHTS_REPO, ming_pins.WEIGHTS_REVISION,

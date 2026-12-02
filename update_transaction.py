@@ -47,6 +47,21 @@ class Busy(UpdateError):
     pass
 
 
+EDITS_MESSAGE = 'Local source edits are present. Save or commit them before retrying Update. Nothing was discarded.'
+EDITS_CHOICES = ('stash',)
+
+
+class LocalEdits(UpdateError):
+    """Tracked files have uncommitted edits and no update is in flight.
+
+    Only then may a caller ask the person and retry with prepare(edits='stash'):
+    nothing is pinned and nothing has moved, so setting the edits aside
+    cannot leave a half-applied update behind."""
+    def __init__(self, files):
+        super().__init__(EDITS_MESSAGE)
+        self.files = files
+
+
 # How long prepare()/dependencies()/restart/boot wait for a brief holder of the lock (a
 # background git, the previous step's tail) before saying another update is running.
 # status() never waits: it only asks whether something is running right now.
@@ -65,7 +80,7 @@ class Transaction:
         self.directory = Path(self.git('rev-parse', '--absolute-git-dir'))
         self.path = self.directory / 'phosphene-update.json'
 
-    def command(self, args, *, env=None, lock=True):
+    def command(self, args, *, env=None, lock=True, strip=True):
         # Git inside the update never starts background maintenance. Pinokio's git 2.55 ran
         # `git maintenance run --auto --detach` after fetch/merge; the detached repack
         # inherited the lock fd below and held the lock ~2 s past prepare(), so the first
@@ -79,7 +94,7 @@ class Transaction:
                            pass_fds=(() if self.fd is None or not lock else (self.fd,)))
         if p.returncode:
             raise UpdateError((p.stdout + p.stderr).strip() or f'Command stopped (exit {p.returncode}).')
-        return p.stdout.strip()
+        return p.stdout.strip() if strip else p.stdout
 
     def tidy(self):
         """Git's own housekeeping, in the foreground and without the lock fd. Best effort."""
@@ -233,11 +248,54 @@ class Transaction:
         cmd = 'cd ' + shlex.quote(str(self.root)) + ' && bash scripts/pinokio/update_transaction.sh'
         note = ('Python packages may have changed; restoring source alone does not restore them.'
                 if rec.get('dependencies_started') else 'Dependency repair has not started.')
-        return f'Retry this same update: {cmd}. Previous source: {ref or rec.get("previous", "unknown")}. {note}'
+        aside = self.edits_note(rec)
+        return (f'Retry this same update: {cmd}. Previous source: {ref or rec.get("previous", "unknown")}. {note}'
+                + (' ' + aside if aside else ''))
 
-    def clean(self):
+    def edits_note(self, rec):
+        # Only while that update is unfinished: afterwards the stash is the person's.
+        aside = rec.get('set_aside') or {}
+        if aside.get('how') != 'stash' or rec.get('phase') in ('succeeded', 'current'):
+            return ''
+        return (f'Your edits are in the Git stash as "{aside["message"]}"; '
+                'bring them back with git stash pop after the update.')
+
+    def clean(self, offer=False):
         if self.git('status', '--porcelain', '-uno'):
-            raise UpdateError('Local source edits are present. Save or commit them before retrying Update. Nothing was discarded.')
+            if offer:
+                raise LocalEdits(self.edited())
+            raise UpdateError(EDITS_MESSAGE)
+
+    def edited(self):
+        """Tracked paths with staged or unstaged edits; a rename names both sides."""
+        fields = self.command(['git', 'status', '--porcelain', '-z', '-uno'], strip=False).split('\0')
+        files = []
+        while fields and fields[0]:
+            entry = fields.pop(0)
+            files.append(entry[3:])
+            if 'R' in entry[:2] or 'C' in entry[:2]:
+                files.append(fields.pop(0))
+        return files
+
+    def _set_aside(self, rec):
+        # The person's own answer, honoured only before a candidate is pinned.
+        # Edits are saved recoverably in git stash; Update never discards them.
+        # HEAD does not move; untracked and ignored files are not touched.
+        files = self.edited()
+        when = time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())
+        before = self.git('stash', 'list', '-1', '--format=%H')
+        try:
+            message = f'Phosphene update {when}'
+            self.git('stash', 'push', '-q', '-m', message)
+            aside = dict(how='stash', message=message,
+                         commit=self.git('rev-parse', 'refs/stash'), files=files)
+        except UpdateError as exc:
+            if self.git('stash', 'list', '-1', '--format=%H') != before:
+                where = 'They are in the Git stash; bring them back with git stash pop.'
+            else:
+                where = 'Nothing was set aside.'
+            raise UpdateError(f'Could not set the local edits aside: {exc} {where}') from exc
+        return self.save(rec, set_aside=aside)
 
     def contains(self, tip, commit):
         # Whether commit is in tip's history. Counting also answers for
@@ -255,19 +313,35 @@ class Transaction:
                 and bool(rec.get('candidate')) and bool(rec.get('previous'))
                 and not self.contains(rec['candidate'], rec['previous']))
 
-    def prepare(self):
+    def prepare(self, edits=None):
+        """edits=None refuses local edits (LocalEdits when none is in flight).
+        'stash' is the person's consent to set edits aside recoverably."""
+        if edits is not None and edits not in EDITS_CHOICES:
+            raise UpdateError(f'Unknown choice for local edits: {edits!r}. Nothing was changed.')
         with self.locked():
             try:
-                return self._prepare()
+                return self._prepare(edits)
+            except (LocalEdits, Busy):
+                raise
+            except UpdateError as exc:
+                # Whatever stops the update after a stash says where the edits are.
+                note = self.edits_note(self.read())
+                if note and note not in str(exc):
+                    raise UpdateError(f'{exc} {note}') from exc
+                raise
             finally:
                 self.tidy()
 
-    def _prepare(self):
+    def _prepare(self, edits):
         rec = self.read()
         if rec and rec['phase'] not in ('succeeded', 'current') and not self._never_applies(rec):
-            return self._resume_source(rec)
+            # The answer only counts in 'fetching' (nothing pinned; the usual
+            # state after the refusal it answers). Later, a dirty tree may be
+            # an interrupted checkout, so the existing refusal stands.
+            return self._resume_source(rec, edits)
         if rec.get('phase') == 'succeeded':
-            self.clean()
+            if edits is None:
+                self.clean(offer=True)
             self.fetch_upstream(rec['upstream'])
             if (self.git('rev-parse', 'HEAD') == rec['candidate']
                     and self.git('rev-parse', rec['upstream'] + '^{commit}') == rec['candidate']):
@@ -278,9 +352,9 @@ class Transaction:
                    previous_ref='', candidate='', upstream=upstream,
                    phase='fetching', dependencies_started=False)
         self.save(rec)
-        return self._resume_source(rec)
+        return self._resume_source(rec, edits)
 
-    def _resume_source(self, rec):
+    def _resume_source(self, rec, edits=None):
         phase = rec['phase']
         if phase in ('awaiting_restart', 'restart_requested', 'succeeded', 'dependencies', 'dependencies_failed', 'source_ready'):
             head = self.git('rev-parse', 'HEAD')
@@ -293,7 +367,10 @@ class Transaction:
         # Fetch does not change source. A retry may fetch again, but once a
         # candidate is recorded every retry uses that exact commit.
         if phase == 'fetching':
-            self.clean()
+            if edits is None:
+                self.clean(offer=True)
+            elif not self.git('status', '--porcelain', '-uno'):
+                edits = None   # nothing to set aside
             head = self.git('rev-parse', 'HEAD')
             if head != rec['previous']:
                 # No source/dependency mutation has begun. A user may have
@@ -316,6 +393,11 @@ class Transaction:
                            'folder), then run Update again.')
                 self.save(rec, phase='current', candidate=rec['previous'], error=message, source=self.source)
                 raise UpdateError(message)
+            if edits:
+                # The last moment before a candidate is pinned: the fetch
+                # worked and there is something to apply. Up to date or
+                # diverged above leaves the edits exactly where they were.
+                self._set_aside(rec)
             ref = 'refs/phosphene/updates/' + rec['id'] + '/previous'
             self.git('update-ref', ref, rec['previous'])
             self.save(rec, phase='source_pending', candidate=target, previous_ref=ref, source=self.source)

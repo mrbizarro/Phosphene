@@ -53,13 +53,21 @@ def released(p: dict | None) -> bool:
 
 def _tr(p: dict, lang: str | None) -> dict:
     """The perk's own words in the user's language (its "i18n": {lang: {name, now, next, gain}}), {} for English or
-    when there is none: the English then shows."""
+    when there is none: the English then shows. Script-aware for Chinese: never serve zh-Hans to zh-Hant/TW/HK."""
     tr = p.get("i18n") if isinstance(p, dict) else None
-    if not lang or not isinstance(tr, dict) or str(lang).split("-")[0].lower() == "en":
+    if not lang or not isinstance(tr, dict):
+        return {}
+    norm = str(lang).replace("_", "-")
+    parts = [x.lower() for x in norm.split("-")]
+    base = parts[0]
+    if base == "en":
         return {}
     if lang in tr and isinstance(tr[lang], dict):
         return tr[lang]
-    base = str(lang).split("-")[0].lower()
+    if base == "zh":
+        lower = {str(k).lower(): v for k, v in tr.items() if isinstance(v, dict)}
+        want = "zh-hant" if ({"hant", "tw", "hk", "mo"} & set(parts[1:])) else "zh-hans"
+        return lower.get(want, {})
     for k, v in tr.items():
         if k.split("-")[0].lower() == base and isinstance(v, dict):
             return v

@@ -73,7 +73,8 @@ NOT_LOCALES = {SOURCE_LANG, "areas", "notes"}
 
 # One neutral file per language, no regional variants (owner, 13 Nov 2026):
 # "es", "pt", "fr"… read fine everywhere; the only split is Chinese, where
-# Simplified and Traditional are different scripts (zh-Hans first).
+# Simplified and Traditional are different scripts and both ship: zh-Hans
+# (Simplified) and zh-Hant (Traditional, for Taiwan and Hong Kong).
 # Native names for the language menu (a locale file's meta.name wins).
 NATIVE_NAMES = {
     "en": "English", "es": "Español", "de": "Deutsch", "fr": "Français",
@@ -166,7 +167,8 @@ def available(base: Path = STUDIO_DIR) -> list[dict]:
         files = []
     for p in files:
         code = p.stem
-        if code in NOT_LOCALES:
+        # Owner decision #1217: Hebrew is website-only, including stale installs.
+        if code in NOT_LOCALES or base_tag(code) in {"he", "iw"}:
             continue
         meta = load_locale(code, base)["meta"]
         out.append({
@@ -237,12 +239,14 @@ def match(tag: str, codes: list[str]) -> str | None:
         want = "zh-hant" if ({"hant", "tw", "hk", "mo"} & set(rest)) else "zh-hans"
         if want in lower:
             return lower[want]
+        # The script this Mac asks for is not installed. Never show the other
+        # script (a Taiwan or Hong Kong Mac gets English, not Simplified);
+        # since 5.0.87 zh-Hant ships, so zh-TW and zh-HK resolve above.
+        return None
     if len(parts) >= 2 and f"{b}-{parts[1]}".lower() in lower:
         return lower[f"{b}-{parts[1]}".lower()]
     if b in lower:
         return lower[b]
-    if b == "zh":                                     # zh-Hant with only zh-Hans installed: English, never the other script
-        return None
     for c in codes:                                   # pt-PT asked, pt-BR installed
         if c.lower().split("-")[0] == b:
             return c

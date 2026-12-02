@@ -4,6 +4,158 @@
   "pro_url": "https://phosphene.video/pricing/",
   "perks": [
     {
+      "id": "smart-captions",
+      "kind": "feature",
+      "name": "Smart captions",
+      "now": "Smart captions: subtitles from your script or lyrics, timed to the sound. Edit the lines and pick a style before you export.",
+      "gain": "captions from your script",
+      "where": "Editor, Captions",
+      "since": "5.0.104",
+      "i18n": {
+        "de": {
+          "name": "Intelligente Untertitel",
+          "now": "Intelligente Untertitel: Untertitel aus deinem Skript oder Songtext, passend zum Ton getimt. Bearbeite die Zeilen und wähle einen Stil, bevor du exportierst.",
+          "gain": "Untertitel aus deinem Skript"
+        },
+        "es": {
+          "name": "Subtítulos inteligentes",
+          "now": "Subtítulos inteligentes: subtítulos a partir de tu guion o letra, sincronizados con el sonido. Edita las líneas y elige un estilo antes de exportar.",
+          "gain": "subtítulos desde tu guion"
+        },
+        "fr": {
+          "name": "Sous-titres intelligents",
+          "now": "Sous-titres intelligents : des sous-titres tirés de votre script ou de vos paroles, calés sur le son. Modifiez les lignes et choisissez un style avant d’exporter.",
+          "gain": "des sous-titres depuis votre script"
+        },
+        "it": {
+          "name": "Sottotitoli intelligenti",
+          "now": "Sottotitoli intelligenti: sottotitoli dal tuo copione o dal testo della canzone, sincronizzati con il suono. Modifica le righe e scegli uno stile prima di esportare.",
+          "gain": "sottotitoli dal tuo copione"
+        },
+        "ja": {
+          "name": "スマート字幕",
+          "now": "スマート字幕：台本や歌詞から字幕を作り、音に合わせてタイミングを付けます。書き出す前に行を編集し、スタイルを選べます。",
+          "gain": "台本から字幕"
+        },
+        "ko": {
+          "name": "스마트 자막",
+          "now": "스마트 자막: 대본이나 가사로 자막을 만들고 소리에 맞춰 타이밍을 맞춰요. 내보내기 전에 줄을 고치고 스타일을 고르세요.",
+          "gain": "대본으로 자막"
+        },
+        "pt": {
+          "name": "Legendas inteligentes",
+          "now": "Legendas inteligentes: legendas a partir do seu roteiro ou letra, sincronizadas com o som. Edite as linhas e escolha um estilo antes de exportar.",
+          "gain": "legendas do seu roteiro"
+        },
+        "ru": {
+          "name": "Умные субтитры",
+          "now": "«Умные субтитры»: субтитры из вашего сценария или текста песни, точно по звуку. Отредактируйте строки и выберите стиль перед экспортом.",
+          "gain": "субтитры из вашего сценария"
+        },
+        "zh-Hans": {
+          "name": "智能字幕",
+          "now": "智能字幕：根据你的脚本或歌词生成字幕，并与声音对齐。导出前可以编辑每一行并选择样式。",
+          "gain": "用脚本生成字幕"
+        },
+        "tr": {
+          "name": "Akıllı altyazı",
+          "now": "Akıllı altyazı: Senaryondan veya şarkı sözlerinden, sese göre zamanlanmış altyazılar. Dışa aktarmadan önce satırları düzenle ve bir stil seç.",
+          "gain": "senaryondan altyazı"
+        },
+        "ar": {
+          "name": "ترجمة ذكية",
+          "now": "ترجمة ذكية: نص على الشاشة من السيناريو أو كلمات الأغنية، متزامن مع الصوت. عدّل الأسطر واختر أسلوبًا قبل التصدير.",
+          "gain": "ترجمة من السيناريو"
+        },
+        "zh-Hant": {
+          "name": "智慧字幕",
+          "now": "智慧字幕：根據你的腳本或歌詞產生字幕，並與聲音對齊。匯出前可以編輯每一行並選擇風格。",
+          "gain": "用腳本產生字幕"
+        }
+      }
+    },
+    {
+      "id": "h3-remake-fast",
+      "kind": "speed-up",
+      "name": "Faster Hailuo H3 Remake",
+      "now": "Faster Hailuo H3 Remake: Fast · exact keeps every mouth and tongue move, and Fast takes about half the time of High quality.",
+      "gain": "about 2x faster",
+      "where": "Video, Remix, Remake: Hailuo H3, Fast · exact or Fast",
+      "min_ram_gb": 32,
+      "since": "5.0.104",
+      "measured": {
+        "machine": "M4 Max 64 GB",
+        "clip": "5 s vertical Remake, 480x832, same clip, start picture and seed",
+        "rows": {
+          "free_s": 1333,
+          "pro_s": 663
+        },
+        "source": "27 Nov 2026 lab run (#1248), M4 Max 64 GB: High quality 22 min 13 s cold, Fast 11 min 03 s cold on the same clip"
+      },
+      "i18n": {
+        "de": {
+          "name": "Schnelleres Hailuo-H3-Remake",
+          "now": "Schnelleres Hailuo-H3-Remake: Schnell · exakt behält jede Mund- und Zungenbewegung, und Schnell braucht etwa die Hälfte der Zeit von Hohe Qualität.",
+          "gain": "etwa 2× schneller"
+        },
+        "es": {
+          "name": "Remake de Hailuo H3 más rápido",
+          "now": "Remake de Hailuo H3 más rápido: Rápido · exacto conserva cada movimiento de la boca y la lengua, y Rápido tarda cerca de la mitad que Alta calidad.",
+          "gain": "cerca de 2× más rápido"
+        },
+        "fr": {
+          "name": "Remake Hailuo H3 plus rapide",
+          "now": "Remake Hailuo H3 plus rapide : Rapide · exact garde chaque mouvement de la bouche et de la langue, et Rapide prend environ la moitié du temps de Haute qualité.",
+          "gain": "environ 2× plus rapide"
+        },
+        "it": {
+          "name": "Remake di Hailuo H3 più veloce",
+          "now": "Remake di Hailuo H3 più veloce: Veloce · esatto mantiene ogni movimento di bocca e lingua, e Veloce richiede circa metà del tempo di Alta qualità.",
+          "gain": "circa 2× più veloce"
+        },
+        "ja": {
+          "name": "Hailuo H3 リメイクの高速化",
+          "now": "Hailuo H3 リメイクの高速化：「高速・正確」は口と舌の動きをすべて保ち、「高速」は「高画質」の約半分の時間で完了します。",
+          "gain": "約2倍高速"
+        },
+        "ko": {
+          "name": "더 빠른 Hailuo H3 리메이크",
+          "now": "더 빠른 Hailuo H3 리메이크: 빠름 · 정확은 입과 혀의 움직임을 모두 살리고, 빠르게는 고화질의 약 절반 시간이면 돼요.",
+          "gain": "약 2배 빠름"
+        },
+        "pt": {
+          "name": "Remake do Hailuo H3 mais rápido",
+          "now": "Remake do Hailuo H3 mais rápido: Rápido · exato mantém cada movimento da boca e da língua, e Rápido leva cerca de metade do tempo de Alta qualidade.",
+          "gain": "cerca de 2× mais rápido"
+        },
+        "ru": {
+          "name": "Более быстрый «Ремейк» Hailuo H3",
+          "now": "Более быстрый «Ремейк» Hailuo H3: «Быстро · точно» сохраняет каждое движение рта и языка, а «Быстро» занимает примерно вдвое меньше времени, чем «Высокое качество».",
+          "gain": "примерно в 2 раза быстрее"
+        },
+        "zh-Hans": {
+          "name": "更快的 Hailuo H3 重制",
+          "now": "更快的 Hailuo H3 重制：“快速 · 精准”保留每一个嘴部和舌头动作，“快速”用时约为“高画质”的一半。",
+          "gain": "约快 2 倍"
+        },
+        "tr": {
+          "name": "Daha hızlı Hailuo H3 Yeniden yap",
+          "now": "Daha hızlı Hailuo H3 Yeniden yap: Hızlı · birebir her ağız ve dil hareketini korur, Hızlı ise Yüksek kalite’nin yaklaşık yarısı kadar sürer.",
+          "gain": "yaklaşık 2× daha hızlı"
+        },
+        "ar": {
+          "name": "إعادة صنع أسرع في Hailuo H3",
+          "now": "إعادة صنع أسرع في Hailuo H3: يحافظ «سريع · دقيق» على كل حركة للفم واللسان، ويستغرق «سريع» نحو نصف وقت «جودة عالية».",
+          "gain": "أسرع بنحو 2×"
+        },
+        "zh-Hant": {
+          "name": "更快的 Hailuo H3 重製",
+          "now": "更快的 Hailuo H3 重製：「快速 · 精確」保留每個嘴部與舌頭動作，「快速」所需時間約為「高畫質」的一半。",
+          "gain": "約快 2 倍"
+        }
+      }
+    },
+    {
       "id": "h3-fast-draft",
       "kind": "speed-up",
       "name": "Hailuo H3 Fast draft",
@@ -11,7 +163,7 @@
       "gain": "under 2 minutes for 5 seconds",
       "where": "Hailuo H3, Fast draft",
       "min_ram_gb": 36,
-      "since": null,
+      "since": "5.0.104",
       "measured": {
         "machine": "M4 Max 64 GB",
         "clip": "5 s picture to video, 640x384, kitchen scene, same picture, prompt and seed",
@@ -65,6 +217,21 @@
           "name": "Hailuo H3 快速草稿",
           "now": "更清晰的 Hailuo H3 草稿，不到 2 分钟：以更大的草稿尺寸生成 5 秒，在正式生成前看清人脸和细节。",
           "gain": "5 秒不到 2 分钟"
+        },
+        "tr": {
+          "name": "Hailuo H3 Hızlı taslak",
+          "now": "2 dakikadan kısa sürede daha net Hailuo H3 taslakları: Gerçek çekimden önce yüzleri ve ayrıntıyı değerlendirmek için daha büyük taslak boyutunda 5 saniye.",
+          "gain": "5 saniye için 2 dakikadan kısa"
+        },
+        "ar": {
+          "name": "مسودة سريعة في Hailuo H3",
+          "now": "مسودات Hailuo H3 أوضح في أقل من 2 دقيقة: 5 ثوانٍ بحجم مسودة أكبر، لتحكم على الوجوه والتفاصيل قبل اللقطة الفعلية.",
+          "gain": "أقل من 2 دقيقة لكل 5 ثوانٍ"
+        },
+        "zh-Hant": {
+          "name": "Hailuo H3 快速草稿",
+          "now": "更清晰的 Hailuo H3 草稿，不到 2 分鐘：以更大的草稿尺寸產生 5 秒，在正式生成前看清臉部與細節。",
+          "gain": "5 秒不到 2 分鐘"
         }
       }
     },
@@ -73,12 +240,11 @@
       "kind": "speed-up",
       "name": "Hailuo H3 Ultra-fast draft",
       "now": "Hailuo H3 drafts in about 1 minute instead of 3: a rough 5 seconds to check the framing, the motion and the spoken line before the real take.",
-      "next": "Hailuo H3 Ultra-fast draft: a rough 5 seconds in about 1 minute instead of 3, to check the framing, the motion and the spoken line before the real take.",
       "gain": "about 2.6x faster",
       "moment": "Pro drafts take 1 minute.",
       "where": "Hailuo H3, Ultra-fast draft",
       "min_ram_gb": 36,
-      "since": null,
+      "since": "5.0.104",
       "measured": {
         "machine": "M4 Max 64 GB",
         "clip": "5 s picture to video, same still and seed",
@@ -92,56 +258,62 @@
         "de": {
           "name": "Hailuo H3 Ultraschneller Entwurf",
           "now": "Hailuo-H3-Entwürfe in etwa 1 Minute statt 3: grobe 5 Sekunden, um Bildausschnitt, Bewegung und gesprochenen Satz vor der echten Aufnahme zu prüfen.",
-          "next": "Hailuo H3 Ultraschneller Entwurf: grobe 5 Sekunden in etwa 1 Minute statt 3, um Bildausschnitt, Bewegung und gesprochenen Satz vor der echten Aufnahme zu prüfen.",
           "gain": "etwa 2,6× schneller"
         },
         "es": {
           "name": "Borrador ultrarrápido de Hailuo H3",
           "now": "Borradores de Hailuo H3 en cerca de 1 minuto en lugar de 3: unos 5 segundos rápidos para revisar el encuadre, el movimiento y la frase hablada antes de la toma real.",
-          "next": "Borrador ultrarrápido de Hailuo H3: unos 5 segundos rápidos en cerca de 1 minuto en lugar de 3, para revisar el encuadre, el movimiento y la frase hablada antes de la toma real.",
           "gain": "cerca de 2.6× más rápido"
         },
         "fr": {
           "name": "Brouillon ultra-rapide Hailuo H3",
           "now": "Brouillons Hailuo H3 en 1 minute environ au lieu de 3 : 5 secondes approximatives pour vérifier le cadrage, le mouvement et la réplique avant la vraie prise.",
-          "next": "Brouillon ultra-rapide Hailuo H3 : 5 secondes approximatives en 1 minute environ au lieu de 3, pour vérifier le cadrage, le mouvement et la réplique avant la vraie prise.",
           "gain": "environ 2,6× plus rapide"
         },
         "it": {
           "name": "Bozza ultrarapida Hailuo H3",
           "now": "Bozze Hailuo H3 in circa 1 minuto invece di 3: 5 secondi grezzi per controllare inquadratura, movimento e battuta prima della ripresa vera.",
-          "next": "Bozza ultrarapida Hailuo H3: 5 secondi grezzi in circa 1 minuto invece di 3, per controllare inquadratura, movimento e battuta prima della ripresa vera.",
           "gain": "circa 2,6× più veloce"
         },
         "ja": {
           "name": "Hailuo H3 超高速ドラフト",
           "now": "Hailuo H3のドラフトが3分から約1分に。本番の前に、構図・動き・セリフを確かめるためのラフな5秒です。",
-          "next": "Hailuo H3 超高速ドラフト：構図・動き・セリフを本番前に確かめるラフな5秒を、3分ではなく約1分で。",
           "gain": "約2.6倍高速"
         },
         "ko": {
           "name": "Hailuo H3 초고속 초안",
           "now": "Hailuo H3 초안을 3분 대신 약 1분 만에: 본 촬영 전에 구도, 움직임, 대사를 확인하는 거친 5초 영상이에요.",
-          "next": "Hailuo H3 초고속 초안: 본 촬영 전에 구도, 움직임, 대사를 확인하는 거친 5초를 3분 대신 약 1분 만에.",
           "gain": "약 2.6배 빠름"
         },
         "pt": {
           "name": "Rascunho ultrarrápido do Hailuo H3",
           "now": "Rascunhos do Hailuo H3 em cerca de 1 minuto em vez de 3: 5 segundos brutos para conferir o enquadramento, o movimento e a fala antes da tomada real.",
-          "next": "Rascunho ultrarrápido do Hailuo H3: 5 segundos brutos em cerca de 1 minuto em vez de 3, para conferir o enquadramento, o movimento e a fala antes da tomada real.",
           "gain": "cerca de 2,6× mais rápido"
         },
         "ru": {
           "name": "Сверхбыстрый черновик Hailuo H3",
           "now": "Черновики Hailuo H3 примерно за 1 минуту вместо 3: грубые 5 секунд, чтобы проверить кадр, движение и реплику перед настоящим дублем.",
-          "next": "Сверхбыстрый черновик Hailuo H3: грубые 5 секунд примерно за 1 минуту вместо 3, чтобы проверить кадр, движение и реплику перед настоящим дублем.",
           "gain": "примерно в 2,6 раза быстрее"
         },
         "zh-Hans": {
           "name": "Hailuo H3 极速草稿",
           "now": "Hailuo H3 草稿约 1 分钟即可完成，不再需要 3 分钟：先出 5 秒粗略版本，在正式生成前检查构图、动作和台词。",
-          "next": "Hailuo H3 极速草稿：约 1 分钟（原来 3 分钟）生成 5 秒粗略版本，在正式生成前检查构图、动作和台词。",
           "gain": "约快 2.6 倍"
+        },
+        "tr": {
+          "name": "Hailuo H3 Ultra hızlı taslak",
+          "now": "3 yerine yaklaşık 1 dakikada Hailuo H3 taslakları: Gerçek çekimden önce kadrajı, hareketi ve konuşulan repliği kontrol etmek için kaba bir 5 saniye.",
+          "gain": "yaklaşık 2,6× daha hızlı"
+        },
+        "ar": {
+          "name": "مسودة فائقة السرعة في Hailuo H3",
+          "now": "مسودات Hailuo H3 في نحو 1 دقيقة بدلًا من 3: مقطع أولي مدته 5 ثوانٍ للتحقق من التأطير والحركة والجملة المنطوقة قبل اللقطة الفعلية.",
+          "gain": "أسرع بنحو 2.6×"
+        },
+        "zh-Hant": {
+          "name": "Hailuo H3 極速草稿",
+          "now": "Hailuo H3 草稿約 1 分鐘完成，不再需要 3 分鐘：先產生 5 秒粗略版本，在正式生成前確認構圖、動作與台詞。",
+          "gain": "約快 2.6 倍"
         }
       }
     },
@@ -219,6 +391,21 @@
           "name": "快速草稿，时间减半",
           "now": "LTX 快速草稿用时约减半：5 秒片段在 64 GB 的 Mac 上从 150 秒降到 76 秒，在 16 GB 上从 98 秒降到 50 秒。",
           "gain": "约快 2 倍"
+        },
+        "tr": {
+          "name": "Yarı sürede Hızlı taslak",
+          "now": "LTX Hızlı taslak yaklaşık yarı sürede: 64 GB’lık bir Mac’te 5 saniyelik klip için 150 sn yerine 76 sn, 16 GB’ta 98 sn yerine 50 sn.",
+          "gain": "yaklaşık 2× daha hızlı"
+        },
+        "ar": {
+          "name": "مسودة سريعة في نصف الوقت",
+          "now": "«مسودة سريعة» في LTX في نحو نصف الوقت: 76 ثانية بدلًا من 150 لمقطع مدته 5 ثوانٍ على Mac بذاكرة 64 GB، و50 ثانية بدلًا من 98 على 16 GB.",
+          "gain": "أسرع بنحو 2×"
+        },
+        "zh-Hant": {
+          "name": "快速草稿，時間減半",
+          "now": "LTX 快速草稿用時約減半：5 秒片段在 64 GB 的 Mac 上從 150 秒降到 76 秒，在 16 GB 上從 98 秒降到 50 秒。",
+          "gain": "約快 2 倍"
         }
       }
     },
@@ -294,6 +481,21 @@
           "name": "更快的标准（720p）片段",
           "now": "LTX 标准 720p 片段：开启加速 2 分 57 秒，快速草稿 1 分 58 秒，原来需要 4 分 4 秒。适用于 48 GB 及以上的 Mac。",
           "gain": "约快 2 倍"
+        },
+        "tr": {
+          "name": "Daha hızlı Standart (720p) klipler",
+          "now": "Standart 720p LTX klipleri: 4 dk 4 sn yerine hızlandırmayla 2 dk 57 sn, Hızlı taslak ile 1 dk 58 sn. 48 GB ve üzeri Mac’lerde.",
+          "gain": "yaklaşık 2× daha hızlı"
+        },
+        "ar": {
+          "name": "مقاطع «قياسي» (720p) أسرع",
+          "now": "مقاطع LTX بجودة «قياسي» 720p: 2 دقيقة و57 ثانية مع التسريع، و1 دقيقة و58 ثانية مع «مسودة سريعة»، بدلًا من 4 دقائق و4 ثوانٍ، على أجهزة Mac بذاكرة 48 GB أو أكثر.",
+          "gain": "أسرع بنحو 2×"
+        },
+        "zh-Hant": {
+          "name": "更快的標準（720p）片段",
+          "now": "LTX 標準 720p 片段：開啟加速 2 分 57 秒，快速草稿 1 分 58 秒，原本需要 4 分 4 秒。適用於 48 GB 以上記憶體的 Mac。",
+          "gain": "約快 2 倍"
         }
       }
     },
@@ -361,6 +563,21 @@
           "name": "更快的 LTX 片段",
           "now": "LTX 片段等待时间减少约四分之一：5 秒片段从 152 秒降到 113 秒，默认开启。",
           "gain": "约快 1.3 倍"
+        },
+        "tr": {
+          "name": "Daha hızlı LTX klipleri",
+          "now": "Yaklaşık dörtte bir daha az beklemeyle LTX klipleri: 5 saniyelik bir klip için 152 sn yerine 113 sn, varsayılan olarak açık.",
+          "gain": "yaklaşık 1,3× daha hızlı"
+        },
+        "ar": {
+          "name": "مقاطع LTX أسرع",
+          "now": "مقاطع LTX بانتظار أقل بنحو الربع: 113 ثانية بدلًا من 152 لمقطع مدته 5 ثوانٍ، ومفعّلة افتراضيًا.",
+          "gain": "أسرع بنحو 1.3×"
+        },
+        "zh-Hant": {
+          "name": "更快的 LTX 片段",
+          "now": "LTX 片段等待時間減少約四分之一：5 秒片段從 152 秒降到 113 秒，預設開啟。",
+          "gain": "約快 1.3 倍"
         }
       }
     },
@@ -417,6 +634,21 @@
           "name": "细节增强",
           "now": "LTX-2.5 片段的皮肤、头发、织物和背景细节明显更精细，渲染时间基本不变（快速、均衡、标准）。默认关闭；开启后生成的画面会有所不同。",
           "gain": "细节明显更精细"
+        },
+        "tr": {
+          "name": "Daha net ayrıntı",
+          "now": "LTX-2.5 kliplerinde belirgin şekilde daha ince ayrıntı: cilt, saç, kumaş ve arka planlar, yaklaşık aynı render süresinde (Hızlı, Dengeli ve Standart). Varsayılan olarak kapalı; açıkken sonuç değişir.",
+          "gain": "belirgin şekilde daha ince ayrıntı"
+        },
+        "ar": {
+          "name": "تفاصيل أوضح",
+          "now": "تفاصيل أدق بوضوح في مقاطع LTX-2.5: البشرة والشعر والأقمشة والخلفيات، في زمن معالجة مماثل تقريبًا (سريع ومتوازن وقياسي). متوقف افتراضيًا، وتتغير النتيجة عند تفعيله.",
+          "gain": "تفاصيل أدق بوضوح"
+        },
+        "zh-Hant": {
+          "name": "細節增強",
+          "now": "LTX-2.5 片段的皮膚、頭髮、布料和背景細節明顯更精細，渲染時間大致不變（快速、均衡、標準）。預設關閉；開啟後產生的畫面會有所不同。",
+          "gain": "細節明顯更精細"
         }
       }
     },
@@ -484,6 +716,21 @@
           "name": "更快的 5 秒 Hailuo H3 片段",
           "now": "5 秒 Hailuo H3 片段只需 10:02，原来要 14:57。同一片段，同一台 Mac。",
           "gain": "约快 1.5 倍"
+        },
+        "tr": {
+          "name": "Daha hızlı 5 saniyelik Hailuo H3 klipleri",
+          "now": "5 saniyelik Hailuo H3 klipleri 14:57 yerine 10:02’de. Aynı klip, aynı Mac.",
+          "gain": "yaklaşık 1,5× daha hızlı"
+        },
+        "ar": {
+          "name": "مقاطع Hailuo H3 أسرع بطول 5 ثوانٍ",
+          "now": "مقاطع Hailuo H3 بطول 5 ثوانٍ في 10:02 بدلًا من 14:57، المقطع نفسه على جهاز Mac نفسه.",
+          "gain": "أسرع بنحو 1.5×"
+        },
+        "zh-Hant": {
+          "name": "更快的 5 秒 Hailuo H3 片段",
+          "now": "5 秒 Hailuo H3 片段只要 10:02，原本需要 14:57。同一片段，同一台 Mac。",
+          "gain": "約快 1.5 倍"
         }
       }
     },
@@ -549,6 +796,21 @@
           "name": "Faster Flex Turbo",
           "now": "Faster Flex Turbo：比 Free 版的 Flex 快约 1.5 倍。画面稍柔和，适合草稿。",
           "gain": "约快 1.5 倍"
+        },
+        "tr": {
+          "name": "Daha hızlı Flex Turbo",
+          "now": "Daha hızlı Flex Turbo: Free’deki Flex’e göre yaklaşık 1,5× daha hızlı. Biraz daha yumuşak; taslaklar için.",
+          "gain": "yaklaşık 1,5× daha hızlı"
+        },
+        "ar": {
+          "name": "Flex Turbo أسرع",
+          "now": "Flex Turbo أسرع: أسرع بنحو 1.5× من Flex على Free. أنعم قليلًا، ومناسب للمسودات.",
+          "gain": "أسرع بنحو 1.5×"
+        },
+        "zh-Hant": {
+          "name": "Faster Flex Turbo",
+          "now": "Faster Flex Turbo：比 Free 版的 Flex 快約 1.5 倍。畫面略柔和，適合草稿。",
+          "gain": "約快 1.5 倍"
         }
       }
     },
@@ -615,6 +877,21 @@
           "name": "更快的快速模式",
           "now": "P-H3-Image Fast 生成下一张图片约需 22 秒，原来要 56 秒，尺寸更小。",
           "gain": "约快 2.5 倍"
+        },
+        "tr": {
+          "name": "Daha hızlı Hızlı görseller",
+          "now": "P-H3-Image Hızlı, bir sonraki görseli 56 sn yerine yaklaşık 22 sn’de, daha küçük boyutta yapar.",
+          "gain": "yaklaşık 2,5× daha hızlı"
+        },
+        "ar": {
+          "name": "صور «سريع» أسرع",
+          "now": "يصنع P-H3-Image في وضع «سريع» الصورة التالية في نحو 22 ثانية بدلًا من 56، بحجم أصغر.",
+          "gain": "أسرع بنحو 2.5×"
+        },
+        "zh-Hant": {
+          "name": "更快的快速模式",
+          "now": "P-H3-Image 快速模式產生下一張圖片約需 22 秒，原本要 56 秒，尺寸較小。",
+          "gain": "約快 2.5 倍"
         }
       }
     },
@@ -689,6 +966,24 @@
           "now": "Ultra 图片：用 MiniMax-H3-Image 生成 24 MP，超出模型的 16 MP，约 15 分钟。",
           "next": "Ultra 图片：用 MiniMax-H3-Image 生成 24 MP，超出模型自身的 16 MP 上限，约 15 分钟。",
           "gain": "24 MP"
+        },
+        "tr": {
+          "name": "Ultra görseller",
+          "now": "Ultra görseller: MiniMax-H3-Image’dan 24 MP, modelin 16 MP’sinin ötesinde, yaklaşık 15 dakikada.",
+          "next": "Ultra görseller: MiniMax-H3-Image’dan 24 MP, modelin kendi 16 MP sınırının ötesinde, yaklaşık 15 dakikada.",
+          "gain": "24 MP"
+        },
+        "ar": {
+          "name": "صور Ultra",
+          "now": "صور Ultra: دقة 24 MP من MiniMax-H3-Image، تتجاوز 16 MP التي يبلغها النموذج، في نحو 15 دقيقة.",
+          "next": "صور Ultra: دقة 24 MP من MiniMax-H3-Image، تتجاوز حد النموذج نفسه البالغ 16 MP، في نحو 15 دقيقة.",
+          "gain": "24 MP"
+        },
+        "zh-Hant": {
+          "name": "Ultra 圖片",
+          "now": "Ultra 圖片：用 MiniMax-H3-Image 產生 24 MP，超出模型的 16 MP，約 15 分鐘。",
+          "next": "Ultra 圖片：用 MiniMax-H3-Image 產生 24 MP，超出模型本身的 16 MP 上限，約 15 分鐘。",
+          "gain": "24 MP"
         }
       }
     },
@@ -754,6 +1049,21 @@
           "name": "转为竖屏的 AI 填充",
           "now": "转为竖屏时使用 AI 填充：上下补出真实画面，而不是模糊背景。",
           "gain": "没有模糊边条"
+        },
+        "tr": {
+          "name": "Dikey yap için AI dolgu",
+          "now": "AI dolgu ile Dikey yap: Bulanıklık yerine üstte ve altta gerçek görüntü çizilir.",
+          "gain": "bulanık şerit yok"
+        },
+        "ar": {
+          "name": "تعبئة بالذكاء الاصطناعي لـ «اجعله عموديًا»",
+          "now": "«اجعله عموديًا» مع التعبئة بالذكاء الاصطناعي: صورة حقيقية تُرسم في الأعلى والأسفل بدلًا من التمويه.",
+          "gain": "بلا أشرطة ضبابية"
+        },
+        "zh-Hant": {
+          "name": "轉為直式的 AI 補全畫面",
+          "now": "轉為直式時使用 AI 補全畫面：上下補出真實畫面，而不是模糊背景。",
+          "gain": "沒有模糊邊條"
         }
       }
     },
@@ -811,6 +1121,21 @@
           "name": "iPhone Remote",
           "now": "用 Phosphene Remote 应用，在 iPhone 上开始并查看渲染。",
           "gain": "用手机渲染"
+        },
+        "tr": {
+          "name": "iPhone Remote",
+          "now": "Phosphene Remote uygulamasıyla render’ları iPhone’undan başlat ve izle.",
+          "gain": "telefonundan render"
+        },
+        "ar": {
+          "name": "iPhone Remote",
+          "now": "ابدأ المعالجات وتابعها من iPhone باستخدام تطبيق Phosphene Remote.",
+          "gain": "معالجة من هاتفك"
+        },
+        "zh-Hant": {
+          "name": "iPhone Remote",
+          "now": "使用 Phosphene Remote App，在 iPhone 上開始並查看渲染。",
+          "gain": "用手機渲染"
         }
       }
     },
@@ -877,6 +1202,21 @@
           "name": "重复出图更快",
           "now": "保持同一提示词时（更多种子、再来一张），Hailuo H3 图片从第二张起在草稿尺寸下约 90 秒出图，原来 127 秒。适用于 64 GB 及以上的 Mac，图片完全相同。",
           "gain": "第一张之后约快 1.4 倍"
+        },
+        "tr": {
+          "name": "Daha hızlı tekrar görseller",
+          "now": "Aynı istemi korursan (daha fazla tohum, bir tane daha) Hailuo H3 görselleri ilkinden sonra Taslak boyutunda 127 sn yerine yaklaşık 90 sn’de gelir; 64 GB ve üzeri Mac’lerde. Görseller aynıdır.",
+          "gain": "ilk görselden sonra yaklaşık 1,4× daha hızlı"
+        },
+        "ar": {
+          "name": "صور متكررة أسرع",
+          "now": "عند إبقاء الوصف نفسه (بذور أكثر، أو صورة أخرى)، تصل صور Hailuo H3 بعد الأولى في نحو 90 ثانية بدلًا من 127 بحجم «مسودة»، على أجهزة Mac بذاكرة 64 GB أو أكثر. والصور نفسها.",
+          "gain": "أسرع بنحو 1.4× بعد الصورة الأولى"
+        },
+        "zh-Hant": {
+          "name": "重複出圖更快",
+          "now": "保持同一提示詞時（更多種子、再來一張），Hailuo H3 圖片從第二張起在草稿尺寸下約 90 秒出圖，原本要 127 秒。適用於 64 GB 以上記憶體的 Mac，圖片完全相同。",
+          "gain": "第一張之後約快 1.4 倍"
         }
       }
     },
@@ -942,6 +1282,21 @@
           "name": "Hailuo H3 参考图",
           "now": "Hailuo H3 参考图：围绕最多 3 张人物、物品或地点的图片构建镜头，它们都保持原样。",
           "gain": "最多 3 张图片"
+        },
+        "tr": {
+          "name": "Hailuo H3’te Referanslar",
+          "now": "Hailuo H3’te Referanslar: Kişilerin, nesnelerin veya mekânların en fazla 3 görseli etrafında bir çekim kur; görünüşlerini korurlar.",
+          "gain": "en fazla 3 görsel"
+        },
+        "ar": {
+          "name": "المراجع في Hailuo H3",
+          "now": "المراجع في Hailuo H3: ابنِ لقطة حول ما يصل إلى 3 صور لأشخاص أو أشياء أو أماكن، وتحافظ على مظهرها.",
+          "gain": "حتى 3 صور"
+        },
+        "zh-Hant": {
+          "name": "Hailuo H3 參考圖",
+          "now": "Hailuo H3 參考圖：以最多 3 張人物、物品或地點的圖片為基礎打造鏡頭，它們都會保持原本的樣子。",
+          "gain": "最多 3 張圖片"
         }
       }
     },
@@ -999,6 +1354,21 @@
           "name": "Hailuo H3 References 声音",
           "now": "在 Hailuo H3 References 中使用已保存的声音。",
           "gain": "已保存的声音"
+        },
+        "tr": {
+          "name": "Hailuo H3 Referanslar’da sesler",
+          "now": "Hailuo H3 Referanslar’da kayıtlı bir ses kullan.",
+          "gain": "kayıtlı sesler"
+        },
+        "ar": {
+          "name": "الأصوات في مراجع Hailuo H3",
+          "now": "استخدم صوتًا محفوظًا في مراجع Hailuo H3.",
+          "gain": "أصوات محفوظة"
+        },
+        "zh-Hant": {
+          "name": "Hailuo H3 參考圖中的聲音",
+          "now": "在 Hailuo H3 參考圖中使用已儲存的聲音。",
+          "gain": "已儲存的聲音"
         }
       }
     },
@@ -1055,6 +1425,21 @@
           "name": "替换声音",
           "now": "替换声音：为已完成的视频或音频中的任意台词换上保存的声音。画面和其他声音保持不变。",
           "gain": "为成片换上新声音"
+        },
+        "tr": {
+          "name": "Yeniden seslendir",
+          "now": "Yeniden seslendir: Bitmiş bir video veya ses dosyasındaki herhangi bir repliğe kayıtlı bir ses ver. Görüntü ve sesin geri kalanı olduğu gibi kalır.",
+          "gain": "bitmiş kliplere yeni sesler"
+        },
+        "ar": {
+          "name": "إعادة الدبلجة",
+          "now": "إعادة الدبلجة: امنح أي جملة في فيديو أو ملف صوتي منتهٍ صوتًا محفوظًا. تبقى الصورة وبقية الصوت كما هي.",
+          "gain": "أصوات جديدة لمقاطع منتهية"
+        },
+        "zh-Hant": {
+          "name": "重新配音",
+          "now": "重新配音：為完成的影片或音訊檔中的任何一句台詞換上已儲存的聲音。畫面和其他聲音維持不變。",
+          "gain": "為完成的片段換上新聲音"
         }
       }
     },
@@ -1122,6 +1507,21 @@
           "name": "更快的 Ming-Image 0.2 Design",
           "now": "Pro 版中，Ming-Image 0.2 Design 标准模式（1 MP）速度提升两倍以上：文字密集排版从 96 秒降到约 43 秒（M4 Max 64 GB），文字准确度保持不变。",
           "gain": "1 MP 约快 2.2 倍"
+        },
+        "tr": {
+          "name": "Daha hızlı Ming-Image 0.2 Design",
+          "now": "Ming-Image 0.2 Design, Standart’ta (1 MP) Pro ile iki kattan fazla hızlı render eder: yoğun düzenlerde 96 sn yerine yaklaşık 43 sn (M4 Max 64 GB), aynı metin doğruluğuyla.",
+          "gain": "1 MP’de yaklaşık 2,2× daha hızlı"
+        },
+        "ar": {
+          "name": "Ming-Image 0.2 Design أسرع",
+          "now": "يعالج Ming-Image 0.2 Design بجودة «قياسي» (1 MP) بأكثر من ضعف السرعة على Pro: نحو 43 ثانية بدلًا من 96 في التصاميم الكثيفة (M4 Max بذاكرة 64 GB)، بدقة النص نفسها.",
+          "gain": "أسرع بنحو 2.2× عند 1 MP"
+        },
+        "zh-Hant": {
+          "name": "更快的 Ming-Image 0.2 Design",
+          "now": "Pro 版中，Ming-Image 0.2 Design 標準模式（1 MP）速度提升兩倍以上：文字密集的版面從 96 秒降到約 43 秒（M4 Max 64 GB），文字準確度維持不變。",
+          "gain": "1 MP 約快 2.2 倍"
         }
       }
     },
@@ -1189,6 +1589,21 @@
           "name": "高清模式（400 万像素）更快的 Ming-Image 0.2 Design",
           "now": "Pro 版中，Ming-Image 0.2 Design 高清模式（400 万像素）快约 1.3 倍：文字密集排版从 5 分 45 秒降到约 4 分 30 秒（M4 Max 64 GB），Free 版能出的每个字都保留。",
           "gain": "400 万像素约快 1.3 倍"
+        },
+        "tr": {
+          "name": "Yüksek’te (4 MP) daha hızlı Ming-Image 0.2 Design",
+          "now": "Ming-Image 0.2 Design, Yüksek’te (4 MP) Pro ile yaklaşık 1,3× daha hızlı render eder: yoğun düzenlerde 5 dk 45 sn yerine yaklaşık 4 dk 30 sn (M4 Max 64 GB). Free’nin oluşturduğu her sözcük korunur.",
+          "gain": "4 MP’de yaklaşık 1,3× daha hızlı"
+        },
+        "ar": {
+          "name": "Ming-Image 0.2 Design أسرع بجودة «عالي» (4 MP)",
+          "now": "يعالج Ming-Image 0.2 Design بجودة «عالي» (4 MP) أسرع بنحو 1.3× على Pro: نحو 4 دقائق و30 ثانية بدلًا من 5 دقائق و45 ثانية في التصاميم الكثيفة (M4 Max بذاكرة 64 GB)، مع الحفاظ على كل كلمة يكتبها Free.",
+          "gain": "أسرع بنحو 1.3× عند 4 MP"
+        },
+        "zh-Hant": {
+          "name": "「高」模式（4 MP）更快的 Ming-Image 0.2 Design",
+          "now": "Pro 版中，Ming-Image 0.2 Design「高」模式（4 MP）快約 1.3 倍：文字密集的版面從 5 分 45 秒降到約 4 分 30 秒（M4 Max 64 GB），Free 版能產生的每個字都會保留。",
+          "gain": "4 MP 約快 1.3 倍"
         }
       }
     }

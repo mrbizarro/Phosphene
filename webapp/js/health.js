@@ -268,6 +268,8 @@ function _phModalShow(opts) {
   wrap._cancelModal = () => { _phModalClose(); if (opts.onCancel) opts.onCancel(); };
   wrap.hidden = false;
   window._phModalOpen = true;
+  // The scaffold focuses the first button unless focus is already inside.
+  if (opts.focusPrimary) prim.focus();
   return true;
 }
 
@@ -818,8 +820,8 @@ function appUpdateParts(a) {
 
 // "Studio to v5.0.14", "app to v5.0.11", or both. Never one bare number for two things (U10).
 function appUpdateName(parts, joiner) {
-  return (parts || []).map(p => (p.kind === 'app' ? 'app' : 'Studio') + (joiner || ' to ') + 'v' + p.version)
-    .join(' and ');
+  return (parts || []).map(p => (p.kind === 'app' ? T('health.the_app_word', 'app') : 'Studio') + (joiner || ' to ') + 'v' + p.version)
+    .join(T('health.and_joiner', ' and '));
 }
 
 const APP_UPDATE_WAITS = {
@@ -863,7 +865,12 @@ function appUpdateView(a) {
     return v;
   }
   if (state === 'available') {
-    v.label = T('health.update', 'Update ') + name;
+    // One whole sentence per case, so a translation never gets "Actualizar app to v5.0.27".
+    const st = parts.find(p => p.kind === 'studio'), ap = parts.find(p => p.kind === 'app');
+    v.label = (st && ap) ? T('health.update_studio_and_app_to', 'Update Studio to v{studio} and app to v{app}', {studio: st.version, app: ap.version})
+      : ap ? T('health.update_app_to', 'Update app to v{version}', {version: ap.version})
+      : st ? T('health.update_studio_to', 'Update Studio to v{version}', {version: st.version})
+      : T('health.update_available', 'Update available');
     v.title = T('health.a_newer_version_is_out', 'A newer version is out. Click to install it.');
     v.action = 'updateAll';
   } else if (state === 'starting') {
@@ -1259,6 +1266,50 @@ async function versionDoRefresh() {
   renderVersionPill();
 }
 
+// Update refused because tracked files have uncommitted edits (/version/pull
+// answers code "local_edits" only while no update is in flight). The person
+// chooses: set them aside recoverably with git stash, or cancel. Update never
+// offers to discard edits. Pure: payload -> what the shared dialog shows.
+// File names stay plain strings; _phModalShow sets textContent.
+// step: 'ask' (the refusal) or 'done' (the success response's set_aside).
+function _updEditsDialog(step, d) {
+  d = d || {};
+  const files = (Array.isArray(d.files) ? d.files : []).map(String);
+  const total = Math.max(Number(d.files_total) || 0, files.length);
+  const more = total - files.length;
+  const list = files.map(f => '• ' + f).join('\n')
+    + (more > 0 ? '\n' + TP('health.update_edits_more', more,
+      {one: '…and {count} more file', other: '…and {count} more files'}) : '');
+  if (step === 'done') {
+    return {
+      kicker: T('health.update_edits_done_kicker', 'Changes set aside'),
+      title: TP('health.update_edits_done_title', total,
+        {one: 'Your change to {count} file is set aside', other: 'Your changes to {count} files are set aside'}),
+      body: list + '\n\n' + T('health.update_edits_done_body',
+        'They are in the Git stash as "{message}". After the new version starts, bring them back with: git stash pop\n\nUpdate does not do this for you: your changes could clash with the new version’s own changes to the same files.',
+        {message: String(d.message || '')}),
+      primaryLabel: T('health.got_it', 'Got it'),
+    };
+  }
+  return {
+    kicker: T('health.update_edits_kicker', 'Local changes'),
+    title: TP('health.update_edits_title', total,
+      {one: 'You changed {count} file in this copy', other: 'You changed {count} files in this copy'}),
+    body: list + '\n\n' + T('health.update_edits_body',
+      'Update can set them aside and continue. Nothing is deleted; bring them back later with: git stash pop'),
+    primaryLabel: T('health.update_edits_stash', 'Set aside and update'),
+    secondaryLabel: T('health.update_edits_cancel', 'Cancel'),
+    focusPrimary: true,
+  };
+}
+
+function _updEditsAsk(d) {
+  if (typeof _phModalShow !== 'function') return false;
+  return _phModalShow(Object.assign(_updEditsDialog('ask', d), {
+    onPrimary: () => versionDoPull({skipConfirm: true, edits: 'stash'}),
+  }));
+}
+
 async function versionDoPull(opts) {
   opts = opts || {};
   if (isMacApp()) {               // the server refuses it too (409 app_updates)
@@ -1295,16 +1346,27 @@ async function versionDoPull(opts) {
   // tail of every successful Update click.
   window._suppressOfflineBanner = true;
   try {
-    const r = await fetch('/version/pull', { method: 'POST' });
+    // `edits` is sent only as the person's own consent to the local-edits question.
+    const r = await fetch('/version/pull', opts.edits
+      ? { method: 'POST', body: new URLSearchParams({edits: opts.edits}) }
+      : { method: 'POST' });
     const data = await r.json();
     if (data && data.state) _versionState = data.state;
     if (!r.ok || !data.ok) {
       pill.classList.remove('pill-busy');
       renderVersionPill();
+      if (data && data.code === 'local_edits') {
+        // Cancel must leave the banner's button usable again.
+        const go = document.getElementById('ubUpdate');
+        if (go) { go.disabled = false; go.textContent = T('health.update_now', 'Update now'); }
+        if (_updEditsAsk(data)) return;
+      }
       alert(`Pull failed:\n\n${(data && data.error) || 'unknown error'}\n\n` +
             T('health.keep_your_local_edits_save', 'Keep your local edits. Save or commit them before retrying Update.'));
       return;
     }
+    // Said once, before anything else: where the edits went.
+    if (data.set_aside && typeof _phModalShow === 'function') _phModalShow(_updEditsDialog('done', data.set_aside));
     // 4.17.5: a pull that moved nothing is not an update - no restart, no
     // "Updated to" banner (the restart came back on the same build and was
     // counted as a failed update). A stale process still gets its own pill.

@@ -3261,6 +3261,13 @@ def validate_edit(edit) -> list[dict]:
     # THE OVERLAY LANE, held to the same rule as the picture lane and for the
     # same reason: it is ONE track, so two cards cannot play at once. An
     # overlay sitting ON a clip is not an overlap — that is the feature.
+    if isinstance(edit, dict) and edit.get("captions") is not None:
+        try:
+            from captions import validate_document
+            validate_document(edit["captions"])
+        except (ValueError, TypeError, KeyError) as exc:
+            bad("captions", str(exc))
+
     ov = edit.get("overlays") if isinstance(edit, dict) else None
     if ov is not None and not isinstance(ov, list):
         bad("overlays_shape", "overlays must be a list or absent")
@@ -3529,7 +3536,7 @@ def edit_diff_summary(old: dict, new: dict) -> str:
                 changed.append((idx, _clip_diff_fields(oc, nc)))
     added = [cid for cid in n_by_id if cid not in o_by_id]
     removed = [cid for cid in o_by_id if cid not in n_by_id]
-    other_labels = {"audio": "soundtrack", "overlays": "titles/cards",
+    other_labels = {"captions": "captions", "audio": "soundtrack", "overlays": "titles/cards",
                     "transitions": "transitions", "audio_tracks": "sound tracks",
                     "beats": "beat grid"}
     other = [label for key, label in other_labels.items() if o.get(key) != n.get(key)]

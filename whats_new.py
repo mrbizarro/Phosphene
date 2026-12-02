@@ -258,13 +258,22 @@ def _tr_lines(raw, tr) -> list:
 
 
 def pick_lang(lang: str | None, have) -> str | None:
-    """The translation key to use for a UI language: exact, then the base tag (pt-BR -> pt, zh -> zh-Hans)."""
+    """The translation key to use for a UI language: exact, then script aware
+    for Chinese (zh-Hant for zh-TW/zh-HK, zh-Hans for zh-CN), then the base
+    tag (pt-BR -> pt)."""
     if not lang or not have:
         return None
     lang = str(lang)
     if lang in have:
         return lang
     base = lang.split("-")[0].lower()
+    if base == "zh":
+        lower = {str(k).lower(): k for k in have}
+        rest = [p.lower() for p in lang.replace("_", "-").split("-")[1:]]
+        want = "zh-hant" if ({"hant", "tw", "hk", "mo"} & set(rest)) else "zh-hans"
+        if want in lower:
+            return lower[want]
+        return None                       # never show the other script
     for k in have:
         if k.lower() == base or k.split("-")[0].lower() == base:
             return k

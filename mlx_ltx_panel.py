@@ -144,6 +144,7 @@ import storyboard_planner
 import m5_receipts
 import h3_prompt_guards
 import h3_refs
+import h3_drafts
 # H3 "Write it for me": a local 9B prompt writer (R&D L48), run in a
 # short-lived child before an H3 render. Pure stdlib on the panel side.
 import h3_rewriter
@@ -8891,7 +8892,36 @@ def first_clip_settings() -> dict:
     start on Quick with the fast draft schedule (the Mac app's own first clip
     uses the same pair); bigger Macs keep Balanced."""
     small = 0 < SYSTEM_RAM_GB <= FIRST_CLIP_QUICK_MAX_GB + 0.5
-    return {"quality": "quick" if small else "balanced", "fast": small}
+    # 18 Nov 2026: always the LTX video model. It is the fastest video model
+    # Phosphene has (a Quick 5 s clip is ~80 s on a 16 GB Mac; the lightest
+    # Hailuo H3 clip is many minutes) and the one every install downloads
+    # first. The card only shows once it is on disk (base_available), so the
+    # starter never starts a download.
+    return {"engine": "ltx", "quality": "quick" if small else "balanced", "fast": small}
+
+
+#: What the page may report about the starter card (feature_used first_clip).
+FIRST_CLIP_PAGE_EVENTS = ("shown", "pressed", "dismissed")
+_FIRST_CLIP_LOCK = threading.Lock()
+
+
+def first_clip_report(detail: str) -> bool:
+    """feature_used {feature: first_clip, detail} at most once per install for
+    each detail (shown / pressed / dismissed from the page, done from the
+    render). The once-flag is only spent when analytics is on, so an install
+    that opts in later still reports its own funnel. True when sent."""
+    if detail not in FIRST_CLIP_PAGE_EVENTS + ("done",):
+        return False
+    if not _analytics_enabled():
+        return False
+    with _FIRST_CLIP_LOCK:
+        sent = [str(x) for x in (get_settings().get("analytics_first_clip_sent") or [])
+                if isinstance(x, str)]
+        if detail in sent:
+            return False
+        _settings_set_internal(analytics_first_clip_sent=sent + [detail])
+    _analytics_feature("first_clip", detail)
+    return True
 
 
 def model_download_progress(repo: dict) -> dict:
@@ -10482,7 +10512,8 @@ def h3_cell_takes_flex(cell: dict) -> bool:
     """Every chained/single 5 s-window cell. The dense single pass and Fast HD
     keep their own recipes (never rendered on Flex). Defined here, before
     _build_h3_tiers, because every cell carries the answer as `takes_flex`."""
-    return not bool(cell.get("dense")) and not bool(cell.get("fast_hd"))
+    return (not bool(cell.get("dense")) and not bool(cell.get("fast_hd"))
+            and not bool(cell.get("pro_draft")))
 
 
 H3_FLEX_DOWNLOAD_GB = 2.8
@@ -10857,6 +10888,21 @@ H3_TIER_WIDE_DRAFT_NOTE = (
     "Experimental: 0.15 MP is below anything H3 has been measured at here. "
     "Framing previews the 16:9 delivery exactly (2× to High); expect mush "
     "everywhere else.")
+# The two Pro drafts (h3_drafts.py). Plain words, no method names (plain-words rule).
+H3_PRO_DRAFT_NOTE = ("A draft is a quick look at the shot: faces and fine detail are soft. "
+                     "Make the take you keep at Standard or High.")
+# End-to-end wall clocks of the two Pro drafts, keyed (quality, length): minutes, the chip
+# string. One render each through scripts/h3_drafts_run.py on the pinned engine, text to
+# video, 124 frames, M4 Max 64 GB, nothing else on the GPU (28 Nov 2026; staging/
+# h3-two-drafts/RESULT.md in the project notes). Other Macs scale by _h3_speed_factor like
+# every other receipt; 3 s is priced from the 5 s receipt by frames (not measured).
+H3_PRO_DRAFT_MEASURED: dict[tuple[str, str], tuple[float, str]] = {
+    # 61.3 s wall (2 forwards x 21.4 s), max resident 24.2 GB.
+    (h3_drafts.ULTRA, "5s"): (1.02, "~1 min"),
+    # 96.1 s wall (2 forwards x 38.0 s), max resident 23.6 GB.
+    (h3_drafts.FAST, "5s"): (1.6, "~2 min"),
+}
+H3_PRO_DRAFT_LENGTHS = ("3s", "5s")
 
 # ---- The cost model --------------------------------------------------------
 # Every cell's estimate is COMPUTED from its own geometry. It has to be: the
@@ -12014,16 +12060,24 @@ def h3_watchdog_seen() -> bool:
 
 
 def h3_gpu_steps_env(env: dict, base: dict | None = None) -> bool:
-    """Put short GPU steps into an H3 child env when macOS's watchdog has
-    stopped an H3 render on this Mac. A value the user set is never
-    overridden. True when short steps are on for this run."""
-    if not h3_watchdog_seen():
-        return False
+    """Put Metal command-buffer limits into an H3 child env:
+    - GPU_STEPS_SHORT (1/1) once macOS's watchdog has stopped H3 on this Mac;
+    - GPU_STEPS_M1M2 (10/10) proactively on M1/M2 Macs (bit-identical output,
+      matching LTX, FLUX 3 and Qwen-Edit) so M2 Pro/Max/Ultra don't hit the
+      watchdog on their first clip.
+    A value the user set is never overridden. Returns True only when short GPU
+    steps (1/1) are active for this run."""
     base = os.environ if base is None else base
-    for k, v in GPU_STEPS_SHORT.items():
-        if not base.get(k):
-            env[k] = v
-    return True
+    if h3_watchdog_seen():
+        for k, v in GPU_STEPS_SHORT.items():
+            if not base.get(k):
+                env[k] = v
+        return True
+    if gpu_steps_m1m2():
+        for k, v in GPU_STEPS_M1M2.items():
+            if not base.get(k):
+                env[k] = v
+    return False
 
 
 # 4.19.2 (fleet 4.19.1): 12 of the 13 real watchdog kills whose phase is known
@@ -12579,6 +12633,31 @@ def _h3_qualities() -> dict[str, dict]:
     still EXIST in the table so a sidecar written while its flag was on keeps
     resolving after the flag goes off."""
     out: dict[str, dict] = {
+        # The two Pro drafts (owner, 28 Nov 2026: "you should have both options"): a two-step
+        # add-on with its own small decoder on the same model (h3_drafts.py). One 5-second
+        # window each; the take you keep is made again at Standard or High.
+        h3_drafts.ULTRA: {
+            "key": h3_drafts.ULTRA, "label": h3_drafts.LABELS[h3_drafts.ULTRA], "order": -3,
+            "width": h3_drafts.SIZES[h3_drafts.ULTRA][0],
+            "height": h3_drafts.SIZES[h3_drafts.ULTRA][1],
+            "blurb": "The quickest look at a shot: a rough 5 seconds to check the framing, "
+                     "the motion and the line. Soft on purpose. Make the take you keep at "
+                     "Standard or High.",
+            "draft": True, "pro_draft": True, "steps": 3,
+            "note": H3_PRO_DRAFT_NOTE,
+            "offered": True,
+        },
+        h3_drafts.FAST: {
+            "key": h3_drafts.FAST, "label": h3_drafts.LABELS[h3_drafts.FAST], "order": -2,
+            "width": h3_drafts.SIZES[h3_drafts.FAST][0],
+            "height": h3_drafts.SIZES[h3_drafts.FAST][1],
+            "blurb": "A quick 5-second draft at Draft's size, with more detail than the "
+                     "Ultra-fast one: good enough to judge faces, motion and timing. Make "
+                     "the take you keep at Standard or High.",
+            "draft": True, "pro_draft": True, "steps": 3,
+            "note": H3_PRO_DRAFT_NOTE,
+            "offered": True,
+        },
         "draft": {
             "key": "draft", "label": "Draft", "order": 0,
             "width": 640, "height": 384,
@@ -12690,6 +12769,7 @@ def _h3_qualities() -> dict[str, dict]:
             q["canvas"] = f"{q['final_width']}×{q['final_height']}"
             q["spec"] = f"{q['width']}×{q['height']} → {q['canvas']} · {q['aspect']}"
         q.setdefault("fast_hd", False)
+        q.setdefault("pro_draft", False)
         q.setdefault("draft", False)
         q.setdefault("note", "")
         # 0 = no canvas opinion; the length's own count applies.
@@ -12890,7 +12970,8 @@ def _build_h3_tiers() -> dict[str, dict]:
             # same rule handed to the browser, which greys every cell Flex
             # cannot render while Flex is the pick (never a JS copy of it).
             takes_flex = h3_cell_takes_flex({"dense": ln["dense"],
-                                             "fast_hd": q.get("fast_hd")})
+                                             "fast_hd": q.get("fast_hd"),
+                                             "pro_draft": q.get("pro_draft")})
             flex = {"takes_flex": takes_flex}
             if takes_flex:
                 f_min = h3_estimate_minutes(
@@ -12913,6 +12994,18 @@ def _build_h3_tiers() -> dict[str, dict]:
                     t_eta = hit[1] if hw == 1.0 else _fmt_eta(t_min)
                 flex.update({"flex_turbo_min": round(t_min, 2), "flex_turbo_eta": t_eta,
                              "flex_turbo_measured": t_meas})
+            if q.get("pro_draft"):
+                # Priced from its own receipt, never from the full-sampler model (two forwards
+                # and a small decoder are not what that model describes).
+                hit = H3_PRO_DRAFT_MEASURED.get((q["key"], ln["key"]))
+                base = H3_PRO_DRAFT_MEASURED.get((q["key"], "5s"))
+                if hit:
+                    eta_min, eta_measured = hit[0] * hw, True
+                    eta = hit[1] if hw == 1.0 else _fmt_eta(eta_min)
+                elif base:
+                    eta_min, eta_measured = base[0] * hw * frames / 124.0 * windows, False
+                    eta = _fmt_eta(eta_min)
+                steps, forwards = 3, windows * 2
             spec = f"{w}×{h} · {frames}f"
             if windows > 1:
                 spec += f" · {windows}×5s"
@@ -12964,6 +13057,7 @@ def _build_h3_tiers() -> dict[str, dict]:
                 "notes": notes,
                 "note": " ".join(notes),
                 "draft": bool(q["draft"]),
+                "pro_draft": bool(q.get("pro_draft")),
                 "fast_hd": bool(q.get("fast_hd")),
                 "final_width": int(q.get("final_width") or w),
                 "final_height": int(q.get("final_height") or h),
@@ -13211,6 +13305,10 @@ def h3_cell_gate(cell: dict) -> tuple[bool, str]:
     Returns (ok, reason) so the UI can grey a chip with a sentence and make_job
     can fall back with the same sentence in the log — one predicate, two
     consumers, no drift."""
+    if cell.get("pro_draft"):
+        ok, reason, _code = h3_drafts_gate(cell)
+        if not ok:
+            return (False, reason)
     if cell.get("quality") == "native" and not h3_native_fits_ram():
         return (False, h3_native_ram_reason())
     _windows = int(cell.get("chain_windows") or 1)
@@ -13268,6 +13366,13 @@ def h3_fallback_tier(key: str) -> str:
     reason it is off by default: a fallback nobody asked for must never be the
     expensive lab path."""
     cell = H3_TIERS.get(key) or H3_TIERS[H3_TIER_DEFAULT]
+    if cell.get("pro_draft"):
+        # A Pro draft that cannot run here (Free, no add-on, a small Mac, past 5 s) lands on
+        # Draft, the Free draft at the same size or the nearest one, keeping the length.
+        cand = H3_TIERS.get(f"draft_{cell['length']}")
+        if cand and h3_cell_gate(cand)[0]:
+            return cand["key"]
+        cell = cand or H3_TIERS[H3_TIER_DEFAULT]
     want_sec = int(H3_LENGTHS[cell["length"]]["seconds"])
     candidates = sorted(
         (l for l in H3_LENGTHS.values()
@@ -17972,6 +18077,90 @@ _h3_flex_turbo_dl_lock = threading.Lock()
 _h3_flex_turbo_dl_state: dict = {"status": "idle", "mb": 0, "total_mb": 0, "error": None}
 
 
+# ---- Hailuo H3 Pro drafts: Fast draft and Ultra-fast draft (h3_drafts.py) ----------------
+# Pro ledger row h3-two-drafts. The plan (files, revision, checksums, step count) is the Pro
+# add-on's answer `h3_fast_drafts`; without it the two drafts are shown with the Pro note and
+# never render. Paid only: no Free quota, no trial.
+H3_PRO_DRAFT_PRO_REASON = ("Fast draft and Ultra-fast draft are part of Phosphene Pro. "
+                           "Draft renders on Free.")
+H3_PRO_DRAFT_SETUP_REASON = ("Getting Pro ready on this Studio. The Pro drafts switch on "
+                             "when it is done.")
+H3_PRO_DRAFT_LENGTH_REASON = "The Pro drafts make clips up to 5 seconds. Pick 3s or 5s."
+
+
+def h3_drafts_spec() -> dict | None:
+    """The two drafts' plan from the Pro add-on, or None (Free, no add-on, or a malformed answer)."""
+    _status = globals().get("pro_status")
+    if _status is None or not bool(_status().get("active")):
+        return None
+    doc = _h3_pro_addon("h3_fast_drafts")
+    return doc if h3_drafts.spec_ok(doc) else None
+
+
+def h3_drafts_allowed() -> bool:
+    """THE Pro gate for the two drafts: an active licence AND the Pro add-on answering."""
+    return h3_drafts_spec() is not None
+
+
+def h3_drafts_ram_reason(floor: float) -> str:
+    return (f"The Pro drafts keep the whole model in memory, so they need a Mac with "
+            f"{int(floor)} GB of memory or more. Draft works on this Mac.")
+
+
+def h3_drafts_gate(cell: dict) -> tuple[bool, str, str]:
+    """(ok, reason, code) for a Pro draft cell. code: length | pro_required | pro_setup | ram."""
+    if str(cell.get("length") or "") not in H3_PRO_DRAFT_LENGTHS or cell.get("dense"):
+        return (False, H3_PRO_DRAFT_LENGTH_REASON, "length")
+    if not pro_is_active():
+        return (False, H3_PRO_DRAFT_PRO_REASON, "pro_required")
+    spec = h3_drafts_spec()
+    if spec is None:
+        return (False, H3_PRO_DRAFT_SETUP_REASON, "pro_setup")
+    floor = h3_drafts.min_ram_gb(spec)
+    if 0 < float(SYSTEM_RAM_GB or 0) and float(SYSTEM_RAM_GB) + 0.5 < floor:
+        return (False, h3_drafts_ram_reason(floor), "ram")
+    return (True, "", "")
+
+
+def h3_drafts_status() -> dict:
+    spec = h3_drafts_spec()
+    resolved = h3_drafts.paths(H3_MODELS, spec)
+    dl = h3_drafts.state()
+    return {
+        "pro_active": pro_is_active(),
+        "addon": spec is not None,
+        "downloaded": bool(resolved["files_ok"]),
+        "available": bool(spec is not None and resolved["files_ok"]),
+        "installing": dl.get("status") == "downloading",
+        "download": dl,
+        "download_gb": h3_drafts.download_gb(spec),
+        "min_ram_gb": int(h3_drafts.min_ram_gb(spec)),
+        "missing": list(resolved["missing"]),
+        "labels": dict(h3_drafts.LABELS),
+        "qualities": list(h3_drafts.QUALITIES),
+    }
+
+
+def _h3_install_drafts(push_log) -> dict:
+    """On-demand download of the drafts' add-on (Pro, one at a time, resumable)."""
+    if not pro_is_active():
+        return {"ok": False, "pro_required": True, "error": H3_PRO_DRAFT_PRO_REASON}
+    spec = h3_drafts_spec()
+    if spec is None:
+        return {"ok": False, "pro_setup": pro_addon_get_ready(), "error": H3_PRO_DRAFT_SETUP_REASON}
+    paths = h3_paths()
+    if paths["missing"]:
+        return {"ok": False,
+                "error": "The Pro drafts are an add-on to the Hailuo H3 pack, and H3 isn't "
+                         "fully installed yet: " + "; ".join(paths["missing"])}
+    try:
+        H3_MODELS.mkdir(parents=True, exist_ok=True)
+        free_gb = shutil.disk_usage(H3_MODELS).free / 1e9
+    except OSError:
+        free_gb = None
+    return h3_drafts.start_download(H3_MODELS, spec, push_log, _hf_urlopen, free_gb=free_gb)
+
+
 def h3_flex_turbo_status() -> dict:
     spec = h3_flex_turbo_spec()
     supported = h3_supports_flex_turbo()
@@ -21960,6 +22149,18 @@ def h3_visible_tiers() -> list[dict]:
         elif not ok and reason == h3_native_ram_reason():
             t["unavailable_code"] = H3_NATIVE_RAM_CODE
             t["unavailable_gb"] = int(round(SYSTEM_RAM_GB))
+        if t.get("pro_draft"):
+            # Free sees the two Pro drafts with the Pro note (greyed); a Pro member without
+            # the add-on file sees a download offer in the chip itself.
+            _ok, _why, _code = h3_drafts_gate(t)
+            t["pro_required"] = (not ok and _code == "pro_required")
+            t["unavailable_code"] = _code or t.get("unavailable_code")
+            if ok:
+                _dst = h3_drafts_status()
+                t["needs_install"] = not _dst["downloaded"]
+                t["install_gb"] = _dst["download_gb"]
+                t["installing"] = _dst["installing"]
+                t["install_progress"] = (_dst["download"].get("mb"), _dst["download"].get("total_mb"))
         if "revoice_fits" in t:
             # Priced now, against the runner on disk (one that keeps the store on disk
             # opens Clean up sound on 16-35 GB Macs).
@@ -22189,6 +22390,8 @@ def h3_status() -> dict:
                         "label": H3_FLEX_TURBO_LABEL, "credit": H3_FLEX_TURBO_CREDIT,
                         "notice": H3_FLEX_NOTICE, "adapter": None, "install_available": False,
                         "installing": False, "download": {}}),
+        # The two Pro drafts (Fast draft, Ultra-fast draft): licence, add-on, file, download.
+        "drafts": h3_drafts_status(),
         # P-H3-Image (Images lane). Its own block: the lane needs the H3 pack but is not a video choice.
         "ph3image": ph3image_status(),
         # MiniMax-H3-Image (Images lane). Same shape, same reason ladder.
@@ -22768,7 +22971,9 @@ def _music_install_env() -> dict:
            if k not in ("VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "__PYVENV_LAUNCHER__")}
     home = (Path(os.environ["PINOKIO_HOME"]).expanduser() if os.environ.get("PINOKIO_HOME")
             else ROOT.parent.parent if ROOT.parent.name == "api" else None)
-    pinokio_bins = [home / d for d in ("bin/miniforge/bin", "bin/miniconda/bin", "bin/homebrew/bin")] if home else []
+    pinokio_bins = [home / d for d in ("bin/bluefairy/shims", "bin/miniforge/bin",
+                                       "bin/miniconda/bin", "bin/homebrew/bin",
+                                       "bin/py/bin")] if home else []
     fallbacks = [Path.home() / ".local/bin", Path.home() / ".cargo/bin",
                  Path("/opt/homebrew/bin"), Path("/usr/local/bin")]
     venv_bin = str(Path(sys.prefix) / "bin")
@@ -23974,7 +24179,7 @@ def run_speech_job_inner(job: dict) -> None:
             raise RuntimeError(f"The speech engine was killed by the system (signal {-rc}), usually because the Mac "
                                "ran out of memory. Close other apps and browser tabs, then Generate again.")
         if rc != 0:
-            raise RuntimeError(error_line or ("The speech engine exited with code %d: " % rc + " · ".join(tail)))
+            raise RuntimeError(error_line or speech_exit_message(rc, tail))
         if not output.is_file():
             raise RuntimeError("The speech engine finished without a WAV. See the log.")
         sidecar = {
@@ -24018,6 +24223,19 @@ def run_speech_job_inner(job: dict) -> None:
         _music_release_gpu(gpu_token)
         if work is not None:
             shutil.rmtree(work, ignore_errors=True)
+
+
+def speech_exit_message(rc: int, tail) -> str:
+    """Format a non-zero speech runner exit with the real exception line first
+    so the 80-char fleet signature names the fault instead of a traceback frame."""
+    lines = [str(t) for t in (tail or []) if str(t).strip()]
+    said_exc = [t for t in lines if _MUSIC_EXC_LINE_RX.match(t.strip())]
+    if said_exc:
+        why = said_exc[-1].strip()
+        rest = [t for t in lines if t is not said_exc[-1]]
+        return (f"The speech engine exited with code {rc}: {why}"
+                + ("" if not rest else " · " + " · ".join(rest)))
+    return f"The speech engine exited with code {rc}: " + " · ".join(lines)
 
 
 ENGINE_DEFAULT = "ltx"
@@ -25033,17 +25251,25 @@ IMAGE_ENGINE_AUTO: dict = {"attempts": 0, "last_fail_ts": 0.0, "error": None}
 IMAGE_ENGINE_AUTO_LOCK = threading.Lock()
 IMAGE_ENGINE_AUTO_MAX = 3
 IMAGE_ENGINE_RETRY_AFTER_S = 600
-IMAGE_ENGINE_WAIT_S = 1200
+# Fleet 5.0.86-5.0.101: slow lines and PyPI->mirror fallback with single-stream
+# downloads (UV_CONCURRENT_DOWNLOADS=1) routinely crossed 10 minutes per try.
+# 2400 s total gives each of the two attempts 20 minutes (while preserving the
+# uv cache between attempts).
+IMAGE_ENGINE_WAIT_S = 2400
 
 
 def _image_engine_uv() -> Path | None:
     """The uv that installs the pack: the Mac app's pinned one (bootstrap.sh
     keeps it in $PHOSPHENE_HOME/runtime/bin), or on Pinokio the one Pinokio's
-    own shell would find (its miniforge, put on PATH by _music_install_env -
-    a Studio started outside Pinokio's shell has no uv on PATH at all)."""
+    own shell would find (bluefairy shims, miniforge, homebrew, put on PATH by
+    _music_install_env - a Studio started outside Pinokio's shell has no uv on
+    PATH at all)."""
     if not _dist.is_mac_app():
         found = shutil.which("uv", path=_music_install_env().get("PATH", ""))
-        return Path(found) if found else None
+        if found:
+            return Path(found)
+        venv_uv = HELPER_PYTHON.parent / "uv"
+        return venv_uv if os.access(venv_uv, os.X_OK) else None
     home = (os.environ.get("PHOSPHENE_HOME") or "").strip()
     if not home:
         return None
@@ -27090,7 +27316,10 @@ _ANALYTICS_SOURCES = ("form", "batch", "storyboard", "characters",
                       # Phosphene Bench (bench.py): its renders are real
                       # renders, and tagged so the fleet medians can keep
                       # or drop them on purpose.
-                      "bench", "unknown")
+                      "bench",
+                      # 18 Nov 2026: the first-run card's one-click starter
+                      # (or Generate pressed on the idea it put in the box).
+                      "first_clip", "unknown")
 
 
 def _analytics_source(p: dict, job: dict | None = None) -> str:
@@ -27127,7 +27356,13 @@ _ANALYTICS_FEATURES = ("storyboard_plan", "storyboard_export", "editor_open",
                        # Finder). Nothing about the clip is sent - only that
                        # the button was used, so "do people share what they
                        # make" stops being a guess.
-                       "share")
+                       "share",
+                       # 18 Nov 2026: the first-run starter card. detail is
+                       # shown / pressed / dismissed (the page, through
+                       # /analytics/ui) or done (the server, when the starter
+                       # clip finishes); each at most once per install
+                       # (first_clip_report).
+                       "first_clip")
 
 
 def _analytics_feature(feature: str, detail: str = "") -> None:
@@ -27927,6 +28162,7 @@ def _analytics_canvas_class(width: int, height: int) -> str:
 #      lands as `refused` rather than silently rejoining `other`.
 # The slugs are a closed vocabulary and only the slug leaves the machine.
 _ANALYTICS_REFUSAL_REASONS = (
+    ("h3_remake", ("remake needs", "remake is part of phosphene pro",)),
     # The generation gate: the Ingredients IC-LoRA is 2.3-trained and
     # Lightricks has published exactly one 2.5 IC-LoRA (the Pixel Spatial
     # Upscaler, 2026-08-11) — still no 2.5 Ingredients adapter. Re-checked
@@ -27976,6 +28212,8 @@ _ANALYTICS_REFUSAL_REASONS = (
     ("speech_ram", ("speech needs about",)),
     ("speech_installing", ("speech is still installing",)),
     ("speech_consent", ("needs your confirmation that it is your own voice",)),
+    # Remake (26 Nov 2026): no rights confirmation on a job with a start picture.
+    ("remake_consent", ("tick the box that confirms you have the rights",)),
     # A render on an LTX pack that is not completely on disk (ltx_pack_preflight):
     # the install or a download is unfinished, and the message names the files
     # and offers Repair. Counted as a failure until 4.19.16 (fleet #206: a fresh
@@ -28310,6 +28548,521 @@ def ltx_control_full_repaint(version_id: str | None = None) -> bool:
     return (version_id or ACTIVE_MODEL_VERSION) != "ltx25"
 
 
+# ---- REMAKE (25-26 Nov 2026) --------------------------------------------------
+# A video you bring, with someone or something else in it. It is Motion Control
+# with one more input: the clip drives the movement (the IC reference channel,
+# as before) and a START PICTURE says who and what is in the shot (the engine's
+# first-frame conditioning). The start picture is the clip's own first frame
+# after an edit, so pose, framing and place already agree with the clip.
+#
+# What the owner's tests on his own clip settled (25-26 Nov 2026):
+# * follow strength 0.6 (Motion Control keeps 1.0): at 1.0 the source person
+#   comes back when the new one looks very different (a blonde strand, an
+#   extra hand, the old body shape);
+# * the words that made the start picture go to the video step too;
+# * the source's own sound is kept unless the user asks for the model's;
+# * 576x1024 invents a hand that is not in the source, so the size stays at
+#   768 on the long side, and "Better" is that render plus Upscale & Face Fix
+#   (3 refine steps from the clip's own latent, 4-bit weights) at twice the size.
+# Every number the page shows comes from REMAKE_MEASURED / REMAKE_BETTER_MEASURED.
+REMAKE_MAX_SIDE = 768            # the size the measurement holds for
+REMAKE_MAX_FRAMES = 121          # about 5 s at 24 fps; longer clips use their first 5 s
+REMAKE_FOLLOW = 0.6              # IC reference strength for Remake (Motion Control: 1.0)
+# Quick: one Remake render, LTX-2.5 Q4 distilled + Union Control, 448x768,
+# 121 frames, the unused stage-2 transformer not loaded (helper
+# _ic_reload_is_unused). Fit pass 26 Nov 2026 on an M4 Max 64 GB through a
+# scratch Studio, MLX limit 29 GiB: 128 s as a job (150 s on the first render
+# after start, text encoder read from disk), MLX peak 15.1 GiB, process
+# footprint peak 21.1 GiB, no swap (staging/remake-ux/release/FIT.md).
+REMAKE_MEASURED = {"pixels": 448 * 768, "frames": 121, "seconds": 128.0, "peak_gb": 21.1}
+REMAKE_LOAD_SECONDS = 35.0       # the part of the measured time that does not scale with the clip
+# Better: Quick, then Upscale & Face Fix x2 of its result (896x1536, 121
+# frames, 3 refine steps, Q4). The Face Fix part alone, same run: 560 s, MLX
+# peak 28.7 GiB (against the 29 GiB limit), footprint peak 31.4 GiB.
+REMAKE_BETTER_MEASURED = {"pixels": 896 * 1536, "frames": 121, "seconds": 560.0, "peak_gb": 31.4}
+REMAKE_BETTER_STEPS = 3
+REMAKE_PRESETS = ("quick", "better")
+REMAKE_DEFAULT_PROMPT = (
+    "The same person and the same place as in the first frame. They move exactly "
+    "like the person in the reference video, with natural motion. The camera, the "
+    "framing, the clothes and the light stay as they are in the first frame.")
+# Making the start picture for the person ("put this person in", "change this
+# frame"). One switch: the route that makes the picture and the block the page
+# reads both ask remake_auto_frame_refusal(), and nothing else decides.
+REMAKE_AUTO_FRAME_OPEN = True
+REMAKE_FRAME_ENGINES = ("h3image_draft_inline", "qwen_edit_lightning_inline")
+REMAKE_FRAME_H3_SECONDS = 340.0      # measured, two pictures in, 4 MP (see remake_frame_engine)
+REMAKE_FRAME_H3_PEAK_GB = 32.5       # measured resident peak on a 64 GB Mac
+REMAKE_FRAME_PROMPT_PERSON = (
+    "Replace the person in Picture 1 completely with the person from Picture 2: "
+    "use only the face, natural matte skin tone and pores, hair, clothes and accessories shown in Picture 2. "
+    "Do not carry over anything worn by the person in Picture 1 — remove any headband, "
+    "hat, hair clip, glasses, jewellery, earrings, necklace, earbuds, watch or clothing "
+    "from Picture 1 so only Picture 2's natural hair, clothes and accessories appear. "
+    "Keep the exact pose, expression, mouth and lip posture, head size, body position in the frame, "
+    "camera angle, background, lighting, focus softness, exposure and subtle camera grain of Picture 1. "
+    "Unedited natural camera photo look with realistic unretouched skin texture, "
+    "no studio lighting, no retouching, no glossy highlights. "
+    "Remove any logo, watermark or text overlay.")
+
+
+REMAKE_FRAME_PROMPT_PERSON_KEEP_WORN = (
+    "Replace the person in Picture 1 with the person from Picture 2: use the face, "
+    "natural matte skin tone and pores, and hair from Picture 2, while keeping the clothes and worn accessories "
+    "from Picture 1 (such as any headband, hat, glasses, jewellery or outfit). "
+    "Keep the exact pose, expression, mouth and lip posture, head size, body position in the frame, "
+    "camera angle, background, lighting, focus softness, exposure and subtle camera grain of Picture 1. "
+    "Unedited natural camera photo look with realistic unretouched skin texture, "
+    "no studio lighting, no retouching, no glossy highlights. "
+    "Remove any logo, watermark or text overlay.")
+
+
+REMAKE_FRAME_PROMPT_EDIT_TAIL = (
+    " Keep the exact pose, expression, mouth and lip posture, framing, background, lighting, "
+    "focus softness, exposure and natural unretouched camera look of the picture as they are, "
+    "with no studio lighting, retouching or glossy highlights, unless the request above says otherwise.")
+# The rights confirmation (Terms draft, 26 Nov 2026). Required on every Remake:
+# the page cannot start without it and the server refuses a job without it.
+REMAKE_CONSENT_TEXT = (
+    "I confirm I have the rights to every clip, picture and sound I use here, and the "
+    "consent of every real person who is shown, replaced or heard.")
+REMAKE_CONSENT_REFUSAL = (
+    "Tick the box that confirms you have the rights to the clip and the pictures, and "
+    "the consent of every real person in them. Then press Remake again.")
+
+
+def _remake_on(value) -> bool:
+    return str(value or "").strip().lower() in ("1", "true", "on", "yes")
+
+
+def remake_consent_refusal(params: dict) -> str | None:
+    """None when this Remake carries the rights confirmation, else the sentence.
+    Any job with a start picture is a Remake for this rule, also one sent
+    without `remake` (review S4: an API job could swap a person unchecked)."""
+    p = params or {}
+    if not (_remake_on(p.get("remake")) or str(p.get("control_start_image") or "").strip()):
+        return None
+    return None if _remake_on(p.get("remake_consent")) else REMAKE_CONSENT_REFUSAL
+
+
+def remake_preset(value) -> str:
+    v = str(value or "").strip().lower()
+    return v if v in REMAKE_PRESETS else "quick"
+
+
+def remake_video_prompt(describe: str = "", request: str = "", fallback: str = "") -> str:
+    """The words the video step renders under. The words that made the start
+    picture (the "Change it" request, the description of the person) come
+    first, then the fixed instruction to follow the clip. A job from the API
+    with only `prompt` keeps it."""
+    words = []
+    for part in (request, describe):
+        part = " ".join(str(part or "").split())[:600].strip()
+        if part and part not in words:
+            words.append(part.rstrip(".") + ".")
+    if not words:
+        return str(fallback or "").strip() or REMAKE_DEFAULT_PROMPT
+    return " ".join(words) + " " + REMAKE_DEFAULT_PROMPT
+
+
+def remake_auto_frame_refusal() -> dict | None:
+    """None while the automatic start picture is open to everyone (today). The
+    one place a later decision lands: return {"error", "code"} here and both
+    POST /remake/frame and the page's `auto_frame.locked` follow."""
+    if REMAKE_AUTO_FRAME_OPEN:
+        return None
+    return {"error": "Making the picture for you is not part of this edition. "
+                     "Bring your own start picture, or edit the first frame in Images.",
+            "code": "remake_auto_frame"}
+
+
+def remake_frame_engine() -> dict:
+    """Which picture model makes the start picture on this Mac, with its honest
+    time and memory: MiniMax-H3-Image when it is installed and can edit (the
+    owner's choice), else Reference Edit (Qwen), else none."""
+    try:
+        if _h3image_available() and h3image_edit_supported():
+            # An edit reads the pictures it is given, which costs more than a
+            # picture from text: measured twice on the M4 Max 64 GB with two
+            # pictures (25 Nov 2026), 5 min 26 s streamed and 5 min 40 s
+            # resident at 32.3 GB. The picker's text-to-image time would lie.
+            return {"ready": True, "engine": "h3image_draft_inline", "name": H3IMAGE_NAME,
+                    "seconds": REMAKE_FRAME_H3_SECONDS,
+                    "need_gb": max(float(h3image_need_gb("draft", 2)),
+                                   0.0 if h3image_lowmem_active() else REMAKE_FRAME_H3_PEAK_GB)}
+    except Exception:                                              # noqa: BLE001
+        pass
+    try:
+        if _qwen_pack_available():
+            return {"ready": True, "engine": "qwen_edit_lightning_inline", "name": "Reference Edit",
+                    "seconds": 90.0, "need_gb": float(_PREFLIGHT_BASE_GB.get(("qwen_edit", 6), 24.0))}
+    except Exception:                                              # noqa: BLE001
+        pass
+    return {"ready": False, "engine": "", "name": "", "seconds": 0.0, "need_gb": 0.0,
+            "reason": "No picture model that can edit is on this Mac yet. Get MiniMax-H3-Image "
+                      "in Images, or bring your own start picture."}
+
+
+def remake_display_dims(src: str) -> tuple[int, int]:
+    """(width, height) as the clip is SHOWN: a phone video stored 1920x1080
+    with a 90-degree rotation tag is a 1080x1920 portrait clip, and ffmpeg
+    turns its frames upright when it decodes them. _probe_video_dims reads
+    the stored size; Remake needs the shown one (review B1, 26 Nov 2026)."""
+    w, h = _probe_video_dims(src)
+    if not (w and h):
+        return w, h
+    rot = 0
+    try:
+        out = subprocess.run(
+            [str(FFPROBE), "-v", "error", "-select_streams", "v:0",
+             "-show_entries", "stream_side_data=rotation:stream_tags=rotate",
+             "-of", "default=nw=1:nk=1", src],
+            capture_output=True, text=True, errors="replace", timeout=10).stdout
+        for tok in out.split():
+            try:
+                rot = int(float(tok))
+                break
+            except ValueError:
+                continue
+    except Exception:                                              # noqa: BLE001
+        rot = 0
+    if abs(rot) % 180 == 90:
+        return h, w
+    return w, h
+
+
+def remake_canvas(src: str) -> tuple[int, int, int, float]:
+    """(width, height, frames, seconds) a Remake of `src` renders at.
+
+    The clip's own shape, vertical or landscape, with the long side at most
+    REMAKE_MAX_SIDE (and this Mac's own limit), on the engine's /64 grid with
+    the short side rounded to the NEAREST grid point (ltx_fit_canvas): the
+    clip is then scaled to cover that canvas and centre-cropped, never padded,
+    so there are no bars. Length: up to REMAKE_MAX_FRAMES at 24 fps, on the
+    8k+1 grid. The size is the one the clip is shown at (rotation tag read)."""
+    sw, sh = remake_display_dims(src)
+    if not sw or not sh:
+        return 0, 0, 0, 0.0
+    cap = REMAKE_MAX_SIDE
+    tier = tier_max_dim("i2v")
+    if tier:
+        cap = min(cap, tier)
+    w, h = ltx_fit_canvas(sw, sh, cap)
+    dur = float(probe_media_duration(src) or 0.0)
+    frames = int(dur * FPS) if dur > 0 else 97
+    frames = max(9, min(REMAKE_MAX_FRAMES, frames))
+    frames = ((frames - 1) // 8) * 8 + 1
+    return w, h, frames, dur
+
+
+def _remake_file_tag(path) -> str:
+    """A short tag for a file's full identity: resolved path, size and
+    modification time in nanoseconds (Codex review S5)."""
+    import hashlib                                                 # noqa: PLC0415
+    p = Path(path)
+    try:
+        st = p.stat()
+        ident = f"{p.resolve()}|{st.st_size}|{st.st_mtime_ns}"
+    except OSError:
+        ident = str(p)
+    return hashlib.sha1(ident.encode("utf-8", "surrogateescape")).hexdigest()[:12]
+
+
+def remake_prepare_source(src: str, width: int, height: int, frames: int) -> str:
+    """The clip the model reads: `src` at 24 fps, scaled to cover width x height
+    and centre-cropped (no bars, no squash), exactly `frames` long, no sound.
+
+    A 30 or 60 fps clip read frame by frame would come out in slow motion and
+    out of step with its own sound, and a clip off the /64 grid would be
+    resized onto the canvas by the engine (squashed). Cached next to the
+    other Remake uploads by its source, size and length."""
+    s = Path(src)
+    out_dir = UPLOADS / "remake"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tag = _remake_file_tag(s)
+    stem = _unicode_slug(s.stem, max_chars=60, fallback="clip")
+    out = out_dir / f"{stem}_{tag}_{int(width)}x{int(height)}_{int(frames)}f_24fps.mp4"
+    if out.is_file() and out.stat().st_size > 1024:
+        return str(out)
+    part = out.with_name(out.stem + ".partial.mp4")
+    cmd = [str(FFMPEG), "-y", "-loglevel", "error", "-i", str(s), "-map", "0:v:0", "-an",
+           "-vf", (f"fps={int(FPS)},scale={int(width)}:{int(height)}:force_original_aspect_ratio=increase"
+                   f":flags=lanczos,crop={int(width)}:{int(height)},"
+                   f"tpad=stop_mode=clone:stop={int(frames)}"),
+           "-frames:v", str(int(frames)),
+           "-c:v", "libx264", "-crf", "10", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+           "-f", "mp4", str(part)]
+    r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=600)
+    if r.returncode != 0 or not part.is_file():
+        part.unlink(missing_ok=True)
+        raise RuntimeError("Phosphene could not prepare this video for Remake: "
+                           + ((r.stderr or "").strip()[-200:] or "ffmpeg failed"))
+    os.replace(str(part), str(out))
+    return str(out)
+
+
+def _remake_mac_budget_gb(total_gb: float) -> float:
+    """What a render may use on a Mac of `total_gb`: the app's own rule
+    (total minus max(6, total/8), h3_memory_budget)."""
+    total_gb = float(total_gb or 0.0)
+    return max(0.0, total_gb - max(6.0, total_gb / 8.0))
+
+
+def _remake_need_gb(peak_gb: float) -> float:
+    """What a measured peak needs to run without swapping: the engine's planner
+    rule, (peak + 0.5) x 1.10."""
+    return round((float(peak_gb) + 0.5) * 1.10, 1)
+
+
+def remake_estimate(width: int, height: int, frames: int) -> dict:
+    """Time and memory for both presets at this size, from the measured rows,
+    with what this Mac has and has free right now."""
+    m, b = REMAKE_MEASURED, REMAKE_BETTER_MEASURED
+    ratio = (max(1, width * height) * max(1, frames)) / float(m["pixels"] * m["frames"])
+    quick_s = REMAKE_LOAD_SECONDS + (m["seconds"] - REMAKE_LOAD_SECONDS) * ratio
+    # The model itself is most of the peak; the clip-sized part scales.
+    quick_peak = 15.0 + (m["peak_gb"] - 15.0) * max(0.5, ratio)
+    better_peak = 20.0 + (b["peak_gb"] - 20.0) * max(0.5, ratio)
+    better_s = quick_s + REMAKE_LOAD_SECONDS + (b["seconds"] - REMAKE_LOAD_SECONDS) * ratio
+    mem = get_memory()
+    free_gb = _image_free_gb(mem)
+    total_gb = float(mem.get("total_gb") or SYSTEM_RAM_GB or 0.0)
+    budget = _remake_mac_budget_gb(total_gb)
+
+    def row(seconds, peak):
+        need = _remake_need_gb(peak)
+        return {"seconds": round(seconds), "need_gb": round(peak, 1), "plan_gb": need,
+                "fits_mac": budget >= need, "fits_now": free_gb >= peak}
+    quick, better = row(quick_s, quick_peak), row(better_s, better_peak)
+    if not better["fits_mac"]:
+        better["reason"] = (f"Better needs a Mac with more memory than this one "
+                            f"({round(total_gb)} GB). Quick works here." if quick["fits_mac"] else "")
+    else:
+        # Better runs Upscale & Face Fix: without its adapter it is greyed out
+        # with the way to get it (review S2), instead of failing after Quick.
+        why = remake_better_adapter_refusal()
+        if why:
+            better.update(fits_mac=False, reason=why, why="adapter")
+    # The numbers the page needs to say the small-Mac sentences in the user's
+    # language (Codex review L1); the English sentences stay for the API.
+    smallest = next((gb for gb in (16, 24, 32, 36, 48, 64, 96, 128)
+                     if _remake_mac_budget_gb(gb) >= quick["plan_gb"]), 128)
+    smallest_better = next((gb for gb in (16, 24, 32, 36, 48, 64, 96, 128)
+                            if _remake_mac_budget_gb(gb) >= better["plan_gb"]), 128)
+    better.setdefault("why", "" if better["fits_mac"] else "memory")
+    out = {"quick": quick, "better": better, "free_gb": round(free_gb, 1),
+           "budget_gb": round(budget), "smallest_gb": smallest, "smallest_better_gb": smallest_better,
+           "total_gb": round(total_gb), "measured_on": "M4 Max, 64 GB"}
+    # The fields the page read before the presets existed: Quick's.
+    out.update({k: quick[k] for k in ("seconds", "need_gb", "fits_mac", "fits_now")})
+    return out
+
+
+def remake_better_allowed(src_w: int, src_h: int, frames: int) -> bool:
+    """Whether the Face Fix half of "Better" may run on a Remake's own result
+    at this size on this Mac. The general Face Fix ceiling stops at 65 frames
+    of 896x1536; this exact work (448x768 x2, up to 121 frames, Q4, 3 steps)
+    was measured, so it is allowed where its measured peak fits the budget."""
+    try:
+        w, h, f = int(src_w), int(src_h), int(frames)
+    except (TypeError, ValueError):
+        return False
+    # Only the measured envelope (Codex review B1): at most the measured
+    # pixels (448x768, either way round) and frames. Nothing extrapolated.
+    if (max(w, h) > REMAKE_MAX_SIDE or w * h > REMAKE_MEASURED["pixels"]
+            or f > REMAKE_MAX_FRAMES):
+        return False
+    b = REMAKE_BETTER_MEASURED
+    ratio = (max(1, w * h * 4) * max(1, f)) / float(b["pixels"] * b["frames"])
+    peak = 20.0 + (b["peak_gb"] - 20.0) * max(0.5, ratio)
+    return _remake_mac_budget_gb(float(SYSTEM_RAM_GB or 0.0)) >= _remake_need_gb(peak)
+
+
+def remake_better_adapter_refusal() -> str | None:
+    """The sentence for Better when the Upscale & Face Fix adapter is missing, else None."""
+    try:
+        if face_fix_adapter_ready():
+            return None
+        if face_fix_pinokio_offer():
+            return (f"Better also runs {FACE_FIX_NAME}, and its add-on is in your Pinokio install: "
+                    "use it from there, or get it in Settings → Models. Quick works now.")
+    except Exception:                                              # noqa: BLE001
+        return None
+    return (f"Better also runs {FACE_FIX_NAME}, which needs its add-on (0.3 GB). Get it in "
+            "Settings → Models. Quick works now.")
+
+
+def remake_too_big_refusal(width: int, height: int, frames: int) -> str | None:
+    """A plain refusal before the job queues when even Quick cannot fit this Mac."""
+    e = remake_estimate(width, height, frames)
+    if e["quick"]["fits_mac"]:
+        return None
+    need = e["quick"]["plan_gb"]
+    smallest = next((gb for gb in (16, 24, 32, 36, 48, 64, 96, 128)
+                     if _remake_mac_budget_gb(gb) >= need), 128)
+    budget = _remake_mac_budget_gb(e["total_gb"])
+    return (f"Remake needs about {round(need)} GB for the render, and on a {e['total_gb']} GB Mac "
+            f"a render can use about {round(budget)} GB, so it would stop part way. It needs a "
+            f"Mac with {smallest} GB of memory or more.")
+
+def remake_fit_start_image(image: str, width: int, height: int) -> str:
+    """The start picture on the render's exact canvas (scale to cover, centre
+    crop), kept under uploads. A picture already that size is used as it is."""
+    src = Path(image)
+    try:
+        from PIL import Image
+        with Image.open(src) as im:
+            if im.size == (int(width), int(height)):
+                return str(src)
+    except Exception:                                              # noqa: BLE001
+        pass
+    out_dir = UPLOADS / "remake"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    # Named by the source's full identity (path, size, time), so two pictures
+    # called image.png from two folders never overwrite each other's fitted
+    # copy under a queued Remake (Codex review S5). Written then renamed.
+    dest = out_dir / (f"{_unicode_slug(src.stem, max_chars=60, fallback='start')}_{_remake_file_tag(src)}"
+                      f"_{int(width)}x{int(height)}.png")
+    if dest.is_file() and dest.stat().st_size > 0:
+        return str(dest)
+    part = dest.with_name(dest.stem + ".partial.png")
+    subprocess.run(
+        [str(FFMPEG), "-loglevel", "error", "-y", "-i", str(src), "-frames:v", "1", "-update", "1",
+         "-vf", (f"scale={int(width)}:{int(height)}:force_original_aspect_ratio=increase:flags=lanczos,"
+                 f"crop={int(width)}:{int(height)}"), str(part)],
+        check=True, capture_output=True, timeout=60)
+    os.replace(str(part), str(dest))
+    return str(dest)
+
+
+def _remake_laplacian_stats(arr255) -> tuple[float, float]:
+    """Robust optical sharpness (p85 |lap|) and noise floor on the central 60%
+    of the frame, ignoring corner watermarks and text overlays."""
+    import numpy as np                                             # noqa: PLC0415
+    h, w, _ = arr255.shape
+    c = arr255[int(h * 0.2):max(int(h * 0.8), int(h * 0.2) + 4),
+               int(w * 0.2):max(int(w * 0.8), int(w * 0.2) + 4)]
+    gray = 0.299 * c[:, :, 0] + 0.587 * c[:, :, 1] + 0.114 * c[:, :, 2]
+    lap = np.abs(gray[:-2, 1:-1] + gray[2:, 1:-1] + gray[1:-1, :-2] + gray[1:-1, 2:] - 4.0 * gray[1:-1, 1:-1])
+    sharp = float(np.percentile(lap, 85))
+    grain = float(np.median(lap) / (0.6745 * np.sqrt(20.0)))
+    return sharp, grain
+
+
+def remake_match_source_optics(image: str, source_frame: str) -> str:
+    """Match a generated Remake start picture to the source clip's camera look
+    (lens softness, exposure/black floor, subtle ambient cast and CMOS grain)
+    so the video renderer carries natural camera skin instead of AI sheen."""
+    src = Path(image)
+    ref = Path(source_frame) if source_frame else None
+    if not src.is_file() or ref is None or not ref.is_file():
+        return str(src)
+    import hashlib                                                 # noqa: PLC0415
+    import numpy as np                                             # noqa: PLC0415
+    from PIL import Image, ImageFilter                             # noqa: PLC0415
+    with Image.open(src) as im0, Image.open(ref) as ref0:
+        im = im0.convert("RGB")
+        ref_im = ref0.convert("RGB")
+    if ref_im.size != im.size:
+        ref_im = ref_im.resize(im.size, Image.Resampling.LANCZOS)
+    if im.width < 16 or im.height < 16:
+        return str(src)
+
+    src_f = np.asarray(ref_im, dtype=np.float32)
+    gen_f = np.asarray(im, dtype=np.float32)
+    src_sharp, src_grain = _remake_laplacian_stats(src_f)
+    gen_sharp, _ = _remake_laplacian_stats(gen_f)
+
+    # 1) Optical lens softness: only soften when the generated start picture is
+    # sharper than the source camera (e.g. glossy AI portrait vs phone selfie).
+    softened = False
+    if src_sharp > 0.5 and gen_sharp > src_sharp * 1.08:
+        target = src_sharp * 1.05
+        lo, hi = 0.25, 1.20
+        best = im
+        for _ in range(7):
+            mid = 0.5 * (lo + hi)
+            cand = im.filter(ImageFilter.GaussianBlur(radius=mid))
+            s, _ = _remake_laplacian_stats(np.asarray(cand, dtype=np.float32))
+            best = cand
+            if s > target:
+                lo = mid
+            else:
+                hi = mid
+        im = best
+        softened = True
+
+    s_arr = src_f / 255.0
+    arr = np.asarray(im, dtype=np.float32) / 255.0
+    h, w, _ = arr.shape
+
+    # 2) Gentle exposure and black-floor match on the central 80% (clamped so
+    # identity and skin tone are never distorted).
+    ys, xs = slice(int(h * 0.1), int(h * 0.9)), slice(int(w * 0.1), int(w * 0.9))
+    s_luma = 0.299 * s_arr[ys, xs, 0] + 0.587 * s_arr[ys, xs, 1] + 0.114 * s_arr[ys, xs, 2]
+    g_luma = 0.299 * arr[ys, xs, 0] + 0.587 * arr[ys, xs, 1] + 0.114 * arr[ys, xs, 2]
+    s_lo, s_hi = np.percentile(s_luma, [5, 95])
+    g_lo, g_hi = np.percentile(g_luma, [5, 95])
+    t_lo = g_lo + 0.45 * (s_lo - g_lo)
+    t_hi = g_hi + 0.45 * (s_hi - g_hi)
+    scale = float(np.clip((t_hi - t_lo) / max(float(g_hi - g_lo), 0.05), 0.88, 1.08))
+    offset = float(np.clip(t_lo - g_lo * scale, -0.04, 0.06))
+    arr = np.clip(arr * scale + offset, 0.0, 1.0)
+
+    # 3) Subtle ambient white-balance match from the outer 15% border ring
+    # (excluding clipped white overlays > 0.92).
+    mask = np.zeros((h, w), dtype=bool)
+    bh, bw = max(1, int(h * 0.15)), max(1, int(w * 0.15))
+    mask[:bh, :] = True
+    mask[-bh:, :] = True
+    mask[:, :bw] = True
+    mask[:, -bw:] = True
+    s_border = s_arr[mask]
+    s_keep = s_border.max(axis=1) < 0.92
+    if int(s_keep.sum()) > 64:
+        s_border = s_border[s_keep]
+    sb = s_border.mean(axis=0)
+    gb = arr[mask].mean(axis=0)
+    sb_m, gb_m = float(sb.mean()), float(gb.mean())
+    if sb_m > 0.04 and gb_m > 0.04:
+        ratio = (sb / sb_m) / np.maximum(gb / gb_m, 1e-4)
+        tint = np.clip(1.0 + 0.45 * (ratio - 1.0), 0.96, 1.04).astype(np.float32)
+        arr = np.clip(arr * tint[None, None, :], 0.0, 1.0)
+
+    # 4) Subtle deterministic shadow-weighted CMOS sensor grain when softened or
+    # when the source camera carries more natural texture than the smoothed edit.
+    _, post_grain = _remake_laplacian_stats(arr * 255.0)
+    if softened or src_grain > post_grain * 1.15:
+        base_sig = max((src_grain / 255.0) * 1.35, 0.0075 if softened else 0.0)
+        luma_sig = float(np.clip(base_sig, 0.003, 0.0095))
+        chroma_sig = luma_sig * 0.52
+        seed = int.from_bytes(hashlib.sha256(arr[::16, ::16].tobytes()).digest()[:8], "little")
+        rng = np.random.default_rng(seed)
+        shadow_w = 1.0 - 0.55 * np.clip(arr.mean(axis=2, keepdims=True), 0.0, 1.0)
+        luma_n = rng.normal(0.0, luma_sig, size=(h, w, 1)).astype(np.float32)
+        chroma_n = rng.normal(0.0, chroma_sig, size=(h, w, 3)).astype(np.float32)
+        arr = np.clip(arr + shadow_w * (luma_n + chroma_n), 0.0, 1.0)
+
+    out_dir = UPLOADS / "remake"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tag = hashlib.sha1(f"{_remake_file_tag(src)}|{_remake_file_tag(ref)}".encode()).hexdigest()[:10]
+    dest = out_dir / f"{_unicode_slug(src.stem, max_chars=52, fallback='start')}_optics_{tag}.png"
+    part = dest.with_name(dest.stem + ".partial.png")
+    Image.fromarray((arr * 255.0 + 0.5).astype(np.uint8)).save(str(part), format="PNG")
+    os.replace(str(part), str(dest))
+    return str(dest)
+
+# Hailuo H3 Remake (L256): its own queue job (mode=remake, engine=h3) from panel/h3_remake_jobs.py,
+# beside the LTX-2.5 Remake above (mode=control + remake=1). The start-picture step is shared.
+from panel import h3_remake_jobs as _remake_jobs
+_remake_jobs.P = sys.modules[__name__]
+_h3_remake_dl_state = _remake_jobs._download
+
+
+def h3_remake_spec(): return _remake_jobs.spec()
+def h3_remake_status(option=None): return _remake_jobs.status(option)
+
+
 def _analytics_render_tier(params: dict, engine: str) -> str:
     """The user-facing quality/tier selector for this job, per engine.
     LTX calls it `quality` (quick/balanced/standard/high); H3 calls it
@@ -28402,7 +29155,8 @@ def _analytics_render_event(job: dict) -> None:
         # infer it from `steps` (7 points is lightx2v v1.3, Turbo AND a Best
         # pinned to 7). Closed vocabulary; H3 renders only.
         if engine == "h3":
-            props["h3_sampler"] = ("fast" if p.get("h3_tristep") else
+            props["h3_sampler"] = (("remake_" + p["remake_quality"]) if p.get("mode") == "remake" and p.get("remake_quality") in ("high", "fast", "exact") else
+                                   "fast" if p.get("h3_tristep") else
                                    "turbo" if p.get("h3_turbo") else
                                    "flex" if p.get("h3_flex") else
                                    "flex_turbo" if p.get("h3_flex_turbo") else
@@ -28486,6 +29240,8 @@ def _analytics_render_event(job: dict) -> None:
             # the worker's finally) bought nothing.
             props["first_render"] = True
             _settings_set_internal(analytics_first_render_reported=True)
+        if status == "done" and props.get("source") == "first_clip":
+            first_clip_report("done")
         event = "render_completed" if status == "done" else "render_failed"
         if status == "failed":
             # REFUSAL OR FAULT — the fork that keeps the failure rate honest.
@@ -29783,7 +30539,50 @@ def face_fix_compact_max_frames(out_w: int, out_h: int) -> int:
     return max(9, 1 + 8 * ((frames - 1) // 8))
 
 
-def face_fix_preflight(source_path: str, *, check_models: bool = True) -> dict:
+def remake_face_fix_recipe_ok(params: dict | None) -> bool:
+    """Whether an Upscale & Face Fix job asks for exactly the recipe Better was
+    measured with: 4-bit weights, starting from the clip's own latent, 3 refine
+    steps (Codex review B1). Any other recipe keeps the ordinary ceiling."""
+    p = params or {}
+    if str(p.get("upscale_quant") or "") != "q4":
+        return False
+    try:
+        keep = float(p.get("keep_shot") or 1.0)
+    except (TypeError, ValueError):
+        return False
+    start = str(p.get("upscale_start") or ("noise" if keep < 0.5 else "source"))
+    if start != "source":
+        return False
+    steps = str(p.get("upscale_steps") or "")
+    if steps:
+        return steps == str(REMAKE_BETTER_STEPS)
+    return keep >= 0.95                      # keep_shot 1.0 alone resolves to 3 steps
+
+
+def remake_face_fix_form(form: dict) -> dict:
+    """The Face Fix form of a finished Remake: Better's measured recipe and the
+    marker that carries it past the owned copy make_job takes (review S1)."""
+    form = dict(form)
+    form.update({"keep_shot": "1.0", "upscale_start": "source",
+                 "upscale_steps": str(REMAKE_BETTER_STEPS), "upscale_quant": "q4",
+                 "remake_better": "1"})
+    return form
+
+
+def _clip_is_remake(src) -> bool:
+    """Whether this clip is a finished Remake (its sidecar says so), so Upscale
+    & Face Fix of it gets Better's measured allowance from every door: the
+    gallery button, the queue, a retry of a stopped Better (review S1)."""
+    try:
+        sc = json.loads(Path(str(src) + ".json").read_text(encoding="utf-8"))
+    except Exception:                                              # noqa: BLE001
+        return False
+    sp = sc.get("params") if isinstance(sc.get("params"), dict) else {}
+    return bool(sc.get("remake_source")) or _remake_on(sp.get("remake"))
+
+
+def face_fix_preflight(source_path: str, *, check_models: bool = True,
+                       remake_better: bool = False, recipe: dict | None = None) -> dict:
     """S7HT9P7G: one read-only plan for the picker, both queue doors and worker.
 
     Never silently trims a clip: a clip longer than this Mac can fix in one
@@ -29810,6 +30609,9 @@ def face_fix_preflight(source_path: str, *, check_models: bool = True) -> dict:
         return refused("Could not read this video's length. Pick another clip.", "input_missing")
     grid = ltx_grid_frames_up(frames)
     cap = face_fix_compact_max_frames(out_w, out_h)
+    if ((remake_better or _clip_is_remake(src)) and remake_face_fix_recipe_ok(recipe)
+            and remake_better_allowed(sw, sh, grid)):
+        cap = 0          # a Remake's own size: this exact work was measured (REMAKE_BETTER_MEASURED)
     if cap and grid > cap:
         fps = _probe_video_fps(str(src)) or FPS
         seconds = int((cap - 1) / max(1.0, fps))
@@ -39685,6 +40487,9 @@ def _sbe_render_edit(board: dict, edit: dict, *, music=None,
     auto-editor over its own copies — meant the same board rendered two
     different films depending on which button was nearer.
     """
+    caption_problem = _routes_captions.cut_problem(edit)
+    if caption_problem:
+        return {"ok": False, "status": 409, "error": caption_problem}
     sedit = _sbe_import()
     # FILM-51: VALIDATE, THEN HEAL — never the other way round. A document
     # that fails validate_edit is refused here exactly as save_edit refuses
@@ -39821,6 +40626,8 @@ def _sbe_render_edit(board: dict, edit: dict, *, music=None,
     # Say it out loud: `replace` means the clips are mute in the delivered
     # file, and that must not be something a caller has to infer.
     film["music_mode"] = mmode
+    if film.get("ok") and edit.get("captions"):
+        film = _routes_captions.finish_cut(film, edit)
     return film
 
 
@@ -41940,7 +42747,7 @@ def _helper_start_failure(ready: dict | None, tail) -> str:
 PASTED_PATH_FIELDS = (
     "image", "audio", "audio_stem", "video_path", "restore_video_path",
     "upscale_source_path",
-    "control_video_path", "start_image", "end_image", "ingredient_char_lora",
+    "control_video_path", "control_start_image", "start_image", "end_image", "ingredient_char_lora",
     "music_source_audio",
 )
 
@@ -42751,7 +43558,26 @@ def image_max_refs(engine_override) -> int:
         return 1                      # the picture to restyle; a second anchor makes the model copy one
     if eng.startswith("ming_"):
         return MING_MAX_REFS          # single-picture edit (multi-ref tested and left off for this checkpoint)
-    return IMAGE_MAX_REFS_FLUX3 if eng in flux3_engine.PRESETS else IMAGE_MAX_REFS
+    if eng in flux3_engine.PRESETS or eng in _FLUX3_ENGINE_ALIASES:
+        return IMAGE_MAX_REFS_FLUX3
+    return IMAGE_MAX_REFS
+
+
+def image_min_refs_refusal(cfg, refs) -> str | None:
+    """Refusal sentence when an edit-only mflux family is asked to run with no
+    reference image, or None. Prevents queueing guaranteed-to-fail jobs."""
+    if refs:
+        return None
+    if getattr(cfg, "kind", "") == "mflux":
+        fam = agent_image_engine._resolve_mflux_family(cfg)
+        if fam in ("qwen_edit", "flux2_edit"):
+            return (
+                f"{fam} needs at least 1 reference image — drop "
+                "a photo into one of the 3 reference slots above, or switch "
+                "the Engine dropdown to FLUX.2 [klein] / Z-Image-Turbo for "
+                "text-only generation."
+            )
+    return None
 
 
 def image_refs_refusal(engine_override, refs) -> str | None:
@@ -42809,6 +43635,13 @@ def image_job_input_refusal(p: dict) -> str | None:
     why = image_refs_refusal(p.get("engine_override"), refs)
     if why:
         return why
+    try:
+        cfg = _build_image_engine_config(p.get("engine_override") or "auto", form=p)
+    except ValueError as exc:
+        return str(exc)
+    why_min = image_min_refs_refusal(cfg, refs)
+    if why_min:
+        return why_min
     for r in refs:
         if not isinstance(r, str) or not r.strip():
             return "Each reference image must be a file path."
@@ -43064,6 +43897,8 @@ def job_input_refusal(params: dict) -> str | None:
     words as run_job_inner's own (which stay as the backstop for queued jobs
     whose file goes away while they wait)."""
     p = params or {}
+    if p.get("mode") == "remake":
+        return _remake_jobs.refusal(p)
     m = str(p.get("mode") or "t2v").strip().lower()
     if m == "image":
         return image_job_input_refusal(p)
@@ -43130,6 +43965,22 @@ def job_input_refusal(params: dict) -> str | None:
             return (f"control video not found: {src!r}. Pick a clip in the "
                     "Control video picker (or paste a path) whose "
                     "motion/structure should drive the render.")
+        _start = _path("control_start_image")
+        if _start and not _exists(_start):
+            return (f"start picture not found: {_start}. It was moved or deleted "
+                    "after it was picked - pick it again in Remake.")
+        _consent = remake_consent_refusal(p)
+        if _consent:
+            return _consent
+        if _remake_on(p.get("remake")) and _exists(src):
+            _rw, _rh, _rf, _ = remake_canvas(src)
+            _big = remake_too_big_refusal(_rw, _rh, _rf) if _rw and _rh else None
+            if _big:
+                return _big
+            if remake_preset(p.get("remake_quality")) == "better":
+                _ad = remake_better_adapter_refusal()
+                if _ad:
+                    return _ad
         # A clip that is there but cannot be read (fleet 10 Nov 2026: bare
         # "ffprobe failed:"). Picked by hand, so checked before it queues.
         return unreadable_video_refusal(src, "control video")
@@ -43309,6 +44160,17 @@ def _copy_reference_form(form: dict) -> dict:
 
 def make_job(form: dict[str, list[str]] | dict[str, str], *,
              override_prompt: str | None = None) -> dict:
+    # Hailuo H3 Remake is its own job (mode=remake); the LTX-2.5 Remake stays mode=control + remake=1.
+    _mode = form.get("mode", "") if isinstance(form, dict) else ""
+    _mode = _mode[0] if isinstance(_mode, list) and _mode else _mode
+    if _mode == "remake":
+        return _remake_jobs.make_job(form)
+    # A Face Fix of a finished Remake: read its sidecar on the ORIGINAL clip,
+    # before the owned copy below drops it (Codex review S1).
+    _rmk_src = form.get("upscale_source_path") if isinstance(form, dict) else None
+    if isinstance(_rmk_src, list):
+        _rmk_src = _rmk_src[0] if _rmk_src else ""
+    _rmk_better_src = bool(_rmk_src) and _clip_is_remake(normalize_pasted_path(str(_rmk_src)))
     form = _copy_reference_form(form)
 
     def f(name: str, default: str = "") -> str:
@@ -44067,6 +44929,23 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                 _h3_capped_from = H3_TIERS[_h3_tier]["length"]
             _h3_tier = _fallback
         _h3_refs_on = bool(_h3_refs and mode_in in h3_refs.MODES)
+        if H3_TIERS[_h3_tier].get("pro_draft") and h3_available():
+            if _h3_refs_on or mode_in not in ("t2v", "i2v"):
+                # The drafts do not take References pictures, sound, or video in.
+                _fb = f"draft_{H3_TIERS[_h3_tier]['length']}"
+                push(f"{H3_TIERS[_h3_tier]['quality_label']} makes Text and Image clips without "
+                     f"References - rendering Draft instead.")
+                _h3_tier = _fb if _fb in H3_TIERS else H3_TIER_DEFAULT
+            else:
+                # The draft runs its own two steps: every other speed choice is off for it.
+                if _h3_tristep_want or _h3_flex_want or _h3_flex_turbo_want or _h3_turbo or _h3_steps:
+                    push(f"{H3_TIERS[_h3_tier]['quality_label']} runs its own quick steps - "
+                         "the Speed choice and any Steps pin are off for this render.")
+                _h3_tristep_want = _h3_flex_want = _h3_flex_turbo_want = False
+                _h3_turbo = _h3_turbo_first_use = False
+                _h3_clean_want = False
+                _h3_v13_off = True
+                _h3_steps = 0
         if not _h3_refs_on and _h3_turbo and h3_available():
             _turbo = h3_turbo_status()
             if (not _turbo["available"] and _turbo["supported"]
@@ -44501,6 +45380,7 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
             "upscale_source_path": f("upscale_source_path", ""),
             "keep_shot": f("keep_shot", ""),
         "upscale_quant": f("upscale_quant", ""),
+        "remake_better": "1" if (_remake_on(f("remake_better", "")) or _rmk_better_src) else "",
         "upscale_steps": f("upscale_steps", ""),
         "upscale_lora_mode": f("upscale_lora_mode", ""),
         "upscale_start": f("upscale_start", ""),
@@ -44526,6 +45406,24 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
             # trap: this MUST be here or it silently no-ops on /queue/add (the
             # panel UI posts there). `prompt` carries the new subject/scene.
             "control_video_path": f("control_video_path", ""),
+            # Remake: Motion Control plus a start picture (the edited first
+            # frame). `remake` marks the job so it is named and reopened as a
+            # Remake. SAME allowlist trap as the line above.
+            "control_start_image": f("control_start_image", ""),
+            # Normalised, so the page and Load settings (which read '1') see
+            # an API Remake sent as remake=true too (review L2).
+            "remake": "1" if _remake_on(f("remake", "")) else "",
+            # Remake's own choices (26 Nov 2026), kept so Load settings
+            # reopens a Remake as a Remake: the preset, the sound, the
+            # rights confirmation, how the start picture was chosen and the
+            # words that made it.
+            "remake_quality": f("remake_quality", ""),
+            "remake_sound": f("remake_sound", ""),
+            "remake_consent": "1" if _remake_on(f("remake_consent", "")) else "",
+            "remake_way": f("remake_way", ""),
+            "remake_person": f("remake_person", ""),
+            "remake_request": f("remake_request", "")[:600],
+            "remake_describe": f("remake_describe", "")[:600],
             "extend_frames": max(1, int(f("extend_frames", "5") or 5)),
             "extend_direction": f("extend_direction", "after"),
             "extend_steps": max(1, int(f("extend_steps", "8") or 8)),
@@ -44796,6 +45694,10 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
     _clamp_stage_steps_to_tables(job)
     # Attach Characters-origin metadata only when the form actually carried
     # it. Keeps the params shape unchanged for every other entry point.
+    if _source == "first_clip":
+        # The first-run starter (applyFirstRunCard): recorded so its finished
+        # render is counted as the starter's (render_completed source).
+        job["params"]["source"] = "first_clip"
     if _source == "characters" and _character_id:
         job["params"]["source"] = "characters"
         job["params"]["character_id"] = _character_id
@@ -45752,6 +46654,9 @@ def run_image_job_inner(job: dict) -> None:
     # Record the engine now, not only when the job succeeds: a job that fails
     # from here on must report the engine it ran on (render_failed.engine).
     p["engine"] = cfg.kind + (f"/{cfg.mflux_family}" if cfg.kind == "mflux" else "")
+    _missing_ref = image_min_refs_refusal(cfg, refs_resolved)
+    if _missing_ref:
+        raise RenderRefused("image_refs", _missing_ref)
 
     if cfg.kind == "flux3":
         width, height = agent_image_engine.ASPECT_DIMS.get(aspect, (1280, 720))
@@ -47364,7 +48269,7 @@ def queue_face_fix(source_path: str, *, board_id: str = "",
     if not face_fix_adapter_ready():
         return {"ok": False, "code": "pack_missing", "error": _face_fix_missing_sentence(),
                 "pinokio": face_fix_pinokio_offer()}
-    plan = face_fix_preflight(str(src))
+    plan = face_fix_preflight(str(src), recipe=(remake_face_fix_form({}) if _clip_is_remake(src) else None))
     if not plan["ok"]:
         return plan
     target_w, target_h = plan["width"], plan["height"]
@@ -47373,6 +48278,8 @@ def queue_face_fix(source_path: str, *, board_id: str = "",
     form = face_fix_form(src, prompt=meta.get("prompt", ""),
                          seed=meta.get("seed", "-1"), label=meta.get("label", ""),
                          frames=src_frames)
+    if _clip_is_remake(src):
+        form = remake_face_fix_form(form)      # Better's measured recipe for a Remake
     job = make_job(form)
     job["params"]["face_fix"] = True
     job["params"]["face_fix_origin"] = str(src)
@@ -47455,6 +48362,38 @@ def _chain_upscale_after_h3(job: dict, p: dict, native_path: Path) -> None:
     except Exception as exc:                                   # noqa: BLE001
         push(f"[h3] could not queue {FACE_FIX_NAME}: {exc} — the draft is in "
              f"the gallery; use its {FACE_FIX_NAME} button.")
+
+
+def _chain_face_fix_after_remake(job: dict, p: dict, out: Path, width: int, height: int,
+                                 frames: int) -> None:
+    """"Better": queue Upscale & Face Fix of the Remake just made, the recipe
+    the owner's test used (3 refine steps from the clip's own latent, 4-bit
+    weights, twice the size). The Remake stays in Outputs; the sharper copy
+    lands beside it, with the same sound. The page follows `remake_next`."""
+    try:
+        if not remake_better_allowed(width, height, frames):
+            push("Remake: Better needs more memory than this Mac has; the Quick Remake is in Outputs.")
+            return
+        form = face_fix_form(
+            out, prompt=str(p.get("prompt") or ""),
+            seed=(p.get("seed_used") if p.get("seed_used") is not None
+                  else (p.get("seed") if p.get("seed") not in (None, "") else "-1")),
+            label=f"{Path(str(p.get('control_video_path') or out)).stem} · Remake",
+            frames=_probe_video_frames(str(out)) or int(frames))
+        form = remake_face_fix_form(form)
+        nxt = make_job(form)
+        nxt["params"].update({"source": "chain", "chained_from": job.get("id"), "face_fix": True,
+                              "remake_better": "1", "remake_of": str(p.get("control_video_path") or "")})
+        job["remake_next"] = nxt["id"]
+        p["remake_next"] = nxt["id"]
+        with QUEUE_COND:
+            STATE["queue"].insert(0, nxt)
+            QUEUE_COND.notify_all()
+        persist_queue()
+        push(f"Remake: {FACE_FIX_NAME} queued for Better → job {nxt['id']}")
+    except Exception as exc:                                   # noqa: BLE001
+        push(f"Remake: could not queue {FACE_FIX_NAME} for Better: {exc}. The Remake is in "
+             f"Outputs; use its {FACE_FIX_NAME} button.")
 
 
 # H3-11 "Stop after this window" on a PLAIN chained H3 render (not a One
@@ -48109,6 +49048,8 @@ def run_h3_job_inner(job: dict) -> None:
     helper respawns lazily on the next LTX job (WarmHelper._ensure), so this
     costs one cold start and nothing else.
     """
+    if job['params'].get('mode') == 'remake':
+        return _remake_jobs.run(job)
     # ffmpeg pre-flight. The runner pipes raw RGB into `ffmpeg` from PATH and
     # the panel prepends its own ffmpeg dir — but when none of the ladder's
     # candidates exists that dir is the last-resort guess, and the render dies
@@ -48175,6 +49116,10 @@ def run_h3_job_inner(job: dict) -> None:
     tier = H3_TIERS[tier_key]
     width = int(p.get("width") or tier["width"])
     height = int(p.get("height") or tier["height"])
+    # generate_staged.py rejects any --width or --height not divisible by 32
+    # (exit 2). Replayed/migrated/v2a jobs can carry off-grid dims (e.g. 720p).
+    width = max(32, (width // 32) * 32)
+    height = max(32, (height // 32) * 32)
     # `frames` is what the clip DELIVERS. A chained tier renders it as N
     # windows of `window_frames` each and the runner stitches them, dropping
     # the duplicated join frame — so N windows deliver
@@ -48800,6 +49745,29 @@ def run_h3_job_inner(job: dict) -> None:
         p["h3_clean_sound"] = False
         steps = int(refs_spec["steps"])
     p["h3_refs_used"] = [str(x) for x in refs_pictures]
+    # The two Pro drafts (h3_drafts.py): the Studio's draft wrapper runs the same pinned runner
+    # with the two-step add-on and its own small decoder. Every other speed choice is off.
+    _pro_draft = bool(tier.get("pro_draft")) and not refs_pictures
+    _draft_spec = _draft_paths = None
+    if _pro_draft:
+        _d_ok, _d_why, _d_code = h3_drafts_gate(tier)
+        if not _d_ok:
+            # make_job moved a Free request off this cell; this is a queued job whose licence
+            # ended, or a stale tab.
+            raise RuntimeError(_d_why + " Pick Draft, Standard or High.")
+        _draft_spec = h3_drafts_spec()
+        _draft_paths = h3_drafts.paths(H3_MODELS, _draft_spec)
+        if not _draft_paths["files_ok"]:
+            raise RuntimeError(
+                f"The Pro drafts need their add-on first (about {h3_drafts.download_gb(_draft_spec):g} GB, "
+                "one time): click Fast draft or Ultra-fast draft under Quality to get it.")
+        if user_lora is not None:
+            push(f"[h3] {tier['quality_label']} runs without LoRAs - ignoring them for this draft.")
+        tristep = turbo = v13 = flex = flex_turbo = False
+        user_lora = None
+        p["h3_tristep"] = p["h3_turbo"] = p["h3_v13"] = p["h3_flex"] = p["h3_flex_turbo"] = False
+        p["h3_clean_sound"] = False
+        steps = 3
 
     cmd = [
         # caffeinate keeps the Mac awake for the whole render; being the
@@ -48818,6 +49786,10 @@ def run_h3_job_inner(job: dict) -> None:
                 raise RuntimeError("A voice and pictures can use three references in total.")
             cmd[-4:] = [str(ROOT / "scripts" / "h3_voice_run.py"), str(H3_ROOT),
                         str(width), str(height), "--voice", str(_voice_sample)]
+    if _pro_draft:
+        cmd[-2:] = h3_drafts.runner_argv(paths["python"], ROOT, H3_ROOT, _draft_paths, _draft_spec)
+        push(f"[h3] {tier['quality_label']}: a quick two-step look with its own small decoder, "
+             "on the same Hailuo H3 model. Powered by MiniMax H3.")
 
     # The positional prompt and `--chain-prompts` are MUTUALLY EXCLUSIVE on the
     # runner ("with both, which one a window should use is a guess"), so the
@@ -48931,8 +49903,10 @@ def run_h3_job_inner(job: dict) -> None:
     # Single-file bf16 checkpoints stay off --low-memory because
     # memory_plan.checkpoint_sizes only reads sharded directories.
     _h3_lowmem_streamable = bool(_dit_kind in ("q8", "q6") or refs_pictures)
+    # Not on a Pro draft: its add-on replaces whole layers that a streamed model would overwrite;
+    # the drafts are only offered where the model fits in memory (h3_drafts.MIN_RAM_GB).
     if ((SYSTEM_RAM_GB < H3_MIN_RAM_GB or _h3_lowmem_streamable)
-            and _h3_runner_has_flag("--low-memory")):
+            and not _pro_draft and _h3_runner_has_flag("--low-memory")):
         cmd += ["--low-memory", "auto"]
     # The runner checks a cache entry against the prompt IT encodes: the
     # positional prompt, or window 1's prompt on the shot-list path (it turns
@@ -48974,7 +49948,7 @@ def run_h3_job_inner(job: dict) -> None:
     # Also NOT on <36 GB Macs running `--low-memory`: there the streamed full
     # Video VAE peaks near ~2 GiB, whereas untiled float32 TAE decodes all
     # 124 frames in one conv call (~8.8 GiB) and caused 16 GB Metal OOMs.
-    if (tier.get("draft") and not tristep and h3_supports_tae_draft()
+    if (tier.get("draft") and not tristep and not _pro_draft and h3_supports_tae_draft()
             and not _h3_lowmem_small_mac(cmd)):
         _tae = h3_tae_checkpoint()
         if _tae is not None:
@@ -48985,7 +49959,9 @@ def run_h3_job_inner(job: dict) -> None:
     # state directory the panel's cooperative Stop endpoint already owns.
     # Probe, never assume: the public v2 pack predates these flags and must
     # continue down the exact argv path it used before this feature.
-    h3_preview_on = h3_live_preview_ready()
+    # The drafts have no live preview: its decoder is the tiny one, which their add-on does not
+    # work with (and they take a minute or two).
+    h3_preview_on = h3_live_preview_ready() and not _pro_draft
     if h3_preview_on:
         _tae = _tae or h3_tae_checkpoint()
         cmd += ["--live-preview", "tae",
@@ -49007,7 +49983,7 @@ def run_h3_job_inner(job: dict) -> None:
     # window; the cache is a few hundred MB and rides the output's lifecycle.
     stage_a_path = None
     if (tier.get("draft") and chain_windows == 1 and h3_supports_stage_a()
-            and mode in ("t2v", "i2v")):
+            and not _pro_draft and mode in ("t2v", "i2v")):
         stage_a_path = out_path.with_suffix(".stage_a")
         cmd += ["--save-stage-a", str(stage_a_path)]
     if turbo:
@@ -49061,6 +50037,9 @@ def run_h3_job_inner(job: dict) -> None:
     # (cmd[prompt_index]); `p["prompt"]` keeps what the user typed.
     reference = None
     _ref_src = str(p.get("h3_reference") or "").strip()
+    if _pro_draft and _ref_src:
+        push(f"[h3] {tier['quality_label']} does not keep a face - rendering without it.")
+        _ref_src = ""
     if refs_pictures:
         # References: the reference model's own prompt layout names each picture.
         cmd += h3_refs.argv(refs_paths, refs_spec, refs_pictures)
@@ -49706,6 +50685,25 @@ def run_h3_job_inner(job: dict) -> None:
                 if _h3_cphase in WATCHDOG_PHASES:
                     job["watchdog_phase"] = _h3_cphase
                 h3_watchdog_mark()
+                if _h3_attempt == 0 and not _h3_was_short and not job.get("cancel_requested"):
+                    # Auto-retry once on the spot in short GPU steps (matching
+                    # LTX's first-hit watchdog recovery and H75's OOM retry).
+                    h3_gpu_steps_env(env)
+                    _gpu_steps_note(job)
+                    job["h3_watchdog_retried_short"] = True
+                    push("[h3] Hailuo H3 stopped by macOS's GPU watchdog — "
+                         "retrying once in short GPU steps (same clip).")
+                    try:
+                        metrics_path.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                    _raise_if_cancelled(job, "the H3 render")
+                    denoise_t0 = None
+                    last_step, cur_window, bare_phase = 0, 1, ""
+                    phase_label = "Loading H3 text encoder"
+                    job.pop("crash_line", None)
+                    job.pop("crash_phase", None)
+                    continue
                 raise RuntimeError(
                     h3_watchdog_message(
                         frames, was_short=_h3_was_short, detail=_last)
@@ -50046,6 +51044,13 @@ def run_h3_job_inner(job: dict) -> None:
                         if tristep else None),
             # Face to keep: the reference still that was packed (or None).
             "reference": (p.get("h3_reference_used") or None),
+            # The Pro drafts: which one, and the add-on's pinned file (h3_drafts.py).
+            "h3_draft": ({"quality": tier.get("quality"), "label": tier.get("quality_label"),
+                          "steps": int((_draft_spec or {}).get("steps") or 2),
+                          "decode": "draft",
+                          "adapter": {k: ((_draft_spec or {}).get("adapter") or {}).get(k)
+                                      for k in ("repo", "revision", "file", "sha256")}}
+                         if _pro_draft else None),
             # One loudness for every H3 clip (5.0.9, h3_loudness.py): what the
             # sound measured as rendered, the gain, and what it measures now.
             "sound_level": h3_sound_level,
@@ -51509,13 +52514,29 @@ def run_voice_job_inner(job: dict) -> None:
                     "output_path": str(folder / "voice.audio.pending.safetensors")}
             spec_path = folder / "train.json"
             spec_path.write_text(json.dumps(spec, indent=2))
-            result = run_tracked_subprocess(
-                [str(LORA_LAB_RUN_SH), "python", "-m", "lora_lab.train_voice", str(spec_path)],
-                pgid_key="train_pgid", label="voice training", job=job,
-                env=trainer_child_env(), timeout=7200)
+            # Fleet 5.0.87-5.0.101: voice_prepare downloads ~28.7 GB of training
+            # weights AND trains on 24-36 GB Macs, blowing past the old 2-hour
+            # wall-clock cap (7200 s) and leaking raw TimeoutExpired command
+            # lists into telemetry. Allow up to 6 hours and report timeouts plainly.
+            _voice_timeout = int(os.environ.get("PHOSPHENE_VOICE_TRAIN_TIMEOUT_S", "21600") or 21600)
+            try:
+                result = run_tracked_subprocess(
+                    [str(LORA_LAB_RUN_SH), "python", "-m", "lora_lab.train_voice", str(spec_path)],
+                    pgid_key="train_pgid", label="voice training", job=job,
+                    env=trainer_child_env(), timeout=_voice_timeout)
+            except subprocess.TimeoutExpired:
+                raise RuntimeError(
+                    "Voice training timed out before finishing. If training models "
+                    "were still downloading, press Retry to resume where it left off."
+                ) from None
             (folder / "training.log").write_text(result.stdout + "\n" + result.stderr)
             if result.returncode or not Path(spec["output_path"]).is_file():
-                raise RuntimeError((result.stderr or result.stdout)[-600:] or "Voice training produced no adapter")
+                raw_out = (result.stderr or result.stdout or "").strip()
+                out_lines = [ln.strip() for ln in raw_out.splitlines() if ln.strip()]
+                exc_lines = [ln for ln in out_lines if _MUSIC_EXC_LINE_RX.match(ln)]
+                if exc_lines:
+                    raise RuntimeError(f"Voice training failed: {exc_lines[-1]}")
+                raise RuntimeError(raw_out[-600:] or "Voice training produced no adapter")
             # Stop or a failed copy must never expose a partial adapter to renders.
             _raise_if_cancelled(job, "voice training publication")
             Path(spec["output_path"]).replace(folder / "voice.audio.safetensors")
@@ -52016,6 +53037,41 @@ def run_job_inner(job: dict) -> None:
         # so the VAE encode + denoise fits memory. Cached by target dims.
         original_src = Path(src)
         res_max = tier_max_dim("i2v")
+        # Remake: the same lane with a start picture. It renders at the size
+        # its measured time and memory hold for (REMAKE_MAX_SIDE).
+        is_remake = str(p.get("remake") or "").strip().lower() in ("1", "true", "on", "yes")
+        start_image = str(p.get("control_start_image") or "").strip()
+        if start_image and not Path(start_image).exists():
+            raise RuntimeError(
+                f"start picture not found: {start_image}. It was moved or deleted "
+                "after it was picked - pick it again in Remake.")
+        remake_canvas_wh = None
+        # Any job with a start picture needs the rights confirmation, also a
+        # restored one without the remake flag (Codex review S2).
+        _consent = remake_consent_refusal(p)
+        if _consent:
+            raise RenderRefused("remake_consent", _consent)
+        if is_remake:
+            # The clip's own shape on the Remake canvas, at 24 fps, cropped to
+            # cover (no bars), exactly as long as the render: the clip the
+            # model reads is the one the page showed the first frame of.
+            _rw, _rh, _rf, _ = remake_canvas(str(original_src))
+            if not (_rw and _rh):
+                raise RenderRefused("input_unreadable",
+                                    "Phosphene could not read the size of this video. Try an MP4 or MOV file.")
+            _big = remake_too_big_refusal(_rw, _rh, _rf)
+            if _big:
+                raise RenderRefused("hardware_tier", _big)
+            try:
+                _asked = int(p.get("frames") or 0)
+            except (TypeError, ValueError):
+                _asked = 0
+            if 9 <= _asked < _rf:
+                _rf = ((_asked - 1) // 8) * 8 + 1
+            remake_canvas_wh = (_rw, _rh, _rf)
+            src = remake_prepare_source(str(original_src), _rw, _rh, _rf)
+            push(f"Remake: {original_src.name} prepared at {_rw}x{_rh}, {_rf} frames, 24 fps")
+            res_max = 0
         if res_max:
             downscaled_src = _ensure_downscaled(original_src, max_dim=res_max)
             if downscaled_src != original_src:
@@ -52048,6 +53104,8 @@ def run_job_inner(job: dict) -> None:
         ctl_frames = req_frames
         if ctl_frames % 8 != 1:
             ctl_frames = max(9, ctl_frames - (ctl_frames % 8) + 1)
+        if remake_canvas_wh:
+            ctl_w, ctl_h, ctl_frames = remake_canvas_wh
         ctl_meta = CURATED_LORAS["union-control"]
         strength = float(ctl_meta["default_strength"])
         # Prefer the local file the installer fetched; fall back to repo_id so
@@ -52068,13 +53126,31 @@ def run_job_inner(job: dict) -> None:
         # (Ingredients' recompose). Recon proved raw RGB @1.0 drives the
         # composition. Default 1.0; tunable via LTX_CONTROL_REF_STRENGTH for a
         # looser "inspired-by" follow; clamped to [0.0, 1.0].
+        # Remake follows looser by default (REMAKE_FOLLOW, owner's tests 25 Nov
+        # 2026); the same variable still overrides both for experiments.
         try:
             ctl_ref_strength = float(
-                os.environ.get("LTX_CONTROL_REF_STRENGTH", "1.0"))
+                os.environ.get("LTX_CONTROL_REF_STRENGTH",
+                               str(REMAKE_FOLLOW if is_remake else 1.0)))
         except (TypeError, ValueError):
-            ctl_ref_strength = 1.0
+            ctl_ref_strength = REMAKE_FOLLOW if is_remake else 1.0
         ctl_ref_strength = max(0.0, min(1.0, ctl_ref_strength))
-        out_name = original_src.stem + f"_control_{stamp}.mp4"
+        if is_remake:
+            # The words that made the start picture go to the video step too.
+            p["prompt"] = remake_video_prompt(p.get("remake_describe"), p.get("remake_request"),
+                                              fallback=p.get("prompt") or "")
+        # The start picture, on the render's exact canvas, as frame 0 at full
+        # strength: the engine's own first-frame conditioning, together with
+        # the control clip on the reference channel (proof 25 Nov 2026).
+        ctl_images = []
+        if start_image:
+            try:
+                ctl_images = [[remake_fit_start_image(start_image, ctl_w, ctl_h), 0, 1.0]]
+            except Exception as exc:                               # noqa: BLE001
+                raise RuntimeError(
+                    "The start picture could not be read. Use a PNG or JPG picture, "
+                    "or make the picture again in Remake.") from exc
+        out_name = original_src.stem + f"_{'remake' if is_remake else 'control'}_{stamp}.mp4"
         final_out = OUTPUT / out_name
         job["raw_path"] = str(final_out)
         # Force the Q4 distilled folder — same rule HDR / Colorize / Ingredients
@@ -52098,6 +53174,13 @@ def run_job_inner(job: dict) -> None:
                 # The control clip rides the IC reference channel at FOLLOW
                 # strength (~1.0) so the render inherits its structure/motion.
                 "video_conditioning": [[src, ctl_ref_strength]],
+                # Remake's start picture: [path, frame index, strength]. Absent
+                # for plain Motion Control, so that lane is unchanged.
+                **({"images": ctl_images} if ctl_images else {}),
+                # Remake: do not load the second transformer the engine reads
+                # for stage 2 and never uses (helper: _ic_reload_is_unused).
+                # Same frames, about 11 GB less at the peak on Q4.
+                **({"skip_unused_reload": True} if is_remake else {}),
                 "loras": control_loras,
                 # UNFUSED, always: this lane runs on the Q4 distilled pack, and
                 # fusing re-quantizes W + B@A onto the int4 grid. The helper
@@ -52115,14 +53198,26 @@ def run_job_inner(job: dict) -> None:
         push(f"Control via helper: id={job['id']} ctl={original_src.name} "
              f"{ctl_w}x{ctl_h} {ctl_frames}f (Q4 distilled + Union-Control "
              f"IC-LoRA, LoRA strength {strength}, "
-             f"ref/follow strength {ctl_ref_strength})")
+             f"ref/follow strength {ctl_ref_strength})"
+             + (f" + start picture {Path(ctl_images[0][0]).name}" if ctl_images else ""))
         result = HELPER.run(job_spec)
         if "seed_used" in result:
             push(f"seed used: {result['seed_used']}")
             p["seed_used"] = result["seed_used"]
+        if is_remake and str(p.get("remake_sound") or "source").strip().lower() != "model":
+            # The source's own sound, from its first frame, cut to the render's
+            # length (the model writes a soundtrack of its own). A silent
+            # source gives a silent Remake: never the invented sound in its place.
+            kept = _upscale_finish(final_out, str(original_src), frames=ctl_frames, fps=float(FPS),
+                                   trim=False, job=job, label="Remake")
+            p["remake_sound_kept"] = bool(kept)
+            push("Remake: the sound of your video is kept" if kept
+                 else "Remake: your video has no sound, so the Remake has none")
         sidecar = {
             "output": str(final_out), "raw_output": str(final_out),
             "params": {**p, "command": "control"},
+            # Remake keeps the clip it came from, for the side-by-side view.
+            **({"remake_source": str(original_src)} if is_remake else {}),
             "started": job.get("started_at"),
             "elapsed_sec": round(time.time() - job["started_ts"], 2) if job.get("started_ts") else None,
             "fps": FPS, "model": control_model_dir, "queue_id": job["id"],
@@ -52132,6 +53227,8 @@ def run_job_inner(job: dict) -> None:
         write_sidecar(final_out.with_suffix(final_out.suffix + ".json"), sidecar)
         job["output_path"] = str(final_out)
         push(f"Control done in {sidecar['elapsed_sec']}s → {final_out.name}")
+        if is_remake and remake_preset(p.get("remake_quality")) == "better":
+            _chain_face_fix_after_remake(job, p, final_out, ctl_w, ctl_h, ctl_frames)
         if p.get("open_when_done"):
             subprocess.run(["open", str(final_out)], check=False)
         return
@@ -52300,7 +53397,8 @@ def run_job_inner(job: dict) -> None:
                 src_fps = round(float(_n) / float(_d), 3)
         except Exception:                                      # noqa: BLE001
             pass
-        plan = face_fix_preflight(src, check_models=False)
+        plan = face_fix_preflight(src, check_models=False,
+                                  remake_better=_remake_on(p.get("remake_better")), recipe=p)
         if not plan["ok"]:
             raise RenderRefused(plan["code"], plan["error"])
         up_w, up_h = plan["width"], plan["height"]
@@ -52368,26 +53466,32 @@ def run_job_inner(job: dict) -> None:
         out_name = f"{source.stem}_x2_{stamp}.mp4"
         final_out = OUTPUT / out_name
         job["raw_path"] = str(final_out)
-        # The clip the model reads: the source itself when it already covers
-        # the grid, else a lossless copy with its last frame held to `frames`.
+        # The clip the model reads: first ensure the source sits on the 32-px
+        # grid (H33/L161 fixed this for Extend; off-grid clips in Upscale & Face
+        # Fix still crashed the LTX VAE with "[reshape] Cannot reshape array"),
+        # then hold its last frame if needed to reach the 1+8k frame grid.
         import tempfile as _tempfile
         work_dir = Path(_tempfile.mkdtemp(prefix="phosphene_x2_"))
-        model_src = src
+        grid_src = _ensure_downscaled(source, max_dim=0, align=32) if (sw % 32 or sh % 32) else source
+        if grid_src != source:
+            push(f"{FACE_FIX_NAME}: source {source.name} ({sw}×{sh}) cropped onto 32-px grid → {grid_src.name}")
+        model_src = str(grid_src)
         if frames > (src_frames or frames):
-            model_src = str(work_dir / f"{source.stem}_hold{frames}.mp4")
+            held_src = str(work_dir / f"{source.stem}_hold{frames}.mp4")
             try:
                 _r = run_tracked_subprocess(
-                    _upscale_hold_tail_cmd(src, model_src, src_frames, frames),
+                    _upscale_hold_tail_cmd(model_src, held_src, src_frames, frames),
                     pgid_key="mux_pgid", label="the ×2 preparation", job=job,
                     timeout=600)
             except BaseException:
                 shutil.rmtree(work_dir, ignore_errors=True)
                 raise
-            if _r.returncode != 0 or _probe_video_frames(model_src) != frames:
+            if _r.returncode != 0 or _probe_video_frames(held_src) != frames:
                 shutil.rmtree(work_dir, ignore_errors=True)
                 raise RuntimeError(
                     f"{FACE_FIX_NAME}: could not extend {source.name} to {frames} frames "
                     f"for the model: {(_r.stderr or '')[-200:].strip()}")
+            model_src = held_src
             push(f"{FACE_FIX_NAME}: {src_frames} frames → the model renders {frames} "
                  f"(last frame held), the ×2 is cut back to {out_frames}")
         job_spec = {
@@ -54454,7 +55558,7 @@ _RESTART_BUSY_INSTALLS = ("MUSIC_INSTALL", "SPEECH_INSTALL", "ENGINE_REPAIR", "H
 _RESTART_BUSY_DOWNLOADS = ("DOWNLOAD", "IMAGE_REPO_DOWNLOAD", "_ph3image_dl_state", "_h3image_dl_state",
                            "_ming_dl_state",
                            "_h3_turbo_dl_state", "_h3_tristep_dl_state", "_h3_flex_dl_state",
-                           "_h3_flex_turbo_dl_state", "_h3_v13_dl_state")
+                           "_h3_flex_turbo_dl_state", "_h3_v13_dl_state", "_h3_remake_dl_state")
 
 
 def restart_busy_status(current, queue, paused: bool) -> dict:
@@ -55193,6 +56297,28 @@ def _auto_promote_image_engine_kind(
     return None
 
 
+_FLUX3_ENGINE_ALIASES = frozenset({
+    "flux3", "flux.3", "flux3_inline", "flux3_klein", "flux.3 [klein]",
+})
+_FLUX2_KLEIN_ALIASES = frozenset({
+    "flux2-klein", "flux.2 [klein]", "flux2_klein", "flux.2-klein",
+})
+
+
+def _resolve_flux3_default_preset(flux3_engine) -> str:
+    """Resolve bare 'flux3' override to a cached FLUX 3 preset if one is on
+    disk, else the RAM-appropriate default preset."""
+    for cand in ("flux3_distilled_q6", "flux3_distilled_q8", "flux3_distilled_q4",
+                 "flux3_base_q6", "flux3_base_q8", "flux3_base_q4"):
+        recipe = flux3_engine.PRESETS.get(cand)
+        if not recipe:
+            continue
+        pack = flux3_engine.PACKS.get(f"{recipe['variant']}-q{recipe['quantize']}")
+        if pack and flux3_engine.snapshot_path(pack).is_dir():
+            return cand
+    return "flux3_distilled_q4" if (SYSTEM_RAM_GB and SYSTEM_RAM_GB < 32) else "flux3_distilled_q6"
+
+
 def _build_image_engine_config(
     engine_override: str,
     form: dict | None = None,
@@ -55215,9 +56341,16 @@ def _build_image_engine_config(
     It is optional so legacy callers that pass only the shorthand keep
     working (they land on the documented per-engine defaults).
     """
-    engine_override = (engine_override or "auto").lower()
+    engine_override = (engine_override or "auto").strip().lower()
     form = form or {}
     import flux3_engine
+    if engine_override in _FLUX3_ENGINE_ALIASES:
+        chosen = _resolve_flux3_default_preset(flux3_engine)
+        push(f"[image] '{engine_override}' resolved to {chosen}")
+        engine_override = chosen
+    elif engine_override in _FLUX2_KLEIN_ALIASES:
+        push(f"[image] '{engine_override}' resolved to flux2_klein_inline")
+        engine_override = "flux2_klein_inline"
     if engine_override in flux3_engine.PRESETS:
         recipe = flux3_engine.PRESETS[engine_override]
         pack = flux3_engine.PACKS[f"{recipe['variant']}-q{recipe['quantize']}"]
@@ -55406,7 +56539,7 @@ def _build_image_engine_config(
             mflux_guidance=1.0, mflux_preset=None,
             mflux_lora_paths=[], mflux_lora_scales=[], mflux_python_path="",
         )
-    if engine_override == "mflux" or engine_override in agent_image_engine.MFLUX_FAMILY_BIN:
+    if engine_override in ("mflux", "flux") or engine_override in agent_image_engine.MFLUX_FAMILY_BIN:
         # H32: a bare backend or family name ("mflux", "flux2_edit",
         # "qwen_edit", "z_image_turbo" - the removed chat agent's names and
         # the old API.md example) is not a shorthand. Run the person's saved
@@ -55983,15 +57116,17 @@ from panel import routes_models as _routes_models
 from panel import routes_music as _routes_music
 from panel import routes_speech as _routes_speech
 from panel import routes_queue as _routes_queue
+from panel import routes_remake as _routes_remake
 from panel import routes_remote as _routes_remote
+from panel import routes_captions as _routes_captions
 from panel import routes_storyboard as _routes_storyboard
 from panel import routes_stats as _routes_stats
 from panel import routes_train as _routes_train
 
 for _routes_mod in (_routes_agents, _routes_bench, _routes_capabilities, _routes_characters, _routes_files, _routes_image,
                     _routes_licences, _routes_loras, _routes_meta, _routes_models, _routes_music,
-                    _routes_oneshot, _routes_pro, _routes_queue, _routes_remote, _routes_speech, _routes_stats,
-                    _routes_storyboard, _routes_train, _routes_voices, _civitai_client):
+                    _routes_oneshot, _routes_pro, _routes_queue, _routes_remake, _routes_remote, _routes_speech, _routes_stats,
+                    _routes_captions, _routes_storyboard, _routes_train, _routes_voices, _civitai_client):
     _routes_mod.P = sys.modules[__name__]
 
 
@@ -56181,6 +57316,16 @@ class Handler(BaseHTTPRequestHandler):
                     self.wfile.write(chunk)
                 except (BrokenPipeError, ConnectionResetError):
                     return
+
+    def do_HEAD(self) -> None:
+        if not self._is_local_request():
+            self.send_error(403, "non-local request rejected")
+            return
+        parsed = urlparse(self.path)
+        if parsed.path.startswith("/assets/"):
+            _routes_files.head_asset(self, parsed)
+            return
+        self.send_error(405, "Method Not Allowed")
 
     def do_GET(self) -> None:
         if not self._is_local_request():

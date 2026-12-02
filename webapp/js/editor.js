@@ -76,7 +76,8 @@ const SBE_TL_CHROME = 32;        // 18 ruler + 12 scrollbar gutter + 2 border
 // on the soundtrack — because the level line has to be legible AT REST, not
 // only after somebody has discovered the handle and pulled it.
 const SBE_LANES = [
-  { key: 'ov',    base: 32, cap:  56, share: 0.08 },   // overlay: a card is placed, not performed
+  { key: 'ov',    base: 32, cap:  56, share: 0.04 },   // overlay: a card is placed, not performed
+  { key: 'cap', base: 32, cap: 48, share: 0.04 },
   { key: 'track', base: 64, cap: 120, share: 0.14 },   // the picture: a labelled block, not a poster
   // THE SOUND LANES CARRY A SECOND HEIGHT — `small`. The owner cuts with clip
   // sound on two lanes and four audio tracks, and every one of them is paid
@@ -3854,7 +3855,7 @@ function sbeLaneHeights(tlH, small) {
   // Four passes is one more than the number of lanes that can cap while
   // another still has room, so this terminates with the height spent or every
   // lane full. A `while` here would be a loop whose bound is an argument.
-  for (let pass = 0; pass < 4 && left > 0.5; pass++) {
+  for (let pass = 0; pass < SBE_LANES.length && left > 0.5; pass++) {
     let share = 0;
     // A LANE THAT IS SUPPOSED TO BE THIN NEVER TAKES A DRAGGED PIXEL — a
     // compacted lane that grew with the drag would not be compact.
@@ -4475,7 +4476,7 @@ async function sbeFilmsToggle() {
       (cur ? ' is-current' : '') + '"' + (cur ? ' aria-current="true"' : '') +
       ' onclick="sbeFilmsPick(\'' + escapeHtml(b.id) + '\')"' +
       ' title="' + escapeHtml(b.title || b.id) + '">' +
-      '<span class="name">' + escapeHtml(b.title || b.id) + '</span>' +
+      '<span class="name" dir="auto">' + escapeHtml(b.title || b.id) + '</span>' +
       '<span class="sub">' + (cur ? T('editor.open', 'open · ') : '') + n + ' clip' + (n === 1 ? '' : 's') +
       len + (b.updated_at ? ' · ' + edAgo(b.updated_at) : '') +
       '</span></button>';
@@ -4890,6 +4891,7 @@ function sbeSnapshot(audio) {
     // THE LANE IS PART OF THE ARRANGEMENT, so undo and redo cover it. Without
     // this a card placed and then undone would stay on screen while the
     // pictures walked back without it.
+    captions: (SBE.edit || {}).captions || null,
     overlays: SBE.overlays || [],
     transitions: SBE.transitions || [],
     // THE AUDIO TRACKS ARE THE ARRANGEMENT TOO — a strip placed and undone
@@ -4921,6 +4923,7 @@ function sbeRestore(json) {
   // An older snapshot (one taken before the lane existed) carries no
   // `overlays`, and restoring `undefined` over a live lane would delete a
   // card nobody asked to remove — absent means "unchanged", not "empty".
+  if (SBE.edit) SBE.edit.captions = s.captions || null;
   if (s.overlays !== undefined) SBE.overlays = s.overlays || [];
   if (s.transitions !== undefined) SBE.transitions = s.transitions || [];
   if (s.tracks !== undefined) SBE.tracks = s.tracks || [];
@@ -5378,7 +5381,7 @@ function sbeUndoStoreKey(id) { return SBE_UNDO_STORE_PREFIX + String(id || ''); 
 // same fields sbeSnapshot() carries, so "the fingerprint matches" and "we are
 // at the position the stack thinks we are" are the same question.
 function sbeUndoFingerprint() {
-  return JSON.stringify({ clips: SBE.clips, overlays: SBE.overlays,
+  return JSON.stringify({ captions: (SBE.edit || {}).captions || null, clips: SBE.clips, overlays: SBE.overlays,
                           tracks: SBE.tracks, transitions: SBE.transitions,
                           markers: SBE.markers });
 }
@@ -6728,6 +6731,7 @@ function sbeApplyTl(px) {
   const L = sbeLaneHeights(tl);
   plan.style.setProperty('--sbe-tl-h', (tl + sbeExtraLanesH(L)) + 'px');
   plan.style.setProperty('--sbe-ov-h', L.ov + 'px');
+  plan.style.setProperty('--sbe-cap-h', L.cap + 'px');
   plan.style.setProperty('--sbe-track-h', L.track + 'px');
   plan.style.setProperty('--sbe-alane-h', L.alane + 'px');
   plan.style.setProperty('--sbe-wave-h', L.wave + 'px');
@@ -8900,6 +8904,7 @@ function sbeKeyedDismiss() {
 }
 
 function sbePaintOverlays() {
+  sbePaintCaptions();
   const lane = sbeEl('sbeOverlayLane');
   if (!lane || !lane.classList) return;
   let html = '';
@@ -12294,6 +12299,7 @@ async function sbeShowFrameAt(t) {
   // card stuck on screen at full opacity past its own end. Caught on the test
   // panel, not by a unit test.
   sbeOvPaint(t);
+  sbeCaptionStage(t);
   const c = sbeClipAt(SBE.clips, t);
   SBE.curId = c ? c.id : '';
   if (!c) {
@@ -16006,3 +16012,171 @@ Object.assign(globalThis, {
   sbeClipCopy, sbeClipPaste, sbeClipboardCopy, sbeClipboardPasteAttrs, sbeClipboardPasteClips,
   sbeSetSeqAspect, sbeSeqAspect,
 });
+
+// Captions use their own lane. The document owns edits; the dialog owns clip-only sessions.
+let SBE_CAP = { document: null, cut: false, busy: false, board: '', editKey: '' };
+function sbeCaptionEdit() {
+  const body = sbeSaveBody({ id: SBE.id, edit: SBE.edit, clips: SBE.clips, overlays: SBE.overlays,
+    tracks: SBE.tracks, transitions: SBE.transitions, markers: SBE.markers });
+  delete body.edit.captions;
+  return body.edit;
+}
+function sbeCaptionEditKey() {
+  const edit = sbeCaptionEdit(), fields = {};
+  for (const key of ['clips', 'audio', 'audio_tracks', 'overlays', 'transitions', 'settings']) fields[key] = edit[key] || null;
+  return JSON.stringify(fields);
+}
+function sbeCaptionsCurrent() {
+  const doc = SBE.edit && SBE.edit.captions;
+  return doc && (!doc.client_edit_key || doc.client_edit_key === sbeCaptionEditKey()) ? doc : null;
+}
+async function sbeCaptionsOpen(path) {
+  if (SBE_CAP.busy) { sbeEl('sbeCaptionsDialog').showModal(); return; }
+  const clip = typeof path === 'string' ? path : (SBE.clips.find(c => c.id === SBE.sel) || {}).path;
+  const cut = typeof path !== 'string' && SBE.open;
+  SBE_CAP = { document: cut ? (SBE.edit || {}).captions || null : null, cut, clip: clip || '', busy: false,
+    board: SBE.id, editKey: sbeCaptionEditKey() };
+  sbeEl('sbeCaptionTarget').value = cut ? 'cut' : 'clip';
+  sbeEl('sbeCaptionTarget').querySelector('[value="cut"]').disabled = !SBE.open || !SBE.clips.length;
+  sbeEl('sbeCaptionTarget').querySelector('[value="clip"]').disabled = !clip;
+  sbeEl('sbeCaptionFiles').replaceChildren();
+  sbeEl('sbeCaptionNote').textContent = T('captions.first_use', 'First use installs captions and downloads about 1.5 GB. Everything runs on your Mac.');
+  sbeEl('sbeCaptionsDialog').showModal();
+  sbeCaptionForm();
+  try {
+    const status = await (await fetch('/captions/status')).json();
+    sbeEl('sbeCaptionMode').value = cut || status.smart ? 'smart' : 'plain';
+  } catch (e) { sbeEl('sbeCaptionNote').textContent = String(e); }
+}
+function sbeCaptionTargetChange(value) {
+  SBE_CAP.cut = value === 'cut';
+  SBE_CAP.document = SBE_CAP.cut ? (SBE.edit || {}).captions || null : null;
+  if (SBE_CAP.cut) sbeEl('sbeCaptionMode').value = 'smart';
+  sbeCaptionForm();
+}
+function sbeCaptionCommit(doc) {
+  if (SBE_CAP.cut && SBE.id === SBE_CAP.board) {
+    SBE.undo.push(sbeSnapshot());
+    if (SBE.undo.length > SBE_UNDO_MAX) SBE.undo.shift();
+    SBE.redo.length = 0;
+    SBE.edit.captions = doc ? JSON.parse(JSON.stringify(doc)) : null;
+    SBE.dirty = true;
+    sbeSetState(T('editor.unsaved_changes', 'unsaved changes'), 'dirty');
+    sbeQueueSave();
+    sbePaint();
+  }
+  SBE_CAP.document = doc;
+}
+async function sbeCaptionPoll(job) {
+  for (;;) {
+    const r = await (await fetch('/captions/status?job=' + encodeURIComponent(job))).json();
+    sbeEl('sbeCaptionNote').textContent = r.message || r.error || '';
+    if (!r.ok || r.state === 'failed') throw new Error(r.message || r.error);
+    if (r.state === 'done') return r;
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+}
+async function sbeCaptionMake() {
+  if (SBE_CAP.busy) return;
+  SBE_CAP.busy = true; sbeCaptionBusy();
+  try {
+    SBE_CAP.cut = sbeEl('sbeCaptionTarget').value === 'cut';
+    SBE_CAP.board = SBE.id;
+    SBE_CAP.editKey = sbeCaptionEditKey();
+    const edit = sbeCaptionEdit();
+    const body = { mode: sbeEl('sbeCaptionMode').value, cut: SBE_CAP.cut, id: SBE.id, edit, clip: SBE_CAP.clip };
+    const r = await (await fetch('/captions/make', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+    if (!r.ok) throw new Error(r.error);
+    const done = await sbeCaptionPoll(r.job);
+    done.document.client_edit_key = SBE_CAP.editKey;
+    sbeCaptionCommit(done.document);
+    sbeCaptionForm();
+  } catch (e) { sbeEl('sbeCaptionNote').textContent = String(e.message || e); }
+  finally { SBE_CAP.busy = false; sbeCaptionBusy(); }
+}
+function sbeCaptionBusy() {
+  for (const id of ['sbeCaptionMake', 'sbeCaptionExport', 'sbeCaptionSrt', 'sbeCaptionTarget', 'sbeCaptionMode', 'sbeCaptionStyle']) sbeEl(id).disabled = SBE_CAP.busy || (id === 'sbeCaptionStyle' && (!SBE_CAP.document || SBE_CAP.document.mode !== 'smart'));
+}
+function sbeCaptionForm() {
+  const doc = SBE_CAP.document;
+  const video = sbeEl('sbeCaptionVideo');
+  const src = doc ? doc.clip : SBE_CAP.clip;
+  if (src && video.dataset.path !== src) { video.src = doc ? '/captions/media?job=' + encodeURIComponent(doc.job) : '/file?path=' + encodeURIComponent(src); video.dataset.path = src; }
+  sbeEl('sbeCaptionStyle').value = (doc || {}).style || 'plain';
+  sbeEl('sbeCaptionStyle').disabled = !doc || doc.mode !== 'smart';
+  const rows = sbeEl('sbeCaptionRows'); rows.replaceChildren();
+  for (const [i, c] of ((doc || {}).cues || []).entries()) {
+    const row = document.createElement('div'); row.className = 'sbe-caption-row';
+    const seek = document.createElement('button'); seek.type = 'button'; seek.textContent = c.start.toFixed(2) + ' s';
+    seek.onclick = () => { video.currentTime = c.start; sbeCaptionPreview(); }; row.append(seek);
+    const input = document.createElement('textarea'); input.value = c.text; input.rows = 2;
+    input.setAttribute('aria-label', T('captions.line', 'Caption line') + ' ' + (i + 1));
+    input.disabled = doc.mode !== 'smart'; input.maxLength = 1000;
+    input.onchange = () => { if (!input.value.trim()) { input.value = c.text; return; } const next = JSON.parse(JSON.stringify(SBE_CAP.document)); next.cues[i].text = input.value; sbeCaptionCommit(next); sbeCaptionPreview(); };
+    row.append(input);
+    if (!c.sure) {
+      const confirm = document.createElement('button'); confirm.type = 'button'; confirm.textContent = T('captions.confirm', 'Confirm timing');
+      confirm.onclick = () => { const next = JSON.parse(JSON.stringify(SBE_CAP.document)); next.cues[i].sure = true; sbeCaptionCommit(next); sbeCaptionForm(); }; row.append(confirm);
+    }
+    rows.append(row);
+  }
+  sbeCaptionPreview();
+}
+function sbeCaptionStyle(value) {
+  if (!SBE_CAP.document || SBE_CAP.document.mode !== 'smart') return;
+  sbeCaptionCommit(Object.assign({}, SBE_CAP.document, { style: value })); sbeCaptionPreview();
+}
+function sbeCaptionText(c) { return c ? (c.kind === 'song' ? '♪ ' + c.text + ' ♪' : c.text) + (c.translation ? '\n' + c.translation : '') : ''; }
+function sbeCaptionPreview() {
+  const doc = SBE_CAP.document, t = sbeEl('sbeCaptionVideo').currentTime;
+  const c = doc && doc.cues.find(c => c.start <= t && t < c.end);
+  const el = sbeEl('sbeCaptionPreview');
+  el.textContent = sbeCaptionText(c);
+  el.dataset.style = (doc || {}).style || 'plain';
+  el.style.fontSize = (sbeEl('sbeCaptionVideo').clientHeight * ({plain: .047, cinema: .041, large: .060}[el.dataset.style])) + 'px';
+  el.classList.toggle('is-song', !!c && c.kind === 'song');
+  el.classList.toggle('is-unsure', !!c && !c.sure);
+}
+async function sbeCaptionExport(burn) {
+  const doc = SBE_CAP.document;
+  if (!doc || SBE_CAP.busy) return;
+  SBE_CAP.busy = true; sbeCaptionBusy();
+  try {
+    const r = await (await fetch('/captions/export', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ job: doc.job, cues: doc.cues, style: doc.style, burn }) })).json();
+    if (!r.ok) throw new Error(r.error);
+    const done = await sbeCaptionPoll(r.job), files = sbeEl('sbeCaptionFiles'); files.replaceChildren();
+    for (const [kind, url] of Object.entries(done.files)) {
+      const a = document.createElement('a'); a.href = url; a.download = 'captions.' + kind; a.textContent = kind.toUpperCase(); files.append(a);
+    }
+  } catch (e) { sbeEl('sbeCaptionNote').textContent = String(e.message || e); }
+  finally { SBE_CAP.busy = false; sbeCaptionBusy(); }
+}
+function sbePaintCaptions() {
+  const lane = sbeEl('sbeCaptionLane'); if (!lane) return;
+  lane.replaceChildren();
+  const doc = sbeCaptionsCurrent();
+  for (const [i, c] of ((doc || {}).cues || []).entries()) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sbe-caption-block' + (c.sure ? '' : ' is-unsure');
+    b.style.left = sbePx(c.start) + 'px'; b.style.width = Math.max(3, sbePx(c.end - c.start)) + 'px';
+    b.textContent = c.text; b.title = c.text;
+    b.onclick = async () => { await sbeCaptionsOpen(); SBE_CAP.cut = true; sbeEl('sbeCaptionTarget').value = 'cut'; SBE_CAP.document = SBE.edit.captions; sbeCaptionForm(); sbeEl('sbeCaptionVideo').currentTime = c.start; sbeEl('sbeCaptionRows').children[i]?.scrollIntoView({ block: 'nearest' }); };
+    lane.append(b);
+  }
+}
+function sbeCaptionStage(t) {
+  const doc = sbeCaptionsCurrent(), c = doc && doc.cues.find(c => c.sure && c.start <= t && t < c.end);
+  const el = sbeEl('sbeCaptionStage'); if (!el) return;
+  el.textContent = sbeCaptionText(c); el.dataset.style = (doc || {}).style || 'plain';
+  el.style.fontSize = (sbeEl('sbeStage').clientHeight * ({plain: .047, cinema: .041, large: .060}[el.dataset.style])) + 'px';
+  el.classList.toggle('is-song', !!c && c.kind === 'song');
+}
+
+Object.assign(globalThis, {sbeCaptionTargetChange, sbeCaptionsOpen, sbeCaptionMake, sbeCaptionExport, sbeCaptionPreview, sbeCaptionStyle});
+
+function sbeCaptionRemove() {
+  if (SBE_CAP.busy) return;
+  sbeCaptionCommit(null);
+  sbeCaptionForm();
+}
+Object.assign(globalThis, {sbeCaptionRemove});

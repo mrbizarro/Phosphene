@@ -954,6 +954,13 @@ function setMode(mode) {
   // resumes the last-used Remix tool (default Ingredients). Everything below
   // (and the backend) only ever sees a real mode from REMIX_MODES.
   if (mode === 'remix') mode = window._lastRemixMode || defaultRemixMode();
+  // Remake is Motion Control with a start picture: a UI name, not a backend
+  // mode. The form's mode stays `control` (so every mode-keyed rule keeps
+  // working) and <body data-remake> switches the Remake section on in its
+  // place. Any other mode switches it off.
+  const _remake = mode === 'remake';
+  if (_remake) mode = 'control';
+  if (_remake) document.body.dataset.remake = '1'; else delete document.body.dataset.remake;
   // GENERATION GUARD, and the actual hole 16 people fell through: the
   // Ingredients SUB-chip was disabled and its click handler blocked, but the
   // parent "Remix" pill in the main mode bar was not — it called
@@ -1165,12 +1172,12 @@ function setMode(mode) {
   // current mode is one of the Remix tools; hide the row otherwise. Remember
   // the last Remix tool so the parent pill resumes it next time it's clicked.
   const _inRemix = REMIX_MODES.indexOf(mode) !== -1;
-  if (_inRemix) window._lastRemixMode = mode;
+  if (_inRemix) window._lastRemixMode = _remake ? 'remake' : mode;
   const _remixBar = document.getElementById('remixSubGroup');
   if (_remixBar) _remixBar.style.display = _inRemix ? '' : 'none';
   if (_inRemix) {
     document.querySelectorAll('#remixSubGroup .pill-btn').forEach(b =>
-      b.classList.toggle('active', b.dataset.remix === mode));
+      b.classList.toggle('active', b.dataset.remix === (_remake ? 'remake' : mode)));
   }
   // Manual-tab Characters picker is T2V-only (Text-to-Video flow). Other
   // video modes (I2V, FFLF, Extend) have a different mental model — the

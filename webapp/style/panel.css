@@ -517,16 +517,22 @@
     .pill-appupdate {
       cursor: pointer; font-weight: 700; color: #fff; border: 0; margin-left: 6px;
       background: linear-gradient(90deg, #ff2e9f 0%, #b14aff 55%, #5eeaff 100%);
-      box-shadow: 0 0 0 0 rgba(177,74,255,0.0);
-      animation: glow-appupdate 2.2s ease-in-out infinite;
+      animation: glow-appupdate 2.5s ease-in-out infinite;
     }
     .pill-appupdate:hover { filter: brightness(1.12); }
     .pill-appupdate:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+    /* The glow: a slow breathing halo and a ring that widens and fades, pink on one side and cyan on
+       the other (the brand gradient). 2.5 s, no flashing. Reduced motion: still, with a bright ring. */
     @keyframes glow-appupdate {
-      0%,100% { box-shadow: 0 0 0 0 rgba(177,74,255,0.0); }
-      50%     { box-shadow: 0 0 10px 2px rgba(177,74,255,0.45); }
+      0%,100% { box-shadow: 0 0 8px 1px rgba(255,46,159,0.45), 0 0 16px 2px rgba(94,234,255,0.20), 0 0 0 0 rgba(177,74,255,0.55); }
+      50%     { box-shadow: 0 0 16px 3px rgba(255,46,159,0.65), 0 0 30px 6px rgba(94,234,255,0.38), 0 0 0 7px rgba(177,74,255,0); }
     }
-    @media (prefers-reduced-motion: reduce) { .pill-appupdate { animation: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .pill-appupdate:not(.is-busy):not(.is-problem), body > header > .pill.pill-appupdate:not(.is-busy):not(.is-problem) {
+        animation: none;
+        box-shadow: 0 0 0 2px rgba(255,255,255,0.85), 0 0 12px 2px rgba(255,46,159,0.55);
+      }
+    }
     /* The app's answer after the click (docs/APP_UPDATE_STATES.md): downloading or waiting is
        calm and not a button; refused or failed is neutral and still one. */
     .pill-appupdate.is-busy { animation: none; cursor: default; }
@@ -779,25 +785,22 @@
     .first-run-ready-actions { display: flex; gap: 8px; }
     .first-run-ready-actions button { width: auto; padding: 7px 14px; }
     .first-run-dismiss .ph { width: 14px; height: 14px; }
-    .first-run-prompts {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
-    }
-    .first-run-prompt-btn {
-      /* Chips, not full-width rows: the global button rule (width 100%)
-         stacked three 42 px rows here, and at 1366x768 / 1280x800 the card
-         pushed the prompt and Generate below the fold on a first run. */
-      width: auto; flex: 0 1 auto;
-      padding: 7px 12px; border-radius: 999px;
+    /* 18 Nov 2026: one starter idea and one button (index.html #firstRunCard).
+       Calm: the idea is plain text, the button is the panel's own action
+       colour, no glow or motion. */
+    .first-run-idea {
+      font-size: 14px; color: var(--text); line-height: 1.4;
+      padding: 9px 12px; margin-bottom: 12px; border-radius: 8px;
       background: var(--panel-2, #1f1f23); border: 1px solid var(--border);
-      color: var(--text); font-size: 13px; cursor: pointer;
-      transition: border-color 120ms ease, background 120ms ease;
     }
-    .first-run-prompt-btn:hover { border-color: var(--accent); background: var(--accent-dim); }
-    .first-run-sample-link {
-      display: inline-block; font-size: 13px;
-      color: var(--accent-bright, #58a6ff); text-decoration: underline;
+    button.first-run-go {
+      width: auto; height: 36px; padding: 0 18px; border: 0; border-radius: 6px;
+      font-size: 14px; font-weight: 600; color: #fff; cursor: pointer;
+      background-color: #4f3191; background-image: var(--v2-action, none);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
     }
-    .first-run-sample-link:visited { color: var(--accent-bright, #58a6ff); }
+    button.first-run-go:hover { filter: brightness(1.08); }
+    button.first-run-go:disabled { opacity: 0.6; cursor: default; filter: none; }
     .models-inline-link {
       background: none; border: 0; padding: 0; border-radius: 0; font-weight: inherit;
       display: block; margin-top: 10px;
@@ -2056,7 +2059,7 @@
        +1s are the scroller's own borders, which the gutter does not have. */
     .sbe-tlwrap {
       flex: 1 1 auto; display: flex; min-width: 0;
-      min-height: var(--sbe-tl-h, 280px);
+      min-height: var(--sbe-tl-h, 312px);
     }
     .sbe-gutter {
       flex: 0 0 124px; display: flex; flex-direction: column; min-width: 0;
@@ -15977,9 +15980,9 @@ html:not([lang="en"]) label {
 /* Chinese, Japanese, Korean: break lines the native way. Never before a
    small kana or the long-vowel mark (エディタ|ー), keep Korean words whole,
    and drop the break-anywhere rule above, which is for long Latin words. */
-html:is([lang="ja"], [lang="zh-Hans"], [lang="ko"]) { line-break: strict; }
+html:is([lang="ja"], [lang="zh-Hans"], [lang="zh-Hant"], [lang="ko"]) { line-break: strict; }
 html[lang="ko"] { word-break: keep-all; }
-html:is([lang="ja"], [lang="zh-Hans"], [lang="ko"]) :is(.tool-rail .workflow-tabs button, .tool-rail .rail-foot .icon-btn,
+html:is([lang="ja"], [lang="zh-Hans"], [lang="zh-Hant"], [lang="ko"]) :is(.tool-rail .workflow-tabs button, .tool-rail .rail-foot .icon-btn,
   .form-pane > #modeGroup .mode-chip, .pill-btn, .ghost-btn, .primary-btn, .now-tabs button, label) {
   overflow-wrap: normal; hyphens: manual;
 }
@@ -16014,7 +16017,29 @@ html[dir="rtl"] .form-pane > #modeGroup .mode-chip { text-align: right; align-it
 html[dir="rtl"] .models-hint, html[dir="rtl"] .hint { text-align: right; }
 /* Prompts, paths, numbers and code stay left-to-right inside RTL text. */
 html[dir="rtl"] code, html[dir="rtl"] kbd, html[dir="rtl"] input[type="number"],
-html[dir="rtl"] .mono { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] .mono, html[dir="rtl"] #versionPill { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] #storageList li .meta .sub:nth-child(2) { direction: ltr; unicode-bidi: isolate; text-align: right; }
+/* User content (file names, prompts, project titles) carries dir="auto" in
+   the markup; these keep the technical line under a card readable when the
+   card itself sits in an RTL gallery. */
+html[dir="rtl"] .car-card .card-chip-row { direction: ltr; unicode-bidi: isolate; text-align: right; }
+/* A card's size and time line mixes numbers with Arabic words ("0.5 MB · <two minutes ago>"): each run
+   keeps its own direction (plaintext), so the words are not reordered around the number (5.0.102). */
+html[dir="rtl"] .car-card .sub, html[dir="rtl"] .sb-shot-out .sub { unicode-bidi: plaintext; text-align: right; }
+/* Top bar numbers and model names read left to right inside the RTL bar: "21/64 GB · 34%", "LTX 2.5". */
+html[dir="rtl"] #hcFace, html[dir="rtl"] .eng-seg-name, html[dir="rtl"] .eng-seg-gen { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] .eng-seg, html[dir="rtl"] .eng-trigger { direction: ltr; }
+/* A player's transport bar, clock and seek bar read left to right in every
+   language: a video runs from 0:00 forwards, like the timeline below it. */
+html[dir="rtl"] .vbar { direction: ltr; }
+html[dir="rtl"] .vb-time, html[dir="rtl"] .vb-seek, html[dir="rtl"] .sbe-time { direction: ltr; unicode-bidi: isolate; }
+/* The Editor's timeline is deliberately left-to-right: time runs left to
+   right, track heads sit on the left, and every editing app reads that way.
+   The labels inside the track heads stay in the page's language. */
+html[dir="rtl"] #sbTimeline, html[dir="rtl"] #sbeTlWrap, html[dir="rtl"] #sbeScroll,
+html[dir="rtl"] .sbe-ruler { direction: ltr; }
+html[dir="rtl"] #sbeGutter { direction: rtl; text-align: right; }
+html[dir="rtl"] #sbeGutter input[type="range"] { direction: ltr; }
 
 /* "Move to another drive…" row in Settings > Models and the Models screen (Mac app; settings.js). */
 .models-drive-row { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 10px 0 4px; }
@@ -18385,6 +18410,70 @@ html[data-pro]:not([data-pro=""]) #proModal .dlg-body > .pro-licence { margin-to
   font: 500 13px/24px var(--sans); color: var(--muted); letter-spacing: .01em; }
 #proModal .pro-strip + .pro-plans { margin-top: 8px; }
 @media (max-width: 900px) { #proModal .pro-strip { display: none; } #proModal .pro-top-lit { margin-bottom: 18px; } }
+/* ---- New in Pro strip + "See what Pro adds" cards (5.0.102 showcase, PREVIEW until the owner's yes) ----------------
+   The strip shares the "See everything Pro does" line, so the window is no taller when it opens. Black/neutral plus
+   the pink→cyan gradient only; matte media (no gloss, no glow). */
+#proModal .pro-new-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: start; }
+#proModal .pro-new-row[hidden] { display: none; }
+#proModal .pro-new-row .pro-more-lead { flex: 0 0 auto; }
+#proModal .pro-new-strip { display: flex; gap: 12px; min-width: 0; }
+#proModal .pro-new-tile { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--text);
+  cursor: pointer; text-align: start; font: inherit; border-radius: 7px; min-width: 0; }
+#proModal .pro-new-tile[hidden] { display: none; }
+#proModal .pro-new-tile:focus-visible { outline: 2px solid #5eeaff; outline-offset: 3px; }
+#proModal .pro-new-thumb { position: relative; flex: 0 0 64px; width: 64px; height: 36px; border-radius: 6px; overflow: hidden;
+  border: 1px solid var(--border, #26262a); background: #000; }
+#proModal .pro-new-thumb video, #proModal .pro-new-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#proModal .pro-new-tile:hover .pro-new-thumb { border-color: #8e8e96; }
+#proModal .pro-new-txt { display: flex; flex-direction: column; gap: 2px; min-width: 112px; max-width: 152px; width: auto; }
+#proModal .pro-new-name { font-size: 13px; line-height: 1.2; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#proModal .pro-new-ed { align-self: flex-start; font-size: 13px; line-height: 1; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  padding: 3px 6px 2px; border-radius: 999px; color: #f4f4f5; border: 1px solid #3a3a40; }
+#proModal .pro-new-ed[data-ed="pro"] { border-color: transparent; background: linear-gradient(#0a0a0b, #0a0a0b) padding-box,
+  linear-gradient(90deg, #ff2e9f, #b14aff, #5eeaff) border-box; }
+#proModal .pro-new-ed[data-ed="free"] { color: #b4b4bb; }
+/* placeholder frame until the showcase file exists */
+#proModal .pro-media-pending { background: repeating-linear-gradient(135deg, #141416 0 8px, #1b1b1e 8px 16px) !important; }
+#proModal .pro-media-pending video, #proModal .pro-media-pending img { visibility: hidden; }
+#proModal .pro-media-pending::after { content: "MEDIA PENDING · " attr(data-file); position: absolute; inset: 0; display: flex;
+  align-items: center; justify-content: center; padding: 4px; color: #8e8e96; font: 600 11px/1.3 ui-monospace, Menlo, monospace;
+  text-align: center; letter-spacing: .02em; }
+#proModal .pro-new-thumb.pro-media-pending::after { content: "PENDING"; font-size: 13px; }
+/* the cards */
+#proModal .pro-new-more { margin: 4px 0 28px; }
+#proModal .pro-new-kicker { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  background: linear-gradient(90deg, #ff2e9f, #5eeaff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#proModal .pro-new-more > .pro-sec-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 14px; }
+#proModal .pro-new-more > .pro-sec-head h3 { margin: 0; font-size: 22px; line-height: 1.2; }
+#proModal .pro-new-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+#proModal .pro-new-more > .pro-sec-head { grid-column: 1 / -1; margin-bottom: 0; }
+#proModal .pro-new-card { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--border, #26262a);
+  border-radius: 12px; background: #0e0e10; min-width: 0; scroll-margin-top: 12px; }
+#proModal .pro-new-lead, #proModal .pro-new-freecard, #proModal .pro-new-card[data-new="drafts"] { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: center; gap: 18px; }
+#proModal .pro-new-two { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: center; gap: 18px; }
+#proModal .pro-new-figs { display: grid; gap: 10px; min-width: 0; }
+#proModal .pro-new-two .pro-new-figs, #proModal .pro-new-freecard .pro-new-figs { grid-template-columns: 1fr 1fr; }
+#proModal .pro-new-freecard .pro-new-figs.pro-new-figs-one { grid-template-columns: 1fr; }
+#proModal .pro-new-fig { position: relative; margin: 0; overflow: hidden; border-radius: 9px; border: 1px solid var(--border, #26262a); background: #000; aspect-ratio: 16 / 9; }
+#proModal .pro-new-fig[hidden] { display: none; }
+#proModal .pro-new-fig video, #proModal .pro-new-fig img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#proModal .pro-new-fig figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 10px 7px; color: #f4f4f5; font-size: 13px;
+  line-height: 1.3; background: linear-gradient(transparent, rgba(0,0,0,.72)); }
+#proModal .pro-new-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#proModal .pro-new-body h4 { margin: 4px 0 0; font-size: 17px; line-height: 1.25; color: var(--text); }
+#proModal .pro-new-line, #proModal .pro-new-free { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+#proModal .pro-new-free { color: #b4b4bb; font-size: 13px; }
+#proModal .pro-new-list { margin: 2px 0 0; padding-inline-start: 16px; display: grid; gap: 4px; font-size: 13px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+#proModal .pro-new-list li[hidden] { display: none; }
+@media (max-width: 900px) {
+  #proModal .pro-new-row { flex-direction: column; align-items: stretch; gap: 12px; }
+  #proModal .pro-new-row .pro-more-lead { align-self: center; }
+  #proModal .pro-new-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #proModal .pro-new-txt { width: auto; min-width: 0; max-width: none; flex: 1 1 auto; }
+  #proModal .pro-new-more { grid-template-columns: 1fr; }
+  #proModal .pro-new-lead, #proModal .pro-new-two, #proModal .pro-new-freecard, #proModal .pro-new-card[data-new="drafts"] { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) { #proModal .pro-new-two .pro-new-figs, #proModal .pro-new-freecard .pro-new-figs { grid-template-columns: 1fr; } }
 /* The kicker: a locked Pro feature that opened the window names itself in the head, in place of "Phosphene Pro". */
 #proModal .pro-kicker { text-transform: none; letter-spacing: 0; font: 650 14px/1.3 var(--sans);
   background: linear-gradient(90deg, var(--tb-c3, #ff2e9f), var(--tb-c1, #5eeaff)); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -18434,3 +18523,141 @@ html[data-pro]:not([data-pro=""]) #proModal .dlg-foot a.pro-foot-plans { display
 
 /* Hailuo H3 pack moves on the Models page (Compact / Smallest): the buttons stack in the actions cell. */
 .mdl-acts .mdl-switches { display: inline-flex; flex-direction: column; gap: 6px; align-items: stretch; }
+
+/* ---- Remake (25 Nov 2026): Remix → Remake. Motion Control with a start picture; the section is
+   webapp/js/remake.js. Built from the form's own parts (clip picker, picture drop, pill group, hint);
+   only the frame pair, the status line and the side-by-side are new. ---- */
+body #remixSubGroup .mode-chip[data-remix="remake"] { --mi: url("../icons/remake.svg"); }
+html[data-theme="light"] body #remixSubGroup .mode-chip[data-remix="remake"] { --mi: url("../icons/light/remake.svg"); }
+/* Five tools now: the row takes the main mode bar's five columns. */
+body[data-workflow="manual"] #remixSubGroup .mode-bar { grid-template-columns: 1.3fr 1fr 1fr 1fr 1.2fr; gap: 4px; }
+body[data-workflow="manual"] #remixSubGroup .mode-chip { padding-inline: 2px; }
+/* In Remake the clip decides size and length, and the words are optional (they live in the section):
+   the prompt step, the look step, LoRAs and the size rows step aside. Nothing is removed from the page. */
+body[data-remake="1"] #genForm #sfStepSay, body[data-remake="1"] #genForm #promptHelp,
+body[data-remake="1"] #genForm #prompt, body[data-remake="1"] #genForm .composer-tools,
+body[data-remake="1"] #genForm #langHint, body[data-remake="1"] #genForm #sfStepLook,
+body[data-remake="1"] #genForm .quick-settings, body[data-remake="1"] #genForm #loraPickerVideoSlot,
+body[data-remake="1"] #genForm #sizingSection, body[data-remake="1"] #genForm #renderVoiceField,
+body[data-remake="1"] #genForm #firstRunCard, body[data-remake="1"] #formActionFooter .dock-line { display: none !important; }
+#remakeSection .rmk-intro { margin-top: 6px; }
+#remakeSection .rmk-body { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+#remakeSection .rmk-body[hidden], #remakeSection .rmk-way[hidden], #remakeSection .rmk-result[hidden],
+#remakeSection .rmk-msg[hidden], #remakeSection .rmk-start-empty[hidden] { display: none; }
+#remakeSection .rmk-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+#remakeSection .rmk-pair-video { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+#remakeSection .rmk-tile { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+#remakeSection .rmk-tile img, #remakeSection .rmk-tile video, #remakeSection .rmk-start-empty {
+  display: block; width: 100%; aspect-ratio: var(--rmk-ar, 16 / 9); object-fit: cover; border-radius: 8px;
+  border: 1px solid var(--site-line); background: var(--site-panel);
+}
+#remakeSection .rmk-tile img[hidden] { display: none; }
+#remakeSection .rmk-start-empty {
+  display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px;
+  border-style: dashed; color: var(--v2-dim); font-size: 13px; line-height: 1.35;
+}
+#remakeSection .rmk-start.is-making .rmk-start-empty, #remakeSection .rmk-start.is-making img { animation: rmkPulse 1.6s ease-in-out infinite; }
+@keyframes rmkPulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { #remakeSection .rmk-start.is-making .rmk-start-empty, #remakeSection .rmk-start.is-making img { animation: none; } }
+#remakeSection .rmk-tile figcaption { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; font-family: var(--mono); font-size: 13px; color: var(--v2-dim); }
+#remakeSection .rmk-arrow { color: var(--v2-dim); font-size: 16px; padding-bottom: 22px; }
+#remakeSection .rmk-q, #remakeSection .rmk-label { display: block; font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: -4px; }
+#remakeSection .rmk-label { margin-bottom: 6px; }
+#remakeSection .rmk-ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+#remakeSection .rmk-ways .pill-btn { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 4px; min-width: 0; font-size: 13px; line-height: 1.25; }
+#remakeSection .rmk-ways .pill-btn .sub { display: block; font-size: 13px; color: var(--v2-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#remakeSection .rmk-drop { min-height: 104px; position: relative; cursor: pointer; }
+#remakeSection .rmk-drop.has-image .picker-empty { display: none; }
+#remakeSection .rmk-drop .picker-preview { max-height: 180px; width: auto; max-width: 100%; margin: 0 auto; display: block; border-radius: 8px; }
+#remakeSection .rmk-input {
+  width: 100%; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--site-line);
+  background: var(--site-panel); color: var(--text); font: inherit; font-size: 14px; margin-bottom: 6px;
+}
+#remakeSection .rmk-input:focus-visible, #remakeSection .rmk-link:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 1px; }
+#remakeSection .rmk-link { background: none; border: 0; padding: 0; width: auto; min-width: 0; height: auto; box-shadow: none; color: var(--text); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#remakeSection .rmk-link[hidden] { display: none; }
+#remakeSection .rmk-way .rmk-link { margin-top: 8px; }
+#remakeSection.is-tall .rmk-pair:not(.rmk-pair-video) { max-width: 420px; }
+#remakeSection .rmk-label .hint { font-weight: 400; }
+#remakeSection .rmk-prompt { min-height: 56px; margin: 0 0 6px; width: 100%; }
+#remakeSection .rmk-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+#remakeSection .rmk-presets .pill-btn { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 4px; min-width: 0; font-size: 13px; line-height: 1.25; }
+#remakeSection .rmk-presets .pill-btn .sub { display: block; font-size: 13px; color: var(--v2-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#remakeSection .rmk-presets .pill-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+#remakeSection .rmk-preset-hint:empty { display: none; }
+#remakeSection .rmk-check { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 1.4; color: var(--text); cursor: pointer; }
+#remakeSection .rmk-check input { margin-top: 3px; flex: none; width: 16px; height: 16px; accent-color: var(--accent-bright); }
+#remakeSection .rmk-rights { border-top: 1px solid var(--site-line-soft); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+#remakeSection .rmk-rights-line { margin: 0; font-size: 13px; line-height: 1.45; color: var(--v2-dim); }
+#remakeSection .rmk-rights-line strong { color: var(--text); font-weight: 600; }
+#remakeSection .rmk-rights-line a { color: var(--text); text-underline-offset: 3px; }
+#remakeSection .rmk-rights.is-missing .rmk-check { color: var(--warning); }
+#remakeSection .rmk-est { font-size: 13px; line-height: 1.45; color: var(--v2-dim); }
+#remakeSection .rmk-est.is-warn, #remakeSection .rmk-msg.is-warn { color: var(--warning); }
+#remakeSection .rmk-est.is-danger, #remakeSection .rmk-msg.is-danger { color: var(--danger); }
+#remakeSection .rmk-msg { margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--text); }
+#remakeSection .rmk-msg.is-busy { font-family: var(--mono); font-size: 13px; }
+#remakeSection .rmk-msg.is-ok { color: var(--success); }
+#remakeSection .rmk-result { scroll-margin-bottom: 110px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--site-line-soft); }
+#remakeSection .rmk-result-head { display: grid; grid-template-columns: 1fr auto; white-space: nowrap; align-items: baseline; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--text); }
+/* Captions have a separate lane; titles remain above them. */
+.sbe-gh-cap { flex: 0 0 var(--sbe-cap-h, 32px); border-bottom: 1px solid var(--border); }
+.sbe-caption-lane { position: relative; height: var(--sbe-cap-h, 32px); border-bottom: 1px solid var(--border); }
+.sbe-caption-block { position: absolute; top: 3px; height: calc(100% - 6px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: #394d66; color: white; border: 1px solid #6682a4; border-radius: 4px; font-size: 13px; text-align: left; }
+.sbe-caption-text { position: absolute; bottom: 7.5%; left: 8%; right: 8%; white-space: pre-line; text-align: center; font-family: "Helvetica Neue", sans-serif; font-size: 1.5em; line-height: 1.2; color: white; text-shadow: 0 1px 3px black, 1px 0 2px black, -1px 0 2px black; pointer-events: none; z-index: 4; }
+.sbe-caption-text:empty { display: none; }
+.sbe-caption-text[data-style="cinema"] { bottom: 9%; font-size: 1.3em; }
+.sbe-caption-text[data-style="large"] { font-size: 1.9em; }
+.sbe-caption-text.is-song { color: #dfe6ff; font-style: italic; }
+.sbe-caption-text.is-unsure, .sbe-caption-block.is-unsure { opacity: .45; }
+.sbe-captions-dialog { width: min(900px, 92vw); max-height: 90vh; overflow: auto; color: var(--text, #eee); background: var(--panel, #171a20); border: 1px solid var(--border, #444); border-radius: 12px; padding: 20px; }
+.sbe-captions-dialog::backdrop { background: #000a; }
+.sbe-captions-close { float: right; }
+.sbe-caption-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 12px 0; }
+.sbe-caption-controls label { display: grid; gap: 4px; }
+.sbe-caption-monitor { position: relative; width: min(620px, 100%); margin: auto; }
+.sbe-caption-monitor video { width: 100%; max-height: 350px; display: block; }
+.sbe-caption-row { display: flex; gap: 10px; align-items: center; padding: 5px 0; }
+.sbe-caption-row textarea { flex: 1; min-width: 80px; color: inherit; background: transparent; padding: 8px; }
+#sbeCaptionRows { max-height: 260px; overflow: auto; }
+#sbeCaptionFiles a { margin-right: 12px; }
+/* L71 in the 5.0.95 top bar: the update chip breathes softly while an update waits (the same 2.5 s
+   pink-to-cyan glow as the Mac app's update pill); still, with a brighter ring, under reduced motion. */
+.tb-ver[data-kind="update"] { animation: glow-tb-update 2.5s ease-in-out infinite; }
+@keyframes glow-tb-update {
+  0%,100% { box-shadow: inset 0 0 0 1px var(--tb-upd-line), 0 0 6px 0 rgba(255,46,159,0.30), 0 0 12px 1px rgba(94,234,255,0.12); }
+  50%     { box-shadow: inset 0 0 0 1px var(--tb-upd-line), 0 0 12px 2px rgba(255,46,159,0.50), 0 0 22px 4px rgba(94,234,255,0.26); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-ver[data-kind="update"] { animation: none; box-shadow: inset 0 0 0 1px var(--tb-upd-line), 0 0 0 2px rgba(255,46,159,0.35); }
+}
+/* Remake with two engines (5.0.102): LTX-2.5 (Quick / Better) or Hailuo H3 (High quality / Fast · exact / Fast). */
+#remakeSection .rmk-engines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+#remakeSection .rmk-engines .pill-btn { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 4px; min-width: 0; font-size: 13px; line-height: 1.25; }
+#remakeSection .rmk-engines .pill-btn .sub { display: block; font-size: 13px; color: var(--v2-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#remakeSection .rmk-engines .pill-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+#remakeSection .rmk-presets-h3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#remakeSection .rmk-presets .rmk-preset-name { display: inline-flex; align-items: center; gap: 5px; }
+#remakeSection .rmk-opt-check { margin-top: 8px; font-size: 13px; color: var(--v2-dim); }
+#remakeSection .rmk-h3-setup { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+#remakeSection .rmk-h3-setup[hidden] { display: none; }
+#remakeSection .rmk-credit { margin: 0; font-size: 13px; }
+#remakeSection [hidden] { display: none !important; }
+/* Remake quality pills: the time and the reason wrap to a second line instead of being cut off. */
+#remakeSection .rmk-presets .pill-btn .sub, #remakeSection .rmk-engines .pill-btn .sub { white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; }
+/* 5.0.102 (Turkish and other long-word languages): a mode tile's label wraps to two balanced lines inside
+   its tile instead of running into the next one ("Yeniden seslendir"); one-line labels look as before. */
+#modeGroup .mode-chip { white-space: normal !important; overflow-wrap: normal; word-break: normal; hyphens: auto; text-wrap: balance; line-height: 1.12; height: auto !important; min-height: 50px; }
+/* Right-to-left languages (Arabic): Remake's "first frame -> start picture" arrow points the reading way. */
+html[dir="rtl"] #remakeSection .rmk-arrow { transform: scaleX(-1); }
+/* The captions window (5.0.102): a small close button in the corner, a real title, and buttons sized to
+   their words instead of the full-width boxes the Studio's form defaults gave them. */
+.sbe-captions-dialog { position: fixed; }
+.sbe-captions-dialog > form[method="dialog"] { position: absolute; top: 14px; inset-inline-end: 14px; margin: 0; width: auto; }
+.sbe-captions-dialog .sbe-captions-close { float: none; width: 32px !important; min-width: 0; height: 32px; padding: 0; display: inline-grid; place-items: center;
+  border: 0; border-radius: 6px; background: transparent; box-shadow: none; color: var(--muted); font: 400 22px/1 var(--sans); cursor: pointer; }
+.sbe-captions-dialog .sbe-captions-close:hover { color: var(--text); background: var(--v2-hover); }
+.sbe-captions-dialog h2 { margin: 0 44px 6px 0; font: 700 20px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text); }
+.sbe-captions-dialog .sbe-caption-controls button { width: auto !important; flex: 0 0 auto; padding: 8px 14px; border-radius: 6px; font: 600 14px/1.2 var(--sans); }
+.sbe-captions-dialog #sbeCaptionMake { color: #fff; border: 0; background: linear-gradient(90deg, #ff2e9f 0%, #b14aff 55%, #5eeaff 100%); }
+.sbe-captions-dialog p { margin: 6px 0 10px; font-size: 13px; color: var(--muted); }

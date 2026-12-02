@@ -1025,6 +1025,37 @@
     }
    ],
    "bytes": 9263533080
+  },
+  "Viggle/Viggle-Remake": {
+   "revision": "7e5be143702dd53b9154482de673b8519ed2d4d6",
+   "what": "Video: H3 Remake (Viggle Remake)",
+   "files": [
+    {
+     "path": "LICENSE",
+     "size": 17604,
+     "sha256": "59b99642b95ea21630e311198ddbfffbfe05aadba0c2f5d884cbdf4efcc90f44",
+     "blob": "c389b45855337ccec8ddeb389f4fe902abcd0b19"
+    },
+    {
+     "path": "MODIFICATIONS.md",
+     "size": 4793,
+     "sha256": "d3ceebd0e6f8583af59778f2b28486fa392be6b00f2b6184c98cc199adfb8907",
+     "blob": "93fc088f6a9a4c215e636abd639a1dfe7a3f8681"
+    },
+    {
+     "path": "NOTICE",
+     "size": 966,
+     "sha256": "056dbf3d048e41160dd7dce83ee0ac19960c4514c23caef4213cea43a307385b",
+     "blob": "c0fd595da45c9e8091486ea5c4dcc412d201ee57"
+    },
+    {
+     "path": "lora_lowrank/swap-r128/pytorch_lora_weights.safetensors",
+     "size": 1336059208,
+     "sha256": "0257365eee39ef0b58b267df371323e47f24863d95520c73e7c4438d022606a7",
+     "blob": "0257365eee39ef0b58b267df371323e47f24863d95520c73e7c4438d022606a7"
+    }
+   ],
+   "bytes": 1336082571
   }
  },
  "hf_only": {

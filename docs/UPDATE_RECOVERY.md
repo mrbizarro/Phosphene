@@ -16,8 +16,22 @@ are kept. Save or commit edits before retrying. A copy whose local commits sit
 on top of the newest upstream source is already up to date. Divergent history
 stops for manual reconciliation instead of resetting local commits: Update
 says so before it records a candidate or moves anything, and works again once
-the commits are rebased or merged onto upstream. Update never runs
-`git clean`, stashes changes, or resets the source with `--hard`.
+the commits are rebased or merged onto upstream. Update never discards a user's
+edits; with consent it sets them aside where they can be restored. Update never
+runs `git clean` or resets the source with `--hard`.
+
+Consent happens in one place: the studio's own Update button, when tracked
+files have uncommitted edits and no update is in flight. It names the files
+and offers two answers. **Set aside and update** runs `git stash` (tracked
+edits only, message `Phosphene update <UTC time>`); bring them back with
+`git stash pop` after the new version starts. Update never pops them itself,
+because they could clash with the new version's changes to the same files.
+**Cancel** changes nothing. Untracked and ignored files are never touched.
+The answer is honoured only before a candidate is recorded: after the fetch,
+and not when the copy is already up to date or has diverged. While an update
+is in flight a dirty tree may be an interrupted checkout, so Update keeps
+refusing. If an update stops after a stash, its message says the edits are in
+the stash. Pinokio's Update has no dialog and still stops on local edits.
 
 ## What the record preserves
 

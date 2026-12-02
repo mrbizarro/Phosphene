@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Run the installed H3 runner as one of the two Pro drafts (Fast draft, Ultra-fast draft).
+
+Usage (the Studio's draft lane):
+    <h3 venv python> scripts/h3_drafts_run.py <h3 checkout> --draft-adapter A --draft-time-table T
+        --draft-steps 2 <runner arguments...>
+
+The drafts run a two-step add-on on the same H3 model and decode the pixels with the add-on's own
+small decoder instead of the video decoder. This wrapper attaches both for this process only; the
+engine checkout is not changed, so the installed engine stays exactly the pinned one (same as the
+References and Restyle wrappers). The add-on's loader and decoder live beside this file in
+`h3_drafts_lib/` and are loaded by path, never ahead of the engine's own modules.
+
+Refused here, before any model loads: References pictures, the tiny draft decoder and the live
+preview (the add-on comes out posterised through the tiny decoder), chained clips (the drafts
+are one window), Clean up sound, other samplers, and the low-memory streamed model (the add-on
+replaces whole layers of the last blocks, which a streamed block would overwrite).
+"""
+from __future__ import annotations
+
+import importlib.util
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LIB = os.path.join(HERE, "h3_drafts_lib")
+
+# Runner flags the drafts cannot run with, and the plain reason (shown in the Studio log).
+REFUSED = (
+    ("--reference", "the drafts do not take References pictures"),
+    ("--draft-decode", "the drafts use their own decoder"),
+    ("--live-preview", "the drafts have no live preview"),
+    ("--chain-windows", "the drafts are one 5-second window"),
+    ("--chain-total-frames", "the drafts are one 5-second window"),
+    ("--chain-prompts", "the drafts are one 5-second window"),
+    ("--extend-from", "the drafts make one new clip"),
+    ("--video-to-audio", "the drafts make one new clip"),
+    ("--revoice-steps", "Clean up sound does not run on a draft"),
+    ("--pika-flex", "the drafts run their own sampler"),
+    ("--sigma-subset", "the drafts set their own schedule"),
+    ("--sigma-knots", "the drafts set their own schedule"),
+    ("--lora-adaln", "the drafts replace the AdaLN path"),
+    ("--stream-dit", "the drafts need the model in memory (not the low-memory streamed mode)"),
+    ("--draft-cache-dir", "the drafts do not keep a draft cache"),
+    ("--low-memory", "the drafts need the model in memory (not the low-memory mode)"),
+    ("--save-stage-a", "the drafts do not keep a finishing cache"),
+)
+
+
+def pop_flag(argv: list[str], flag: str) -> str | None:
+    if flag not in argv:
+        return None
+    i = argv.index(flag)
+    if i + 1 >= len(argv):
+        raise SystemExit(f"{flag} needs a value")
+    val = argv[i + 1]
+    del argv[i:i + 2]
+    return val
+
+
+def refusal(argv: list[str]) -> str | None:
+    """The first reason these runner arguments cannot run as a draft, or None. Pure, testable."""
+    for flag, why in REFUSED:
+        if flag in argv:
+            if flag in ("--live-preview", "--low-memory"):
+                i = argv.index(flag)
+                if i + 1 < len(argv) and argv[i + 1] == "off":
+                    continue
+            return f"{flag}: {why}"
+    if "--sampler" in argv:
+        i = argv.index("--sampler")
+        if i + 1 < len(argv) and argv[i + 1] != "euler":
+            return "--sampler: the drafts run their own sampler"
+    return None
+
+
+def _load(name: str, path: str):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def install(g, adapter: str, time_table: str, steps: int, pih3, dwd) -> dict:
+    """Patch the loaded runner module `g` for one draft render. Returns the shared state (tests)."""
+    import mlx.core as mx
+
+    state: dict = {"features": None, "video_indices": None, "dwd_wb": None, "report": None,
+                   "decoded_with": None}
+
+    def build_schedules(points, config, subset=None, *, knots=None, sampler="euler", seed=0):
+        v = g.MiniMaxH3Scheduler(shift=config.sigma_shift_video)
+        a = g.MiniMaxH3Scheduler(shift=config.sigma_shift_audio)
+        v.set_timesteps(sigmas=pih3.pih3_sigmas(steps, config.sigma_shift_video))
+        a.set_timesteps(sigmas=pih3.pih3_sigmas(steps, config.sigma_shift_audio))
+        return v, a
+
+    base_cache = g.ModulationCache
+
+    class DraftModulationCache(base_cache):
+        @classmethod
+        def build(cls, dit, timestep_table, dtype=mx.bfloat16):
+            cache, dwd_wb, report = pih3.apply_pih3_adapter(
+                dit, adapter, time_table, timestep_table, scale=1.0, dtype=dtype)
+            if dwd_wb is None:
+                raise RuntimeError("the draft add-on file has no pixel decoder (wrong file?)")
+            state["dwd_wb"], state["report"] = dwd_wb, report
+            orig_pack = dit.pack_inputs
+            orig_norm_out = dit.final_layer.norm_out
+
+            def pack_inputs(*a, **k):
+                # video_indices is the 8th positional argument of pack_inputs
+                state["video_indices"] = a[7] if len(a) > 7 else k.get("video_indices")
+                return orig_pack(*a, **k)
+
+            def norm_out(x, temb, ts_idx):
+                # Every forward overwrites it, so what is kept is the LAST forward's: the one the
+                # pixel decoder was trained on.
+                vid = state["video_indices"]
+                feats = dwd.dwd_modulate(x[:, vid, :], temb, ts_idx[vid], *state["dwd_wb"])
+                feats = feats.astype(mx.bfloat16)
+                mx.eval(feats)
+                state["features"] = feats
+                return orig_norm_out(x, temb, ts_idx)
+
+            dit.pack_inputs = pack_inputs
+            dit.final_layer.norm_out = norm_out
+            return cache
+
+    orig_load_vae = g.load_compact_video_vae
+    orig_decode = g.decode_video
+
+    def load_compact_video_vae(path):
+        # Encodes (the first frame) run before the denoise and keep the real video VAE; once the
+        # denoise has left its features, the decode loads the add-on's own pixel decoder instead.
+        if state["features"] is None:
+            return orig_load_vae(path)
+        print("[h3-drafts] decoding with the draft's own pixel decoder", flush=True)
+        return dwd.CleanSolH3DWDDecoder(adapter, dtype=mx.bfloat16)
+
+    def decode_video(model, rows, frames, latent_frames, latent_h, latent_w, patch):
+        if not isinstance(model, dwd.CleanSolH3DWDDecoder):
+            return orig_decode(model, rows, frames, latent_frames, latent_h, latent_w, patch)
+        feats = state["features"]
+        if feats is None:
+            raise RuntimeError("the draft's features were not captured on the last step")
+        pt, ph, pw = patch
+        grid = (latent_frames // pt, latent_h // ph, latent_w // pw)
+        n_gen = grid[0] * grid[1] * grid[2]
+        video = model.decode(feats[:, -n_gen:, :], grid, target_frames=frames)
+        state["features"] = None
+        state["decoded_with"] = "draft"
+        return video
+
+    g.build_schedules = build_schedules
+    g.ModulationCache = DraftModulationCache
+    g.load_compact_video_vae = load_compact_video_vae
+    g.decode_video = decode_video
+    return state
+
+
+def main() -> int:
+    if len(sys.argv) < 3:
+        raise SystemExit("usage: h3_drafts_run.py <h3 checkout> --draft-adapter A "
+                         "--draft-time-table T --draft-steps 2 <runner args...>")
+    engine = sys.argv[1]
+    argv = sys.argv[2:]
+    adapter = pop_flag(argv, "--draft-adapter")
+    table = pop_flag(argv, "--draft-time-table")
+    steps = int(pop_flag(argv, "--draft-steps") or 2)
+    if not adapter or not os.path.isfile(adapter):
+        raise SystemExit(f"[h3-drafts] the draft add-on file is missing: {adapter}")
+    if not table or not os.path.isfile(table):
+        raise SystemExit(f"[h3-drafts] the draft time curve file is missing: {table}")
+    why = refusal(argv)
+    if why:
+        raise SystemExit(f"[h3-drafts] cannot run as a draft: {why}")
+    # The runner counts sigma points: K forwards = K + 1 points. Whatever the caller passed, the
+    # add-on's own count wins.
+    pop_flag(argv, "--steps")
+    argv = ["--steps", str(steps + 1)] + argv
+
+    # Neither the Studio's root nor its scripts/ folder may shadow the engine's modules.
+    root = os.path.dirname(HERE)
+    sys.path[:] = [x for x in sys.path if os.path.abspath(x or os.curdir) not in (root, HERE)]
+    sys.path.insert(0, os.path.join(engine, "scripts"))
+    sys.path.insert(0, engine)
+    os.chdir(engine)
+    pih3 = _load("h3_drafts_pih3", os.path.join(LIB, "pih3_adapter.py"))
+    dwd = _load("h3_drafts_dwd", os.path.join(LIB, "dwd_head.py"))
+    import generate_staged as g
+
+    install(g, adapter, table, steps, pih3, dwd)
+    print(f"[h3-drafts] {steps}-step draft, own pixel decoder, engine {engine}", flush=True)
+    sys.argv = [os.path.join(engine, "scripts", "generate_staged.py")] + argv
+    return int(g.main() or 0)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

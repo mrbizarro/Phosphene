@@ -13,11 +13,13 @@ translatable yet (see `REMOTE_BACKLOG.md`).
 
 **One file per language, no regional variants.** A single neutral `es`, `pt`,
 `fr`… that reads well everywhere. The one exception is Chinese, where
-Simplified and Traditional are different scripts: `zh-Hans` (Simplified) first.
+Simplified and Traditional are different scripts, and both ship: `zh-Hans`
+(Simplified) and `zh-Hant` (Traditional, for Taiwan and Hong Kong).
 
 Codes: `es` Spanish, `de` German, `fr` French, `it` Italian, `pt` Portuguese,
-`ja` Japanese, `zh-Hans` Chinese (Simplified), `ko` Korean, `ru` Russian,
-`ar` Arabic, `he` Hebrew.
+`ja` Japanese, `zh-Hans` Chinese (Simplified), `zh-Hant` Chinese (Traditional,
+Taiwan and Hong Kong), `ko` Korean, `ru` Russian, `tr` Turkish,
+`ar` Arabic. Hebrew is website-only and must not be shipped in Studio or the Mac app (owner decision #1217).
 
 Which language people see: the Mac's own language list (System Settings →
 General → Language & Region). In the Studio, **Settings → Language** overrides

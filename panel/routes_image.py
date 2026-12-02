@@ -509,6 +509,22 @@ def post_h3_flex_turbo_install(h, path, qs, ctype) -> None:
         return
     h._json(result, 202)
 
+# ====== Hailuo H3 · the two Pro drafts (Fast draft, Ultra-fast draft) - download the add-on
+# at the pinned revision + sha256 the Pro add-on names (never re-hosted). Pro only.
+@post("/h3/drafts/install")
+def post_h3_drafts_install(h, path, qs, ctype) -> None:
+    P.h3_status_invalidate()
+    _lic = P.licence_refusal_for("h3")
+    if _lic:
+        h._json(_lic, 451); return
+    result = P._h3_install_drafts(P.push)
+    if not result.get("ok"):
+        h._json(result, 402 if result.get("pro_required") else
+                503 if result.get("pro_setup") else
+                409 if "active" in result.get("error", "") else 400)
+        return
+    h._json(result, 202)
+
 # ====== Hailuo H3 · References (Pro) - fetch MiniMax H3's reference model and its speed adapter
 # at the pinned revisions the Pro add-on names (never re-hosted), build the 8-bit pack locally.
 @post("/h3/references/install")
@@ -923,6 +939,9 @@ def post_image_generate(h, path, qs, ctype) -> None:
         cfg = P._build_image_engine_config(engine_override, form=payload)
     except ValueError as e:
         h._json({"error": str(e)}, 400); return
+    _min_ref = P.image_min_refs_refusal(cfg, refs_resolved)
+    if _min_ref:
+        h._json({"error": _min_ref, "code": "image_refs"}, 400); return
     # 4.19.8: a non-commercial image model (Ideogram 4, FLUX.1 Krea [dev],
     # Bria FIBO) runs only after its licence screen was accepted on this Mac.
     _lic = P.licence_refusal_for(P.model_licences.licence_for_image_cfg(cfg))

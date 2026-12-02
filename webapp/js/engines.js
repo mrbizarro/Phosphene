@@ -691,6 +691,8 @@ function h3CellEtaMin(cell, opts) {
 // and a pinned Steps count folded in); h3CellEtaMin adds the reference.
 function _h3CellEtaMinCore(cell, opts) {
   if (!cell) return 0;
+  // The Pro drafts are priced from their own receipt; no speed choice applies to them.
+  if (cell.pro_draft) return cell.eta_min;
   // Fast HD is priced whole: the Fast H3 pass plus its Upscale & Face Fix.
   if (cell.fast_hd) {
     // The Fast pass (plus Clean up sound when it rides) and the Face Fix.
@@ -744,6 +746,7 @@ function h3FmtEtaMin(m) {
 function h3CellEta(cell, opts) {
   if (!cell) return '';
   if (cell.fast_hd) return h3FmtEtaMin(h3CellEtaMin(cell));
+  if (cell.pro_draft) return cell.eta;
   opts = opts || {};
   const fast = (opts.fast != null) ? opts.fast : h3TriStepOn(cell);
   const refExtra = (typeof _h3ReferenceExtra === 'function') ? _h3ReferenceExtra(cell, fast) : 0;
@@ -846,8 +849,9 @@ function renderH3Turbo() {
   const tri = h3TriStepState();
   // An old pack with no --lora at all can do neither; the switch hides, as
   // Turbo's row always did.
-  if (row) row.hidden = !(t.supported || tri.supported);
   const cell = h3CurrentCell();
+  // The two Pro drafts run their own quick steps: Fast / Best do not apply to them.
+  if (row) row.hidden = !(t.supported || tri.supported) || !!(cell && cell.pro_draft);
   const fastBtn = document.querySelector('#h3SpeedGroup [data-h3-speed="fast"]');
   const bestSub = document.getElementById('h3SpeedBestSub');
   const fastSub = document.getElementById('h3SpeedFastSub');
@@ -2297,6 +2301,9 @@ const TIER_ENGINES = {
       ? `${cell.frames}f` + (cell.chain_windows > 1 ? ` · ${cell.chain_windows}×5s` : '')
       : `${item.frames}f`),
     eta: (cell) => h3CellEta(cell),
+    // A Pro draft whose add-on is not on this Mac yet is a download offer (h3DraftsInstall).
+    needsInstall: (cell) => !!(cell && cell.pro_draft && cell.needs_install),
+    installLabel: (cell) => h3DraftsInstallLabel(cell),
     cellFor: (q, l) => h3CellFor(q, l),
     currentQuality: () => h3CurrentQuality(),
     currentLength: () => h3CurrentLength(),
@@ -2357,12 +2364,36 @@ const TIER_ENGINES = {
   },
 };
 
+// The two Pro drafts' add-on: one download serves both. The chip names its size, then its
+// progress; the next /status repaints the strip.
+function h3DraftsInstallLabel(cell) {
+  const d = (H3 && H3.drafts) || {};
+  const dl = d.download || {};
+  if (d.installing || (cell && cell.installing)) {
+    const pct = dl.total_mb ? Math.min(99, Math.floor(100 * (dl.mb || 0) / dl.total_mb)) : 0;
+    return T('engines.pro_drafts_getting', 'Getting') + ' · ' + pct + '%';
+  }
+  const gb = (cell && cell.install_gb) || d.download_gb || '';
+  return T('engines.pro_drafts_get', 'Get') + (gb ? ' ' + gb + ' GB' : '');
+}
+function h3DraftsInstall() {
+  if (typeof fetch !== 'function') return;
+  fetch('/h3/drafts/install', { method: 'POST' })
+    .then(r => r.json().catch(() => ({})).then(j => ({ status: r.status, j })))
+    .then(({ status, j }) => {
+      if (status === 402 && typeof openProModal === 'function') { openProModal(null, 'feature_gate', null, 'chip.h3-drafts'); return; }
+      if (status >= 400 && j && j.error && typeof phosToast === 'function') phosToast(j.error, { kind: 'error' });
+    })
+    .catch(() => {});
+}
+
 function _tierChipHtml(engine, kind, item, cell, active) {
   const E = TIER_ENGINES[engine] || TIER_ENGINES.h3;
   // While H3 Flex is the pick, a cell it cannot render is greyed like an
   // unavailable one, with the plain reason (h3CellTakesFlex is the server's).
   const flexLocked = engine === 'h3' && !!cell && cell.available !== false
-    && typeof h3FlexPickedAny === 'function' && h3FlexPickedAny() && !h3CellTakesFlex(cell);
+    && typeof h3FlexPickedAny === 'function' && h3FlexPickedAny() && !h3CellTakesFlex(cell)
+    && !cell.pro_draft;
   const refsLocked = engine === 'h3' && kind === 'length' && !!cell && cell.available !== false
     && typeof globalThis._h3RefsOn === 'function' && globalThis._h3RefsOn() && Number(cell.seconds || 0) > 5;
   const ok = !cell ? false : (cell.available !== false && !flexLocked && !refsLocked);
@@ -2371,14 +2402,19 @@ function _tierChipHtml(engine, kind, item, cell, active) {
   // CTA (dashed + download glyph via .needs-install) and its third slot names
   // the download instead of an ETA the user cannot have yet.
   const needsInstall = ok && E.needsInstall ? !!E.needsInstall(cell) : false;
+  // The two Pro drafts on Free: greyed, and they say Pro rather than "unavailable" (the
+  // server's pro_required; paid only, no Free quota). A click opens the Pro window.
+  const proLocked = !!cell && cell.available === false && !!cell.pro_required;
   const cls = 'q-chip pill-btn pill-quality'
     + (active ? ' active' : '') + (ok ? '' : ' unavailable')
     + (flexLocked ? ' flex-locked' : '')
     + (refsLocked ? ' refs-locked' : '')
+    + (proLocked ? ' pro-locked' : '')
     + (needsInstall ? ' needs-install' : '');
   const spec = (kind === 'quality') ? E.qualitySpec(item, cell)
                                     : E.lengthSpec(item, cell);
   const foot = flexLocked ? T('engines.h3_only', 'H3 only')
+             : proLocked ? T('engines.pro_draft_locked', 'Pro')
              : refsLocked ? T('engines.refs_5s_only', '5 s with Refs')
              : !ok ? 'unavailable'
              : needsInstall ? E.installLabel(cell)
@@ -2412,7 +2448,8 @@ function _tierChipHtml(engine, kind, item, cell, active) {
   return `
     <button type="button" class="${cls}" data-${attr}="${escapeHtml(item.key)}"
             ${ok ? '' : 'aria-disabled="true"'} title="${escapeHtml(fullTitle)}">
-      <span class="ql-name">${escapeHtml(String(item.label || '').replace(' · ', ' '))}</span>
+      <span class="ql-name">${escapeHtml(String(item.label || '').replace(' · ', ' '))}${
+        (engine === 'h3' && kind === 'quality' && item.pro_draft) ? ' <span class="pro-tag' + (cell && cell.available !== false ? ' pro-on' : '') + '">Pro</span>' : ''}</span>
       <span class="ql-tier">${escapeHtml(footShort)}</span>
     </button>`;
 }
@@ -2472,7 +2509,12 @@ function renderTierAxes(engine) {
       // clicking High selected a tier the machine could not render, the
       // pre-render block explained why for ~1.5 s, and the next poll silently
       // moved the form to a bigger, slower canvas nobody asked for.
+      if (b.classList.contains('pro-locked')) {
+        if (typeof openProModal === 'function') openProModal(b);
+        return;
+      }
       if (b.classList.contains('needs-install')) {
+        if (engine === 'h3') { h3DraftsInstall(); return; }
         if (typeof openModelsModal === 'function') openModelsModal();
         return;
       }

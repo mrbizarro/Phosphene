@@ -1131,6 +1131,15 @@ packages, weights) is not installed by it. Since 4.17.4 the panel installs a
 missing Lip-sync voice separator itself at the next start (see
 `/a2v/separator`).
 
+When tracked files have uncommitted edits and no update is in flight,
+`/version/pull` answers `409` with `code: "local_edits"`, `files` (at most 20
+tracked paths) and `files_total`. The form field `edits=stash` is the person's
+consent to set edits aside recoverably (`docs/UPDATE_RECOVERY.md`); Update
+never offers to discard edits, and any other value is `400` with
+`code: "bad_choice"` and changes nothing. A response to `edits=stash` carries
+`set_aside: {how, message, files, files_total}` when the edits were set aside,
+and `null` when there was nothing to do.
+
 ### `GET /version/rollback`, `POST /version/rollback`, `POST /version/rollback/latest`
 
 Settings > Updates > Earlier versions (`version_rollback.py`). `GET ?lang=de` lists the releases of the
@@ -1465,3 +1474,14 @@ Outputs get a sibling; uploaded clips get their new copy in Outputs. The source
 is never overwritten. In the Studio, Re-voice is a mode in the Video tab's left
 column (`setMode('revoice')`, form `#revoiceSection`); leaving the mode leaves
 its queued job running.
+
+## Captions (unreleased candidate)
+
+- `GET /captions/status` returns whether the installed Pro pack currently admits Smart captions.
+- `POST /captions/make` accepts JSON `{clip, mode: "plain"|"smart"}`. An Editor cut instead uses `{cut: true, id, edit}` and needs Pro. The server derives script sources from project metadata; client-supplied scripts are ignored. Returns `{ok, job}` immediately.
+- `GET /captions/status?job=...` returns `running`, `done` with `document`, or `failed` with a plain message. First use installs the speech environment and downloads its pinned model. Jobs hold the normal Studio GPU lock.
+- `POST /captions/export` accepts `{job, burn, cues?, style?}`. Free uses the original plain recognition. Pro checks membership again and accepts edited cues plus `plain`, `cinema` or `large`. Unconfirmed cues remain out of every export. Returns a job whose completed result contains download links.
+- `GET /captions/download?job=...&type=srt|vtt|mp4` serves that export. `GET /captions/media?job=...` streams its immutable source for preview. Both routes accept only generated job IDs.
+- Editor documents optionally carry `captions` version 1. They round-trip through save, backups and undo. A cut fingerprint prevents exporting changed pictures or sound with stale captions. Existing documents without captions retain their behavior.
+
+Source media is preserved. A captioned copy has a fresh name. These routes do not publish anything.

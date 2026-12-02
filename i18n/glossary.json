@@ -91,6 +91,30 @@
      "video",
      "immagin"
     ]
+   },
+   "zh-Hant": {
+    "use": "作品（我的作品）",
+    "accept": [
+     "作品"
+    ]
+   },
+   "tr": {
+    "use": "Çalışmalarım",
+    "accept": [
+     "çalışmalar"
+    ]
+   },
+   "ar": {
+    "use": "أعمالي",
+    "accept": [
+     "أعمال"
+    ]
+   },
+   "he": {
+    "use": "היצירות שלי",
+    "accept": [
+     "יצירות"
+    ]
    }
   },
   {
@@ -162,6 +186,32 @@
     "use": "Coda",
     "accept": [
      "coda"
+    ]
+   },
+   "zh-Hant": {
+    "use": "佇列（等待中）",
+    "accept": [
+     "佇列",
+     "排隊"
+    ]
+   },
+   "tr": {
+    "use": "Sıra",
+    "accept": [
+     "sıra"
+    ]
+   },
+   "ar": {
+    "use": "قائمة الانتظار",
+    "accept": [
+     "انتظار",
+     "قائمة"
+    ]
+   },
+   "he": {
+    "use": "התור",
+    "accept": [
+     "תור"
     ]
    }
   },
@@ -239,6 +289,30 @@
      "ora",
      "adesso"
     ]
+   },
+   "zh-Hant": {
+    "use": "進行中",
+    "accept": [
+     "進行中"
+    ]
+   },
+   "tr": {
+    "use": "Şimdi",
+    "accept": [
+     "şimdi"
+    ]
+   },
+   "ar": {
+    "use": "الآن",
+    "accept": [
+     "الآن"
+    ]
+   },
+   "he": {
+    "use": "עכשיו",
+    "accept": [
+     "עכשיו"
+    ]
    }
   },
   {
@@ -309,6 +383,32 @@
      "recent",
      "ultim"
     ]
+   },
+   "zh-Hant": {
+    "use": "最近",
+    "accept": [
+     "最近"
+    ]
+   },
+   "tr": {
+    "use": "Son",
+    "accept": [
+     "son"
+    ]
+   },
+   "ar": {
+    "use": "الأحدث",
+    "accept": [
+     "الأحدث",
+     "حديث"
+    ]
+   },
+   "he": {
+    "use": "אחרונים",
+    "accept": [
+     "אחרון",
+     "אחרונים"
+    ]
    }
   },
   {
@@ -376,6 +476,31 @@
     "accept": [
      "registr",
      "log"
+    ]
+   },
+   "zh-Hant": {
+    "use": "日誌",
+    "accept": [
+     "日誌",
+     "記錄"
+    ]
+   },
+   "tr": {
+    "use": "Günlükler",
+    "accept": [
+     "günlük"
+    ]
+   },
+   "ar": {
+    "use": "السجلات",
+    "accept": [
+     "سجل"
+    ]
+   },
+   "he": {
+    "use": "יומנים",
+    "accept": [
+     "יומן"
     ]
    }
   },
@@ -447,6 +572,35 @@
     "accept": [
      "gener",
      "crea"
+    ]
+   },
+   "zh-Hant": {
+    "use": "生成",
+    "accept": [
+     "生成",
+     "產生"
+    ]
+   },
+   "tr": {
+    "use": "Oluştur",
+    "accept": [
+     "oluştur"
+    ]
+   },
+   "ar": {
+    "use": "إنشاء",
+    "accept": [
+     "إنشاء",
+     "توليد",
+     "ولّد"
+    ]
+   },
+   "he": {
+    "use": "צור",
+    "accept": [
+     "צור",
+     "יציר",
+     "ליצור"
     ]
    }
   },
@@ -522,6 +676,34 @@
     "use": "Render (renderizzare, rendering)",
     "accept": [
      "render"
+    ]
+   },
+   "zh-Hant": {
+    "use": "渲染",
+    "accept": [
+     "渲染",
+     "算圖"
+    ]
+   },
+   "tr": {
+    "use": "Render",
+    "accept": [
+     "render",
+     "işle"
+    ]
+   },
+   "ar": {
+    "use": "معالجة",
+    "accept": [
+     "معالجة",
+     "تصيير"
+    ]
+   },
+   "he": {
+    "use": "עיבוד",
+    "accept": [
+     "עיבוד",
+     "רנדור"
     ]
    }
   },
@@ -599,6 +781,30 @@
      "anteprima",
      "bozz"
     ]
+   },
+   "zh-Hant": {
+    "use": "草稿",
+    "accept": [
+     "草稿"
+    ]
+   },
+   "tr": {
+    "use": "Taslak",
+    "accept": [
+     "taslak"
+    ]
+   },
+   "ar": {
+    "use": "مسودة",
+    "accept": [
+     "مسودة"
+    ]
+   },
+   "he": {
+    "use": "טיוטה",
+    "accept": [
+     "טיוטה"
+    ]
    }
   },
   {
@@ -669,6 +875,31 @@
     "accept": [
      "final",
      "definitiv"
+    ]
+   },
+   "zh-Hant": {
+    "use": "最終版",
+    "accept": [
+     "最終版",
+     "最終"
+    ]
+   },
+   "tr": {
+    "use": "Final",
+    "accept": [
+     "final"
+    ]
+   },
+   "ar": {
+    "use": "النهائي",
+    "accept": [
+     "نهائي"
+    ]
+   },
+   "he": {
+    "use": "סופי",
+    "accept": [
+     "סופי"
     ]
    }
   },
@@ -746,6 +977,31 @@
      "esten",
      "prolung",
      "allung"
+    ]
+   },
+   "zh-Hant": {
+    "use": "延長",
+    "accept": [
+     "延長"
+    ]
+   },
+   "tr": {
+    "use": "Uzat",
+    "accept": [
+     "uzat"
+    ]
+   },
+   "ar": {
+    "use": "تمديد",
+    "accept": [
+     "تمديد"
+    ]
+   },
+   "he": {
+    "use": "הארך",
+    "accept": [
+     "הארך",
+     "הארכה"
     ]
    }
   },
@@ -833,6 +1089,36 @@
      "upscal",
      "ingrand"
     ]
+   },
+   "zh-Hant": {
+    "use": "放大",
+    "accept": [
+     "放大",
+     "提升解析度",
+     "超高解析"
+    ]
+   },
+   "tr": {
+    "use": "Ölçeklendir",
+    "accept": [
+     "ölçeklendir",
+     "büyüt"
+    ]
+   },
+   "ar": {
+    "use": "تكبير الدقة",
+    "accept": [
+     "تكبير",
+     "دقة"
+    ]
+   },
+   "he": {
+    "use": "הגדל ושפר",
+    "accept": [
+     "הגדל",
+     "שפר",
+     "רזולוציה"
+    ]
    }
   },
   {
@@ -898,6 +1184,30 @@
     "use": "Seed",
     "accept": [
      "seed"
+    ]
+   },
+   "zh-Hant": {
+    "use": "種子",
+    "accept": [
+     "種子"
+    ]
+   },
+   "tr": {
+    "use": "Tohum",
+    "accept": [
+     "tohum"
+    ]
+   },
+   "ar": {
+    "use": "البذرة",
+    "accept": [
+     "بذرة"
+    ]
+   },
+   "he": {
+    "use": "זרע",
+    "accept": [
+     "זרע"
     ]
    }
   },
@@ -970,6 +1280,33 @@
     "accept": [
      "prompt",
      "descrizione"
+    ]
+   },
+   "zh-Hant": {
+    "use": "提示詞",
+    "accept": [
+     "提示詞"
+    ]
+   },
+   "tr": {
+    "use": "İstem",
+    "accept": [
+     "istem",
+     "prompt"
+    ]
+   },
+   "ar": {
+    "use": "الوصف",
+    "accept": [
+     "وصف",
+     "موجّه"
+    ]
+   },
+   "he": {
+    "use": "הנחיה",
+    "accept": [
+     "הנחיה",
+     "פרומפט"
     ]
    }
   },
@@ -1044,6 +1381,33 @@
     "accept": [
      "evit",
      "escludi"
+    ]
+   },
+   "zh-Hant": {
+    "use": "排除（反向提示詞）",
+    "accept": [
+     "排除"
+    ]
+   },
+   "tr": {
+    "use": "Kaçın",
+    "accept": [
+     "kaçın",
+     "olumsuz"
+    ]
+   },
+   "ar": {
+    "use": "تجنّب",
+    "accept": [
+     "تجنب",
+     "سلبي"
+    ]
+   },
+   "he": {
+    "use": "הימנע",
+    "accept": [
+     "הימנע",
+     "שלילי"
     ]
    }
   },
@@ -1121,6 +1485,34 @@
      "miglior",
      "potenzia"
     ]
+   },
+   "zh-Hant": {
+    "use": "增強",
+    "accept": [
+     "增強",
+     "最佳化",
+     "優化"
+    ]
+   },
+   "tr": {
+    "use": "Geliştir",
+    "accept": [
+     "geliştir",
+     "iyileştir"
+    ]
+   },
+   "ar": {
+    "use": "تحسين",
+    "accept": [
+     "تحسين"
+    ]
+   },
+   "he": {
+    "use": "שפר",
+    "accept": [
+     "שפר",
+     "שיפור"
+    ]
    }
   },
   {
@@ -1184,6 +1576,30 @@
     "use": "LoRA",
     "accept": [
      "lora"
+    ]
+   },
+   "zh-Hant": {
+    "use": "LoRA",
+    "accept": [
+     "LoRA"
+    ]
+   },
+   "tr": {
+    "use": "LoRA",
+    "accept": [
+     "LoRA"
+    ]
+   },
+   "ar": {
+    "use": "LoRA",
+    "accept": [
+     "LoRA"
+    ]
+   },
+   "he": {
+    "use": "LoRA",
+    "accept": [
+     "LoRA"
     ]
    }
   },
@@ -1251,6 +1667,31 @@
     "accept": [
      "personaggio",
      "personagg"
+    ]
+   },
+   "zh-Hant": {
+    "use": "角色",
+    "accept": [
+     "角色"
+    ]
+   },
+   "tr": {
+    "use": "Karakter",
+    "accept": [
+     "karakter"
+    ]
+   },
+   "ar": {
+    "use": "الشخصية",
+    "accept": [
+     "شخصي"
+    ]
+   },
+   "he": {
+    "use": "דמות",
+    "accept": [
+     "דמות",
+     "דמויות"
     ]
    }
   },
@@ -1323,6 +1764,31 @@
      "addestr",
      "personaggio"
     ]
+   },
+   "zh-Hant": {
+    "use": "訓練角色",
+    "accept": [
+     "訓練角色",
+     "訓練"
+    ]
+   },
+   "tr": {
+    "use": "Karakter eğit",
+    "accept": [
+     "eğit"
+    ]
+   },
+   "ar": {
+    "use": "تدريب شخصية",
+    "accept": [
+     "تدريب"
+    ]
+   },
+   "he": {
+    "use": "אימון דמות",
+    "accept": [
+     "אימון"
+    ]
    }
   },
   {
@@ -1388,6 +1854,33 @@
     "use": "Storyboard",
     "accept": [
      "storyboard"
+    ]
+   },
+   "zh-Hant": {
+    "use": "分鏡",
+    "accept": [
+     "分鏡"
+    ]
+   },
+   "tr": {
+    "use": "Storyboard",
+    "accept": [
+     "storyboard",
+     "öykü panosu"
+    ]
+   },
+   "ar": {
+    "use": "لوحة القصة",
+    "accept": [
+     "قصة",
+     "ستوري بورد"
+    ]
+   },
+   "he": {
+    "use": "סטוריבורד",
+    "accept": [
+     "סטוריבורד",
+     "לוח סיפור"
     ]
    }
   },
@@ -1459,6 +1952,32 @@
      "editor",
      "montaggio"
     ]
+   },
+   "zh-Hant": {
+    "use": "編輯器",
+    "accept": [
+     "編輯器"
+    ]
+   },
+   "tr": {
+    "use": "Düzenleyici",
+    "accept": [
+     "düzenleyici",
+     "editör"
+    ]
+   },
+   "ar": {
+    "use": "المحرّر",
+    "accept": [
+     "محرر"
+    ]
+   },
+   "he": {
+    "use": "עורך",
+    "accept": [
+     "עורך",
+     "עריכה"
+    ]
    }
   },
   {
@@ -1522,6 +2041,31 @@
     "use": "One Shot",
     "accept": [
      "one shot"
+    ]
+   },
+   "zh-Hant": {
+    "use": "一鏡到底",
+    "accept": [
+     "一鏡到底"
+    ]
+   },
+   "tr": {
+    "use": "Tek Çekim",
+    "accept": [
+     "tek çekim"
+    ]
+   },
+   "ar": {
+    "use": "لقطة واحدة",
+    "accept": [
+     "لقطة واحدة"
+    ]
+   },
+   "he": {
+    "use": "צילום רציף",
+    "accept": [
+     "צילום רציף",
+     "שוט אחד"
     ]
    }
   },
@@ -1598,6 +2142,31 @@
      "shot",
      "inquadratur"
     ]
+   },
+   "zh-Hant": {
+    "use": "鏡頭",
+    "accept": [
+     "鏡頭"
+    ]
+   },
+   "tr": {
+    "use": "Çekim",
+    "accept": [
+     "çekim"
+    ]
+   },
+   "ar": {
+    "use": "لقطة",
+    "accept": [
+     "لقطة"
+    ]
+   },
+   "he": {
+    "use": "שוט",
+    "accept": [
+     "שוט",
+     "צילום"
+    ]
    }
   },
   {
@@ -1663,6 +2232,30 @@
     "use": "Clip",
     "accept": [
      "clip"
+    ]
+   },
+   "zh-Hant": {
+    "use": "片段",
+    "accept": [
+     "片段"
+    ]
+   },
+   "tr": {
+    "use": "Klip",
+    "accept": [
+     "klip"
+    ]
+   },
+   "ar": {
+    "use": "مقطع",
+    "accept": [
+     "مقطع"
+    ]
+   },
+   "he": {
+    "use": "קליפ",
+    "accept": [
+     "קליפ"
     ]
    }
   },
@@ -1733,6 +2326,33 @@
     "accept": [
      "timeline",
      "linea temporale"
+    ]
+   },
+   "zh-Hant": {
+    "use": "時間軸",
+    "accept": [
+     "時間軸",
+     "時間線"
+    ]
+   },
+   "tr": {
+    "use": "Zaman çizelgesi",
+    "accept": [
+     "zaman çizelgesi",
+     "zaman tüneli"
+    ]
+   },
+   "ar": {
+    "use": "الخط الزمني",
+    "accept": [
+     "الخط الزمني",
+     "الجدول الزمني"
+    ]
+   },
+   "he": {
+    "use": "ציר הזמן",
+    "accept": [
+     "ציר הזמן"
     ]
    }
   },
@@ -1811,6 +2431,32 @@
      "labial",
      "lip-sync"
     ]
+   },
+   "zh-Hant": {
+    "use": "對嘴",
+    "accept": [
+     "對嘴",
+     "脣形同步"
+    ]
+   },
+   "tr": {
+    "use": "Dudak senkronu",
+    "accept": [
+     "dudak senkron",
+     "dudak eşleme"
+    ]
+   },
+   "ar": {
+    "use": "مزامنة الشفاه",
+    "accept": [
+     "مزامنة"
+    ]
+   },
+   "he": {
+    "use": "סנכרון שפתיים",
+    "accept": [
+     "סנכרון"
+    ]
    }
   },
   {
@@ -1884,6 +2530,33 @@
      "fotogramm",
      "chiave"
     ]
+   },
+   "zh-Hant": {
+    "use": "關鍵影格",
+    "accept": [
+     "關鍵影格",
+     "關鍵幀"
+    ]
+   },
+   "tr": {
+    "use": "Anahtar kareler",
+    "accept": [
+     "anahtar kare"
+    ]
+   },
+   "ar": {
+    "use": "الإطارات المفتاحية",
+    "accept": [
+     "إطار",
+     "مفتاح"
+    ]
+   },
+   "he": {
+    "use": "פריימים מרכזיים",
+    "accept": [
+     "פריים",
+     "מפתח"
+    ]
    }
   },
   {
@@ -1948,6 +2621,30 @@
     "use": "Impostazioni",
     "accept": [
      "impostazion"
+    ]
+   },
+   "zh-Hant": {
+    "use": "設定",
+    "accept": [
+     "設定"
+    ]
+   },
+   "tr": {
+    "use": "Ayarlar",
+    "accept": [
+     "ayar"
+    ]
+   },
+   "ar": {
+    "use": "الإعدادات",
+    "accept": [
+     "إعداد"
+    ]
+   },
+   "he": {
+    "use": "הגדרות",
+    "accept": [
+     "הגדר"
     ]
    }
   },
@@ -2027,6 +2724,35 @@
      "guida",
      "docs"
     ]
+   },
+   "zh-Hant": {
+    "use": "使用說明",
+    "accept": [
+     "使用說明",
+     "說明文件",
+     "說明"
+    ]
+   },
+   "tr": {
+    "use": "Yardım",
+    "accept": [
+     "yardım",
+     "belge"
+    ]
+   },
+   "ar": {
+    "use": "الدليل",
+    "accept": [
+     "دليل",
+     "مساعدة"
+    ]
+   },
+   "he": {
+    "use": "עזרה",
+    "accept": [
+     "עזרה",
+     "מדריך"
+    ]
    }
   },
   {
@@ -2099,6 +2825,31 @@
      "remot",
      "telecomando"
     ]
+   },
+   "zh-Hant": {
+    "use": "遠端控制",
+    "accept": [
+     "遠端控制"
+    ]
+   },
+   "tr": {
+    "use": "Uzaktan Kumanda",
+    "accept": [
+     "uzaktan kumanda"
+    ]
+   },
+   "ar": {
+    "use": "التحكم عن بُعد",
+    "accept": [
+     "تحكم عن بعد",
+     "تحكم عن بُعد"
+    ]
+   },
+   "he": {
+    "use": "שליטה מרחוק",
+    "accept": [
+     "שליטה מרחוק"
+    ]
    }
   },
   {
@@ -2167,6 +2918,30 @@
     "accept": [
      "video"
     ]
+   },
+   "zh-Hant": {
+    "use": "影片",
+    "accept": [
+     "影片"
+    ]
+   },
+   "tr": {
+    "use": "Video",
+    "accept": [
+     "video"
+    ]
+   },
+   "ar": {
+    "use": "الفيديو",
+    "accept": [
+     "فيديو"
+    ]
+   },
+   "he": {
+    "use": "וידאו",
+    "accept": [
+     "וידאו"
+    ]
    }
   },
   {
@@ -2231,6 +3006,30 @@
     "accept": [
      "studio"
     ]
+   },
+   "zh-Hant": {
+    "use": "Studio",
+    "accept": [
+     "Studio"
+    ]
+   },
+   "tr": {
+    "use": "Studio",
+    "accept": [
+     "Studio"
+    ]
+   },
+   "ar": {
+    "use": "Studio",
+    "accept": [
+     "Studio"
+    ]
+   },
+   "he": {
+    "use": "Studio",
+    "accept": [
+     "Studio"
+    ]
    }
   },
   {
@@ -2291,6 +3090,30 @@
     "use": "Pro",
     "accept": [
      "pro"
+    ]
+   },
+   "zh-Hant": {
+    "use": "Pro",
+    "accept": [
+     "Pro"
+    ]
+   },
+   "tr": {
+    "use": "Pro",
+    "accept": [
+     "Pro"
+    ]
+   },
+   "ar": {
+    "use": "Pro",
+    "accept": [
+     "Pro"
+    ]
+   },
+   "he": {
+    "use": "Pro",
+    "accept": [
+     "Pro"
     ]
    }
   }

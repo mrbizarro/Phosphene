@@ -128,6 +128,9 @@ def _sql_literal(s: str) -> str:
 # points, so without its lane it would fall into Fast's range.
 _SPEED_EXPR = (
     "multiIf(properties.engine != 'h3', '', "
+    "properties.h3_sampler = 'remake_high', 'remake_high', "
+    "properties.h3_sampler = 'remake_fast', 'remake_fast', "
+    "properties.h3_sampler = 'remake_exact', 'remake_exact', "
     "properties.h3_sampler = 'v13', 'v13', "
     "properties.h3_sampler = 'flex', 'flex', "
     "properties.h3_sampler = 'flex_turbo', 'flex_turbo', "

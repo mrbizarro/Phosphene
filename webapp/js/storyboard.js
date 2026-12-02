@@ -1744,7 +1744,7 @@ function sbShotCard(s, r, errs) {
         <video class="car-thumb" preload="metadata" muted playsinline
                src="/file?path=${encodeURIComponent(stale)}#t=0.1"></video>
       </div>
-      <div class="info"><span class="name">${escapeHtml(stale.split('/').pop())}</span>
+      <div class="info"><span class="name" dir="auto">${escapeHtml(stale.split('/').pop())}</span>
         <span class="sub"><span class="sb-stale-tag">${T('storyboard.old_take', 'old take')}</span> ${T('storyboard.rewritten_not_rendered_yet', '· rewritten, not rendered yet')}</span></div>
     </div>` : clip ? `
     <div class="sb-shot-out car-card">
@@ -1754,7 +1754,7 @@ function sbShotCard(s, r, errs) {
                onmouseenter="this.currentTime=0;this.playbackRate=0.6;this.play().catch(()=>{})"
                onmouseleave="this.pause();this.currentTime=2.5"></video>
       </div>
-      <div class="info"><span class="name">${escapeHtml(clip.split('/').pop())}</span>
+      <div class="info"><span class="name" dir="auto">${escapeHtml(clip.split('/').pop())}</span>
         <span class="sub sb-clip-pass${isDraftClip ? ' is-draft' : ''}">${escapeHtml(sbClipLabel(s, r))}</span>
         ${canMakeFinal ? sbMakeFinalBtn(s, r) : ''}</div>
       <div class="sb-grade" role="group" aria-label="Grade shot ${n}">

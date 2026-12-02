@@ -2107,7 +2107,12 @@ function updateDerived() {
   // sizing/quick-metrics rows (the control clip drives dims/length; prompt +
   // seed still apply).
   const _controlSection = document.getElementById('controlSection');
-  if (_controlSection) _controlSection.classList.toggle('show', currentMode === 'control');
+  const _remakeOn = currentMode === 'control' && document.body.dataset.remake === '1';
+  if (_controlSection) _controlSection.classList.toggle('show', currentMode === 'control' && !_remakeOn);
+  // Remake shares Motion Control's mode and takes its place in the form.
+  const _remakeSection = document.getElementById('remakeSection');
+  if (_remakeSection) _remakeSection.classList.toggle('show', _remakeOn);
+  if (typeof remakeModeChanged === 'function') remakeModeChanged(_remakeOn);
   document.getElementById('keyframeSection').classList.toggle('show', currentMode === 'keyframe');
   // Keyframe toggle row — visible only in keyframe mode
   const kfToggleRow = document.getElementById('kfToggleRow');
@@ -6192,13 +6197,68 @@ function applyFirstRunCard(s) {
   // rendered hundreds of clips would still be greeted as brand new. A
   // gallery with anything in it is not a first run.
   const hasOutputs = (s.outputs || []).length > 0;
-  const show = !!s.base_available && !(dismissed || everFinished || hasOutputs);
+  // The starter renders on the video model already on disk (s.base_available)
+  // and never starts a download: until that model is there, the models card
+  // owns this moment and this card stays out of the way.
+  // A clip already queued or rendering (Generate pressed on the prefilled
+  // idea, or anything else) is the first clip on its way: no second offer.
+  const busy = !!s.current || (s.queue || []).length > 0;
+  const show = !!s.base_available && !(dismissed || everFinished || hasOutputs || busy);
   card.style.display = show ? '' : 'none';
+  if (!show) return;
   const etaEl = document.getElementById('firstRunEta');
-  if (show && etaEl && !etaEl.textContent) {
+  if (etaEl && !etaEl.textContent) {
     const eta = _firstRunEta();
-    if (eta) etaEl.textContent = ` — about ${String(eta).replace(/^~\s*/, '')} on this Mac`;
+    if (eta) etaEl.textContent = T('queue.first_clip_eta', ', in about {v}', {v: String(eta).replace(/^~\s*/, '')});
   }
+  _firstRunPrefillPrompt();
+  // `shown` once the card has really been on screen for two polls' worth of
+  // time (the Mac app hides it within a moment when its own card covers the
+  // first clip; that flash is not a showing). Once per install, server-side.
+  const now = Date.now();
+  if (!_firstRunSeenAt) _firstRunSeenAt = now;
+  else if (!_firstRunShownSent && now - _firstRunSeenAt >= 2000) {
+    _firstRunShownSent = true;
+    _firstClipEvent('shown');
+  }
+}
+
+// 18 Nov 2026 (first clip): while the starter card shows, the prompt box holds
+// the same idea, so Generate is ready too and nobody faces an empty box. Only
+// an EMPTY box is filled, once per page; the person's own words are never
+// replaced. Taken back out if the card goes away unused (_firstRunUnfill).
+let _firstRunPrefill = '';
+let _firstRunPressed = false;
+let _firstRunSeenAt = 0;
+let _firstRunShownSent = false;
+function _firstRunIdeaText() {
+  const idea = document.getElementById('firstRunIdea');
+  return ((idea && idea.dataset && idea.dataset.firstRunPrompt) || '').trim();
+}
+function _firstRunPrefillPrompt() {
+  if (_firstRunPrefill || _firstRunPressed) return;
+  const p = document.getElementById('prompt');
+  const text = _firstRunIdeaText();
+  if (!p || !text || String(p.value || '').trim()) return;
+  p.value = text;
+  _firstRunPrefill = text;
+  try { p.dispatchEvent(new Event('input', {bubbles: true})); } catch (e) {}
+}
+function _firstRunUnfill() {
+  if (!_firstRunPrefill || _firstRunPressed) return;
+  const p = document.getElementById('prompt');
+  if (p && String(p.value || '').trim() === _firstRunPrefill) {
+    p.value = '';
+    try { p.dispatchEvent(new Event('input', {bubbles: true})); } catch (e) {}
+  }
+  _firstRunPrefill = '';
+}
+// The starter's three counts ride the existing feature_used event
+// (feature: first_clip, detail: shown | pressed | dismissed); the server keeps
+// each to once per install. The finished video is counted server-side
+// (render_completed source first_clip, plus feature_used detail done).
+function _firstClipEvent(detail) {
+  try { _uiEvent('feature_used', {feature: 'first_clip', detail}); } catch (e) {}
 }
 
 // The starter clip this session queued (useFirstRunPrompt) finished: the card
@@ -6253,24 +6313,43 @@ async function dismissFirstRunCard() {
   if (LAST_STATUS && LAST_STATUS.settings) {
     LAST_STATUS.settings.first_run_card_dismissed = true;
   }
+  // The Mac app calls this when its own card takes the first clip over: the
+  // idea this card put in the prompt box leaves with it (the app writes its
+  // own prompt before it calls, so that one is never touched).
+  _firstRunUnfill();
 }
 // The card's own X (the app calls dismissFirstRunCard too, see applyFirstRunCard).
 function hideFirstRunCardByUser() {
   _firstRunHiddenByUser = true;
+  _firstClipEvent('dismissed');
   dismissFirstRunCard();
 }
 
-// Loads one of the three starter prompts and queues it directly, at the size
-// the server picked for this Mac (BOOT.first_clip: Quick with the fast
-// schedule at 24 GB or less, where a first clip must fit for sure and land in
-// minutes; Balanced above). The job id is kept so the card can say when it is
-// ready.
-async function useFirstRunPrompt(btn) {
-  const text = btn && btn.dataset && btn.dataset.firstRunPrompt;
-  if (!text) return;
+// The card's one button: queues the starter idea directly, on the LTX video
+// model (the fastest one Phosphene has, and the one every install downloads
+// first), at the size the server picked for this Mac (BOOT.first_clip: Quick
+// with the fast schedule at 24 GB or less, where a first clip must fit for
+// sure and land in about two minutes; Balanced above), 5 seconds long. The
+// job carries source=first_clip so the finished video is counted as the
+// starter's. The job id is kept so the card can say when it is ready.
+async function useFirstRunPrompt() {
+  const text = _firstRunIdeaText();
+  if (!text || _firstRunPressed) return;
+  _firstRunPressed = true;
+  const go = document.getElementById('firstRunGo');
+  if (go) go.disabled = true;
+  _firstClipEvent('pressed');
   const fc = BOOT.first_clip || {quality: 'balanced', fast: false};
   try { setMode('t2v'); } catch (e) {}
+  // setMode re-applies the person's saved engine; the starter is an LTX clip
+  // whatever the header was left on (persist:false keeps their choice).
+  try { if (currentEngine() !== 'ltx') setEngine('ltx', {persist: false}); } catch (e) {}
   try { setQuality(fc.quality); } catch (e) {}
+  const dur = document.getElementById('duration');
+  if (dur && String(dur.value) !== '5') {
+    dur.value = '5';
+    try { dur.dispatchEvent(new Event('input', {bubbles: true})); } catch (e) {}
+  }
   if (fc.fast) {
     const fast = document.querySelector('[data-sched-preset="fast"]');
     if (fast && !fast.classList.contains('active')) fast.click();
@@ -6285,10 +6364,18 @@ async function useFirstRunPrompt(btn) {
     known = new Set([].concat(d.current ? [d.current] : [], d.queue || [], d.history || []).map(j => j && j.id));
   } catch (e) {}
   const form = document.getElementById('genForm');
-  if (form && typeof form.requestSubmit === 'function') {
-    form.requestSubmit();
-  } else if (form) {
-    form.dispatchEvent(new Event('submit', { cancelable: true }));
+  // FormData is read synchronously when the submit event fires, so the tag
+  // rides this one submit only and is cleared straight after.
+  const src = document.getElementById('formSource');
+  if (src) src.value = 'first_clip';
+  try {
+    if (form && typeof form.requestSubmit === 'function') {
+      form.requestSubmit();
+    } else if (form) {
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
+    }
+  } finally {
+    if (src) src.value = '';
   }
   for (let i = 0; i < 20 && !_firstClipJobId; i++) {
     await new Promise(r => setTimeout(r, 500));
@@ -6299,6 +6386,23 @@ async function useFirstRunPrompt(btn) {
       if (mine) _firstClipJobId = mine.id;
     } catch (e) {}
   }
+}
+
+// Generate pressed while the box still holds the starter idea (prefilled by
+// the card, untouched): that job is the starter too, so it carries the same
+// source tag. A capture listener on the form runs before the submit handler
+// reads its FormData; the tag is cleared on the next tick. Armed from main.js.
+function armFirstRunPrefillTag() {
+  const form = document.getElementById('genForm');
+  if (!form) return;
+  form.addEventListener('submit', () => {
+    const src = document.getElementById('formSource');
+    const p = document.getElementById('prompt');
+    if (!src || src.value || !_firstRunPrefill || !p) return;
+    if (String(p.value || '').trim() !== _firstRunPrefill) return;
+    src.value = 'first_clip';
+    setTimeout(() => { src.value = ''; }, 0);
+  }, true);
 }
 
 // SYS-22: jumps the form-pane to Quality/Length -- at 1280-1440px (worse
@@ -7020,7 +7124,7 @@ function renderCarousel() {
         </div>
       </div>
       <div class="info">
-        <div class="name" title="${escapeHtml(o.prompt || o.name)}">${_cardTitleText(o)}</div>
+        <div class="name" dir="auto" title="${escapeHtml(o.prompt || o.name)}">${_cardTitleText(o)}</div>
         <div class="sub" title="${TA('queue.render_time_file_size', 'Render time · file size')}">
           ${o.sb ? `<span class="badge sb-badge" title="Shot ${o.sb.n} of a storyboard — click to open it"
                  onclick="event.stopPropagation(); sbOpenFromClip('${escapeHtml(o.sb.id)}')">S${String(o.sb.n).padStart(2,'0')}</span> · ` : ''}${_outputDurationLabel(o)} · ${o.size_mb.toFixed(1)} MB
@@ -9720,6 +9824,13 @@ async function loadParams(recipe) {
   // setMode('t2v') - Load Params of a Control or Colorize clip dropped its
   // source video and the next Generate rendered plain text-to-video. They
   // reopen in their own tool, with their own inputs.
+  // A Remake reopens as a Remake (it is stored as mode=control with remake=1).
+  else if ((p.mode === 'control' || p.mode === 'remake') && String(p.remake || '') === '1' && typeof rmkOpenFromParams === 'function') {
+    setMode('remake');
+    rmkOpenFromParams(p);
+    _flashActionDone('loadParamsBtn', T('queue.loaded', 'Loaded'));
+    return;
+  }
   else if (p.mode === 'control' || p.mode === 'restore') {
     setMode(p.mode);
     const srcId = p.mode === 'control' ? 'control_video_path' : 'restore_video_path';
@@ -10361,6 +10472,7 @@ function renderOutputInfoBody(path, data) {
     restore: T('queue.colorize', 'Colorize'),
     control: T('queue.motion_control', 'Motion Control'),
     ingredients: T('queue.ingredients', 'Ingredients'),
+    remake: T('remake.btn', 'Remake'),
   })[p.mode] || (p.mode || '—');
   // One Shot is the mode the user chose; t2v/i2v is what it ran as.
   const modeLabel = (p.take && p.take.seconds)
@@ -10433,7 +10545,13 @@ function renderOutputInfoBody(path, data) {
   // to the first tier and would relabel an unknown key as "Draft · 3s"; on a
   // machine with no H3 pack installed (H3.tiers empty) the raw key is printed,
   // which is honest, where a fallback label would not be.
-  if (String(p.engine || 'ltx').toLowerCase() === 'h3') {
+  if (p.mode === 'remake') {
+    genRows.push(`<dt>${T('queue.engine', 'Engine')}</dt><dd>${T('remake.output_credit', 'MiniMax H3 · Viggle AI')}</dd>`);
+    const quality = p.remake_quality === 'fast' ? T('remake.info_fast', 'Fast')
+      : p.remake_quality === 'exact' ? T('remake.info_exact', 'Fast · exact')
+      : T('remake.info_high', 'High quality');
+    genRows.push(`<dt>${T('queue.quality_2', 'Quality')}</dt><dd>${escapeHtml(quality)}</dd>`);
+  } else if (String(p.engine || 'ltx').toLowerCase() === 'h3') {
     const h3RawKey = p.h3_tier || (data && data.h3 && data.h3.tier) || '';
     // RESOLVE first: a clip rendered before the two-axis refactor carries
     // `hq_5s` / `wide_5s` / `long_10s`, and those still name a real shape. The
@@ -10582,7 +10700,7 @@ function renderOutputInfoBody(path, data) {
       <button class="oi-copy" type="button" onclick="_copyToClipboard(${seedAttr}, this)">${T('queue.copy', 'Copy')}</button>
     </dd>`);
   }
-  if (p.steps != null) genRows.push(`<dt>${T('queue.steps', 'Steps')}</dt><dd>${p.steps}</dd>`);
+  if (p.mode !== 'remake' && p.steps != null) genRows.push(`<dt>${T('queue.steps', 'Steps')}</dt><dd>${p.steps}</dd>`);
   if (p.hdr) genRows.push(`<dt>HDR</dt><dd>On</dd>`);
   if (p.label) genRows.push(`<dt>${T('queue.label', 'Label')}</dt><dd>${escapeHtml(p.label)}</dd>`);
 
@@ -11741,7 +11859,7 @@ Object.assign(globalThis, {
   pickerSetImage, pickerUploadFile, pickerWire, refreshUploadsStrip,
   refreshIngredientRecent, ingredientPickerWire, fmtMin, snippet,
   escapeHtml, api, _setOfflineBanner, startDeepVerify,
-  applyFirstRunCard, dismissFirstRunCard, hideFirstRunCardByUser, closeFirstClipReady, useFirstRunPrompt, scrollToShotSetup,
+  applyFirstRunCard, dismissFirstRunCard, hideFirstRunCardByUser, closeFirstClipReady, useFirstRunPrompt, armFirstRunPrefillTag, scrollToShotSetup,
   friendlyJobError, poll, applyPackIncompleteGate, setRecentFilter,
   avoidIsIgnored, updateAvoidIgnoredState,
   retryJob, renderCarousel, findOutputByPath, stageMayAutoSelectOutput,
@@ -12381,3 +12499,9 @@ function revoiceWeakText(weak) {
 Object.assign(globalThis, { picturesPickedChars, _h3RefsOn });
 // Feedback 6: the recent-clips picker, and two helpers the keyframe grid (boot.js) uses.
 Object.assign(globalThis, { clipPickRenderAll, clipPickMarkAll, clipPickChoose, clipPickUpload, clipPickVideos, _thumbUrl, deleteUpload });
+
+function captionsActive() {
+  if (!activePath) return phosToast(T('queue.pick_a_clip_in_outputs', 'Pick a clip in Outputs first.'), {});
+  return sbeCaptionsOpen(activePath);
+}
+Object.assign(globalThis, {captionsActive});

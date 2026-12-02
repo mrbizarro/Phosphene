@@ -2253,10 +2253,16 @@ function proMediaWatch() {
   if (!modal) return;
   const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const show = vid => {
+    const isNew = !!vid.closest('.pro-new-media');
+    if (isNew && still) {
+      if (vid.dataset.poster && !vid.getAttribute('poster')) vid.poster = vid.dataset.poster;
+      return;
+    }
     if (vid.dataset.src && !vid.getAttribute('src')) vid.src = vid.dataset.src;
     if (still) vid.controls = true; else vid.play().catch(() => {});
   };
   if (proMediaObserver) proMediaObserver.disconnect();
+  proNewMediaCheck(!!still);
   if (typeof IntersectionObserver !== 'function') { modal.querySelectorAll('video').forEach(show); return; }
   proMediaObserver = new IntersectionObserver(entries => entries.forEach(en => {
     if (en.isIntersecting) show(en.target); else en.target.pause();
@@ -2281,6 +2287,7 @@ function openProModal(opener = null, where = null, plan = null, door = null) {
   proCnyApply();
   proWindowLoad();
   proFeatureListRender();
+  proNewDecorate();
   // A licence door (Settings > Pro, Your Pro's "Your licence", Remote's "Open Pro settings") and a saved key that
   // stopped working (the offline pass ran out, the paid period ended) land on the licence row, field focused.
   const toLicence = PRO_LICENCE_DOORS.includes(where);
@@ -2331,6 +2338,66 @@ function proShowPerk(perk) {
   // The gallery and the speed cards fill in from /pro/window; look again once they have.
   requestAnimationFrame(pick);
   setTimeout(pick, 450);
+}
+// ---- New in Pro strip + "See what Pro adds" cards (5.0.102 showcase, PREVIEW until the owner's yes) -------------------
+// One obvious switch for Pose Transfer (deferred from 5.0.102 to 5.0.103): flip to true to restore its tile, card photo
+// and Free bullet without rewriting any markup.
+const PRO_SHOWCASE_POSE = false;
+// Edition marks reuse the approved words ("Pro", "Free", "New in Pro"). A clip or picture whose file is not there yet
+// shows a labelled placeholder frame instead of a black box, so real files drop into assets/pro/window/new/ with no
+// code change (names = the showcase's final/MANIFEST.json).
+function proNewDecorate() {
+  const modal = document.getElementById('proModal');
+  if (!modal) return;
+  modal.querySelectorAll('[data-pose-showcase]').forEach(el => { el.hidden = !PRO_SHOWCASE_POSE; });
+  const freeFigs = modal.querySelector('.pro-new-freecard .pro-new-figs');
+  if (freeFigs) freeFigs.classList.toggle('pro-new-figs-one', !PRO_SHOWCASE_POSE);
+  modal.querySelectorAll('.pro-new-ed').forEach(el => {
+    el.textContent = el.dataset.ed === 'free' ? T('pro.free', 'Free') : T('topbar.pro', 'Pro');
+  });
+  const k = document.getElementById('proNewKicker');
+  if (k) k.textContent = T('whatsnew.new_in_pro', 'New in Pro');
+}
+function proNewMediaCheck(still = false) {
+  document.querySelectorAll('#proModal .pro-new-media').forEach(fig => {
+    if (fig.closest('[data-pose-showcase][hidden]')) return;      // the switched-off Pose tile/figure: never probe its media
+    if (fig.dataset.checked) return;
+    fig.dataset.checked = '1';
+    const pending = () => fig.classList.add('pro-media-pending');
+    const img = fig.querySelector('img');
+    if (img) {
+      if (img.dataset.src && !img.getAttribute('src')) img.src = img.dataset.src;
+      if (img.complete && !img.naturalWidth && img.getAttribute('src')) pending();
+      img.addEventListener('error', pending);
+      return;
+    }
+    const vid = fig.querySelector('video');
+    if (!vid) return;
+    const posterUrl = vid.dataset.poster || vid.getAttribute('poster') || '';
+    if (posterUrl && !vid.getAttribute('poster')) vid.poster = posterUrl;
+    vid.addEventListener('error', pending, true);
+    const probeUrl = still ? posterUrl : (vid.dataset.src || '');
+    if (!probeUrl) { pending(); return; }
+    fetch(probeUrl, { method: 'HEAD' }).then(r => { if (!r.ok) pending(); }).catch(pending);
+  });
+}
+// A tile opens the long part at its own card (not counted as `expand`: that one answers "does anyone press
+// See everything Pro does").
+function proShowNew(key) {
+  const more = document.getElementById('proMore'), btn = document.getElementById('proMoreBtn');
+  if (more && more.hidden) {
+    more.hidden = false;
+    if (btn) { btn.setAttribute('aria-expanded', 'true'); btn.closest('.pro-more-open').hidden = true; }
+  }
+  const sel = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(key) : key;
+  const card = document.querySelector(`#proNewMore .pro-new-card[data-new="${sel}"]`);
+  const target = card || document.getElementById('proNewMore');
+  if (!target) return;
+  requestAnimationFrame(() => {
+    target.scrollIntoView({behavior: 'auto', block: 'start'});
+    target.classList.add('pro-perk-here');
+    setTimeout(() => target.classList.remove('pro-perk-here'), 2400);
+  });
 }
 function proBackToPlans() {
   const plans = document.getElementById('proPlans');
@@ -3245,13 +3312,14 @@ function closeProModal() {
 // file is copied to the chosen folder and checked; an unplugged drive only
 // means files wait on this Mac until it is back.
 function outputsFolderSentence(d) {
+  const iso = p => p ? `\u2066${p}\u2069` : '';
   if (!d || !d.path) {
-    return T('settings.outputs_default_folder', 'Saving to the default folder: {path}', {path: d && d.default_path || ''});
+    return T('settings.outputs_default_folder', 'Saving to the default folder: {path}', {path: iso(d && d.default_path || '')});
   }
   if (!d.reachable) {
-    return T('settings.outputs_not_connected', '{folder} is not connected. New videos and pictures stay on this Mac and are copied there when it is back.', {folder: d.path});
+    return T('settings.outputs_not_connected', '{folder} is not connected. New videos and pictures stay on this Mac and are copied there when it is back.', {folder: iso(d.path)});
   }
-  let line = T('settings.outputs_saving_to', 'Saving new videos and pictures to {folder}', {folder: d.path});
+  let line = T('settings.outputs_saving_to', 'Saving new videos and pictures to {folder}', {folder: iso(d.path)});
   if (d.waiting > 0) line += ' ' + TP('settings.outputs_waiting', d.waiting, {one: '({count} file is waiting to be copied.)', other: '({count} files are waiting to be copied.)'});
   return line;
 }
@@ -3375,7 +3443,7 @@ Object.assign(globalThis, {
   downloadFirstVideo,
   openProModal, closeProModal, proStatusRefresh, proAddonText, proAddonGetReady,
   openYourPro, closeYourPro, proMarksApply, proSpotText, proNoteHtml,
-  proLicenceActivate, proLicenceRefresh, proLicenceDeactivate, proExpand, proShowPerk, proBackToPlans, proGoLicence,
+  proLicenceActivate, proLicenceRefresh, proLicenceDeactivate, proExpand, proShowPerk, proShowNew, proBackToPlans, proGoLicence,
   pushSubscription, pushToggle, pushTest,
   appearanceGet, applyAppearance, setAppearance,
   renderNotifyState, toggleNotify, askNotifyPermission,

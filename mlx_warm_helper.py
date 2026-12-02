@@ -222,6 +222,83 @@ def _mlx_mem_summary() -> float:
     return _MLX_RUN_PEAK_GIB
 
 
+def _ic_stage_memory(pipe):
+    """Per-stage MLX memory for the IC lanes (Colorize, Motion Control, Remake,
+    Ingredients, Upscale x2), which logged none.
+
+    The engine's generate_and_save is one call, so the stage boundaries are
+    marked by wrapping the pipeline's own steps on THIS instance and the
+    module's denoise loop for THIS job: nothing in the engine is edited and
+    nothing is computed differently. Each line is that stage's own peak (the
+    counter is reset at every boundary), with what stays loaded after it.
+    Returns a function that puts the denoise loop back; call it in `finally`.
+    """
+    try:
+        import ltx_pipelines_mlx.ic_lora as _icm                 # noqa: PLC0415
+    except Exception:                                            # noqa: BLE001
+        return lambda: None
+
+    def _wrap(name: str, after: str, before: str | None = None) -> None:
+        fn = getattr(pipe, name, None)
+        if not callable(fn):
+            return
+
+        def _staged(*a, **k):
+            if before:
+                _mlx_phase_mem(before)
+            try:
+                return fn(*a, **k)
+            finally:
+                _mlx_phase_mem(after)
+        setattr(pipe, name, _staged)
+
+    _wrap("_encode_text", "text encode (text encoder loaded)")
+    _wrap("load", "load transformer, video encoder, upscaler",
+          before="text encoder freed")
+    _wrap("_fuse_loras", "adapter attached")
+    _wrap("_create_conditionings", "encode control clip and start picture")
+    _wrap("_reload_clean_transformer", "transformer reload for stage 2",
+          before="latent upscale and full-size start picture")
+    _wrap("_load_decoders", "load decoders", before="generation parts freed")
+    _wrap("_decode_and_save_video", "decode and save")
+    _orig_loop = _icm.denoise_loop
+    _n = [0]
+
+    def _staged_loop(*a, **k):
+        _n[0] += 1
+        try:
+            return _orig_loop(*a, **k)
+        finally:
+            _mlx_phase_mem(f"denoise stage {_n[0]}")
+    _icm.denoise_loop = _staged_loop
+
+    def _restore() -> None:
+        if _icm.denoise_loop is _staged_loop:
+            _icm.denoise_loop = _orig_loop
+    return _restore
+
+
+def _ic_reload_is_unused(pipe) -> bool:
+    """True when this engine build's two-stage IC walk never uses the
+    transformer it reloads for stage 2.
+
+    ICLoraPipeline.generate builds ONE X0Model around the stage-1 transformer
+    and hands that same wrapper to the stage-2 denoise loop. The "clean"
+    transformer `_reload_clean_transformer` reads from disk is assigned to
+    `pipe.dit`, which stage 2 never reads: it only sits in memory beside the
+    one doing the work (measured 25 Nov 2026, Remake Q4: 11.2 GiB active
+    before the reload, 22.3 after; the Q8 pack doubles 20.6). Read from the
+    engine's own source, so a build that does switch transformers for stage 2
+    is left alone.
+    """
+    try:
+        import inspect                                           # noqa: PLC0415
+        src = inspect.getsource(type(pipe).generate)
+    except Exception:                                            # noqa: BLE001
+        return False
+    return src.count("X0Model(") == 1 and "_reload_clean_transformer()" in src
+
+
 def _aggressive_cleanup_before_generate() -> None:
     """Minimize Metal heap fragmentation before pipeline generation."""
     try:
@@ -3971,6 +4048,15 @@ def apply_mlx_cache_policy() -> None:
                       "line": "[mlx] low-RAM streaming: transformer blocks are read from disk as needed and the Metal cache is off — slower per step, far smaller peak."})
             return
         mx.set_cache_limit(int(_MLX_CACHE_LIMIT))
+        # Measurement guard, off unless asked: LTX_MLX_MEMORY_LIMIT_GIB tells
+        # MLX how much it may hold while evaluating, so a profiling run on a
+        # Mac someone is using waits for memory instead of growing into swap.
+        _lim = (os.environ.get("LTX_MLX_MEMORY_LIMIT_GIB") or "").strip()
+        if _lim:
+            try:
+                mx.set_memory_limit(int(float(_lim) * 1024**3))
+            except (TypeError, ValueError):
+                pass
     except Exception as exc:                          # noqa: BLE001
         if not _MLX_CACHE_ANNOUNCED:
             _MLX_CACHE_ANNOUNCED = True
@@ -5474,6 +5560,13 @@ for line in sys.__stdin__:
             # at 2x the sheet resolution. Colorize leaves this False (two-stage),
             # so restore stays byte-identical. Only set the kwarg when the panel
             # asked for it, so the pipeline default still wins otherwise.
+            # Remake: a start picture rides with the control clip. Each entry is
+            # (path, frame index, strength), the engine's own first-frame
+            # conditioning; the reference channel above is untouched. Only set
+            # when the panel sent one, so Colorize / Motion Control / Ingredients
+            # stay byte-identical.
+            if p.get("images"):
+                kwargs["images"] = [(str(i[0]), int(i[1]), float(i[2])) for i in p["images"]]
             if p.get("skip_stage_2"):
                 kwargs["skip_stage_2"] = True
             # Upscale ×2 (v4.11): one pass at the full target size — the
@@ -5511,7 +5604,41 @@ for line in sys.__stdin__:
                     "the ltx-2-mlx pipeline (need a build with skip_stage_2; "
                     "v0.14.8+ has it; the current pin is v0.14.19)."
                 )
-            out_path = pipe.generate_and_save(**kwargs)
+            # Same rule for Remake's start picture: an engine build that cannot
+            # take it would quietly render plain Motion Control (the clip's own
+            # subject comes back). Say so instead.
+            try:
+                import inspect as _insp                              # noqa: PLC0415
+                _params = _insp.signature(pipe.generate_and_save).parameters
+                _takes_images = ("images" in _params or any(
+                    v.kind is _insp.Parameter.VAR_KEYWORD for v in _params.values()))
+            except (TypeError, ValueError):
+                _takes_images = True
+            if p.get("images") and not _takes_images:
+                raise RuntimeError(
+                    "Remake needs an engine that takes a start picture together "
+                    "with the source clip, and this install's engine does not. "
+                    "Update Phosphene, then try again.")
+            # Remake asks for the lean walk (`skip_unused_reload`); every IC
+            # lane can be switched with LTX_IC_SKIP_UNUSED_RELOAD=1, or all of
+            # them back with =0. Same frames either way: the reloaded copy is
+            # not the one stage 2 runs on (see _ic_reload_is_unused).
+            _skip_env = (os.environ.get("LTX_IC_SKIP_UNUSED_RELOAD") or "").strip().lower()
+            _skip_reload = (_skip_env in ("1", "true", "on", "yes")
+                            or (bool(p.get("skip_unused_reload"))
+                                and _skip_env not in ("0", "false", "off", "no")))
+            if _skip_reload and _ic_reload_is_unused(pipe):
+                pipe._reload_clean_transformer = lambda: None
+                emit({"event": "log",
+                      "line": "stage 2 keeps the transformer already loaded; the "
+                              "second copy this engine reads and never uses is "
+                              "not loaded"})
+            _stages_off = _ic_stage_memory(pipe)
+            try:
+                out_path = pipe.generate_and_save(**kwargs)
+            finally:
+                _stages_off()
+            _mlx_mem_summary()
             # Drop the pipeline aggressively — restore jobs are rare and the
             # DiT+VAE cost is substantial; don't cache it like t2v/i2v.
             try:

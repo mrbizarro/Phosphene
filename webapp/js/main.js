@@ -228,6 +228,7 @@ try { formLevelInstall(); } catch (e) {}
 // install_step `first_use`: one report the first time anyone clicks or types
 // on the page (health.js).
 try { armFirstUseReport(); } catch (e) {}
+try { armFirstRunPrefillTag(); } catch (e) {}
 // `/?open_film=<id>` opens that film in the Editor — the link an imported
 // cut answers with (`POST /storyboard/edit/import`), and what the Panel's
 // "Open in editor" sends. An identifier only, never a path; the editor's one
@@ -252,4 +253,28 @@ try { armFirstUseReport(); } catch (e) {}
   };
   if (document.readyState === 'complete') setTimeout(go, 1200);
   else window.addEventListener('load', () => setTimeout(go, 1200), { once: true });
+})();
+// Every text field that holds the user's own words (a prompt, a title, a
+// character or file name) picks its direction from what was typed: Arabic
+// and Hebrew read right to left, English and file paths left to right,
+// even inside a right-to-left page. Technical fields opt out with .mono.
+(() => {
+  const fields = 'textarea, input:not([type]), input[type="text"], input[type="search"]';
+  const mark = (root) => {
+    try {
+      if (root.matches?.(fields) && !root.hasAttribute('dir') && !root.classList.contains('mono')) {
+        root.setAttribute('dir', 'auto');
+      }
+      root.querySelectorAll?.(fields).forEach(el => {
+        if (!el.hasAttribute('dir') && !el.classList.contains('mono')) el.setAttribute('dir', 'auto');
+      });
+    } catch (e) {}
+  };
+  mark(document);
+  // Screens built after boot (modals, the Editor's inspector) get the same rule.
+  try {
+    new MutationObserver((rows) => {
+      for (const r of rows) for (const n of r.addedNodes) if (n.nodeType === 1) mark(n);
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
 })();

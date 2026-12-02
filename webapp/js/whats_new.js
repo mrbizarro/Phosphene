@@ -159,7 +159,7 @@ function wnProSec(r, proUser, opts) {
   if (full && !proUser) {
     body += wnShowcase(r.showcase)
       + `<div class="wn-ask"><p>${wnEsc(WN_ASK)}</p>`
-      + `<a class="wn-ask-link" href="${wnEsc(r.pricing_url || 'https://phosphene.video/pricing/')}" data-utm-campaign="get-pro" data-utm-content="whats-new" target="_blank" rel="noopener">${T('whatsnew.support_phosphene', 'Support Phosphene')} <span aria-hidden="true">↗</span></a></div>`;
+      + `<a class="wn-ask-link" href="${wnEsc(wnPricingUrl(r.pricing_url || 'https://phosphene.video/pricing/'))}" data-utm-campaign="get-pro" data-utm-content="whats-new" target="_blank" rel="noopener">${T('whatsnew.support_phosphene', 'Support Phosphene')} <span aria-hidden="true">↗</span></a></div>`;
   }
   return `<section class="wn-sec wn-sec-pro">${wnSecHead(T('whatsnew.new_in_pro', 'New in Pro'), 'is-pro', (r.pro || []).length)}${body}</section>`;
 }
@@ -172,10 +172,21 @@ function wnProSec(r, proUser, opts) {
 // price, so its line says yuan). Founding always reads "first 100 buyers", never a count, and no other price is
 // shown. Both keep the 5.0.65 tags (utm_medium=whats-new, utm_campaign=get-pro, utm_content=<version>, the closed
 // where word whats_new) and say their plan, which boot.js adds to the anonymous Get Pro count.
-const WN_SITE_LANG = {de: 'de', es: 'es', fr: 'fr', it: 'it', ja: 'ja', ko: 'ko', pt: 'pt', ru: 'ru', zh: 'zh'};
+const WN_SITE_LANG = {de: 'de', es: 'es', fr: 'fr', it: 'it', ja: 'ja', ko: 'ko', pt: 'pt', ru: 'ru', zh: 'zh', tr: 'tr', ar: 'ar', he: 'he'};
+
+// The site path for the page's language. Chinese is chosen by script, not by
+// base tag: zh-TW and zh-HK go to the Traditional page, zh-CN to Simplified.
+function wnSiteLang() {
+  const tag = String(wnLang()).replace('_', '-');
+  const parts = tag.toLowerCase().split('-');
+  if (parts[0] === 'zh') {
+    return parts.slice(1).some(p => ['hant', 'tw', 'hk', 'mo'].includes(p)) ? 'zh-hant' : 'zh';
+  }
+  return WN_SITE_LANG[parts[0]];
+}
 
 function wnPricingUrl(url) {
-  const seg = WN_SITE_LANG[String(wnLang()).toLowerCase().split('-')[0]];
+  const seg = wnSiteLang();
   try {
     const u = new URL(url || 'https://phosphene.video/pricing/');
     if (seg && u.hostname === 'phosphene.video' && u.pathname.startsWith('/pricing')) u.pathname = '/' + seg + u.pathname;
@@ -221,7 +232,7 @@ function wnNowPro(d) {
   // The Pro page, tagged utm_medium=whats-new&utm_campaign=get-pro&utm_content=<version> (siteLinkApply adds them from
   // these data- attributes; data-pro-where keeps the anonymous Get Pro count on its closed word, whats_new).
   const proUrl = (n.cta && n.cta.url) || n.pro_url || d.pricing_url;
-  const proPage = wnEsc(proUrl);
+  const proPage = wnEsc(wnPricingUrl(proUrl));
   const tag = ` data-utm-medium="whats-new" data-utm-content="${wnEsc(d.version || '')}" data-pro-where="whats_new" target="_blank" rel="noopener"`;
   const cta = !proUser && n.cta ? wnOffer(proUrl, tag) : '';
   const memberLink = proUser
@@ -257,7 +268,7 @@ function wnTake(c, pro, title, proUser, heading) {
   if (!c) return '';
   const label = String(c.label || (pro ? 'Pro' : '')).replace(/^Pro:\s*/, '').replace(/^Pro$/, T('whatsnew.with_pro', 'With Pro'));
   const link = pro && !proUser
-    ? ` <a class="dlg-link" href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="how-take" target="_blank" rel="noopener">${T('whatsnew.about_pro', 'About Pro')} <span aria-hidden="true">↗</span></a>` : '';
+    ? ` <a class="dlg-link" href="${wnEsc(wnPricingUrl('https://phosphene.video/pricing/#plans'))}" data-utm-campaign="get-pro" data-utm-content="how-take" target="_blank" rel="noopener">${T('whatsnew.about_pro', 'About Pro')} <span aria-hidden="true">↗</span></a>` : '';
   return `<figure class="wn-take${pro ? ' is-pro' : ''}" style="--ar:${wnShape(c).ar.toFixed(4)}">${wnMedia(c, c.label || title)}`
     + '<figcaption>' + (heading ? `<h4 class="wn-feat-t">${wnEsc(heading)}</h4>` : '')
     + (heading && !pro ? '' : `<strong class="wn-take-l">${pro ? '<span class="pro-tag is-lead">Pro</span>' : ''}${wnEsc(label)}</strong>`)
