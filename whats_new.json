@@ -4945,10 +4945,752 @@
       }
     }
   },
-  "5.0.99": {"date": "2026-12-01", "silent": true},
-  "5.0.100": {"date": "2026-12-01", "silent": true},
-  "5.0.101": {"date": "2026-12-01", "silent": true},
-  "5.0.102": {"date": "2026-12-02", "silent": true},
-  "5.0.103": {"date": "2026-12-02", "headline": "Train a character that holds a face on Macs with 48 GB.", "section": "Fixes", "free": ["Train Character on a Mac with 48 to 63 GB: High now learns a face the same way as on 64 GB Macs. With 20 to 30 photos it takes several hours, so leave it running overnight.", "Training needs much less memory, and the character comes out just as good. On 64 GB Macs, High no longer slows the whole Mac down while it trains.", "The Train Character screen says in plain words what Quick, Medium and High give on your Mac: a look, a style or a face."], "i18n": {"de": {"headline": "Charaktere, die ein Gesicht halten, jetzt auf Macs mit 48 GB trainieren.", "section": "Fehlerbehebungen", "free": ["Charakter trainieren mit 48 bis 63 GB: Hoch lernt ein Gesicht jetzt wie auf Macs mit 64 GB. Mit 20 bis 30 Fotos dauert es Stunden, am besten über Nacht.", "Das Training braucht viel weniger Speicher, und der Charakter wird genauso gut. Auf Macs mit 64 GB bremst Hoch beim Training nicht mehr den ganzen Mac aus.", "Der Bildschirm Charakter trainieren sagt in einfachen Worten, was Schnell, Mittel und Hoch auf deinem Mac ergeben: einen Look, einen Stil oder ein Gesicht."]}, "es": {"headline": "Entrena en Macs de 48 GB un personaje que mantiene el rostro.", "section": "Correcciones", "free": ["Entrenar personaje en un Mac de 48 a 63 GB: Alta ahora aprende un rostro igual que en los Mac de 64 GB. Con 20 a 30 fotos tarda varias horas, así que déjalo funcionando por la noche.", "El entrenamiento necesita mucha menos memoria y el personaje sale igual de bien. En los Mac de 64 GB, Alta ya no ralentiza todo el Mac mientras entrena.", "La pantalla Entrenar personaje explica con palabras sencillas qué da Rápida, Media y Alta en tu Mac: un aspecto, un estilo o un rostro."]}, "fr": {"headline": "Entraînez un personnage qui garde son visage sur les Mac de 48 Go.", "section": "Corrections", "free": ["Entraîner un personnage avec 48 à 63 Go : Haute apprend désormais un visage comme sur les Mac de 64 Go. Avec 20 à 30 photos, comptez plusieurs heures : lancez-le pour la nuit.", "L'entraînement demande beaucoup moins de mémoire, et le personnage est tout aussi réussi. Sur les Mac de 64 Go, Haute ne ralentit plus tout le Mac pendant l'entraînement.", "L'écran Entraîner un personnage explique simplement ce que donnent Rapide, Moyenne et Haute sur votre Mac : un look, un style ou un visage."]}, "it": {"headline": "Addestra sui Mac da 48 GB un personaggio che mantiene il volto.", "section": "Correzioni", "free": ["Addestra personaggio su un Mac da 48 a 63 GB: Alta ora impara un volto come sui Mac da 64 GB. Con 20-30 foto ci vogliono diverse ore, quindi lascialo lavorare di notte.", "L'addestramento richiede molta meno memoria e il personaggio viene altrettanto bene. Sui Mac da 64 GB, Alta non rallenta più tutto il Mac durante l'addestramento.", "La schermata Addestra personaggio spiega in parole semplici cosa danno Rapida, Media e Alta sul tuo Mac: un aspetto, uno stile o un volto."]}, "ja": {"headline": "48 GBのMacでも、顔を保つキャラクターを学習できます。", "section": "修正", "free": ["48〜63 GBのMacでキャラクターを学習：ハイが64 GBのMacと同じ方法で顔を学習するようになりました。写真20〜30枚で数時間かかるので、夜のあいだに実行しておくのがおすすめです。", "学習に必要なメモリが大幅に減り、仕上がりのキャラクターは変わらず良好です。64 GBのMacでも、ハイの学習中にMac全体が重くなりません。", "キャラクターを学習の画面で、クイック・ミディアム・ハイがあなたのMacで何を生むか（雰囲気、スタイル、顔）をわかりやすく説明します。"]}, "ko": {"headline": "48 GB Mac에서도 얼굴을 유지하는 캐릭터를 학습할 수 있어요.", "section": "수정 사항", "free": ["48~63 GB Mac에서 캐릭터 학습: 이제 High가 64 GB Mac과 같은 방식으로 얼굴을 학습해요. 사진 20~30장이면 몇 시간이 걸리니 밤새 실행해 두세요.", "학습에 필요한 메모리가 크게 줄었고, 캐릭터는 똑같이 잘 나와요. 64 GB Mac에서도 High로 학습하는 동안 Mac 전체가 느려지지 않아요.", "캐릭터 학습 화면이 Quick, 중간, High가 내 Mac에서 무엇을 만들어 주는지(분위기, 스타일, 얼굴) 쉬운 말로 알려 줘요."]}, "pt": {"headline": "Treine em Macs de 48 GB um personagem que mantém o rosto.", "section": "Correções", "free": ["Treinar personagem num Mac de 48 a 63 GB: Alta agora aprende um rosto da mesma forma que nos Macs de 64 GB. Com 20 a 30 fotos leva várias horas, então deixe rodando durante a noite.", "O treino precisa de muito menos memória, e o personagem sai igualmente bom. Nos Macs de 64 GB, Alta não deixa mais o Mac inteiro lento enquanto treina.", "A tela Treinar personagem diz em palavras simples o que Rápida, Média e Alta dão no seu Mac: um visual, um estilo ou um rosto."]}, "ru": {"headline": "Персонаж, который сохраняет лицо, теперь обучается на Mac с 48 ГБ.", "section": "Исправления", "free": ["«Обучить персонажа» на Mac с памятью от 48 до 63 ГБ: «Высокое» теперь изучает лицо так же, как на Mac с 64 ГБ. С 20 или 30 фото это занимает несколько часов, так что лучше оставить на ночь.", "Обучению нужно гораздо меньше памяти, а персонаж получается таким же хорошим. На Mac с 64 ГБ «Высокое» больше не тормозит весь Mac во время обучения.", "Экран «Обучить персонажа» простыми словами объясняет, что дают «Быстрое», «Среднее» и «Высокое» на вашем Mac: образ, стиль или лицо."]}, "zh-Hans": {"headline": "48 GB 的 Mac 也能训练出保持面部的角色。", "section": "修复", "free": ["在 48 到 63 GB 的 Mac 上训练角色：“高”现在和 64 GB 的 Mac 一样学习面部。20 到 30 张照片需要几个小时，适合放着过夜运行。", "训练所需内存大大减少，角色效果一样好。在 64 GB 的 Mac 上，用“高”训练时整台 Mac 也不再变慢。", "“训练角色”界面用简单的话说明“快速”“中等”“高”在你的 Mac 上能得到什么：一种感觉、一种风格，还是一张脸。"]}, "tr": {"headline": "Yüzü koruyan bir karakteri artık 48 GB Mac'lerde de eğit.", "section": "Düzeltmeler", "free": ["Karakter eğit, 48 ila 63 GB Mac'te: Yüksek artık bir yüzü 64 GB Mac'lerdeki gibi öğreniyor. 20 ila 30 fotoğrafla birkaç saat sürer, gece boyunca çalışır bırak.", "Eğitim çok daha az bellek kullanıyor ve karakter aynı kalitede çıkıyor. 64 GB Mac'lerde Yüksek eğitirken artık tüm Mac'i yavaşlatmıyor.", "Karakter eğit ekranı Hızlı, Orta ve Yüksek'in Mac'inde ne verdiğini sade sözlerle söylüyor: bir görünüm, bir stil ya da bir yüz."]}, "ar": {"headline": "درّب شخصية تحافظ على الوجه الآن على أجهزة Mac بذاكرة 48 GB.", "section": "إصلاحات", "free": ["تدريب شخصية على Mac بذاكرة من 48 إلى 63 GB: الخيار عالي يتعلّم الوجه الآن كما على أجهزة 64 GB. مع 20 إلى 30 صورة يستغرق عدة ساعات، فاتركه يعمل طوال الليل.", "التدريب يحتاج إلى ذاكرة أقل بكثير، والشخصية تخرج بالجودة نفسها. على أجهزة 64 GB لم يعد عالي يُبطئ الجهاز كله أثناء التدريب.", "شاشة تدريب شخصية تقول بكلمات بسيطة ما يقدّمه سريع ومتوسط وعالي على جهازك: مظهر أو أسلوب أو وجه."]}, "zh-Hant": {"headline": "現在 48 GB 的 Mac 也能訓練出記得住臉的角色。", "section": "修正", "free": ["在 48 至 63 GB 的 Mac 上訓練角色：「高」現在學習臉部的方式與 64 GB 的 Mac 相同。用 20 至 30 張照片需要數小時，適合整晚讓它跑。", "訓練所需的記憶體少了很多，角色品質一樣好。在 64 GB 的 Mac 上，「高」訓練時不再拖慢整台 Mac。", "「訓練角色」畫面會用簡單的話說明「快速」、「中等」和「高」在你的 Mac 上能得到什麼：一種外觀、一種風格或一張臉。"]}}},
-  "5.0.104": {"date": "2026-12-02", "headline": "Remake: put someone new in your own video. In Pro: faster Remake, two quick Hailuo H3 drafts and Smart captions.", "section": "New for everyone: Remake", "free": ["Remake, under Video and Remix: bring a short video and choose who should be in it. The movement, the camera and the place stay.", "Put a person in from one photo, change the first frame in words, or bring your own picture. Vertical and landscape videos keep their shape.", "Pick the model: LTX-2.5 is quick, and Better adds sharper faces. Hailuo H3 High quality gives the best faces and lips. Your video's own sound is kept.", "Captions in the Editor: Make captions writes subtitles from the sound. Export them as an SRT file, or as a copy of the video with the words on it.", "Phosphene now speaks Traditional Chinese, Turkish and Arabic.", "New here? One click on the first screen makes your first video, with sound.", "The Update button glows softly when a new version is waiting."], "pro": [], "pro_perks": ["h3-remake-fast", "h3-fast-draft", "h3-quick-draft", "smart-captions"], "i18n": {"de": {"headline": "Remake: Setz jemand Neues in dein eigenes Video. In Pro: schnelleres Remake, zwei schnelle Hailuo-H3-Entwürfe und Intelligente Untertitel.", "section": "Neu für alle: Remake", "free": ["Remake, unter Video und Remix: Bring ein kurzes Video mit und wähle, wer darin vorkommen soll. Bewegung, Kamera und Ort bleiben.", "Setz eine Person aus einem einzigen Foto ein, ändere das erste Bild mit Worten oder bring dein eigenes Bild mit. Hoch- und Querformat behalten ihre Form.", "Wähle das Modell: LTX-2.5 ist schnell, und Besser sorgt für schärfere Gesichter. Hailuo H3 in Hohe Qualität liefert die besten Gesichter und Lippen. Der Originalton deines Videos bleibt erhalten.", "Untertitel im Editor: Untertitel erstellen schreibt Untertitel aus dem Ton. Exportiere sie als SRT-Datei oder als Kopie des Videos mit eingeblendetem Text.", "Phosphene spricht jetzt Traditionelles Chinesisch, Türkisch und Arabisch.", "Neu hier? Ein Klick auf dem ersten Bildschirm macht dein erstes Video, mit Ton.", "Der Button Aktualisieren leuchtet sanft, wenn eine neue Version bereitsteht."], "pro": []}, "es": {"headline": "Remake: pon a alguien nuevo en tu propio vídeo. En Pro: Remake más rápido, dos borradores rápidos de Hailuo H3 y Subtítulos inteligentes.", "section": "Novedad para todos: Remake", "free": ["Remake, en Video y Remix: trae un vídeo corto y elige quién debe salir en él. El movimiento, la cámara y el lugar se mantienen.", "Pon a una persona a partir de una sola foto, cambia el primer fotograma con palabras o usa tu propia imagen. Los vídeos verticales y horizontales mantienen su forma.", "Elige el modelo: LTX-2.5 es rápido, y Mejor da rostros más nítidos. Hailuo H3 en Alta calidad ofrece los mejores rostros y labios. Se conserva el sonido original de tu vídeo.", "Subtítulos en el Editor: Crear subtítulos los escribe a partir del sonido. Expórtalos como archivo SRT o como una copia del vídeo con el texto encima.", "Phosphene ahora habla chino tradicional, turco y árabe.", "¿Eres nuevo? Un clic en la primera pantalla crea tu primer vídeo, con sonido.", "El botón Actualizar brilla suavemente cuando hay una versión nueva esperando."], "pro": []}, "fr": {"headline": "Remake : mettez quelqu’un de nouveau dans votre propre vidéo. Dans Pro : un Remake plus rapide, deux brouillons rapides Hailuo H3 et les Sous-titres intelligents.", "section": "Nouveau pour tous : Remake", "free": ["Remake, dans Vidéo et Remix : apportez une courte vidéo et choisissez qui doit y apparaître. Le mouvement, la caméra et le lieu restent.", "Ajoutez une personne à partir d’une seule photo, changez la première image avec des mots ou utilisez votre propre image. Les vidéos verticales et horizontales gardent leur format.", "Choisissez le modèle : LTX-2.5 est rapide, et Meilleure donne des visages plus nets. Hailuo H3 en Haute qualité offre les meilleurs visages et lèvres. Le son d’origine de votre vidéo est conservé.", "Sous-titres dans l’Éditeur : Créer les sous-titres les écrit à partir du son. Exportez-les en fichier SRT, ou en copie de la vidéo avec le texte incrusté.", "Phosphene parle désormais chinois traditionnel, turc et arabe.", "Nouveau ici ? Un clic sur le premier écran crée votre première vidéo, avec le son.", "Le bouton Mettre à jour brille doucement quand une nouvelle version vous attend."], "pro": []}, "it": {"headline": "Remake: metti qualcuno di nuovo nel tuo video. In Pro: Remake più veloce, due bozze rapide di Hailuo H3 e Sottotitoli intelligenti.", "section": "Novità per tutti: Remake", "free": ["Remake, in Video e Remix: porta un video breve e scegli chi deve comparire. Il movimento, la camera e il luogo restano.", "Inserisci una persona da una sola foto, cambia il primo fotogramma a parole o usa una tua immagine. I video verticali e orizzontali mantengono il loro formato.", "Scegli il modello: LTX-2.5 è veloce, e Migliore rende i volti più nitidi. Hailuo H3 in Alta qualità dà i volti e le labbra migliori. Il suono originale del video resta.", "Sottotitoli nell’Editor: Crea sottotitoli li scrive a partire dal suono. Esportali come file SRT o come copia del video con il testo sopra.", "Phosphene ora parla cinese tradizionale, turco e arabo.", "Sei nuovo? Un clic nella prima schermata crea il tuo primo video, con il suono.", "Il pulsante Aggiorna si illumina piano quando c’è una nuova versione in attesa."], "pro": []}, "ja": {"headline": "リメイク：自分の動画に別の人を登場させられます。Pro では、より速いリメイク、Hailuo H3 の2種類の速いドラフト、スマート字幕。", "section": "すべての方へ：リメイク", "free": ["リメイクは「動画」の「リミックス」にあります。短い動画を用意して、誰を登場させるかを選ぶだけ。動き、カメラ、場所はそのままです。", "写真1枚から人物を入れる、最初のフレームを言葉で変える、自分の画像を使う、から選べます。縦長も横長も、動画の形はそのままです。", "モデルを選べます：LTX-2.5 は速く、「高品質」なら顔がよりくっきり。Hailuo H3 の「高画質」は顔と口元が最もきれいです。元の動画の音はそのまま残ります。", "エディターで字幕：「字幕を作成」で音声から字幕を作ります。SRT ファイルとして、または文字入りの動画のコピーとして書き出せます。", "Phosphene が繁体字中国語、トルコ語、アラビア語に対応しました。", "はじめての方へ：最初の画面でワンクリックするだけで、音付きの最初の動画ができます。", "新しいバージョンがあると、「アップデート」ボタンがやさしく光ります。"], "pro": []}, "ko": {"headline": "리메이크: 내 영상에 새로운 사람을 넣어 보세요. Pro에서는 더 빠른 리메이크, Hailuo H3 빠른 초안 두 가지, 스마트 자막.", "section": "모두를 위한 새 기능: 리메이크", "free": ["리메이크는 영상의 리믹스 아래에 있어요. 짧은 영상을 가져와 누가 나올지 고르세요. 움직임, 카메라, 장소는 그대로예요.", "사진 한 장으로 사람을 넣거나, 첫 프레임을 말로 바꾸거나, 직접 이미지를 가져오세요. 세로 영상과 가로 영상 모두 형태가 그대로 유지돼요.", "모델을 고르세요: LTX-2.5는 빠르고, 고화질을 고르면 얼굴이 더 선명해져요. Hailuo H3 고화질은 얼굴과 입술이 가장 좋아요. 영상의 원래 소리는 그대로 남아요.", "편집기의 자막: 자막 만들기가 소리를 듣고 자막을 써요. SRT 파일로 내보내거나, 자막이 들어간 영상 사본으로 내보낼 수 있어요.", "Phosphene이 이제 중국어 번체, 터키어, 아랍어를 지원해요.", "처음이세요? 첫 화면에서 한 번만 클릭하면 소리까지 있는 첫 영상이 만들어져요.", "새 버전이 기다리고 있으면 업데이트 버튼이 은은하게 빛나요."], "pro": []}, "pt": {"headline": "Remake: coloque alguém novo no seu próprio vídeo. No Pro: Remake mais rápido, dois rascunhos rápidos do Hailuo H3 e Legendas inteligentes.", "section": "Novidade para todos: Remake", "free": ["Remake, em Vídeo e Remix: traga um vídeo curto e escolha quem deve aparecer nele. O movimento, a câmera e o lugar continuam.", "Coloque uma pessoa a partir de uma única foto, mude o primeiro quadro com palavras ou traga sua própria imagem. Vídeos verticais e horizontais mantêm o formato.", "Escolha o modelo: LTX-2.5 é rápido, e Melhor deixa os rostos mais nítidos. Hailuo H3 em Alta qualidade dá os melhores rostos e lábios. O som original do seu vídeo é mantido.", "Legendas no Editor: Criar legendas escreve as legendas a partir do som. Exporte como arquivo SRT ou como uma cópia do vídeo com o texto na tela.", "O Phosphene agora fala chinês tradicional, turco e árabe.", "É novo aqui? Um clique na primeira tela cria seu primeiro vídeo, com som.", "O botão Atualizar brilha de leve quando uma nova versão está esperando."], "pro": []}, "ru": {"headline": "«Ремейк»: поставьте нового человека в своё видео. В Pro: более быстрый «Ремейк», два быстрых черновика Hailuo H3 и «Умные субтитры».", "section": "Новое для всех: «Ремейк»", "free": ["«Ремейк» находится в «Видео», в разделе «Ремикс»: возьмите короткое видео и выберите, кто должен в нём быть. Движение, камера и место остаются.", "Добавьте человека по одному фото, измените первый кадр словами или возьмите свою картинку. Вертикальные и горизонтальные видео сохраняют форму.", "Выберите модель: LTX-2.5 работает быстро, а «Лучше» даёт более чёткие лица. Hailuo H3 в режиме «Высокое качество» даёт лучшие лица и губы. Родной звук вашего видео сохраняется.", "Субтитры в «Редакторе»: «Создать субтитры» пишет субтитры по звуку. Экспортируйте их файлом SRT или копией видео с текстом в кадре.", "Phosphene теперь говорит на традиционном китайском, турецком и арабском.", "Впервые здесь? Один клик на первом экране создаёт ваше первое видео, со звуком.", "Кнопка «Обновить» мягко светится, когда ждёт новая версия."], "pro": []}, "zh-Hans": {"headline": "重制：把新的人放进你自己的视频里。Pro 版：更快的重制、两种快速 Hailuo H3 草稿和智能字幕。", "section": "人人可用的新功能：重制", "free": ["重制在“视频”的“混剪”分区里：上传一段短视频，选择谁出现在里面。动作、镜头和场景都保持不变。", "可以用一张照片放入一个人，用文字修改第一帧，或使用你自己的图片。竖屏和横屏视频都保持原有比例。", "选择模型：LTX-2.5 速度快，“更好”让人脸更清晰。Hailuo H3 的“高画质”人脸和口型效果最好。视频原有的声音会保留。", "编辑器中的字幕：“生成字幕”会根据声音写出字幕。可以导出为 SRT 文件，或导出一份带字幕的视频副本。", "Phosphene 现在支持繁体中文、土耳其语和阿拉伯语。", "第一次用？在第一个界面点一下，就能做出你的第一个视频，带声音。", "有新版本等待安装时，“更新”按钮会柔和地发光。"], "pro": []}, "tr": {"headline": "Yeniden yap: Kendi videona yeni birini koy. Pro’da: daha hızlı Yeniden yap, iki hızlı Hailuo H3 taslağı ve Akıllı altyazı.", "section": "Herkes için yeni: Yeniden yap", "free": ["Yeniden yap, Video’da Remix altında: Kısa bir video getir ve içinde kimin olacağını seç. Hareket, kamera ve mekân aynı kalır.", "Tek bir fotoğraftan birini ekle, ilk kareyi sözcüklerle değiştir ya da kendi görselini getir. Dikey ve yatay videolar biçimini korur.", "Modeli seç: LTX-2.5 hızlıdır, Daha iyi ise yüzleri daha net yapar. Hailuo H3 Yüksek kalite en iyi yüzleri ve dudakları verir. Videonun kendi sesi korunur.", "Düzenleyici’de altyazılar: Altyazı oluştur, sesten altyazı yazar. Bunları SRT dosyası olarak ya da yazıların üzerinde olduğu bir video kopyası olarak dışa aktar.", "Phosphene artık Geleneksel Çince, Türkçe ve Arapça konuşuyor.", "Yeni misin? İlk ekranda tek bir tıkla ilk videon sesiyle birlikte hazır.", "Yeni bir sürüm beklerken Güncelle düğmesi hafifçe parlar."], "pro": []}, "ar": {"headline": "إعادة الصنع: ضع شخصًا جديدًا في الفيديو الخاص بك. وفي Pro: إعادة صنع أسرع، ومسودتان سريعتان من Hailuo H3، وترجمة ذكية.", "section": "جديد للجميع: إعادة الصنع", "free": ["«إعادة الصنع» ضمن «الفيديو» في قسم «الدمج»: أحضر فيديو قصيرًا واختر من يظهر فيه. تبقى الحركة والكاميرا والمكان كما هي.", "أضف شخصًا من صورة واحدة، أو غيّر الإطار الأول بالكلمات، أو أحضر صورتك الخاصة. تحافظ مقاطع الفيديو العمودية والأفقية على شكلها.", "اختر النموذج: LTX-2.5 سريع، و«أفضل» يمنح وجوهًا أوضح. أما «جودة عالية» في Hailuo H3 فتعطي أفضل الوجوه والشفاه. ويبقى الصوت الأصلي للفيديو.", "الترجمة في «المحرّر»: يكتب «إنشاء الترجمة» النص من الصوت. صدّرها كملف SRT، أو كنسخة من الفيديو تظهر عليها الكلمات.", "يتحدث Phosphene الآن الصينية التقليدية والتركية والعربية.", "جديد هنا؟ نقرة واحدة في الشاشة الأولى تصنع أول فيديو لك، مع الصوت.", "يتوهج زر «تحديث» بلطف عندما يكون هناك إصدار جديد بانتظارك."], "pro": []}, "zh-Hant": {"headline": "重製：把新的人放進你自己的影片。Pro 版：更快的重製、兩種快速 Hailuo H3 草稿，以及智慧字幕。", "section": "人人可用的新功能：重製", "free": ["「重製」位於「影片」的「重混」中：帶來一段短片，選擇誰要出現在裡面。動作、鏡頭和場景都維持不變。", "可以用一張照片放入一個人、用文字改變第一個影格，或使用你自己的圖片。直式與橫式影片都會保持原本的比例。", "選擇模型：LTX-2.5 速度快，「更好」讓臉部更清晰。Hailuo H3「高畫質」的臉部和嘴型效果最好。影片原本的聲音會保留。", "編輯器裡的字幕：「製作字幕」會根據聲音寫出字幕。可匯出成 SRT 檔，或匯出一份字幕直接顯示在畫面上的影片副本。", "Phosphene 現在支援繁體中文、土耳其文和阿拉伯文。", "第一次使用？在第一個畫面按一下，就能做出你的第一支影片，還有聲音。", "有新版本等著安裝時，「更新」按鈕會柔和地發光。"], "pro": []}}}
+  "5.0.99": {
+    "date": "2026-12-01",
+    "silent": true
+  },
+  "5.0.100": {
+    "date": "2026-12-01",
+    "silent": true
+  },
+  "5.0.101": {
+    "date": "2026-12-01",
+    "silent": true
+  },
+  "5.0.102": {
+    "date": "2026-12-02",
+    "silent": true
+  },
+  "5.0.103": {
+    "date": "2026-12-02",
+    "headline": "Train a character that holds a face on Macs with 48 GB.",
+    "section": "Fixes",
+    "free": [
+      "Train Character on a Mac with 48 to 63 GB: High now learns a face the same way as on 64 GB Macs. With 20 to 30 photos it takes several hours, so leave it running overnight.",
+      "Training needs much less memory, and the character comes out just as good. On 64 GB Macs, High no longer slows the whole Mac down while it trains.",
+      "The Train Character screen says in plain words what Quick, Medium and High give on your Mac: a look, a style or a face."
+    ],
+    "i18n": {
+      "de": {
+        "headline": "Charaktere, die ein Gesicht halten, jetzt auf Macs mit 48 GB trainieren.",
+        "section": "Fehlerbehebungen",
+        "free": [
+          "Charakter trainieren mit 48 bis 63 GB: Hoch lernt ein Gesicht jetzt wie auf Macs mit 64 GB. Mit 20 bis 30 Fotos dauert es Stunden, am besten über Nacht.",
+          "Das Training braucht viel weniger Speicher, und der Charakter wird genauso gut. Auf Macs mit 64 GB bremst Hoch beim Training nicht mehr den ganzen Mac aus.",
+          "Der Bildschirm Charakter trainieren sagt in einfachen Worten, was Schnell, Mittel und Hoch auf deinem Mac ergeben: einen Look, einen Stil oder ein Gesicht."
+        ]
+      },
+      "es": {
+        "headline": "Entrena en Macs de 48 GB un personaje que mantiene el rostro.",
+        "section": "Correcciones",
+        "free": [
+          "Entrenar personaje en un Mac de 48 a 63 GB: Alta ahora aprende un rostro igual que en los Mac de 64 GB. Con 20 a 30 fotos tarda varias horas, así que déjalo funcionando por la noche.",
+          "El entrenamiento necesita mucha menos memoria y el personaje sale igual de bien. En los Mac de 64 GB, Alta ya no ralentiza todo el Mac mientras entrena.",
+          "La pantalla Entrenar personaje explica con palabras sencillas qué da Rápida, Media y Alta en tu Mac: un aspecto, un estilo o un rostro."
+        ]
+      },
+      "fr": {
+        "headline": "Entraînez un personnage qui garde son visage sur les Mac de 48 Go.",
+        "section": "Corrections",
+        "free": [
+          "Entraîner un personnage avec 48 à 63 Go : Haute apprend désormais un visage comme sur les Mac de 64 Go. Avec 20 à 30 photos, comptez plusieurs heures : lancez-le pour la nuit.",
+          "L'entraînement demande beaucoup moins de mémoire, et le personnage est tout aussi réussi. Sur les Mac de 64 Go, Haute ne ralentit plus tout le Mac pendant l'entraînement.",
+          "L'écran Entraîner un personnage explique simplement ce que donnent Rapide, Moyenne et Haute sur votre Mac : un look, un style ou un visage."
+        ]
+      },
+      "it": {
+        "headline": "Addestra sui Mac da 48 GB un personaggio che mantiene il volto.",
+        "section": "Correzioni",
+        "free": [
+          "Addestra personaggio su un Mac da 48 a 63 GB: Alta ora impara un volto come sui Mac da 64 GB. Con 20-30 foto ci vogliono diverse ore, quindi lascialo lavorare di notte.",
+          "L'addestramento richiede molta meno memoria e il personaggio viene altrettanto bene. Sui Mac da 64 GB, Alta non rallenta più tutto il Mac durante l'addestramento.",
+          "La schermata Addestra personaggio spiega in parole semplici cosa danno Rapida, Media e Alta sul tuo Mac: un aspetto, uno stile o un volto."
+        ]
+      },
+      "ja": {
+        "headline": "48 GBのMacでも、顔を保つキャラクターを学習できます。",
+        "section": "修正",
+        "free": [
+          "48〜63 GBのMacでキャラクターを学習：ハイが64 GBのMacと同じ方法で顔を学習するようになりました。写真20〜30枚で数時間かかるので、夜のあいだに実行しておくのがおすすめです。",
+          "学習に必要なメモリが大幅に減り、仕上がりのキャラクターは変わらず良好です。64 GBのMacでも、ハイの学習中にMac全体が重くなりません。",
+          "キャラクターを学習の画面で、クイック・ミディアム・ハイがあなたのMacで何を生むか（雰囲気、スタイル、顔）をわかりやすく説明します。"
+        ]
+      },
+      "ko": {
+        "headline": "48 GB Mac에서도 얼굴을 유지하는 캐릭터를 학습할 수 있어요.",
+        "section": "수정 사항",
+        "free": [
+          "48~63 GB Mac에서 캐릭터 학습: 이제 High가 64 GB Mac과 같은 방식으로 얼굴을 학습해요. 사진 20~30장이면 몇 시간이 걸리니 밤새 실행해 두세요.",
+          "학습에 필요한 메모리가 크게 줄었고, 캐릭터는 똑같이 잘 나와요. 64 GB Mac에서도 High로 학습하는 동안 Mac 전체가 느려지지 않아요.",
+          "캐릭터 학습 화면이 Quick, 중간, High가 내 Mac에서 무엇을 만들어 주는지(분위기, 스타일, 얼굴) 쉬운 말로 알려 줘요."
+        ]
+      },
+      "pt": {
+        "headline": "Treine em Macs de 48 GB um personagem que mantém o rosto.",
+        "section": "Correções",
+        "free": [
+          "Treinar personagem num Mac de 48 a 63 GB: Alta agora aprende um rosto da mesma forma que nos Macs de 64 GB. Com 20 a 30 fotos leva várias horas, então deixe rodando durante a noite.",
+          "O treino precisa de muito menos memória, e o personagem sai igualmente bom. Nos Macs de 64 GB, Alta não deixa mais o Mac inteiro lento enquanto treina.",
+          "A tela Treinar personagem diz em palavras simples o que Rápida, Média e Alta dão no seu Mac: um visual, um estilo ou um rosto."
+        ]
+      },
+      "ru": {
+        "headline": "Персонаж, который сохраняет лицо, теперь обучается на Mac с 48 ГБ.",
+        "section": "Исправления",
+        "free": [
+          "«Обучить персонажа» на Mac с памятью от 48 до 63 ГБ: «Высокое» теперь изучает лицо так же, как на Mac с 64 ГБ. С 20 или 30 фото это занимает несколько часов, так что лучше оставить на ночь.",
+          "Обучению нужно гораздо меньше памяти, а персонаж получается таким же хорошим. На Mac с 64 ГБ «Высокое» больше не тормозит весь Mac во время обучения.",
+          "Экран «Обучить персонажа» простыми словами объясняет, что дают «Быстрое», «Среднее» и «Высокое» на вашем Mac: образ, стиль или лицо."
+        ]
+      },
+      "zh-Hans": {
+        "headline": "48 GB 的 Mac 也能训练出保持面部的角色。",
+        "section": "修复",
+        "free": [
+          "在 48 到 63 GB 的 Mac 上训练角色：“高”现在和 64 GB 的 Mac 一样学习面部。20 到 30 张照片需要几个小时，适合放着过夜运行。",
+          "训练所需内存大大减少，角色效果一样好。在 64 GB 的 Mac 上，用“高”训练时整台 Mac 也不再变慢。",
+          "“训练角色”界面用简单的话说明“快速”“中等”“高”在你的 Mac 上能得到什么：一种感觉、一种风格，还是一张脸。"
+        ]
+      },
+      "tr": {
+        "headline": "Yüzü koruyan bir karakteri artık 48 GB Mac'lerde de eğit.",
+        "section": "Düzeltmeler",
+        "free": [
+          "Karakter eğit, 48 ila 63 GB Mac'te: Yüksek artık bir yüzü 64 GB Mac'lerdeki gibi öğreniyor. 20 ila 30 fotoğrafla birkaç saat sürer, gece boyunca çalışır bırak.",
+          "Eğitim çok daha az bellek kullanıyor ve karakter aynı kalitede çıkıyor. 64 GB Mac'lerde Yüksek eğitirken artık tüm Mac'i yavaşlatmıyor.",
+          "Karakter eğit ekranı Hızlı, Orta ve Yüksek'in Mac'inde ne verdiğini sade sözlerle söylüyor: bir görünüm, bir stil ya da bir yüz."
+        ]
+      },
+      "ar": {
+        "headline": "درّب شخصية تحافظ على الوجه الآن على أجهزة Mac بذاكرة 48 GB.",
+        "section": "إصلاحات",
+        "free": [
+          "تدريب شخصية على Mac بذاكرة من 48 إلى 63 GB: الخيار عالي يتعلّم الوجه الآن كما على أجهزة 64 GB. مع 20 إلى 30 صورة يستغرق عدة ساعات، فاتركه يعمل طوال الليل.",
+          "التدريب يحتاج إلى ذاكرة أقل بكثير، والشخصية تخرج بالجودة نفسها. على أجهزة 64 GB لم يعد عالي يُبطئ الجهاز كله أثناء التدريب.",
+          "شاشة تدريب شخصية تقول بكلمات بسيطة ما يقدّمه سريع ومتوسط وعالي على جهازك: مظهر أو أسلوب أو وجه."
+        ]
+      },
+      "zh-Hant": {
+        "headline": "現在 48 GB 的 Mac 也能訓練出記得住臉的角色。",
+        "section": "修正",
+        "free": [
+          "在 48 至 63 GB 的 Mac 上訓練角色：「高」現在學習臉部的方式與 64 GB 的 Mac 相同。用 20 至 30 張照片需要數小時，適合整晚讓它跑。",
+          "訓練所需的記憶體少了很多，角色品質一樣好。在 64 GB 的 Mac 上，「高」訓練時不再拖慢整台 Mac。",
+          "「訓練角色」畫面會用簡單的話說明「快速」、「中等」和「高」在你的 Mac 上能得到什麼：一種外觀、一種風格或一張臉。"
+        ]
+      }
+    }
+  },
+  "5.0.104": {
+    "silent": true,
+    "date": "2026-12-02"
+  },
+  "5.0.105": {
+    "date": "2026-12-02",
+    "headline": "Remake: put someone new in your own video. In Pro: faster Remake, two quick Hailuo H3 drafts and Smart captions.",
+    "section": "New for everyone: Remake",
+    "free": [
+      "Remake, under Video and Remix: bring a short video and choose who should be in it. The movement, the camera and the place stay.",
+      "Put a person in from one photo, change the first frame in words, or bring your own picture. Vertical and landscape videos keep their shape.",
+      "Pick the model: LTX-2.5 is quick, and Better adds sharper faces. Hailuo H3 High quality gives the best faces and lips. Your video's own sound is kept.",
+      "Captions in the Editor: Make captions writes subtitles from the sound. Export them as an SRT file, or as a copy of the video with the words on it.",
+      "Phosphene now speaks Traditional Chinese, Turkish and Arabic.",
+      "New here? One click on the first screen makes your first video, with sound.",
+      "The Update button glows softly when a new version is waiting."
+    ],
+    "pro": [],
+    "pro_perks": [
+      "h3-remake-fast",
+      "h3-fast-draft",
+      "h3-quick-draft",
+      "smart-captions"
+    ],
+    "hero": {
+      "kind": "media",
+      "title": "Remake in action",
+      "caption": "One short video, remade four ways on a Mac: the same movement, camera and room with four different characters and original music made in Phosphene.",
+      "video": "/assets/whats_new/hero_remake.mp4",
+      "poster": "/assets/whats_new/hero_remake.jpg"
+    },
+    "how": [
+      {
+        "id": "remake",
+        "title": "How Remake works",
+        "pro": {
+          "video": "/assets/whats_new/how_remake.mp4",
+          "poster": "/assets/whats_new/how_remake.jpg",
+          "label": "Pro: Fast & Fast · exact",
+          "caption": "Four characters following the same short video on a Mac. Click for sound (original music made in Phosphene)."
+        }
+      },
+      {
+        "id": "h3-drafts",
+        "title": "How Hailuo H3 drafts work",
+        "pro": {
+          "video": "/assets/whats_new/how_h3_drafts.mp4",
+          "poster": "/assets/whats_new/how_h3_drafts.jpg",
+          "label": "Pro: Fast draft & Ultra-fast draft",
+          "caption": "Ultra-fast draft, Fast draft and Final High side by side from the same still, so you can check framing and faces before the full take."
+        }
+      },
+      {
+        "id": "captions",
+        "title": "How captions in the Editor work",
+        "free": {
+          "video": "/assets/whats_new/how_captions_editor.mp4",
+          "poster": "/assets/whats_new/how_captions_editor.jpg",
+          "label": "Free: Make captions",
+          "caption": "Writes subtitles from the sound in the Editor, ready to export as an SRT file or burned into a copy of the video."
+        },
+        "pro": {
+          "video": "/assets/whats_new/how_smart_captions.mp4",
+          "poster": "/assets/whats_new/how_smart_captions.jpg",
+          "label": "Pro: Smart captions",
+          "caption": "Times your own script or lyrics to the sound, with line editing and subtitle styles before you export."
+        }
+      }
+    ],
+    "i18n": {
+      "de": {
+        "headline": "Remake: Setz jemand Neues in dein eigenes Video. In Pro: schnelleres Remake, zwei schnelle Hailuo-H3-Entwürfe und Intelligente Untertitel.",
+        "section": "Neu für alle: Remake",
+        "free": [
+          "Remake, unter Video und Remix: Bring ein kurzes Video mit und wähle, wer darin vorkommen soll. Bewegung, Kamera und Ort bleiben.",
+          "Setz eine Person aus einem einzigen Foto ein, ändere das erste Bild mit Worten oder bring dein eigenes Bild mit. Hoch- und Querformat behalten ihre Form.",
+          "Wähle das Modell: LTX-2.5 ist schnell, und Besser sorgt für schärfere Gesichter. Hailuo H3 in Hohe Qualität liefert die besten Gesichter und Lippen. Der Originalton deines Videos bleibt erhalten.",
+          "Untertitel im Editor: Untertitel erstellen schreibt Untertitel aus dem Ton. Exportiere sie als SRT-Datei oder als Kopie des Videos mit eingeblendetem Text.",
+          "Phosphene spricht jetzt Traditionelles Chinesisch, Türkisch und Arabisch.",
+          "Neu hier? Ein Klick auf dem ersten Bildschirm macht dein erstes Video, mit Ton.",
+          "Der Button Aktualisieren leuchtet sanft, wenn eine neue Version bereitsteht."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Remake in Aktion",
+          "caption": "Ein kurzes Video, viermal neu gemacht auf einem Mac: gleiche Bewegung, Kamera und Raum mit vier Figuren und eigener Musik aus Phosphene."
+        },
+        "how": {
+          "remake": {
+            "title": "So funktioniert Remake",
+            "pro": {
+              "label": "Pro: Schnell & Schnell · exakt",
+              "caption": "Vier Figuren folgen demselben kurzen Video auf einem Mac. Für Ton klicken (eigene Musik aus Phosphene)."
+            }
+          },
+          "h3-drafts": {
+            "title": "So funktionieren Hailuo-H3-Entwürfe",
+            "pro": {
+              "label": "Pro: Schneller Entwurf & Ultraschneller Entwurf",
+              "caption": "Ultraschneller Entwurf, Schneller Entwurf und Hohe Qualität nebeneinander aus demselben Bild, zum Prüfen vor der vollen Aufnahme."
+            }
+          },
+          "captions": {
+            "title": "So funktionieren Untertitel im Editor",
+            "free": {
+              "label": "Kostenlos: Untertitel erstellen",
+              "caption": "Schreibt Untertitel aus dem Ton im Editor, bereit als SRT-Datei oder eingeblendet in einer Videokopie."
+            },
+            "pro": {
+              "label": "Pro: Intelligente Untertitel",
+              "caption": "Timt dein Skript oder deinen Songtext auf den Ton, mit Zeilenbearbeitung und Stilen vor dem Export."
+            }
+          }
+        }
+      },
+      "es": {
+        "headline": "Remake: pon a alguien nuevo en tu propio vídeo. En Pro: Remake más rápido, dos borradores rápidos de Hailuo H3 y Subtítulos inteligentes.",
+        "section": "Novedad para todos: Remake",
+        "free": [
+          "Remake, en Video y Remix: trae un vídeo corto y elige quién debe salir en él. El movimiento, la cámara y el lugar se mantienen.",
+          "Pon a una persona a partir de una sola foto, cambia el primer fotograma con palabras o usa tu propia imagen. Los vídeos verticales y horizontales mantienen su forma.",
+          "Elige el modelo: LTX-2.5 es rápido, y Mejor da rostros más nítidos. Hailuo H3 en Alta calidad ofrece los mejores rostros y labios. Se conserva el sonido original de tu vídeo.",
+          "Subtítulos en el Editor: Crear subtítulos los escribe a partir del sonido. Expórtalos como archivo SRT o como una copia del vídeo con el texto encima.",
+          "Phosphene ahora habla chino tradicional, turco y árabe.",
+          "¿Eres nuevo? Un clic en la primera pantalla crea tu primer vídeo, con sonido.",
+          "El botón Actualizar brilla suavemente cuando hay una versión nueva esperando."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Remake en acción",
+          "caption": "Un vídeo corto rehecho de cuatro formas en un Mac: el mismo movimiento, cámara y lugar con cuatro personajes y música original creada en Phosphene."
+        },
+        "how": {
+          "remake": {
+            "title": "Cómo funciona Remake",
+            "pro": {
+              "label": "Pro: Rápido y Rápido · exacto",
+              "caption": "Cuatro personajes siguen el mismo vídeo corto en un Mac. Haz clic para escuchar (música original creada en Phosphene)."
+            }
+          },
+          "h3-drafts": {
+            "title": "Cómo funcionan los borradores de Hailuo H3",
+            "pro": {
+              "label": "Pro: Borrador rápido y Borrador ultrarrápido",
+              "caption": "Borrador ultrarrápido, Borrador rápido y Alta calidad lado a lado desde la misma imagen, para revisar encuadre y rostros antes de la toma final."
+            }
+          },
+          "captions": {
+            "title": "Cómo funcionan los subtítulos en el Editor",
+            "free": {
+              "label": "Gratis: Crear subtítulos",
+              "caption": "Escribe subtítulos a partir del sonido en el Editor, listos para exportar en SRT o grabados en una copia del vídeo."
+            },
+            "pro": {
+              "label": "Pro: Subtítulos inteligentes",
+              "caption": "Sincroniza tu guion o letra con el sonido, con edición de líneas y estilos antes de exportar."
+            }
+          }
+        }
+      },
+      "fr": {
+        "headline": "Remake : mettez quelqu’un de nouveau dans votre propre vidéo. Dans Pro : un Remake plus rapide, deux brouillons rapides Hailuo H3 et les Sous-titres intelligents.",
+        "section": "Nouveau pour tous : Remake",
+        "free": [
+          "Remake, dans Vidéo et Remix : apportez une courte vidéo et choisissez qui doit y apparaître. Le mouvement, la caméra et le lieu restent.",
+          "Ajoutez une personne à partir d’une seule photo, changez la première image avec des mots ou utilisez votre propre image. Les vidéos verticales et horizontales gardent leur format.",
+          "Choisissez le modèle : LTX-2.5 est rapide, et Meilleure donne des visages plus nets. Hailuo H3 en Haute qualité offre les meilleurs visages et lèvres. Le son d’origine de votre vidéo est conservé.",
+          "Sous-titres dans l’Éditeur : Créer les sous-titres les écrit à partir du son. Exportez-les en fichier SRT, ou en copie de la vidéo avec le texte incrusté.",
+          "Phosphene parle désormais chinois traditionnel, turc et arabe.",
+          "Nouveau ici ? Un clic sur le premier écran crée votre première vidéo, avec le son.",
+          "Le bouton Mettre à jour brille doucement quand une nouvelle version vous attend."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Remake en action",
+          "caption": "Une courte vidéo refaite de quatre façons sur Mac : même mouvement, même caméra et même pièce avec quatre personnages et une musique originale créée dans Phosphene."
+        },
+        "how": {
+          "remake": {
+            "title": "Comment fonctionne Remake",
+            "pro": {
+              "label": "Pro : Rapide et Rapide · exact",
+              "caption": "Quatre personnages suivent la même courte vidéo sur Mac. Cliquez pour le son (musique originale créée dans Phosphene)."
+            }
+          },
+          "h3-drafts": {
+            "title": "Comment fonctionnent les brouillons Hailuo H3",
+            "pro": {
+              "label": "Pro : Brouillon rapide et Brouillon ultra-rapide",
+              "caption": "Brouillon ultra-rapide, Brouillon rapide et Haute qualité côte à côte depuis la même image, pour vérifier le cadrage et les visages avant la vraie prise."
+            }
+          },
+          "captions": {
+            "title": "Comment fonctionnent les sous-titres dans l’Éditeur",
+            "free": {
+              "label": "Gratuit : Créer les sous-titres",
+              "caption": "Écrit les sous-titres à partir du son dans l’Éditeur, prêts en fichier SRT ou incrustés dans une copie de la vidéo."
+            },
+            "pro": {
+              "label": "Pro : Sous-titres intelligents",
+              "caption": "Cale votre script ou vos paroles sur le son, avec modification des lignes et styles avant l’export."
+            }
+          }
+        }
+      },
+      "it": {
+        "headline": "Remake: metti qualcuno di nuovo nel tuo video. In Pro: Remake più veloce, due bozze rapide di Hailuo H3 e Sottotitoli intelligenti.",
+        "section": "Novità per tutti: Remake",
+        "free": [
+          "Remake, in Video e Remix: porta un video breve e scegli chi deve comparire. Il movimento, la camera e il luogo restano.",
+          "Inserisci una persona da una sola foto, cambia il primo fotogramma a parole o usa una tua immagine. I video verticali e orizzontali mantengono il loro formato.",
+          "Scegli il modello: LTX-2.5 è veloce, e Migliore rende i volti più nitidi. Hailuo H3 in Alta qualità dà i volti e le labbra migliori. Il suono originale del video resta.",
+          "Sottotitoli nell’Editor: Crea sottotitoli li scrive a partire dal suono. Esportali come file SRT o come copia del video con il testo sopra.",
+          "Phosphene ora parla cinese tradizionale, turco e arabo.",
+          "Sei nuovo? Un clic nella prima schermata crea il tuo primo video, con il suono.",
+          "Il pulsante Aggiorna si illumina piano quando c’è una nuova versione in attesa."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Remake in azione",
+          "caption": "Un breve video rifatto in quattro modi su Mac: stesso movimento, stessa camera e stessa stanza con quattro personaggi e musica originale creata in Phosphene."
+        },
+        "how": {
+          "remake": {
+            "title": "Come funziona Remake",
+            "pro": {
+              "label": "Pro: Veloce e Veloce · esatto",
+              "caption": "Quattro personaggi seguono lo stesso breve video su Mac. Fai clic per l’audio (musica originale creata in Phosphene)."
+            }
+          },
+          "h3-drafts": {
+            "title": "Come funzionano le bozze Hailuo H3",
+            "pro": {
+              "label": "Pro: Bozza rapida e Bozza ultrarapida",
+              "caption": "Bozza ultrarapida, Bozza rapida e Alta qualità affiancate dalla stessa immagine, per verificare inquadratura e volti prima della ripresa completa."
+            }
+          },
+          "captions": {
+            "title": "Come funzionano i sottotitoli nell’Editor",
+            "free": {
+              "label": "Gratis: Crea sottotitoli",
+              "caption": "Scrive i sottotitoli dall’audio nell’Editor, pronti come file SRT o impressi in una copia del video."
+            },
+            "pro": {
+              "label": "Pro: Sottotitoli intelligenti",
+              "caption": "Sincronizza il tuo copione o testo con l’audio, con modifica delle righe e stili prima di esportare."
+            }
+          }
+        }
+      },
+      "ja": {
+        "headline": "リメイク：自分の動画に別の人を登場させられます。Pro では、より速いリメイク、Hailuo H3 の2種類の速いドラフト、スマート字幕。",
+        "section": "すべての方へ：リメイク",
+        "free": [
+          "リメイクは「動画」の「リミックス」にあります。短い動画を用意して、誰を登場させるかを選ぶだけ。動き、カメラ、場所はそのままです。",
+          "写真1枚から人物を入れる、最初のフレームを言葉で変える、自分の画像を使う、から選べます。縦長も横長も、動画の形はそのままです。",
+          "モデルを選べます：LTX-2.5 は速く、「高品質」なら顔がよりくっきり。Hailuo H3 の「高画質」は顔と口元が最もきれいです。元の動画の音はそのまま残ります。",
+          "エディターで字幕：「字幕を作成」で音声から字幕を作ります。SRT ファイルとして、または文字入りの動画のコピーとして書き出せます。",
+          "Phosphene が繁体字中国語、トルコ語、アラビア語に対応しました。",
+          "はじめての方へ：最初の画面でワンクリックするだけで、音付きの最初の動画ができます。",
+          "新しいバージョンがあると、「アップデート」ボタンがやさしく光ります。"
+        ],
+        "pro": [],
+        "hero": {
+          "title": "リメイクの実例",
+          "caption": "1本の短い動画をMac上で4通りにリメイク。動き、カメラ、部屋はそのままに、4つのキャラクターとPhospheneで作ったオリジナル音楽を合わせています。"
+        },
+        "how": {
+          "remake": {
+            "title": "リメイクの使い方",
+            "pro": {
+              "label": "Pro：高速・高速・正確",
+              "caption": "同じ短い動画に合わせて4つのキャラクターが動きます。クリックで音が出ます（Phosphene制作のオリジナル音楽）。"
+            }
+          },
+          "h3-drafts": {
+            "title": "Hailuo H3ドラフトの使い方",
+            "pro": {
+              "label": "Pro：高速ドラフト・超高速ドラフト",
+              "caption": "同じ画像から作った超高速ドラフト、高速ドラフト、高画質を並べて比較。本番の前に構図や顔を確かめられます。"
+            }
+          },
+          "captions": {
+            "title": "エディターでの字幕の使い方",
+            "free": {
+              "label": "無料：字幕を作成",
+              "caption": "エディターで音声から字幕を書き出し、SRTファイルまたは字幕焼き込み動画として保存できます。"
+            },
+            "pro": {
+              "label": "Pro：スマート字幕",
+              "caption": "台本や歌詞を音に合わせてタイミング付け。書き出す前に行の編集やスタイルを選べます。"
+            }
+          }
+        }
+      },
+      "ko": {
+        "headline": "리메이크: 내 영상에 새로운 사람을 넣어 보세요. Pro에서는 더 빠른 리메이크, Hailuo H3 빠른 초안 두 가지, 스마트 자막.",
+        "section": "모두를 위한 새 기능: 리메이크",
+        "free": [
+          "리메이크는 영상의 리믹스 아래에 있어요. 짧은 영상을 가져와 누가 나올지 고르세요. 움직임, 카메라, 장소는 그대로예요.",
+          "사진 한 장으로 사람을 넣거나, 첫 프레임을 말로 바꾸거나, 직접 이미지를 가져오세요. 세로 영상과 가로 영상 모두 형태가 그대로 유지돼요.",
+          "모델을 고르세요: LTX-2.5는 빠르고, 고화질을 고르면 얼굴이 더 선명해져요. Hailuo H3 고화질은 얼굴과 입술이 가장 좋아요. 영상의 원래 소리는 그대로 남아요.",
+          "편집기의 자막: 자막 만들기가 소리를 듣고 자막을 써요. SRT 파일로 내보내거나, 자막이 들어간 영상 사본으로 내보낼 수 있어요.",
+          "Phosphene이 이제 중국어 번체, 터키어, 아랍어를 지원해요.",
+          "처음이세요? 첫 화면에서 한 번만 클릭하면 소리까지 있는 첫 영상이 만들어져요.",
+          "새 버전이 기다리고 있으면 업데이트 버튼이 은은하게 빛나요."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "리메이크 예시",
+          "caption": "짧은 영상 하나를 Mac에서 네 가지로 리메이크했어요. 움직임, 카메라, 공간은 그대로 두고 네 캐릭터와 Phosphene에서 만든 오리지널 음악을 입혔어요."
+        },
+        "how": {
+          "remake": {
+            "title": "리메이크 사용법",
+            "pro": {
+              "label": "Pro: 빠르게 · 빠름 · 정확",
+              "caption": "네 캐릭터가 같은 짧은 영상을 따라 움직여요. 클릭하면 소리가 나와요 (Phosphene에서 만든 오리지널 음악)."
+            }
+          },
+          "h3-drafts": {
+            "title": "Hailuo H3 초안 사용법",
+            "pro": {
+              "label": "Pro: 빠른 초안 · 초고속 초안",
+              "caption": "같은 사진으로 만든 초고속 초안, 빠른 초안, 고화질을 나란히 비교해 본 촬영 전에 구도와 얼굴을 확인하세요."
+            }
+          },
+          "captions": {
+            "title": "편집기 자막 사용법",
+            "free": {
+              "label": "무료: 자막 만들기",
+              "caption": "편집기에서 소리를 듣고 자막을 적어 SRT 파일이나 자막이 입혀진 영상으로 내보낼 수 있어요."
+            },
+            "pro": {
+              "label": "Pro: 스마트 자막",
+              "caption": "내 대본이나 가사를 소리에 맞춰 타이밍을 잡고, 내보내기 전에 줄과 스타일을 다듬을 수 있어요."
+            }
+          }
+        }
+      },
+      "pt": {
+        "headline": "Remake: coloque alguém novo no seu próprio vídeo. No Pro: Remake mais rápido, dois rascunhos rápidos do Hailuo H3 e Legendas inteligentes.",
+        "section": "Novidade para todos: Remake",
+        "free": [
+          "Remake, em Vídeo e Remix: traga um vídeo curto e escolha quem deve aparecer nele. O movimento, a câmera e o lugar continuam.",
+          "Coloque uma pessoa a partir de uma única foto, mude o primeiro quadro com palavras ou traga sua própria imagem. Vídeos verticais e horizontais mantêm o formato.",
+          "Escolha o modelo: LTX-2.5 é rápido, e Melhor deixa os rostos mais nítidos. Hailuo H3 em Alta qualidade dá os melhores rostos e lábios. O som original do seu vídeo é mantido.",
+          "Legendas no Editor: Criar legendas escreve as legendas a partir do som. Exporte como arquivo SRT ou como uma cópia do vídeo com o texto na tela.",
+          "O Phosphene agora fala chinês tradicional, turco e árabe.",
+          "É novo aqui? Um clique na primeira tela cria seu primeiro vídeo, com som.",
+          "O botão Atualizar brilha de leve quando uma nova versão está esperando."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Remake em ação",
+          "caption": "Um vídeo curto refeito de quatro formas num Mac: o mesmo movimento, câmera e ambiente com quatro personagens e música original feita no Phosphene."
+        },
+        "how": {
+          "remake": {
+            "title": "Como o Remake funciona",
+            "pro": {
+              "label": "Pro: Rápido e Rápido · exato",
+              "caption": "Quatro personagens seguindo o mesmo vídeo curto num Mac. Clique para ouvir (música original feita no Phosphene)."
+            }
+          },
+          "h3-drafts": {
+            "title": "Como funcionam os rascunhos do Hailuo H3",
+            "pro": {
+              "label": "Pro: Rascunho rápido e Rascunho ultrarrápido",
+              "caption": "Rascunho ultrarrápido, Rascunho rápido e Alta qualidade lado a lado a partir da mesma imagem, para conferir enquadramento e rostos antes da tomada completa."
+            }
+          },
+          "captions": {
+            "title": "Como funcionam as legendas no Editor",
+            "free": {
+              "label": "Grátis: Criar legendas",
+              "caption": "Escreve legendas a partir do som no Editor, prontas para exportar em SRT ou gravadas numa cópia do vídeo."
+            },
+            "pro": {
+              "label": "Pro: Legendas inteligentes",
+              "caption": "Sincroniza o seu roteiro ou letra com o som, com edição de linhas e estilos antes de exportar."
+            }
+          }
+        }
+      },
+      "ru": {
+        "headline": "«Ремейк»: поставьте нового человека в своё видео. В Pro: более быстрый «Ремейк», два быстрых черновика Hailuo H3 и «Умные субтитры».",
+        "section": "Новое для всех: «Ремейк»",
+        "free": [
+          "«Ремейк» находится в «Видео», в разделе «Ремикс»: возьмите короткое видео и выберите, кто должен в нём быть. Движение, камера и место остаются.",
+          "Добавьте человека по одному фото, измените первый кадр словами или возьмите свою картинку. Вертикальные и горизонтальные видео сохраняют форму.",
+          "Выберите модель: LTX-2.5 работает быстро, а «Лучше» даёт более чёткие лица. Hailuo H3 в режиме «Высокое качество» даёт лучшие лица и губы. Родной звук вашего видео сохраняется.",
+          "Субтитры в «Редакторе»: «Создать субтитры» пишет субтитры по звуку. Экспортируйте их файлом SRT или копией видео с текстом в кадре.",
+          "Phosphene теперь говорит на традиционном китайском, турецком и арабском.",
+          "Впервые здесь? Один клик на первом экране создаёт ваше первое видео, со звуком.",
+          "Кнопка «Обновить» мягко светится, когда ждёт новая версия."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "«Ремейк» в действии",
+          "caption": "Одно короткое видео, переснятое четырьмя способами на Mac: те же движения, камера и комната, четыре разных персонажа и оригинальная музыка из Phosphene."
+        },
+        "how": {
+          "remake": {
+            "title": "Как работает «Ремейк»",
+            "pro": {
+              "label": "Pro: «Быстро» и «Быстро · точно»",
+              "caption": "Четыре персонажа повторяют одно и то же короткое видео на Mac. Нажмите для звука (оригинальная музыка из Phosphene)."
+            }
+          },
+          "h3-drafts": {
+            "title": "Как работают черновики Hailuo H3",
+            "pro": {
+              "label": "Pro: «Быстрый черновик» и «Сверхбыстрый черновик»",
+              "caption": "Сверхбыстрый черновик, Быстрый черновик и Высокое качество рядом из одного кадра, чтобы проверить композицию и лица перед полным дублем."
+            }
+          },
+          "captions": {
+            "title": "Как работают субтитры в «Редакторе»",
+            "free": {
+              "label": "Бесплатно: «Создать субтитры»",
+              "caption": "Пишет субтитры по звуку в «Редакторе», готовые к экспорту в SRT или вшитые в копию видео."
+            },
+            "pro": {
+              "label": "Pro: «Умные субтитры»",
+              "caption": "Синхронизирует ваш сценарий или текст песни со звуком, с правкой строк и выбором стиля перед экспортом."
+            }
+          }
+        }
+      },
+      "zh-Hans": {
+        "headline": "重制：把新的人放进你自己的视频里。Pro 版：更快的重制、两种快速 Hailuo H3 草稿和智能字幕。",
+        "section": "人人可用的新功能：重制",
+        "free": [
+          "重制在“视频”的“混剪”分区里：上传一段短视频，选择谁出现在里面。动作、镜头和场景都保持不变。",
+          "可以用一张照片放入一个人，用文字修改第一帧，或使用你自己的图片。竖屏和横屏视频都保持原有比例。",
+          "选择模型：LTX-2.5 速度快，“更好”让人脸更清晰。Hailuo H3 的“高画质”人脸和口型效果最好。视频原有的声音会保留。",
+          "编辑器中的字幕：“生成字幕”会根据声音写出字幕。可以导出为 SRT 文件，或导出一份带字幕的视频副本。",
+          "Phosphene 现在支持繁体中文、土耳其语和阿拉伯语。",
+          "第一次用？在第一个界面点一下，就能做出你的第一个视频，带声音。",
+          "有新版本等待安装时，“更新”按钮会柔和地发光。"
+        ],
+        "pro": [],
+        "hero": {
+          "title": "重制效果展示",
+          "caption": "同一段短视频在 Mac 上重制出四个版本：动作、镜头和房间保持不变，换上四个角色，配乐由 Phosphene 原创制作。"
+        },
+        "how": {
+          "remake": {
+            "title": "重制如何使用",
+            "pro": {
+              "label": "Pro：快速与快速 · 精准",
+              "caption": "四个角色在 Mac 上跟随同一段短视频起舞。点击开启声音（Phosphene 原创配乐）。"
+            }
+          },
+          "h3-drafts": {
+            "title": "Hailuo H3 草稿如何使用",
+            "pro": {
+              "label": "Pro：快速草稿与极速草稿",
+              "caption": "同一张图生成的极速草稿、快速草稿和高画质并排对比，方便在正式生成前检查构图和人脸。"
+            }
+          },
+          "captions": {
+            "title": "编辑器字幕如何使用",
+            "free": {
+              "label": "免费：生成字幕",
+              "caption": "在编辑器中根据声音写出字幕，可导出为 SRT 文件，或直接烧录到视频副本中。"
+            },
+            "pro": {
+              "label": "Pro：智能字幕",
+              "caption": "把你的脚本或歌词与声音对齐，导出前可编辑每一行并挑选字幕样式。"
+            }
+          }
+        }
+      },
+      "tr": {
+        "headline": "Yeniden yap: Kendi videona yeni birini koy. Pro’da: daha hızlı Yeniden yap, iki hızlı Hailuo H3 taslağı ve Akıllı altyazı.",
+        "section": "Herkes için yeni: Yeniden yap",
+        "free": [
+          "Yeniden yap, Video’da Remix altında: Kısa bir video getir ve içinde kimin olacağını seç. Hareket, kamera ve mekân aynı kalır.",
+          "Tek bir fotoğraftan birini ekle, ilk kareyi sözcüklerle değiştir ya da kendi görselini getir. Dikey ve yatay videolar biçimini korur.",
+          "Modeli seç: LTX-2.5 hızlıdır, Daha iyi ise yüzleri daha net yapar. Hailuo H3 Yüksek kalite en iyi yüzleri ve dudakları verir. Videonun kendi sesi korunur.",
+          "Düzenleyici’de altyazılar: Altyazı oluştur, sesten altyazı yazar. Bunları SRT dosyası olarak ya da yazıların üzerinde olduğu bir video kopyası olarak dışa aktar.",
+          "Phosphene artık Geleneksel Çince, Türkçe ve Arapça konuşuyor.",
+          "Yeni misin? İlk ekranda tek bir tıkla ilk videon sesiyle birlikte hazır.",
+          "Yeni bir sürüm beklerken Güncelle düğmesi hafifçe parlar."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Yeniden yap örneği",
+          "caption": "Tek bir kısa video, Mac’te dört farklı şekilde yeniden yapıldı: aynı hareket, kamera ve oda; dört farklı karakter ve Phosphene’de yapılan özgün müzik."
+        },
+        "how": {
+          "remake": {
+            "title": "Yeniden yap nasıl çalışır",
+            "pro": {
+              "label": "Pro: Hızlı ve Hızlı · birebir",
+              "caption": "Dört karakter Mac’te aynı kısa videoyu takip ediyor. Ses için tıkla (Phosphene’de yapılan özgün müzik)."
+            }
+          },
+          "h3-drafts": {
+            "title": "Hailuo H3 taslakları nasıl çalışır",
+            "pro": {
+              "label": "Pro: Hızlı taslak ve Ultra hızlı taslak",
+              "caption": "Aynı kareden Ultra hızlı taslak, Hızlı taslak ve Yüksek kalite yan yana; tam çekimden önce kadrajı ve yüzleri kontrol edebilirsin."
+            }
+          },
+          "captions": {
+            "title": "Düzenleyici’de altyazılar nasıl çalışır",
+            "free": {
+              "label": "Ücretsiz: Altyazı oluştur",
+              "caption": "Düzenleyici’de sesten altyazı yazar; SRT dosyası olarak ya da videonun üzerine işlenmiş kopya olarak dışa aktarabilirsin."
+            },
+            "pro": {
+              "label": "Pro: Akıllı altyazı",
+              "caption": "Kendi senaryonu veya şarkı sözlerini sesle zamanlar; dışa aktarmadan önce satırları düzenleyip stil seçebilirsin."
+            }
+          }
+        }
+      },
+      "ar": {
+        "headline": "إعادة الصنع: ضع شخصًا جديدًا في الفيديو الخاص بك. وفي Pro: إعادة صنع أسرع، ومسودتان سريعتان من Hailuo H3، وترجمة ذكية.",
+        "section": "جديد للجميع: إعادة الصنع",
+        "free": [
+          "«إعادة الصنع» ضمن «الفيديو» في قسم «الدمج»: أحضر فيديو قصيرًا واختر من يظهر فيه. تبقى الحركة والكاميرا والمكان كما هي.",
+          "أضف شخصًا من صورة واحدة، أو غيّر الإطار الأول بالكلمات، أو أحضر صورتك الخاصة. تحافظ مقاطع الفيديو العمودية والأفقية على شكلها.",
+          "اختر النموذج: LTX-2.5 سريع، و«أفضل» يمنح وجوهًا أوضح. أما «جودة عالية» في Hailuo H3 فتعطي أفضل الوجوه والشفاه. ويبقى الصوت الأصلي للفيديو.",
+          "الترجمة في «المحرّر»: يكتب «إنشاء الترجمة» النص من الصوت. صدّرها كملف SRT، أو كنسخة من الفيديو تظهر عليها الكلمات.",
+          "يتحدث Phosphene الآن الصينية التقليدية والتركية والعربية.",
+          "جديد هنا؟ نقرة واحدة في الشاشة الأولى تصنع أول فيديو لك، مع الصوت.",
+          "يتوهج زر «تحديث» بلطف عندما يكون هناك إصدار جديد بانتظارك."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "إعادة الصنع عمليًا",
+          "caption": "فيديو قصير واحد أُعيد صنعه بأربع طرق على Mac: الحركة والكاميرا والمكان نفسها بأربع شخصيات مختلفة وموسيقى أصلية صُنعت في Phosphene."
+        },
+        "how": {
+          "remake": {
+            "title": "كيف تعمل إعادة الصنع",
+            "pro": {
+              "label": "Pro: سريع وسريع · دقيق",
+              "caption": "أربع شخصيات تتبع الفيديو القصير نفسه على Mac. انقر لتشغيل الصوت (موسيقى أصلية صُنعت في Phosphene)."
+            }
+          },
+          "h3-drafts": {
+            "title": "كيف تعمل مسودات Hailuo H3",
+            "pro": {
+              "label": "Pro: مسودة سريعة ومسودة فائقة السرعة",
+              "caption": "مسودة فائقة السرعة ومسودة سريعة وجودة عالية جنبًا إلى جنب من الصورة نفسها، لتراجع التأطير والوجوه قبل اللقطة الكاملة."
+            }
+          },
+          "captions": {
+            "title": "كيف تعمل الترجمة في المحرّر",
+            "free": {
+              "label": "مجاني: إنشاء الترجمة",
+              "caption": "يكتب الترجمة من الصوت في المحرّر، جاهزة للتصدير كملف SRT أو مدمجة في نسخة من الفيديو."
+            },
+            "pro": {
+              "label": "Pro: ترجمة ذكية",
+              "caption": "يُزامن السيناريو أو كلمات الأغنية مع الصوت، مع تعديل الأسطر واختيار الأسلوب قبل التصدير."
+            }
+          }
+        }
+      },
+      "zh-Hant": {
+        "headline": "重製：把新的人放進你自己的影片。Pro 版：更快的重製、兩種快速 Hailuo H3 草稿，以及智慧字幕。",
+        "section": "人人可用的新功能：重製",
+        "free": [
+          "「重製」位於「影片」的「重混」中：帶來一段短片，選擇誰要出現在裡面。動作、鏡頭和場景都維持不變。",
+          "可以用一張照片放入一個人、用文字改變第一個影格，或使用你自己的圖片。直式與橫式影片都會保持原本的比例。",
+          "選擇模型：LTX-2.5 速度快，「更好」讓臉部更清晰。Hailuo H3「高畫質」的臉部和嘴型效果最好。影片原本的聲音會保留。",
+          "編輯器裡的字幕：「製作字幕」會根據聲音寫出字幕。可匯出成 SRT 檔，或匯出一份字幕直接顯示在畫面上的影片副本。",
+          "Phosphene 現在支援繁體中文、土耳其文和阿拉伯文。",
+          "第一次使用？在第一個畫面按一下，就能做出你的第一支影片，還有聲音。",
+          "有新版本等著安裝時，「更新」按鈕會柔和地發光。"
+        ],
+        "pro": [],
+        "hero": {
+          "title": "重製效果展示",
+          "caption": "同一段短片在 Mac 上重製出四個版本：動作、鏡頭與房間維持不變，換上四個角色，配樂由 Phosphene 原創製作。"
+        },
+        "how": {
+          "remake": {
+            "title": "重製如何使用",
+            "pro": {
+              "label": "Pro：快速與快速 · 精確",
+              "caption": "四個角色在 Mac 上跟隨同一段短片起舞。按一下開啟聲音（Phosphene 原創配樂）。"
+            }
+          },
+          "h3-drafts": {
+            "title": "Hailuo H3 草稿如何使用",
+            "pro": {
+              "label": "Pro：快速草稿與極速草稿",
+              "caption": "同一張圖產生的極速草稿、快速草稿與高畫質並排對照，方便在正式產生前確認構圖與臉部。"
+            }
+          },
+          "captions": {
+            "title": "編輯器字幕如何使用",
+            "free": {
+              "label": "免費：製作字幕",
+              "caption": "在編輯器裡依聲音寫出字幕，可匯出為 SRT 檔，或直接燒錄進影片副本中。"
+            },
+            "pro": {
+              "label": "Pro：智慧字幕",
+              "caption": "把你的腳本或歌詞與聲音對齊，匯出前可編輯每一行並選擇字幕風格。"
+            }
+          }
+        }
+      }
+    }
+  }
 }

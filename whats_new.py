@@ -297,6 +297,33 @@ def localise(ent: dict, lang: str | None) -> dict:
             out[k] = tr[k]
     for k in ("free", "pro"):
         out[k] = _tr_lines(ent.get(k), tr.get(k))
+    if isinstance(ent.get("hero"), dict) and isinstance(tr.get("hero"), dict):
+        hero = dict(ent["hero"])
+        for k in ("title", "caption"):
+            if isinstance(tr["hero"].get(k), str) and tr["hero"][k].strip():
+                hero[k] = tr["hero"][k]
+        out["hero"] = hero
+    if isinstance(ent.get("how"), list) and isinstance(tr.get("how"), dict):
+        hows = []
+        for h in ent["how"]:
+            if not isinstance(h, dict):
+                continue
+            ht = tr["how"].get(h.get("id"))
+            if not isinstance(ht, dict):
+                hows.append(h)
+                continue
+            h2 = dict(h)
+            if isinstance(ht.get("title"), str) and ht["title"].strip():
+                h2["title"] = ht["title"]
+            for side in ("free", "pro"):
+                if isinstance(h.get(side), dict) and isinstance(ht.get(side), dict):
+                    s2 = dict(h[side])
+                    for f in ("label", "caption"):
+                        if isinstance(ht[side].get(f), str) and ht[side][f].strip():
+                            s2[f] = ht[side][f]
+                    h2[side] = s2
+            hows.append(h2)
+        out["how"] = hows
     return out
 
 
