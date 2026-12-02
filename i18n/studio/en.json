@@ -16209,8 +16209,8 @@
   },
   "pro.checkout_unavailable": {
    "text": "The checkout could not open. Check your internet connection, then try again.",
-   "note": "Studio · in the Settings window and the models card · written by the code that handles pro checkout hrefs",
-   "where": "settings.js:3291"
+   "note": "Studio · in the Settings window and the models card · written by the code that handles on pro checkout press",
+   "where": "settings.js:3330"
   },
   "pro.free": {
    "text": "Free",
@@ -16264,8 +16264,8 @@
   },
   "pro.opening_checkout": {
    "text": "Opening the secure Whop checkout in your browser…",
-   "note": "Studio · in the Settings window and the models card · written by the code that handles pro checkout hrefs",
-   "where": "settings.js:3290"
+   "note": "Studio · in the Settings window and the models card · written by the code that handles on pro checkout press",
+   "where": "settings.js:3329"
   },
   "pro.race_less_short": {
    "text": "{pct}% less waiting",
@@ -16704,7 +16704,7 @@
    "where": "index.html:7978"
   },
   "proModal.note_solo_dev": {
-   "text": "I'm Mr Bizarro, a solo developer. I created Phosphene and I maintain it. If Phosphene has earned a place on your Mac, please consider Pro to support its further development.",
+   "text": "I'm Mr. Bizarro, a solo developer. I created Phosphene and I maintain it. If Phosphene has earned a place on your Mac, please consider Pro to support its further development.",
    "note": "Studio · text · in the window about Phosphene Pro, the optional paid membership that supports the project",
    "where": "index.html:7708"
   },
@@ -24634,32 +24634,32 @@
   "settings.h3_source_download_btn": {
    "text": "Download it",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row",
-   "where": "settings.js:3407"
+   "where": "settings.js:3452"
   },
   "settings.h3_source_downloading_size": {
    "text": "Downloading the full-precision copy ({gb} GB)…",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:3393"
+   "where": "settings.js:3438"
   },
   "settings.h3_source_free_btn": {
    "text": "Free {gb} GB",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:3401"
+   "where": "settings.js:3446"
   },
   "settings.h3_source_freeing": {
    "text": "Checking the Compact engine, then freeing the space…",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row",
-   "where": "settings.js:3392"
+   "where": "settings.js:3437"
   },
   "settings.h3_source_gone": {
    "text": "The full-precision copy is not on this Mac. Full (bf16) needs it: {gb} GB download.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:3406"
+   "where": "settings.js:3451"
   },
   "settings.h3_source_kept": {
    "text": "The {gb} GB full-precision copy is only used by Full (bf16). Removing it does not change Compact videos.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:3400"
+   "where": "settings.js:3445"
   },
   "settings.hailuo_h3_can_run_on": {
    "text": "Hailuo H3 can run on this Mac",
@@ -24974,47 +24974,47 @@
   "settings.outputs_choose_first": {
    "text": "Choose a folder first.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder",
-   "where": "settings.js:3341"
+   "where": "settings.js:3386"
   },
   "settings.outputs_could_not_use": {
    "text": "That folder could not be used.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder",
-   "where": "settings.js:3345"
+   "where": "settings.js:3390"
   },
   "settings.outputs_default_folder": {
    "text": "Saving to the default folder: {path}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {path} are filled in by the app",
-   "where": "settings.js:3317"
+   "where": "settings.js:3362"
   },
   "settings.outputs_not_connected": {
    "text": "{folder} is not connected. New videos and pictures stay on this Mac and are copied there when it is back.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {folder} are filled in by the app",
-   "where": "settings.js:3320"
+   "where": "settings.js:3365"
   },
   "settings.outputs_picker_failed": {
    "text": "The folder window could not open. Paste the folder's full path instead.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pick outputs folder",
-   "where": "settings.js:3358"
+   "where": "settings.js:3403"
   },
   "settings.outputs_picker_open": {
    "text": "A folder window is open. It may be behind this window.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pick outputs folder",
-   "where": "settings.js:3352"
+   "where": "settings.js:3397"
   },
   "settings.outputs_reset_done": {
    "text": "New files go to the default folder again. Files already copied stay where they are.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles reset outputs folder",
-   "where": "settings.js:3370"
+   "where": "settings.js:3415"
   },
   "settings.outputs_saving_to": {
    "text": "Saving new videos and pictures to {folder}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {folder} are filled in by the app",
-   "where": "settings.js:3322"
+   "where": "settings.js:3367"
   },
   "settings.outputs_set_done": {
    "text": "Done. New videos and pictures will be saved in {folder}.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder · placeholders {folder} are filled in by the app",
-   "where": "settings.js:3346"
+   "where": "settings.js:3391"
   },
   "settings.outputs_waiting": {
    "text": {
@@ -25022,7 +25022,7 @@
     "other": "({count} files are waiting to be copied.)"
    },
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "settings.js:3323"
+   "where": "settings.js:3368"
   },
   "settings.own_words_hint": {
    "text": "A sentence or two in your own words. Diagnostics say what your Mac did, but not what you saw.",
@@ -25606,7 +25606,7 @@
   "settings.video_models_queued_progress_appears": {
    "text": "Video models queued. Progress appears here.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles download first video",
-   "where": "settings.js:3468"
+   "where": "settings.js:3513"
   },
   "settings.what_pro_turns_on": {
    "text": "What Pro turns on",

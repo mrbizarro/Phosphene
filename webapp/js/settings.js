@@ -3254,7 +3254,21 @@ function proFoundingRing(on) {
 function proCheckoutUrl(plan) {
   const urls = (typeof BOOT !== 'undefined' && BOOT.pro_checkout) || {};
   const u = urls[plan];
-  return typeof u === 'string' && u.startsWith('https://whop.com/checkout/') ? u : '';
+  if (typeof u !== 'string' || !u.startsWith('https://whop.com/checkout/')) return '';
+  if (typeof _settingsCache !== 'undefined' && _settingsCache && _settingsCache.settings
+      && _settingsCache.settings.analytics_enabled === false) return u;
+  const base = (typeof BOOT !== 'undefined' && BOOT.site_utm) || {};
+  if (!base.source || !base.medium) return u;
+  try {
+    const out = new URL(u);
+    out.searchParams.set('utm_source', base.source);
+    out.searchParams.set('utm_medium', base.medium);
+    out.searchParams.set('utm_campaign', 'get-pro');
+    out.searchParams.set('utm_content', 'pro-modal');
+    return out.toString();
+  } catch (_) {
+    return u;
+  }
 }
 function proCheckoutHrefs() {
   document.querySelectorAll('#proModal a[data-checkout-plan]').forEach(a => {
@@ -3262,35 +3276,66 @@ function proCheckoutHrefs() {
     if (u) a.setAttribute('href', u);
   });
 }
-// A plan button: the Studio opens that plan's Whop checkout (POST /pro/checkout counts the press, mints the
-// checkout note and opens it with the Mac's own `open`). If the Studio cannot answer, the button's own whop.com
-// link opens: the pricing page is never the fallback.
-document.addEventListener('click', async e => {
+// A plan button: the Studio opens that plan's Whop checkout immediately (POST /pro/checkout opens with the
+// Mac's own `open` first and mints the checkout note in the background so tracking never blocks checkout).
+// A hard deadline (<= 1.5 s) guarantees that even if the Studio route stalls or errors, the button's own
+// whop.com href opens and data-busy always clears. Middle-click and Cmd/Ctrl/Shift/Alt-click behave like a
+// normal link (the anchor href already carries the tagged whop.com URL).
+const PRO_CHECKOUT_DEADLINE_MS = 1200;
+async function onProCheckoutPress(e) {
   const a = e.target && e.target.closest ? e.target.closest('#proModal a[data-checkout-plan]') : null;
   if (!a) return;
+  if ((typeof e.button === 'number' && e.button > 0) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+    const u = proCheckoutUrl(a.dataset.checkoutPlan);
+    if (u) a.setAttribute('href', u);
+    return;
+  }
   e.preventDefault();
   if (a.dataset.busy === '1') return;
   a.dataset.busy = '1';
   const plan = a.dataset.checkoutPlan;
+  const fallbackHref = proCheckoutUrl(plan);
   let done = false;
+  let timedOut = false;
+  let timer = null;
+  const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
   try {
-    const r = await fetch('/pro/checkout', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'plan=' + encodeURIComponent(plan) + '&door=' + encodeURIComponent(proDoor) });
-    const d = r.ok ? await r.json() : null;
+    const req = fetch('/pro/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'plan=' + encodeURIComponent(plan) + '&door=' + encodeURIComponent(proDoor),
+      signal: ctrl ? ctrl.signal : undefined,
+    }).then(r => (r && r.ok ? r.json().catch(() => null) : null)).catch(() => null);
+    const deadline = new Promise(resolve => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        try { if (ctrl) ctrl.abort(); } catch (_) {}
+        resolve(null);
+      }, PRO_CHECKOUT_DEADLINE_MS);
+    });
+    const d = await Promise.race([req, deadline]);
+    if (timer) { clearTimeout(timer); timer = null; }
     if (d && d.ok && d.url) {
       if (!d.opened) window.open(d.url, '_blank', 'noopener');
       done = true;
     }
-  } catch (_) {}
-  if (!done) {
-    const href = proCheckoutUrl(plan);
-    if (href) { if (typeof openExternal === 'function') openExternal(href); else window.open(href, '_blank', 'noopener'); done = true; }
+  } catch (_) {
+  } finally {
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (!done && fallbackHref) {
+      try { window.open(fallbackHref, '_blank', 'noopener'); done = true; } catch (_) {}
+    }
+    if (typeof phosToast === 'function') phosToast(done
+      ? T('pro.opening_checkout', 'Opening the secure Whop checkout in your browser…')
+      : T('pro.checkout_unavailable', 'The checkout could not open. Check your internet connection, then try again.'), done ? {} : { kind: 'danger' });
+    if (timedOut) {
+      a.dataset.busy = '';
+    } else {
+      setTimeout(() => { a.dataset.busy = ''; }, PRO_CHECKOUT_DEADLINE_MS);
+    }
   }
-  if (typeof phosToast === 'function') phosToast(done
-    ? T('pro.opening_checkout', 'Opening the secure Whop checkout in your browser…')
-    : T('pro.checkout_unavailable', 'The checkout could not open. Check your internet connection, then try again.'), done ? {} : { kind: 'danger' });
-  setTimeout(() => { a.dataset.busy = ''; }, 1500);
-}, true);
+}
+document.addEventListener('click', onProCheckoutPress, true);
 // Restore Pro (a mailto) and the key form: only that the button was used is counted, never the key.
 document.addEventListener('click', e => {
   const a = e.target && e.target.closest ? e.target.closest('#proModal [data-pro-action="restore"]') : null;

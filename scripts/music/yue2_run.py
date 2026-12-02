@@ -447,6 +447,11 @@ def parse_args(argv=None):
     p.add_argument("--cfg-scale", type=float, default=None)
     p.add_argument("--precision", choices=("bf16", "8bit", "4bit"), default="bf16")
     p.add_argument("--admission-only", action="store_true", help="check memory without loading models")
+    p.add_argument("--fast-decode", action="store_true",
+                   help="faster semantic-token decode (yue2_fast_ar.py): compiled layers, shared CFG "
+                        "projections, batched token reads. Same model and sampler; tokens differ from "
+                        "the stock decode by floating-point rounding, so a seed does not reproduce a "
+                        "stock run")
     p.add_argument("--memory-budget-gib", type=float, default=None)
     p.add_argument("--vae-core-frames", type=int, default=256)
     p.add_argument("--artifacts", type=Path, default=None, help="also keep score/tokens/latents here")
@@ -864,6 +869,12 @@ def main(argv=None):
         style = yue2_lora.style_with_triggers(style, adapters)
     lora_runtime = yue2_lora.LoRARuntime(adapters)
 
+    if args.fast_decode:
+        import yue2_fast_ar
+
+        yue2_fast_ar.install()
+        say("stage", "fast decode")
+
     config = GenerationConfig(ode_steps=int(args.steps))
     # The constructor starts the memory guard and samples at once: a Mac that
     # is already short (a 16 GB Mac with a browser open) stops HERE, and that
@@ -1044,6 +1055,7 @@ def main(argv=None):
         "style": style,
         "lyrics": lyrics,
         "mode": args.mode,
+        "fast_decode": bool(args.fast_decode),
         "instrumental": bool(args.instrumental),
         "instrumental_recipe": instrumental_info,
         "lora": yue2_lora.describe_stack(adapters, instrumental=instrumental_info)

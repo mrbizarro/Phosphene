@@ -27722,7 +27722,14 @@ _PRO_BUY_PROBE = {"t": 0.0, "ok": False}
 _PRO_BUY_MARK = b"data-buy-plans"
 
 
+def _pro_checkout_offline() -> bool:
+    return (_optional_bool_env("PHOSPHENE_OFFLINE") is True
+            or _optional_bool_env("HF_HUB_OFFLINE") is True)
+
+
 def pro_buy_live(fetch=None) -> bool:
+    if fetch is None and _pro_checkout_offline():
+        return False
     now = time.time()
     if now - _PRO_BUY_PROBE["t"] < (1800 if _PRO_BUY_PROBE["ok"] else 600) and _PRO_BUY_PROBE["t"]:
         return _PRO_BUY_PROBE["ok"]
@@ -27771,35 +27778,53 @@ def _pro_checkout_attribution(plan: str, door: str = "") -> dict:
     return tags
 
 
+def pro_checkout_tagged_url(plan: str, door: str = "") -> str:
+    """Immediate Whop checkout URL for a Pro window plan button, with UTM tags when analytics is on.
+    Purely local (zero network calls) so checkout opens immediately without waiting for tracking."""
+    base = pro_checkout_urls().get(plan)
+    if not base:
+        return ""
+    attrs = _pro_checkout_attribution(plan, door)
+    if not attrs:
+        return base
+    from urllib.parse import urlencode
+    qs = urlencode({k: attrs[k] for k in ("utm_source", "utm_medium", "utm_campaign", "utm_content") if k in attrs})
+    return (base + ("&" if "?" in base else "?") + qs) if qs else base
+
+
 def pro_checkout_link(plan: str, post=None, door: str = "", buy_fetch=None) -> dict:
     """The Whop checkout for a Pro window plan button: {url, minted, plan} or {} for an unknown plan.
 
     The website joins a payment to the button that led there through a checkout note to its server
-    (POST /api/v1/whop/funnel, stage checkout_started). With mint=true the server answers a one-off
-    checkout carrying the note's id into the payment (an exact join); otherwise it joins on the only
-    click on that plan in the 45 minutes before the payment. That server accepts notes from the
-    website's own origin, so the Studio names it. The note carries no person, address or licence.
-    Waits at most 1.5 s for the minted link; anything else opens the plain plan link."""
+    (POST /api/v1/whop/funnel, stage checkout_started). With mint=true the server records the click and
+    answers a one-off checkout carrying the note's id; otherwise it joins on the only click on that plan
+    in the 45 minutes before the payment. That server accepts notes from the website's own origin, so the
+    Studio names it. The note carries no person, address or licence.
+    Offline flags are checked before any network probe, and /buy/ is never probed on the critical path
+    (only consulted when a caller passes buy_fetch explicitly).
+    Note: never gate this on VERSION_CHECK_ENABLED — the Mac app sets PHOSPHENE_DISABLE_VERSION_CHECK=1
+    to disable Pinokio's update banner, not online Pro checkouts."""
     import uuid
     base = pro_checkout_urls().get(plan)
     if not base:
         return {}
-    if post is None and pro_buy_live(buy_fetch):
-        # The browser sends the note itself (claim cookie -> the key on /welcome/ at once); see pro_buy_live.
+    offline = _pro_checkout_offline()
+    if post is None and buy_fetch is not None and pro_buy_live(buy_fetch):
+        # Explicit /buy/ hand-off probe (never invoked on the critical checkout open path).
         return {"url": pro_buy_link(plan, door), "minted": False, "plan": plan, "via": "buy"}
     attrs = _pro_checkout_attribution(plan, door)
     journey = str(uuid.uuid4())
     body = json.dumps({"stage": "checkout_started", "plan": plan, "journey": journey,
                        "environment": "production", "mint": True, "attribution": attrs}).encode()
     url, minted = base, False
-    if VERSION_CHECK_ENABLED:
+    if post is not None or not offline:
         try:
             if post is None:
                 import urllib.request as _ur
                 req = _ur.Request(_site_links.SITE + "/api/v1/whop/funnel", data=body, method="POST",
                                   headers={"Content-Type": "application/json", "Origin": _site_links.SITE,
                                            "User-Agent": "phosphene-studio"})
-                with _ur.urlopen(req, timeout=1.5) as resp:
+                with _ur.urlopen(req, timeout=2.5) as resp:
                     ans = json.loads(resp.read(64 * 1024).decode("utf-8", "replace"))
             else:
                 ans = post(body)

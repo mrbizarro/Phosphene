@@ -184,15 +184,23 @@ def post_pro_checkout(h, path, qs, ctype) -> None:
         h._json({"ok": False, "error": "unknown plan"}, 400)
         return
     door = P.pro_door_ok((form.get("door", [""])[0] or "").strip())
-    link = P.pro_checkout_link(plan, door=door)
-    if not link:
+    url = P.pro_checkout_tagged_url(plan, door=door)
+    if not url:
         h._json({"ok": False, "error": "no checkout for this plan"}, 404)
         return
-    P.pro_click_report("pro_modal", "get", plan)
     opened = False
     if form.get("open", ["1"])[0] != "0":
         try:
-            opened = P.subprocess.run(["open", link["url"]], check=False, timeout=5).returncode == 0
+            opened = P.subprocess.run(["open", url], check=False, timeout=5).returncode == 0
         except Exception:  # noqa: BLE001 - the page opens it itself
             opened = False
-    h._json({"ok": True, "opened": opened, **link})
+    P.pro_click_report("pro_modal", "get", plan)
+
+    def _mint_note() -> None:
+        try:
+            P.pro_checkout_link(plan, door=door)
+        except Exception:  # noqa: BLE001 - tracking must never affect checkout
+            pass
+
+    P.threading.Thread(target=_mint_note, name="pro-checkout-note", daemon=True).start()
+    h._json({"ok": True, "opened": opened, "url": url, "minted": False, "plan": plan})
