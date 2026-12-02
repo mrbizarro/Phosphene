@@ -80,6 +80,6 @@
     "scripts/pinokio/a2v_stems_deps.sh": "bd7cb19d6d4b4c4c14213c303b9b641b31642935dcd7edce2a6a9bf6ae1b6619",
     "scripts/pinokio/flux3_env.py": "4ee3c6a63fcfb5e960acc3d2a3fa46099e23d82f79a1c202363e88b240b18c0e",
     "scripts/speech/speech_setup.sh": "113bcc580285bc9b44d6e83abc1eecced65a610d77526fb29c92ccb0df6390d8",
-    "mlx_ltx_panel.py": "152cf09ced90d9a354d8e392bc52b5478eb7cc4edb309f347b0c9ab85ed197a0"
+    "mlx_ltx_panel.py": "d1eb40ca6a29022b5e4125cebd7b6091b579429be18913476edb2bfbd60ecf10"
   }
 }

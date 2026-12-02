@@ -19,17 +19,21 @@ Each image needs a caption in the form `[VISUAL]: trigger, 50–80 words` follow
 
 Captions cannot be edited inside the tab: to change one, upload a corrected `.txt` (or ZIP). Training asks before it starts if captions are missing or very short.
 
-## Presets, and what "identity graded" means {#presets}
+## Presets: which one holds a face {#presets}
 
-| Preset | On a Mac with 64 GB or more |
+| Preset | What you get |
 |---|---|
-| **Quick** | ~30 epochs, rank 8, 512px — a look, not a face · identity ungraded |
-| **Medium** | ~60 epochs, rank 16, 576px — more capacity · identity ungraded |
-| **High** | ~100 epochs, rank 32, 512px — validated for identity (recommended) |
+| **Quick** | Fastest. Good for a look or a style, not for a face. |
+| **Medium** | Slower, more detail, still not reliable for a face. |
+| **High** | Slowest. The one that holds a face (recommended). |
 
-**Identity graded** means the recipe has actually been measured on real faces and holds them. Only **High** on a 64 GB+ Mac is. Quick and Medium are for a fast look or a style, not a person.
+How much memory your Mac has decides whether High is on offer, not how well it learns the face:
 
-On Macs under 64 GB, training runs a compact profile (fewer steps, lower rank), and even "High" there is **not** the graded recipe — the note under the presets says so. **Advanced** exposes rank, steps, learning rate, resolution and caption strategy.
+- **64 GB or more:** all three presets as above.
+- **48 to 63 GB:** the same High. With 20 to 30 photos expect several hours, so leave it running overnight. Quick and Medium are short test runs here: they catch a look, not a face.
+- **24 to 47 GB:** every preset is a lighter run that catches a look or a style, not a true likeness. The note under the presets says so.
+
+**Advanced** exposes the training settings for people who want them.
 
 When a run finishes, Phosphene measures the result. A character that came out weak or carries nothing gets a **WEAK** or **DEAD** badge and a banner with advice — usually, train again on High.
 

@@ -1958,46 +1958,71 @@ function trainUpdatePresetButtons() {
   Object.keys(subIds).forEach((key) => {
     const el = document.getElementById(subIds[key]);
     const p = table[key];
-    if (el && p && p.subtitle) el.textContent = p.subtitle;
+    const text = trainSubtitleText(p);
+    if (el && text) el.textContent = text;
   });
   trainUpdatePresetNote();
 }
 
-// The sentence under the pills. Says what the number means, and on a sub-64 GB
-// Mac says the thing no pill NAME can say: "High" there is rank 8 / 500 steps /
-// 448px on two projections, so the graded rank-32 recipe is unreachable from
-// this menu and "just use High" is advice this machine cannot honour (#62).
+// Plain words on the pills (owner rule, 1 Dec 2026: what people get, never
+// rank / epochs / projections). The server names the sentence by `sub_key`;
+// its English `subtitle` is only a fallback for a key this page lacks.
+function trainSubtitleText(p) {
+  if (!p) return '';
+  const subs = {
+    quick: T('characters.train_sub_quick', 'Fastest · good for a look or a style, not for a face'),
+    medium: T('characters.train_sub_medium', 'Slower · more detail, still not reliable for a face'),
+    high: T('characters.train_sub_high', 'Slowest · the one that holds a face'),
+    quick_small: T('characters.train_sub_quick_small', 'A short test run · a rough look, not a face'),
+    medium_small: T('characters.train_sub_medium_small', 'A longer test run · a look, not a face'),
+    high_small: T('characters.train_sub_high_small', 'The longest run here · still a look, not a face'),
+    style_quick: T('characters.train_sub_style_quick', 'Fastest · a first try at the look'),
+    style_medium: T('characters.train_sub_style_medium', 'More room for a complex look'),
+    style_high: T('characters.train_sub_style_high', 'The most room · slowest'),
+    style_small: T('characters.train_sub_style_small', 'A short run · a light touch of the look'),
+    style_small_more: T('characters.train_sub_style_small_more', 'A longer run · a little more of the look'),
+  };
+  return (p.sub_key && subs[p.sub_key]) || p.subtitle || '';
+}
+
+// The sentence under the pills: what each choice does on THIS Mac, how long
+// it takes and how well it holds a face. Three kinds of Mac:
+//   64 GB and up   - High is the face recipe at full speed.
+//   48 to 63 GB    - High is the same face recipe; Quick/Medium stay short (profile.slow).
+//   under 48 GB    - no choice holds a face (profile.compact).
 function trainUpdatePresetNote() {
   const el = document.getElementById('trainPresetNote');
   if (!el) return;
   const profile = TRAIN.trainProfile || {};
   const compact = !!profile.compact;
-  // Feedback 3 folded this note behind a "?"; on a compact-profile Mac it is a warning the user must
-  // see before a long run, so it stays open there.
-  if (compact) el.hidden = false;
+  const slow = !!profile.slow;
+  // Since 5.0.82 every help note opens only from its "?" (tips.js helpPin); the
+  // pill words carry the must-know part ("a look, not a face") on their own.
+  const ram = profile.ram_gb ? `${profile.ram_gb} GB` : '';
+  const floor = Number(profile.face_min_ram_gb || 48);
   if (TRAIN.trainType === 'style') {
     el.textContent = compact
-      ? T('characters.this_mac_trains_on_the', 'This Mac trains on the compact profile (rank 4–8, 384–448px, capped steps), so a style adapter here will be a light touch. No style preset has been graded.')
-      : T('characters.a_style_adapter_teaches_a', 'A style adapter teaches a look, not a person, so Quick is a fair place to start; Medium and High buy capacity for a more complex look. None of the style presets has been graded.');
+      ? T('characters.train_note_style_small', 'This Mac makes a lighter version of a style: expect a gentle touch rather than a strong look.')
+      : T('characters.train_note_style', 'A style teaches a look, not a person, so Quick is a good place to start. Medium and High give a more complex look more room, and take longer.');
     return;
   }
   if (compact) {
-    const ram = profile.ram_gb ? `${profile.ram_gb} GB` : T('characters.under_64_gb', 'under 64 GB');
     el.innerHTML =
-      `<strong>This Mac has ${escapeHtml(String(ram))}, so training runs the compact profile — and "High" here is not the graded recipe.</strong> ` +
-      T('characters.it_trains_rank_8_500', 'It trains rank 8 / 500 steps / 448px on two of the four attention projections. The recipe that has carried a face is rank 32 / ~100 epochs / 512px on all four, ') +
-      T('characters.and_no_preset_on_this', 'and no preset on this machine can reach it. Expect a weak adapter and treat the result as a look rather than an identity — that is the hardware, not your photos.');
+      '<strong>' + escapeHtml(T('characters.train_note_small_head', 'This Mac has {ram}, which is not enough memory to learn a face reliably.', { ram })) + '</strong> ' +
+      escapeHtml(T('characters.train_note_small_body', 'Every choice here makes a lighter version: good for a look, a style or a rough likeness, not a true likeness of a person. That is the Mac, not your photos. Learning a face properly needs {floor} GB of memory or more.', { floor }));
     return;
   }
-  // SYS-15: this used to lead with raw delta_rms numbers (lab jargon a
-  // creator can't act on) while they were still picking a preset. Outcome
-  // language up front; the measurement stays available for anyone who
-  // wants it (or is filing a bug report) behind a details disclosure,
-  // same pattern as the Now-card's own "Details for troubleshooting".
+  if (slow) {
+    el.innerHTML =
+      '<strong>' + escapeHtml(T('characters.train_note_slow_head', 'On this Mac, High learns a face the same way as on bigger Macs.')) + '</strong> ' +
+      escapeHtml(T('characters.train_note_slow_body', 'With 20 to 30 photos expect several hours (the time is shown below), so it is a good one to leave running overnight. Quick and Medium are short test runs: they catch a look, not a face.'));
+    return;
+  }
+  // SYS-15: outcome language up front; the measurement stays available for
+  // anyone who wants it (or is filing a bug report) behind a disclosure.
   el.innerHTML =
-    '<strong>High is the only recipe ever graded on a face.</strong> ' +
-    T('characters.pick_quick_for_a_fast', 'Pick Quick for a fast look or a style, not for a person — it has not ') +
-    T('characters.held_an_identity_in_any', 'held an identity in any measured run. ') +
+    '<strong>' + escapeHtml(T('characters.train_note_full_head', 'High is the one that holds a face.')) + '</strong> ' +
+    escapeHtml(T('characters.train_note_full_body', 'It is also the slowest. Quick and Medium are faster and good for a look or a style, but neither has held a person\'s face in our tests.')) +
     '<details class="h3-diag"><summary>Measured numbers</summary>' +
     '<p>Measured with <code>lora_compat.py</code>: rank-32 (High) adapters ' +
     'that carry an identity sit at 5.4e-04 to 1.6e-03 delta_rms. Quick\'s ' +

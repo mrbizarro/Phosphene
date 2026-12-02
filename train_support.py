@@ -249,15 +249,14 @@ def _train_weak_advice(verdict: str, preset: str = "", is_style: bool = False) -
                 "LoRA-free.")
     if compact:
         ram = P.TRAIN_PROFILE.get("ram_gb")
-        where = f"{ram} GB" if ram else "under 64 GB"
+        floor = int(getattr(P, "TRAIN_FULL_SLOW_MIN_RAM_GB", 48))
+        where = f"{ram} GB" if ram else f"under {floor} GB"
         return (
-            f"{head} This Mac has {where}, so training runs the compact "
-            "profile — even High is rank 8 / 500 steps / 448px on two of the "
-            "four attention projections, not the rank-32 recipe that was "
-            "graded on a face. No preset on this machine reaches that recipe, "
-            "so this is the hardware and not your photos. More images and "
-            "sharper, more varied ones still help; a 64 GB-class Mac is what "
-            "unlocks the graded recipe."
+            f"{head} This Mac has {where}, which is not enough memory to "
+            "learn a face reliably, so every choice here makes a lighter "
+            "version that catches a look rather than a person. That is the "
+            f"Mac, not your photos. A Mac with {floor} GB or more can learn "
+            "the face properly on High, just more slowly."
         )
     if (preset or "").lower() != "high":
         return (

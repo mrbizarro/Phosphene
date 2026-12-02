@@ -2894,13 +2894,15 @@ TRAIN_PRESETS = {
                # floor no adapter that has carried an identity here has ever
                # been below. So this is not "weaker", it is "below the line",
                # and the pill says which of the two jobs it can do.
-               "subtitle": "~30 epochs · rank 8 · 512px · a look, not a face · identity ungraded",
+               "sub_key": "quick",
+               "subtitle": "Fastest · good for a look or a style, not for a face",
                "checkpoint_interval": 500,
                "max_steps": 8000},
     "medium": {"epochs":  60, "rank": 16, "lr": 1e-4, "resolution": 576,
                "seconds_per_step": 2.2,  "ram_peak_gb": 18,
                "label": "Medium",
-               "subtitle": "~60 epochs · rank 16 · 576px · more capacity · identity ungraded",
+               "sub_key": "medium",
+               "subtitle": "Slower · more detail, still not reliable for a face",
                "checkpoint_interval": 500,
                "max_steps": 12000},
     # high tier mirrors the validated CLI recipe (rank 32 / 100 epochs /
@@ -2909,12 +2911,16 @@ TRAIN_PRESETS = {
     # (Chartest_c_v2, Bizarro_v2 both trained at 1e-4). 512px portrait-
     # friendly resolution matches the lora-lab preprocess defaults.
     "high":   {"epochs": 100, "rank": 32, "lr": 1e-4, "resolution": 512,
-               "seconds_per_step": 2.0,  "ram_peak_gb": 28,
+               # 3.2 s/step and a 29 GiB MLX peak (33 GB footprint): measured
+               # with recompute on an M4 Max 64 GB, 1 Dec 2026. The old 2.0
+               # predates the engine whose un-recomputed peak is 56-68 GiB.
+               "seconds_per_step": 3.2,  "ram_peak_gb": 33,
                "label": "High",
                # Measured band for this recipe: 5.4e-04 (a third-party rank-32
                # adapter that works) through 1.6e-03 (chartest_a_v2). Everything
                # that has ever carried a face here was trained this way.
-               "subtitle": "~100 epochs · rank 32 · 512px · validated for identity",
+               "sub_key": "high",
+               "subtitle": "Slowest · the one that holds a face",
                "checkpoint_interval": 250,
                "max_steps": 20000},
 }
@@ -2951,19 +2957,25 @@ TRAIN_STYLE_PRESETS = {
     "quick":  {"epochs":  30, "rank": 16, "lr": 1e-4, "resolution": 512,
                "seconds_per_step": 1.5,  "ram_peak_gb": 12,
                "label": "Quick",
-               "subtitle": "~30 epochs · rank 16 · 512px",
+               "sub_key": "style_quick",
+               "subtitle": "Fastest · a first try at the look",
                "checkpoint_interval": 500,
                "max_steps": 8000},
     "medium": {"epochs":  60, "rank": 32, "lr": 1e-4, "resolution": 512,
                "seconds_per_step": 2.0,  "ram_peak_gb": 18,
                "label": "Medium",
-               "subtitle": "~60 epochs · rank 32 · 512px",
+               "sub_key": "style_medium",
+               "subtitle": "More room for a complex look",
                "checkpoint_interval": 500,
                "max_steps": 12000},
     "high":   {"epochs": 100, "rank": 32, "lr": 1e-4, "resolution": 512,
-               "seconds_per_step": 2.0,  "ram_peak_gb": 28,
+               # 3.2 s/step and a 29 GiB MLX peak (33 GB footprint): measured
+               # with recompute on an M4 Max 64 GB, 1 Dec 2026. The old 2.0
+               # predates the engine whose un-recomputed peak is 56-68 GiB.
+               "seconds_per_step": 3.2,  "ram_peak_gb": 33,
                "label": "High",
-               "subtitle": "~100 epochs · rank 32 · 512px",
+               "sub_key": "style_high",
+               "subtitle": "The most room · slowest",
                "checkpoint_interval": 250,
                "max_steps": 20000},
 }
@@ -2994,108 +3006,162 @@ def _preset_steps_for(preset_cfg: dict, image_count: int) -> int:
     return steps
 
 
+#: Below this, a Mac cannot hold the face recipe even with recompute, and it
+#: gets the compact table only. At or above it (and under 64 GB) High is the
+#: full face recipe with per-block recompute: the same rank 32 / 512 px / all
+#: four projections / ~100 epochs. Measured 1 Dec 2026 on an M4 Max
+#: 64 GB held to small-Mac budgets (MLX 0.31.1, engine 0.14.19+ltx25.9,
+#: a 42-photo face dataset):
+#:   recompute, 48 GB budget: MLX peak 28.9 GiB, footprint 32.7, 3.19 s/step,
+#:     no swap -> needs (32.7+0.5)*1.10 = 36.5 of the 42 a 48 GB Mac gives.
+#:   recompute, 36 GB budget: MLX peak 28.3 GiB, footprint 30.1, 4.0 s/step ->
+#:     needs 31.6 of the 30 a 36 GB Mac gives: does NOT fit, stays compact.
+#:   no recompute, 512 px: passed 56 GiB in the first step (stopped), the
+#:     reason the July compact clamp existed.
+TRAIN_FULL_SLOW_MIN_RAM_GB = 48
+
+#: An estimate for the time chip, not a small-Mac measurement: the held run
+#: above did 3.19 s/step on an M4 Max's GPU; smaller chips are slower.
+TRAIN_FULL_SLOW_SECONDS_PER_STEP = 6.0
+TRAIN_FULL_SLOW_RAM_PEAK_GB = 33
+
+# Plain words on the pills (owner rule, 1 Dec 2026: what people get, never
+# rank / epochs / projections). The page shows the translated string for
+# `sub_key`; `subtitle` is the same sentence in English for API readers.
+TRAIN_SUBTITLES = {
+    "quick": "Fastest · good for a look or a style, not for a face",
+    "medium": "Slower · more detail, still not reliable for a face",
+    "high": "Slowest · the one that holds a face",
+    "quick_small": "A short test run · a rough look, not a face",
+    "medium_small": "A longer test run · a look, not a face",
+    "high_small": "The longest run here · still a look, not a face",
+    "style_quick": "Fastest · a first try at the look",
+    "style_medium": "More room for a complex look",
+    "style_high": "The most room · slowest",
+    "style_small": "A short run · a light touch of the look",
+    "style_small_more": "A longer run · a little more of the look",
+}
+
+
+def _compact_presets(compact_modules: list[str]) -> tuple[dict, dict]:
+    """The short, small-canvas runs every Mac under 64 GB can finish."""
+    sub = TRAIN_SUBTITLES
+    quick = {"epochs": 2, "rank": 4, "lr": 1e-4, "resolution": 384,
+             "seconds_per_step": 14.0, "ram_peak_gb": 38,
+             "label": "Quick", "sub_key": "quick_small", "subtitle": sub["quick_small"],
+             "checkpoint_interval": 100,
+             "max_steps": 120, "max_rank": 4, "max_resolution": 384,
+             "target_modules": compact_modules}
+    medium = {"epochs": 5, "rank": 8, "lr": 1e-4, "resolution": 384,
+              "seconds_per_step": 16.0, "ram_peak_gb": 40,
+              "label": "Medium", "sub_key": "medium_small", "subtitle": sub["medium_small"],
+              "checkpoint_interval": 100,
+              "max_steps": 300, "max_rank": 8, "max_resolution": 384,
+              "target_modules": compact_modules}
+    high = {"epochs": 10, "rank": 8, "lr": 1e-4, "resolution": 448,
+            "seconds_per_step": 20.0, "ram_peak_gb": 44,
+            "label": "High", "sub_key": "high_small", "subtitle": sub["high_small"],
+            "checkpoint_interval": 100,
+            "max_steps": 500, "max_rank": 8, "max_resolution": 448,
+            "target_modules": compact_modules}
+    style = {}
+    for k, v in (("quick", quick), ("medium", medium), ("high", high)):
+        key = "style_small" if k == "quick" else "style_small_more"
+        style[k] = dict(v, rank=max(8, v["rank"]), max_rank=max(8, v["max_rank"]),
+                        sub_key=key, subtitle=sub[key])
+    return {"quick": quick, "medium": medium, "high": high}, style
+
+
 def _select_train_profile(total_ram_gb: float, tier_key: str) -> dict:
     """Mutate Train presets for hardware-sensitive LoRA training.
 
-    Video rendering and LoRA training have different memory shapes. A 48 GB
-    Mac can run the regular Q4/Q8 video modes, but full 512px LTX LoRA
-    training still materializes backward activations for the dev transformer
-    and falls into heavy swap. The compact profile trades capacity for a run
-    that finishes: lower canvas, lower rank, fewer target modules, and capped
-    steps. The clamps are mirrored in make_job so stale forms cannot bypass
-    them.
+    History: from v3.3.0 (24 Jul 2026) every Mac under 64 GB got only the
+    compact table (rank 4-8, 384-448 px, two projections, <=500 steps), on
+    the claim that full 512 px training "materializes backward activations
+    and falls into heavy swap" on 48 GB. Re-measured on 1 Dec 2026 with
+    today's trainer: WITHOUT recompute that claim still holds (576 px peaked
+    at 77 GiB on a 64 GB Mac and swapped), but per-block recompute
+    (``enable_gradient_checkpointing``, in the trainer since 1 Oct 2026,
+    never switched on by the Studio) holds the same face recipe inside a
+    48 GB Mac's budget (a 36 GB Mac's is still too small). Recompute changes no maths — the same
+    gradients, computed twice — so the result is the recipe graded on faces,
+    only slower.
+
+    So, under 64 GB:
+      * >= TRAIN_FULL_SLOW_MIN_RAM_GB: Quick and Medium are the compact test
+        runs; High is the full face recipe with recompute ("full_training_slow").
+      * below that: the compact table only ("compact_training").
+    The clamps are mirrored in make_job so stale forms cannot bypass them.
     """
-    if 0 < float(total_ram_gb or 0) < 64:
-        # EVERY PRESET ON THIS HARDWARE IS UNGRADED, and the pills that most
-        # need to say so are these. The >=64GB table earns the warning on
-        # Quick and Medium because nobody has put a rank-8 identity in front
-        # of the owner's eye — down here HIGH is rank 8 at 500 steps, which is
-        # by definition the same regime, so a user meeting a `weak` adapter
-        # verdict is most likely looking at their machine and not at their
-        # photos. The preset NAMES do not change, so the subtitle is the only
-        # place this can be said.
-        #
-        # AND IT IS WORSE THAN "THE SAME REGIME" (#62, measured from this
-        # table, not guessed). Compact High is rank 8 / 500 steps / 448px on
-        # `TRAIN_TARGET_MODULES_COMPACT` — to_q and to_v only, i.e. HALF the
-        # projections the >=64 GB table adapts. The >=64 GB *Quick* — rank 8,
-        # 512px, all four projections, 450-540 steps on a real dataset — is
-        # strictly more adapter than that, and it has measured 1.54e-04 and
-        # 1.98e-04 in the field: both under WEAK_DELTA_RMS. So on a sub-64 GB
-        # Mac there is NO menu choice that reaches the graded rank-32 recipe,
-        # and "use High" is not advice that can be honoured here. Saying "use
-        # High" to these users without saying that would be a lie; the
-        # subtitle and the Train tab's preset note both say it.
-        compact_modules = list(TRAIN_TARGET_MODULES_COMPACT)
-        TRAIN_PRESETS.update({
-            "quick":  {"epochs": 2,  "rank": 4, "lr": 1e-4, "resolution": 384,
-                       "seconds_per_step": 14.0, "ram_peak_gb": 38,
-                       "label": "Quick",
-                       "subtitle": "~2 epochs · rank 4 · 384px · max 120 steps · identity ungraded",
-                       "checkpoint_interval": 100,
-                       "max_steps": 120, "max_rank": 4, "max_resolution": 384,
-                       "target_modules": compact_modules},
-            "medium": {"epochs": 5,  "rank": 8, "lr": 1e-4, "resolution": 384,
-                       "seconds_per_step": 16.0, "ram_peak_gb": 40,
-                       "label": "Medium",
-                       "subtitle": "~5 epochs · rank 8 · 384px · max 300 steps · identity ungraded",
-                       "checkpoint_interval": 100,
-                       "max_steps": 300, "max_rank": 8, "max_resolution": 384,
-                       "target_modules": compact_modules},
-            "high":   {"epochs": 10, "rank": 8, "lr": 1e-4, "resolution": 448,
-                       "seconds_per_step": 20.0, "ram_peak_gb": 44,
-                       "label": "High",
-                       "subtitle": "~10 epochs · rank 8 · 448px · max 500 steps · NOT the rank-32 recipe · identity ungraded",
-                       "checkpoint_interval": 100,
-                       "max_steps": 500, "max_rank": 8, "max_resolution": 448,
-                       "target_modules": compact_modules},
-        })
-        TRAIN_STYLE_PRESETS.update({
-            "quick":  {"epochs": 2,  "rank": 8, "lr": 1e-4, "resolution": 384,
-                       "seconds_per_step": 14.0, "ram_peak_gb": 38,
-                       "label": "Quick",
-                       "subtitle": "~2 epochs · rank 8 · 384px · max 120 steps",
-                       "checkpoint_interval": 100,
-                       "max_steps": 120, "max_rank": 8, "max_resolution": 384,
-                       "target_modules": compact_modules},
-            "medium": {"epochs": 5,  "rank": 8, "lr": 1e-4, "resolution": 384,
-                       "seconds_per_step": 16.0, "ram_peak_gb": 40,
-                       "label": "Medium",
-                       "subtitle": "~5 epochs · rank 8 · 384px · max 300 steps",
-                       "checkpoint_interval": 100,
-                       "max_steps": 300, "max_rank": 8, "max_resolution": 384,
-                       "target_modules": compact_modules},
-            "high":   {"epochs": 10, "rank": 8, "lr": 1e-4, "resolution": 448,
-                       "seconds_per_step": 20.0, "ram_peak_gb": 44,
-                       "label": "High",
-                       "subtitle": "~10 epochs · rank 8 · 448px · max 500 steps",
-                       "checkpoint_interval": 100,
-                       "max_steps": 500, "max_rank": 8, "max_resolution": 448,
-                       "target_modules": compact_modules},
-        })
+    ram = float(total_ram_gb or 0)
+    compact_modules = list(TRAIN_TARGET_MODULES_COMPACT)
+    if 0 < ram < 64:
+        char, style = _compact_presets(compact_modules)
+        # A 48 GB Mac reports 48.0; the half-gigabyte slack only absorbs
+        # rounding in the detector, it does not admit a 36 GB Mac.
+        if ram >= TRAIN_FULL_SLOW_MIN_RAM_GB - 0.5:
+            full_high = dict(TRAIN_PRESETS["high"])
+            full_high.update({
+                "seconds_per_step": TRAIN_FULL_SLOW_SECONDS_PER_STEP,
+                "ram_peak_gb": TRAIN_FULL_SLOW_RAM_PEAK_GB,
+                "sub_key": "high", "subtitle": TRAIN_SUBTITLES["high"],
+                "max_rank": 32, "max_resolution": 512, "max_steps": 20000,
+                "target_modules": list(TRAIN_TARGET_MODULES_DEFAULT),
+                "enable_gradient_checkpointing": True,
+            })
+            full_style_high = dict(TRAIN_STYLE_PRESETS["high"])
+            full_style_high.update({
+                "seconds_per_step": TRAIN_FULL_SLOW_SECONDS_PER_STEP,
+                "ram_peak_gb": TRAIN_FULL_SLOW_RAM_PEAK_GB,
+                "max_rank": 32, "max_resolution": 512, "max_steps": 20000,
+                "target_modules": list(TRAIN_TARGET_MODULES_DEFAULT),
+                "enable_gradient_checkpointing": True,
+            })
+            char["high"] = full_high
+            style["high"] = full_style_high
+            TRAIN_PRESETS.update(char)
+            TRAIN_STYLE_PRESETS.update(style)
+            return {
+                "key": "full_training_slow",
+                "face_min_ram_gb": TRAIN_FULL_SLOW_MIN_RAM_GB,
+                "label": "Full training",
+                "ram_gb": round(ram, 1),
+                "tier": tier_key,
+                "compact": False,
+                "slow": True,
+                # Per-preset caps win over these (make_job reads the preset
+                # first); these only catch a preset that names none.
+                "max_rank": 8,
+                "max_resolution": 448,
+                "max_steps": 500,
+                "target_modules": compact_modules,
+                "note": ("High trains the full face recipe with recompute; "
+                         "Quick and Medium are short compact runs."),
+            }
+        TRAIN_PRESETS.update(char)
+        TRAIN_STYLE_PRESETS.update(style)
         return {
             "key": "compact_training",
-            "label": "48 GB safe training",
-            "ram_gb": round(float(total_ram_gb or 0), 1),
+            "face_min_ram_gb": TRAIN_FULL_SLOW_MIN_RAM_GB,
+            "label": "Light training",
+            "ram_gb": round(ram, 1),
             "tier": tier_key,
             "compact": True,
             "max_rank": 8,
             "max_resolution": 448,
             "max_steps": 500,
             "target_modules": compact_modules,
-            "note": (
-                "Training uses compact LoRA settings on 48 GB-class Macs to "
-                "avoid MLX swap thrash."
-            ),
+            "note": ("Training uses compact LoRA settings on Macs under "
+                     f"{TRAIN_FULL_SLOW_MIN_RAM_GB} GB to avoid MLX swap thrash."),
         }
     return {
         "key": "full_training",
         "label": "Full training",
-        "ram_gb": round(float(total_ram_gb or 0), 1),
+        "ram_gb": round(ram, 1),
         "tier": tier_key,
         "compact": False,
         # >=64 GB: these are generous *ceilings*, not a throttle. Memory-
-        # constrained Macs are already protected by the compact profile above;
+        # constrained Macs are already protected by the profiles above;
         # on big-memory machines the caps only catch runaway/stale values, so
         # documented power-user runs still work — the 1024x576 widescreen recipe
         # and long high-step runs (the old "20000 steps honored" behavior).
@@ -43533,6 +43599,12 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                 "width": train_width,
                 "height": train_height,
                 "target_modules": target_modules,
+                # Per-block recompute, on for every preset on every Mac unless
+                # a preset says otherwise. Measured 1 Dec 2026 (M4 Max 64 GB,
+                # seed pinned): the saved adapter is bit-identical with and
+                # without it after 4 steps, while High's peak drops from 68.5
+                # GiB (swapping, 132 s/step) to 28.9 GiB (3.19 s/step).
+                "enable_gradient_checkpointing": bool(cfg.get("enable_gradient_checkpointing", True)),
                 "train_profile": TRAIN_PROFILE.get("key"),
                 "train_profile_label": TRAIN_PROFILE.get("label"),
                 "train_clamp_notes": clamp_notes,
@@ -46189,6 +46261,7 @@ def run_train_job_inner(job: dict) -> None:
         "steps": p.get("steps"),
         "lr": p.get("lr"),
         "target_modules": target_modules,
+        "enable_gradient_checkpointing": bool(p.get("enable_gradient_checkpointing")),
         "train_profile": p.get("train_profile"),
         "train_profile_label": profile_label,
         # `resolution` is the legacy v2 field — keep it for back-compat
