@@ -16,6 +16,8 @@ what the page needs before that job exists:
 """
 from __future__ import annotations
 
+from urllib.parse import parse_qs
+
 from panel.routes import post, get
 
 P = None  # the running mlx_ltx_panel module; assigned at wiring time
@@ -284,9 +286,9 @@ def post_remake_frame(h, path, qs, ctype) -> None:
 
 
 @get('/remake/status')
-def get_remake_status(h, path, qs, ctype):
+def get_remake_status(h, parsed):
     """Hailuo H3 Remake on this Mac (L256): offered options, setup and the adapter download."""
-    option = (qs.get('option') or [None])[0] if isinstance(qs, dict) else None
+    option = (parse_qs(parsed.query).get('option') or [None])[0]
     h._json({**P.h3_remake_status(option), 'download': dict(P._h3_remake_dl_state)})
 
 
