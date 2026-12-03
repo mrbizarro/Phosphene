@@ -792,6 +792,12 @@ function modelsOffReason(row) {
     case 'pro_required': return T('models.off_pro_short', 'Part of Pro');
     case 'pro_setup': return T('models.off_pro_setup', 'Pro is still setting up. Quit and reopen Phosphene if this stays.');
     case 'decoder_missing': return T('models.needs_first', 'Download {model} first', {model: MODELS_PH3});
+    case 'h3_full_needed': {
+      const up = row.h3_full_upgrade || {};
+      const dl = Math.round(up.download_gb || 70), disk = Math.round(up.disk_need_gb || 54);
+      const version = modelsH3OptionName(row.h3_pack === 'small' ? 'small' : 'q4');
+      return T('models.needs_h3_full', 'Needs the full {model} ({dl} GB more download, {disk} GB free disk). Your {version} install cannot run it.', {model: MODELS_NAME.h3, dl, disk, version});
+    }
     case 'h3_missing': return T('models.needs_h3', 'Download {model} first', {model: MODELS_NAME.h3});
     case 'runner': case 'runner_too_old': case 'engine_too_old':
       return T('models.off_update', 'Needs a newer {model}. Update Phosphene.', {model: MODELS_NAME.h3});
@@ -1944,7 +1950,8 @@ function modelsMinRam(row, famId = '') {
   if (f.need_ram) return f.need_ram;
   if (row?.min_ram_gb) return row.min_ram_gb;
   const id = String(row?.id || '');
-  if (id === 'feature:ming' || famId === 'ming' || id === 'feature:ph3image' || famId === 'ph3image') return 16;
+  if (id === 'feature:ming' || famId === 'ming') return 16;
+  if (id === 'feature:ph3image' || famId === 'ph3image' || id === 'feature:h3restyle' || famId === 'h3restyle') return 32;
   if (id === 'hub:distilled-q4' || id === 'hub:base-q4') return 24;
   if (id.startsWith('hub:')) return 32;
   if (id === 'repo:hq_25' || id === 'repo:q8') return 48;
@@ -2251,7 +2258,14 @@ function modelsRowActions(row, plan, st) {
       if (row.state === 'failed') add(T('choose.retry', 'Retry'), b => modelChoiceItemAction('resume', row.id, b));
       add(T('choose.repair', 'Repair'), b => modelChoiceItemAction('repair', row.id, b), 'is-repair');
     } else if (!row.installed && !blocked && !['paused', 'failed', 'damaged'].includes(row.state)) add(T('models.download', 'Download'), b => modelsDownloadOne(row, b), 'is-download');
-    if (row.id === 'h3' && row.installed) { const sw = modelsH3SwitchButton(plan); if (sw) actions.append(sw); }
+    if (row.id === 'h3' && row.installed) {
+      if (Number(plan?.ram_gb || 0) >= 24) {
+        const fullBtn = modelsH3FullButton(row.h3_full_upgrade);
+        if (fullBtn) actions.append(fullBtn);
+      }
+      const sw = modelsH3SwitchButton(plan);
+      if (sw) actions.append(sw);
+    }
     if (!['waiting', 'downloading'].includes(row.state)) removable();
     return actions;
   }
@@ -2287,6 +2301,10 @@ function modelsRowActions(row, plan, st) {
     return actions;
   }
   if (row.state !== 'downloading') {
+    if (st === 'off' && row.reason === 'h3_full_needed' && row.fits !== false && row.h3_full_upgrade?.can_download) {
+      const fullBtn = modelsH3FullButton(row.h3_full_upgrade);
+      if (fullBtn) actions.append(fullBtn);
+    }
     if (row.enabled && row.state !== 'installed' && !blocked) add(row.state === 'failed' ? T('choose.retry', 'Retry') : T('models.download', 'Download'), async () => {
       const result = await api(row.endpoint, 'POST', '');
       if (result.error) phosToast(result.error, {kind: 'danger', duration: 0});
@@ -2439,6 +2457,42 @@ function modelsH3SwitchTargets(plan) {
     return l && l.offered ? {...base, ...l, target: t, frees_after_bytes: base.frees_after_bytes, net_frees_bytes: base.net_frees_bytes} : {...base, target: t};
   });
 }
+function modelsH3FullButton(up) {
+  if (!up || !up.can_download) return null;
+  if (up.downloading) {
+    return modelsEl('span', 'mdl-shared', T('models.h3_full_downloading', 'Downloading Full quality…'));
+  }
+  const dl = Math.round(up.download_gb || 70), disk = Math.round(up.disk_need_gb || 54);
+  const b = modelsEl('button', 'ghost-btn mdl-btn is-download',
+    T('models.download_h3_full', 'Download Full quality (~{dl} GB)', {dl}));
+  b.type = 'button';
+  if (up.enough_space === false) {
+    b.disabled = true;
+    b.title = T('models.h3_full_needs_disk', 'Needs {disk} GB free disk to download Full quality Hailuo H3.', {disk});
+  } else {
+    b.title = T('models.h3_full_tip', 'Downloads {dl} GB more ({disk} GB free disk needed). Your existing videos stay untouched.', {dl, disk});
+  }
+  b.addEventListener('click', async ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    const msg = T('models.h3_full_confirm', 'Download Full quality Hailuo H3? This downloads about {dl} GB more (needs {disk} GB free disk). Your existing videos stay untouched.', {dl, disk});
+    if (!await modelCenterConfirm(msg, T('models.h3_switch_ok', 'Download'))) return;
+    b.disabled = true;
+    try {
+      const r = await fetch('/h3/app-install', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: new URLSearchParams({kind: 'install', option: 'compact'}),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 451) phosToast(T('models.h3_full_licence', 'Accept the Hailuo H3 licence to download Full quality.'), {kind: 'danger'});
+      else if (!r.ok && !j.install) phosToast(j.error || T('models.h3_switch_failed', 'Could not start the download. Nothing was removed.'), {kind: 'danger'});
+      else phosToast(T('models.h3_full_started', 'Downloading Full quality Hailuo H3. Hailuo H3 keeps working until it is ready.'), {kind: 'success'});
+      await modelsRefresh();
+    } finally { b.disabled = false; }
+  });
+  return b;
+}
+
 function modelsH3SwitchButton(plan) {
   const sws = modelsH3SwitchTargets(plan).filter(sw => sw.offered);
   if (!sws.length) return null;

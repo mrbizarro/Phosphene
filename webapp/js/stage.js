@@ -138,7 +138,14 @@ function imgStudioUpdateValidity() {
     btn.title = invalidReason || (T('stage.generate', 'Generate') + ((typeof shortcutHint === 'function') ? ' (' + shortcutHint('prompt.generate') + ')' : ''));
     if (status && !status.textContent.startsWith('Generating')) {
       if (invalidReason) {
-        status.innerHTML = '<svg class="ph" aria-hidden="true" style="margin-right:4px;vertical-align:-2px"><use href="#ph-warning-fill"/></svg>' + escapeHtml(invalidReason);
+        const fullUp = (engInfo && (engInfo.ph3image_reason === 'h3_full_needed' || engInfo.h3restyle_reason === 'h3_full_needed')
+          && engInfo.fits_mac !== false && engInfo.h3_full_upgrade && engInfo.h3_full_upgrade.can_download
+          && !engInfo.h3_full_upgrade.downloading) ? engInfo.h3_full_upgrade : null;
+        const fullBtn = fullUp
+          ? ' <button type="button" class="ghost-btn" style="margin-left:8px" onclick="h3FullInstallFromImage()">'
+            + escapeHtml(T('stage.download_full_h3_btn', 'Download Full quality (~{dl} GB)', {dl: Math.round(fullUp.download_gb || 70)})) + '</button>'
+          : '';
+        status.innerHTML = '<svg class="ph" aria-hidden="true" style="margin-right:4px;vertical-align:-2px"><use href="#ph-warning-fill"/></svg>' + escapeHtml(invalidReason) + fullBtn;
       } else if (softNotice) {
         status.innerHTML = '<svg class="ph" aria-hidden="true" style="margin-right:4px;vertical-align:-2px"><use href="#ph-warning-fill"/></svg>' + escapeHtml(softNotice);
       } else {
@@ -825,9 +832,53 @@ function imgStudioMarkRecentInUse() {
 // The weights are fetched from Pruna's repository at pinned revisions by the H3 engine
 // (POST /image/ph3image/install, licence-gated: the fetch wrapper shows the MiniMax H3
 // licence on a 451). The chip says what is missing in plain words and starts the download.
+function _h3PackLabel(pack) {
+  return pack === 'small' ? T('models.h3_opt_smallest', 'Smallest') : T('models.h3_opt_q4', 'Compact');
+}
+
+async function h3FullInstallFromImage() {
+  const s = document.getElementById('imgStudioStatus');
+  if (typeof openLicence === 'function') {
+    const ok = await openLicence('h3', { force: false });
+    if (!ok) return;
+  }
+  try {
+    const r = await fetch('/h3/app-install', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ kind: 'install', option: 'compact' }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 451 && typeof openLicence === 'function') { openLicence('h3', { force: true }); return; }
+    if (!r.ok && !j.install) {
+      const msg = (j && (j.error || j.message)) || (T('stage.download_did_not_start_http', 'Download did not start (HTTP ') + r.status + ').');
+      if (s) s.textContent = msg;
+      if (typeof phosToast === 'function') phosToast(msg, { kind: 'danger' });
+    } else {
+      const msg = T('stage.downloading_full_h3', 'Downloading Full quality Hailuo H3. Come back when it finishes.');
+      if (s) s.textContent = msg;
+      if (typeof phosToast === 'function') phosToast(msg, { kind: 'success' });
+      if (typeof poll === 'function') poll();
+    }
+  } catch (e) {
+    if (s) s.textContent = T('stage.download_did_not_start', 'Download did not start: ') + e.message;
+  }
+  imgStudioRefreshEngineStatus();
+}
+
 function ph3imageNotReady(info) {
   const r = info.ph3image_reason;
   if (info.installing) return T('stage.p_h3_image_is_downloading', 'P-H3-Image is downloading (about 18 GB, once). Generate unlocks when it is done.');
+  if (r === 'h3_full_needed') {
+    if (info.fits_mac === false) {
+      return T('stage.p_h3_image_needs_memory', 'P-H3-Image needs a Mac with {gb} GB of memory or more, so it cannot run on this Mac even with the full Hailuo H3.', {gb: info.mac_gb_needed || 32});
+    }
+    const up = info.h3_full_upgrade || {};
+    if (up.downloading) return T('stage.h3_full_downloading', 'Full quality Hailuo H3 is downloading. Come back when it finishes.');
+    const dl = Math.round(up.download_gb || 70), disk = Math.round(up.disk_need_gb || 54), version = _h3PackLabel(info.h3_pack);
+    if (up.can_download) return T('stage.p_h3_image_needs_full_h3', 'P-H3-Image needs the full Hailuo H3 ({dl} GB more download, {disk} GB free disk). Your {version} install cannot run it.', {dl, disk, version});
+    return T('stage.p_h3_image_needs_full_h3_pinokio', 'P-H3-Image needs the full Hailuo H3 ({dl} GB more download, {disk} GB free disk). Your {version} install cannot run it. Install Full quality Hailuo H3 from Pinokio\'s Phosphene sidebar.', {dl, disk, version});
+  }
   if (r === 'h3_missing') return T('stage.p_h3_image_needs_hailuo_h3', 'P-H3-Image needs Hailuo H3. Install Hailuo H3 first, then come back.');
   if (r === 'engine_too_old') return distText(T('stage.p_h3_image_needs_the', 'P-H3-Image needs the newer Hailuo H3 runner: click "Update Hailuo H3 runner" in Pinokio\'s Phosphene sidebar (your weights stay).'),
                                               T('stage.p_h3_image_needs_a_newer_phosphene', 'P-H3-Image needs a newer Phosphene. Use Phosphene \u2192 Check for Updates\u2026'));
@@ -847,6 +898,36 @@ function ph3imageRenderPill(pill, info) {
     pill.innerHTML = dl + 'downloading…';
     pill.title = (info.install_step ? T('stage.now', 'Now: ') + info.install_step + '\n' : '') + (info.credit || '');
     if (!_PH3IMAGE_POLL) _PH3IMAGE_POLL = setInterval(() => { imgStudioRefreshEngineStatus(); }, 5000);
+    return true;
+  }
+  if (r === 'h3_full_needed') {
+    const up = info.h3_full_upgrade || {};
+    if (info.fits_mac === false) {
+      if (_PH3IMAGE_POLL) { clearInterval(_PH3IMAGE_POLL); _PH3IMAGE_POLL = null; }
+      pill.dataset.state = 'missing-engine';
+      pill.innerHTML = warn + T('stage.needs_gb_mac', 'needs {gb} GB Mac', {gb: info.mac_gb_needed || 32});
+      pill.title = ph3imageNotReady(info);
+      return true;
+    }
+    if (up.downloading) {
+      pill.dataset.state = 'missing';
+      pill.dataset.ph3 = 'h3-full-downloading';
+      pill.innerHTML = dl + T('stage.downloading_full_h3_pill', 'downloading full H3…');
+      pill.title = ph3imageNotReady(info);
+      if (!_PH3IMAGE_POLL) _PH3IMAGE_POLL = setInterval(() => { imgStudioRefreshEngineStatus(); }, 5000);
+      return true;
+    }
+    if (_PH3IMAGE_POLL) { clearInterval(_PH3IMAGE_POLL); _PH3IMAGE_POLL = null; }
+    if (up.can_download) {
+      pill.dataset.state = 'missing';
+      pill.dataset.ph3 = 'h3-full';
+      pill.innerHTML = dl + T('stage.get_full_h3_pill', 'download Full H3 (~{dl} GB)', {dl: Math.round(up.download_gb || 70)});
+      pill.title = ph3imageNotReady(info);
+      return true;
+    }
+    pill.dataset.state = 'missing-engine';
+    pill.innerHTML = warn + T('stage.needs_full_h3', 'needs Full Hailuo H3');
+    pill.title = ph3imageNotReady(info);
     return true;
   }
   if (_PH3IMAGE_POLL) { clearInterval(_PH3IMAGE_POLL); _PH3IMAGE_POLL = null; }
@@ -957,6 +1038,16 @@ async function h3imageInstall() {
 function h3restyleNotReady(info) {
   const r = info.h3restyle_reason;
   if (info.installing) return T('stage.restyle_is_downloading', 'Restyle is downloading its adapter (about 300 MB, once). Generate unlocks when it is done.');
+  if (r === 'h3_full_needed') {
+    if (info.fits_mac === false) {
+      return T('stage.restyle_needs_memory', 'Restyle needs a Mac with {gb} GB of memory or more, so it cannot run on this Mac even with the full Hailuo H3.', {gb: info.mac_gb_needed || 32});
+    }
+    const up = info.h3_full_upgrade || {};
+    if (up.downloading) return T('stage.h3_full_downloading', 'Full quality Hailuo H3 is downloading. Come back when it finishes.');
+    const dl = Math.round(up.download_gb || 70), disk = Math.round(up.disk_need_gb || 54), version = _h3PackLabel(info.h3_pack);
+    if (up.can_download) return T('stage.restyle_needs_full_h3', 'Restyle needs the full Hailuo H3 ({dl} GB more download, {disk} GB free disk). Your {version} install cannot run it.', {dl, disk, version});
+    return T('stage.restyle_needs_full_h3_pinokio', 'Restyle needs the full Hailuo H3 ({dl} GB more download, {disk} GB free disk). Your {version} install cannot run it. Install Full quality Hailuo H3 from Pinokio\'s Phosphene sidebar.', {dl, disk, version});
+  }
   if (r === 'h3_missing') return T('stage.restyle_runs_on_hailuo_h3', 'Restyle runs on Hailuo H3. Install Hailuo H3 first, then come back.');
   if (r === 'engine_too_old') return distText(T('stage.restyle_needs_the_newer_h3', 'Restyle needs the newer Hailuo H3 runner: click "Update Hailuo H3 runner" in Pinokio\'s Phosphene sidebar (your weights stay).'),
                                               T('stage.restyle_needs_a_newer_phosphene', 'Restyle needs a newer Phosphene. Use Phosphene \u2192 Check for Updates\u2026'));
@@ -978,6 +1069,36 @@ function h3restyleRenderPill(pill, info) {
     pill.innerHTML = dl + 'downloading' + part + '…';
     pill.title = info.credit || '';
     if (!_H3RESTYLE_POLL) _H3RESTYLE_POLL = setInterval(() => { imgStudioRefreshEngineStatus(); }, 5000);
+    return true;
+  }
+  if (r === 'h3_full_needed') {
+    const up = info.h3_full_upgrade || {};
+    if (info.fits_mac === false) {
+      if (_H3RESTYLE_POLL) { clearInterval(_H3RESTYLE_POLL); _H3RESTYLE_POLL = null; }
+      pill.dataset.state = 'missing-engine';
+      pill.innerHTML = warn + T('stage.needs_gb_mac', 'needs {gb} GB Mac', {gb: info.mac_gb_needed || 32});
+      pill.title = h3restyleNotReady(info);
+      return true;
+    }
+    if (up.downloading) {
+      pill.dataset.state = 'missing';
+      pill.dataset.h3r = 'h3-full-downloading';
+      pill.innerHTML = dl + T('stage.downloading_full_h3_pill', 'downloading full H3…');
+      pill.title = h3restyleNotReady(info);
+      if (!_H3RESTYLE_POLL) _H3RESTYLE_POLL = setInterval(() => { imgStudioRefreshEngineStatus(); }, 5000);
+      return true;
+    }
+    if (_H3RESTYLE_POLL) { clearInterval(_H3RESTYLE_POLL); _H3RESTYLE_POLL = null; }
+    if (up.can_download) {
+      pill.dataset.state = 'missing';
+      pill.dataset.h3r = 'h3-full';
+      pill.innerHTML = dl + T('stage.get_full_h3_pill', 'download Full H3 (~{dl} GB)', {dl: Math.round(up.download_gb || 70)});
+      pill.title = h3restyleNotReady(info);
+      return true;
+    }
+    pill.dataset.state = 'missing-engine';
+    pill.innerHTML = warn + T('stage.needs_full_h3', 'needs Full Hailuo H3');
+    pill.title = h3restyleNotReady(info);
     return true;
   }
   if (_H3RESTYLE_POLL) { clearInterval(_H3RESTYLE_POLL); _H3RESTYLE_POLL = null; }
@@ -1149,6 +1270,12 @@ function imgStudioOnPillClick() {
     return;
   }
   if (pill && pill.dataset.h3r === 'h3-setup') { openH3InstallCard('image'); return; }
+  if (pill && pill.dataset.h3r === 'h3-full') { h3FullInstallFromImage(); return; }
+  if (pill && pill.dataset.h3r === 'h3-full-downloading') {
+    const st = document.getElementById('imgStudioStatus');
+    if (st) st.textContent = T('stage.h3_full_downloading', 'Full quality Hailuo H3 is downloading. Come back when it finishes.');
+    return;
+  }
   if (pill && pill.dataset.h3r === 'ph3-download') { ph3imageInstall(); return; }
   if (pill && pill.dataset.h3r === 'download') { h3restyleInstall(); return; }
   if (pill && pill.dataset.h3r === 'downloading') {
@@ -1164,6 +1291,12 @@ function imgStudioOnPillClick() {
     return;
   }
   if (pill && pill.dataset.ph3 === 'h3-setup') { openH3InstallCard('image'); return; }
+  if (pill && pill.dataset.ph3 === 'h3-full') { h3FullInstallFromImage(); return; }
+  if (pill && pill.dataset.ph3 === 'h3-full-downloading') {
+    const st = document.getElementById('imgStudioStatus');
+    if (st) st.textContent = T('stage.h3_full_downloading', 'Full quality Hailuo H3 is downloading. Come back when it finishes.');
+    return;
+  }
   if (pill && pill.dataset.ph3 === 'download') { ph3imageInstall(); return; }
   if (pill && pill.dataset.ph3 === 'downloading') {
     const st = document.getElementById('imgStudioStatus');
@@ -2594,5 +2727,5 @@ Object.assign(globalThis, {
   // global scope (the v4.9.0 regression, PR #69)
   imgStudioClearRef, openExternal,
   imgStudioEditPicture, imgStudioSyncAspect,
-  mingDesignEnhance, mingDesignUndo,
+  mingDesignEnhance, mingDesignUndo, h3FullInstallFromImage,
 });

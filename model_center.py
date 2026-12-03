@@ -650,6 +650,17 @@ def inventory(p, plan):
         card['progress'] = items.get(card['id'])
         if offline:
             card['enabled'] = False
+        if card['id'] == 'h3' and card['installed'] and not offline:
+            try:
+                _hp = p.h3_paths()
+                if not _hp.get('missing') and _hp.get('pack') in ('small', 'q4'):
+                    card['h3_pack'] = _hp['pack']
+                    # Only offer upgrading from Compact/Smallest to Full quality on Macs that meet
+                    # the lowest full-model feature floor (24 GB for H3 Remake; 32 GB for P-H3-Image/Restyle).
+                    if float(getattr(p, 'SYSTEM_RAM_GB', 0) or 0) >= 24.0:
+                        card['h3_full_upgrade'] = p.h3_full_upgrade_plan()
+            except Exception:                                      # noqa: BLE001
+                pass
     rows = p.repo_status_list()
     # The 8-bit video pack is a row of its own (a version of Video with sound).
     covered = {r['key'] for r in p.video_set_repos()} | {model_choices.Q8_KEY}
@@ -682,7 +693,7 @@ def inventory(p, plan):
         total_b = int((status.get('download_gb') or 0) * 1e9)
         err = status.get('error') or (status.get('download') or {}).get('error')
         installing = bool(status.get('installing'))
-        plan['features'].append(dict(id='feature:' + key, name=name, endpoint=endpoint,
+        feat_row = dict(id='feature:' + key, name=name, endpoint=endpoint,
             pro=bool(status.get('pro') and not status.get('pro_active')),
             enabled=bool(status.get('install_available', status.get('offered'))),
             state='disconnected' if offline else 'downloading' if installing else
@@ -691,7 +702,16 @@ def inventory(p, plan):
             reason=status.get('reason') or '', **share_facts(p, paths, disk_b, frees_b, shared_e),
             drive=model_choices.volume(paths[0])[1] if paths and not offline else '',
             path=str(paths[0].resolve()) if paths else '',
-            progress=dict(done=min(disk_b, total_b), total=total_b, speed=None, eta=None) if installing and total_b else None))
+            progress=dict(done=min(disk_b, total_b), total=total_b, speed=None, eta=None) if installing and total_b else None)
+        if status.get('h3_pack') in ('small', 'q4'):
+            feat_row['h3_pack'] = status['h3_pack']
+        if status.get('h3_full_upgrade'):
+            feat_row['h3_full_upgrade'] = status['h3_full_upgrade']
+        if status.get('mac_gb_needed'):
+            feat_row['min_ram_gb'] = int(status['mac_gb_needed'])
+        if status.get('fits_mac') is False:
+            feat_row['fits'] = False
+        plan['features'].append(feat_row)
     from scripts import hf_source
     hub = model_choices._flux2_hub_root(p)
     live = model_choices._flux2_status()

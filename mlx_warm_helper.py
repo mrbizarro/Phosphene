@@ -385,8 +385,10 @@ def _a2v_stage1_guider_params(guider_params_cls, cfg_scale, stg_scale):
 
 
 def _install_a2v_modality_patch() -> bool:
-    """Make `_denoise_stage1` read `_A2V_STATE['modality_scale']`. Idempotent."""
+    """Make `_denoise_stage1` read `_A2V_STATE['modality_scale']` and use
+    LTX-2.5's ancestral sampler on 2.5 checkpoints. Idempotent."""
     try:
+        import inspect as _inspect                                   # noqa: PLC0415
         from ltx_pipelines_mlx.a2vid_two_stage import (             # noqa: PLC0415
             A2VidPipelineTwoStage as _P,
         )
@@ -401,6 +403,20 @@ def _install_a2v_modality_patch() -> bool:
         return False
     if getattr(_P, "_phos_modality_patched", False):
         return True
+    try:
+        from ltx_pipelines_mlx.utils.sampler_choice import (         # noqa: PLC0415
+            resolve_diffusion_step as _resolve_step,
+        )
+    except Exception:                                                # noqa: BLE001
+        _resolve_step = None
+    try:
+        _params = _inspect.signature(_loop).parameters
+        _has_diffusion_step = (
+            "diffusion_step" in _params
+            or any(p.kind == _inspect.Parameter.VAR_KEYWORD for p in _params.values())
+        )
+    except (TypeError, ValueError):
+        _has_diffusion_step = False
 
     def _denoise_stage1(self, x0_model, video_state, audio_state, video_embeds,
                         audio_embeds, neg_video_embeds, neg_audio_embeds,
@@ -411,15 +427,164 @@ def _install_a2v_modality_patch() -> bool:
         video_factory = _mk(video_gp, negative_context=neg_video_embeds)
         audio_factory = _mk(audio_gp, negative_context=neg_audio_embeds)
         self._pre_denoise_flush(video_state, audio_state)
+        extra = {}
+        if _has_diffusion_step and _resolve_step is not None:
+            extra["diffusion_step"] = _resolve_step(getattr(self, "dit", x0_model))
         return _loop(
             model=x0_model, video_state=video_state, audio_state=audio_state,
             video_text_embeds=video_embeds, audio_text_embeds=audio_embeds,
             video_guider_factory=video_factory,
             audio_guider_factory=audio_factory,
-            sigmas=sigmas)
+            sigmas=sigmas, **extra)
 
     _P._denoise_stage1 = _denoise_stage1
     _P._phos_modality_patched = True
+    return True
+
+
+_A2V_LTX25_STATE: dict = {"pipe": None, "frame_rate": None}
+
+
+def _install_a2v_ltx25_patch() -> bool:
+    """Bring Q8 A2VidPipelineTwoStage up to LTX-2.5 parity (matching H63 on Q4):
+    1. Stage-2 sigmas resolve to LTX-2.5 (starting at 0.85 instead of 0.909375);
+    2. Stage-2 keeps the input audio frozen (denoise_mask=0, clean_latent)
+       instead of re-noising the voice under ~91% Gaussian noise;
+    3. Stage-2 denoise_loop uses resolve_diffusion_step (ancestral on 2.5,
+       plain Euler on 2.3);
+    4. compute_video_positions forwards the active frame_rate;
+    5. Aggressive cleanup around Stage-2 distilled-LoRA fusion to reduce peak
+       memory on 48 GB Macs.
+
+    Idempotent; never alters A2VidPipelineTwoStage.generate_and_save's signature."""
+    try:
+        import inspect as _inspect                                   # noqa: PLC0415
+        import mlx.core as _mx                                       # noqa: PLC0415
+        import ltx_pipelines_mlx.a2vid_two_stage as _a2v_mod         # noqa: PLC0415
+        from ltx_core_mlx.conditioning.types.latent_cond import (    # noqa: PLC0415
+            LatentState as _LatentState,
+        )
+        from ltx_core_mlx.utils.memory import (                      # noqa: PLC0415
+            aggressive_cleanup as _cleanup,
+        )
+        from ltx_pipelines_mlx.scheduler import (                    # noqa: PLC0415
+            STAGE_2_SIGMAS as _STAGE_2_SIGMAS,
+            resolve_stage2_sigmas as _resolve_stage2_sigmas,
+        )
+        from ltx_pipelines_mlx.utils.sampler_choice import (         # noqa: PLC0415
+            model_version_of as _model_version_of,
+            resolve_diffusion_step as _resolve_step,
+        )
+    except Exception:                                                # noqa: BLE001
+        return False
+    _P = _a2v_mod.A2VidPipelineTwoStage
+
+    if getattr(_a2v_mod.thin_sigmas, "_phos_ltx25_wrapper", False) is not True:
+        _orig_thin = _a2v_mod.thin_sigmas
+
+        def _thin_sigmas_ltx25(sigmas, num_steps=None, *, name="schedule"):
+            pipe = _A2V_LTX25_STATE.get("pipe")
+            if sigmas is _STAGE_2_SIGMAS and pipe is not None:
+                dit = getattr(pipe, "dit", None)
+                if dit is not None:
+                    return _resolve_stage2_sigmas(_model_version_of(dit), num_steps)
+            return _orig_thin(sigmas, num_steps, name=name)
+
+        _thin_sigmas_ltx25._phos_ltx25_wrapper = True
+        _a2v_mod.thin_sigmas = _thin_sigmas_ltx25
+
+    if getattr(_a2v_mod.denoise_loop, "_phos_ltx25_wrapper", False) is not True:
+        _orig_denoise = _a2v_mod.denoise_loop
+        try:
+            _dsig = _inspect.signature(_orig_denoise)
+            _dparams = _dsig.parameters
+            _denoise_has_step = (
+                "diffusion_step" in _dparams
+                or any(p.kind == _inspect.Parameter.VAR_KEYWORD for p in _dparams.values())
+            )
+            _has_named_audio = "audio_state" in _dparams
+            _has_named_step = "diffusion_step" in _dparams
+        except (TypeError, ValueError):
+            _dsig = None
+            _denoise_has_step = False
+            _has_named_audio = False
+            _has_named_step = False
+
+        def _freeze_audio(audio_state):
+            if audio_state is not None and getattr(audio_state, "clean_latent", None) is not None:
+                clean = audio_state.clean_latent
+                mask = _mx.zeros((1, clean.shape[1], 1), dtype=clean.dtype)
+                return _LatentState(
+                    latent=clean,
+                    clean_latent=clean,
+                    denoise_mask=mask,
+                    positions=audio_state.positions,
+                )
+            return audio_state
+
+        def _denoise_loop_ltx25(*args, **kwargs):
+            if _dsig is not None and (_has_named_audio or _has_named_step):
+                try:
+                    bound = _dsig.bind_partial(*args, **kwargs)
+                except TypeError:
+                    bound = None
+            else:
+                bound = None
+
+            if bound is not None:
+                if "audio_state" in bound.arguments:
+                    bound.arguments["audio_state"] = _freeze_audio(bound.arguments["audio_state"])
+                if _denoise_has_step and "diffusion_step" not in bound.arguments:
+                    pipe = _A2V_LTX25_STATE.get("pipe")
+                    target_model = (
+                        getattr(pipe, "dit", None)
+                        if pipe is not None
+                        else bound.arguments.get("model")
+                    )
+                    bound.arguments["diffusion_step"] = _resolve_step(target_model)
+                return _orig_denoise(*bound.args, **bound.kwargs)
+
+            if "audio_state" in kwargs:
+                kwargs["audio_state"] = _freeze_audio(kwargs["audio_state"])
+            elif len(args) >= 3:
+                args = (*args[:2], _freeze_audio(args[2]), *args[3:])
+            if _denoise_has_step and "diffusion_step" not in kwargs:
+                pipe = _A2V_LTX25_STATE.get("pipe")
+                target_model = getattr(pipe, "dit", None) if pipe is not None else kwargs.get("model")
+                if target_model is None and args:
+                    target_model = args[0]
+                kwargs["diffusion_step"] = _resolve_step(target_model)
+            return _orig_denoise(*args, **kwargs)
+
+        _denoise_loop_ltx25._phos_ltx25_wrapper = True
+        _a2v_mod.denoise_loop = _denoise_loop_ltx25
+
+    if getattr(_a2v_mod.compute_video_positions, "_phos_ltx25_wrapper", False) is not True:
+        _orig_video_pos = _a2v_mod.compute_video_positions
+
+        def _compute_video_positions_ltx25(num_frames, height, width, frame_rate=None):
+            if frame_rate is None:
+                fr = _A2V_LTX25_STATE.get("frame_rate")
+                frame_rate = float(fr) if fr else 24.0
+            return _orig_video_pos(num_frames, height, width, frame_rate=frame_rate)
+
+        _compute_video_positions_ltx25._phos_ltx25_wrapper = True
+        _a2v_mod.compute_video_positions = _compute_video_positions_ltx25
+
+    if getattr(_P._fuse_distilled_lora, "_phos_ltx25_wrapper", False) is not True:
+        _orig_fuse = _P._fuse_distilled_lora
+
+        def _fuse_distilled_lora_clean(self, dit):
+            _cleanup()
+            try:
+                return _orig_fuse(self, dit)
+            finally:
+                _cleanup()
+
+        _fuse_distilled_lora_clean._phos_ltx25_wrapper = True
+        _P._fuse_distilled_lora = _fuse_distilled_lora_clean
+
+    _a2v_mod._phos_ltx25_patched = True
     return True
 
 
@@ -5094,17 +5259,22 @@ for line in sys.__stdin__:
                 audio_start_time=float(p.get("audio_start_time", 0.0)),
             )
             # Route the "Audio conditioning strength" slider to the knob that
-            # exists. It was sent for years as an `audio_conditioning_scale`
-            # kwarg that `generate_and_save` does not accept, so the signature
-            # filter dropped it on EVERY render. The real control is
-            # `modality_scale` on the stage-1 video guider, hardcoded to 3.0.
+            # exists AND wire LTX-2.5's ancestral sampler, 0.85 Stage-2 sigmas,
+            # and frozen Stage-2 input audio onto A2VidPipelineTwoStage.
             _A2V_STATE["modality_scale"] = _a2v_modality_scale_value(
                 p.get("audio_conditioning_scale"))
+            ok_mod = _install_a2v_modality_patch()
+            ok_ltx25 = _install_a2v_ltx25_patch()
             if _A2V_STATE["modality_scale"] is not None:
-                ok = _install_a2v_modality_patch()
                 emit({"event": "log",
                       "line": f"[a2v] audio adhesion modality_scale="
-                              f"{_A2V_STATE['modality_scale']:.2f} (patched={ok})"})
+                              f"{_A2V_STATE['modality_scale']:.2f} (patched={ok_mod})"})
+            if ok_ltx25:
+                emit({"event": "log",
+                      "line": "[a2v] LTX-2.5 two-stage patch active (ancestral sampler, "
+                              "stage-2 sigmas, frozen stage-2 audio)"})
+            _A2V_LTX25_STATE["pipe"] = pipe
+            _A2V_LTX25_STATE["frame_rate"] = kwargs["frame_rate"]
             # Optional reference image — when present, conditions frame 0
             # so the audio-driven generation opens on the user's still.
             ref_image = p.get("image") or None
@@ -5127,14 +5297,12 @@ for line in sys.__stdin__:
                     kwargs["audio_max_duration"] = float(amd)
                 except (TypeError, ValueError):
                     pass
-            # TeaCache for A2V (2026-05-18 PM). The Stage-1 dev-Euler loop
-            # is exactly what LTX2_TEACACHE_COEFFICIENTS was calibrated for —
-            # same model, same scheduler, same sigma layout. Default ON;
-            # opt-out via job spec `enable_teacache=false`. The wrapper at
-            # the top of this file reads _A2V_TC_CONFIG and constructs a
-            # controller; we clear it in `finally` so a future non-a2v
-            # call doesn't inherit a stale state.
-            enable_tc = bool(p.get("enable_teacache", True)) and _A2V_TC_PATCH_OK
+            # TeaCache for A2V: LTX2_TEACACHE_COEFFICIENTS was calibrated on
+            # LTX-2.3 Euler; skip it whenever the modality/LTX-2.5 patch owns
+            # Stage 1 (avoiding both LTX-2.3 coefficients on 2.5 and a stale
+            # "TeaCache active" log line).
+            enable_tc = (bool(p.get("enable_teacache", False))
+                         and _A2V_TC_PATCH_OK and not ok_mod)
             tc_thresh = p.get("teacache_thresh")
             if tc_thresh is not None:
                 try:
@@ -5189,6 +5357,8 @@ for line in sys.__stdin__:
         finally:
             # Clear so the next non-A2V action doesn't inherit a stale gate.
             _A2V_TC_CONFIG = None
+            _A2V_LTX25_STATE["pipe"] = None
+            _A2V_LTX25_STATE["frame_rate"] = None
             _is_busy = False
         continue
 

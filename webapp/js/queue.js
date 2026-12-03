@@ -1194,7 +1194,10 @@ function h3AppInstallRender() {
   const ai = Object.assign({}, (H3 && H3.app_install) || {}, _h3AppInstallLocal || {});
   const total = ai.total_bytes || 75.4e9;
   let html;
-  if (H3.available) {
+  const fullUpgradePending = !!(H3 && (H3.pack === 'q4' || H3.pack === 'small')
+    && ai.option && ai.option !== 'small' && ai.option !== 'q4'
+    && (ai.active || ai.state === 'failed' || ai.state === 'stopped' || ai.resumable));
+  if (H3.available && !ai.active && !fullUpgradePending) {
     html = `<p class="mi-lead"><b>${T('queue.hailuo_h3_is_ready', 'Hailuo H3 is ready.')}</b> ${T('queue.pick_it_in_the_engine', 'Pick it in the engine switcher: one prompt in, video with dialogue and sound out.')}</p>
       <div class="mi-actions"><button type="button" class="primary" onclick="closeH3InstallCard();if(typeof setEngine==='function')setEngine('h3')">${T('queue.use_hailuo_h3', 'Use Hailuo H3')}</button></div>`;
   } else if (!ai.ram_ok) {

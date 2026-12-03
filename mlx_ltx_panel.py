@@ -18585,6 +18585,43 @@ def ph3image_dit_path() -> Path | None:
     return h3_paths().get("dit")
 
 
+def _h3_full_ready(option: str | None = None) -> bool:
+    """True when the Full quality Hailuo H3 install (not only Compact or Smallest) is complete."""
+    if not h3_available() or h3_ram_verdict().get("needs_q8_dit"):
+        return False
+    hp = h3_paths()
+    if hp.get("pack") in ("small", "q4"):
+        return False
+    if option == "full" and hp.get("dit") is None:
+        return False
+    return True
+
+
+def h3_full_upgrade_plan() -> dict:
+    """What downloading Full quality Hailuo H3 still needs on this Mac (more download and free disk).
+    Used when Compact or Smallest is installed and a feature requires the full model."""
+    try:
+        f = _h3_app_fetch_mod()
+        pl = f.plan(H3_MODELS, stream=h3_app_stream_wanted())
+        dl_gb = round(max(0, int(pl.get("remaining_bytes") or 0)) / 1e9, 1)
+        disk_gb = round(max(0, int(pl.get("need_bytes") or 0)) / 1e9, 1)
+        free_gb = round(max(0, int(pl.get("free_bytes") or 0)) / 1e9, 1) if pl.get("free_bytes") is not None else None
+        enough = bool(pl.get("enough_space", True))
+    except Exception:                                              # noqa: BLE001
+        dl_gb, disk_gb, free_gb, enough = 69.6, 54.0, None, True
+    with H3_APP_INSTALL_LOCK:
+        active = bool(H3_APP_INSTALL.get("active"))
+    downloading = active and h3_app_install_option() not in H3_READY_OPTIONS
+    return {
+        "download_gb": dl_gb,
+        "disk_need_gb": disk_gb,
+        "free_gb": free_gb,
+        "enough_space": enough,
+        "can_download": bool(h3_app_install_supported() and h3_app_install_ram_ok()),
+        "downloading": downloading,
+    }
+
+
 def ph3image_status() -> dict:
     """/status block: can the engine run it, are the files here, what does it cost."""
     supported = ph3image_supported()
@@ -18592,13 +18629,25 @@ def ph3image_status() -> dict:
     downloaded = bool(paths["files_ok"])
     # The adapter rides the full install's video model (ready-made Compact/Smallest packs hold neither).
     _hp = h3_paths()
-    h3_ready = not _hp["missing"] and _hp.get("pack") not in ("small", "q4")
+    _h3_pack = _hp.get("pack")
+    _h3_compact_only = (not _hp["missing"]) and _h3_pack in ("small", "q4")
+    h3_ready = (not _hp["missing"]) and not _h3_compact_only
+    try:
+        fits, mac_gb = _image_engine_fit(PH3IMAGE_PEAK_GB)
+    except Exception:                                              # noqa: BLE001
+        fits, mac_gb = True, 32
     return {
         "available": bool(supported and downloaded and h3_ready),
         "supported": supported,
         "downloaded": downloaded,
         "h3_ready": h3_ready,
-        "reason": ("h3_missing" if not h3_ready else "engine_too_old" if not supported
+        "h3_pack": _h3_pack,
+        "h3_full_upgrade": h3_full_upgrade_plan() if _h3_compact_only else None,
+        "fits_mac": bool(fits),
+        "mac_gb_needed": int(mac_gb),
+        "reason": ("h3_full_needed" if _h3_compact_only
+                   else "h3_missing" if not h3_ready
+                   else "engine_too_old" if not supported
                    else "not_downloaded" if not downloaded else "ok"),
         "steps": PH3IMAGE_STEPS, "forwards": PH3IMAGE_FORWARDS,
         "tiers": dict(PH3IMAGE_TIERS),
@@ -18699,6 +18748,7 @@ def ph3image_engine_rows() -> list[dict]:
             "license": PH3IMAGE_LICENSE, "label": PH3IMAGE_LABEL, "credit": PH3IMAGE_CREDIT,
             # The Image Studio's chip reads these: why it cannot run yet, and the one-time download.
             "ph3image_reason": status["reason"], "installing": bool(status["installing"]),
+            "h3_pack": status.get("h3_pack"), "h3_full_upgrade": status.get("h3_full_upgrade"),
             "install_error": (status["download"] or {}).get("error"),
             "install_step": (status["download"] or {}).get("step"),
         })
@@ -18757,10 +18807,12 @@ def _ph3image_fetch_bg(target_dir, push_log, runner=None) -> None:
 def _ph3image_install(push_log, fetch_fn=None) -> dict:
     """On-demand fetch of P-H3-Image (one at a time). The route has already checked the licence."""
     paths = h3_paths()
-    if paths["missing"] or paths.get("pack") in ("small", "q4"):
-        why = "; ".join(paths["missing"]) if paths["missing"] else "requires the Full quality Hailuo H3 install"
+    if paths["missing"]:
         return {"ok": False,
-                "error": "P-H3-Image runs on the Full quality Hailuo H3 pack, and it isn't installed yet: " + why}
+                "error": "P-H3-Image needs Hailuo H3 installed first."}
+    if paths.get("pack") in ("small", "q4"):
+        return {"ok": False,
+                "error": "P-H3-Image needs Full quality Hailuo H3. Download Full quality Hailuo H3 first."}
     if not ph3image_supported():
         return {"ok": False,
                 "error": _dist.say(
@@ -19737,12 +19789,23 @@ def h3restyle_status() -> dict:
     downloaded = bool(paths["files_ok"])
     # The full H3 text encoder and video model: ready-made Compact/Smallest installs hold neither.
     _hp = h3_paths()
-    h3_ready = not _hp["missing"] and _hp.get("pack") not in ("small", "q4")
+    _h3_pack = _hp.get("pack")
+    _h3_compact_only = (not _hp["missing"]) and _h3_pack in ("small", "q4")
+    h3_ready = (not _hp["missing"]) and not _h3_compact_only
     decoder = h3restyle_decoder_ready()
+    try:
+        fits, mac_gb = _image_engine_fit(H3RESTYLE_PEAK_GB)
+    except Exception:                                              # noqa: BLE001
+        fits, mac_gb = True, 32
     return {
         "available": bool(supported and downloaded and h3_ready and decoder),
         "supported": supported, "downloaded": downloaded, "h3_ready": h3_ready, "decoder": decoder,
-        "reason": ("h3_missing" if not h3_ready else "engine_too_old" if not supported
+        "h3_pack": _h3_pack,
+        "h3_full_upgrade": h3_full_upgrade_plan() if _h3_compact_only else None,
+        "fits_mac": bool(fits), "mac_gb_needed": int(mac_gb),
+        "reason": ("h3_full_needed" if _h3_compact_only
+                   else "h3_missing" if not h3_ready
+                   else "engine_too_old" if not supported
                    else "decoder_missing" if not decoder else "not_downloaded" if not downloaded else "ok"),
         "modes": ["edit"], "max_refs": 1,
         "forwards": H3RESTYLE_FORWARDS, "steps": H3RESTYLE_STEPS, "scale": H3RESTYLE_SCALE, "mp": H3RESTYLE_MP,
@@ -19805,6 +19868,7 @@ def h3restyle_engine_rows() -> list[dict]:
         "version_label": f"{H3RESTYLE_LABEL} (1 MP, {_h3image_eta_text(sec)})",
         "license": H3RESTYLE_LICENSE, "label": H3RESTYLE_LABEL, "credit": H3RESTYLE_CREDIT,
         "h3restyle_reason": status["reason"], "installing": bool(status["installing"]),
+        "h3_pack": status.get("h3_pack"), "h3_full_upgrade": status.get("h3_full_upgrade"),
         "install_error": (status["download"] or {}).get("error"),
         "install_mb": (status["download"] or {}).get("mb"), "install_total_mb": (status["download"] or {}).get("total_mb"),
     }]
@@ -19872,7 +19936,10 @@ def _h3restyle_install(push_log, fetch_fn=None) -> dict:
     paths = h3_paths()
     if paths["missing"]:
         return {"ok": False,
-                "error": "Restyle runs on the Hailuo H3 pack, and H3 isn't fully installed yet: " + "; ".join(paths["missing"])}
+                "error": "Restyle needs Hailuo H3 installed first."}
+    if paths.get("pack") in ("small", "q4"):
+        return {"ok": False,
+                "error": "Restyle needs Full quality Hailuo H3. Download Full quality Hailuo H3 first."}
     if not h3restyle_supported():
         return {"ok": False,
                 "error": _dist.say(
@@ -25179,6 +25246,14 @@ def _analytics_clean_props(props: dict) -> dict:
         if k in m5_receipts.PREFIXES.values():
             out[k] = m5_receipts.clean(val)
             continue
+        if k == "pro_profile":
+            if isinstance(val, str) and val in _ANALYTICS_PRO_PROFILES:
+                out[k] = val
+            continue
+        if k in ("pro_speedup", "pro_fast_draft"):
+            if isinstance(val, bool):
+                out[k] = val
+            continue
         if isinstance(val, bool) or isinstance(val, int) or isinstance(val, float):
             out[k] = val
         elif isinstance(val, str):
@@ -26046,46 +26121,55 @@ def h3_app_install_start(kind: str = "install", option: str | None = None) -> tu
     if not h3_app_install_ram_ok():
         return 400, {"error": f"Hailuo H3 needs at least {H3_MIN_RAM_GB_LOWMEM:.0f} GB of unified memory; "
                               f"this Mac reports {SYSTEM_RAM_GB:.0f} GB. The rest of Phosphene is unaffected."}
-    if option is not None and not h3_app_install_set_option(option):
-        return 400, {"error": "That Hailuo H3 download is not offered on this Mac."}
-    _opt = h3_app_install_option()
-    small = _opt in H3_READY_OPTIONS
-    if small:
-        if not (h3_q4_offered() if _opt == H3_Q4_OPTION else h3_small_offered()):
-            return 400, {"error": "That Hailuo H3 pack is not available for download yet."}
-        # The same H3 licence screen as every H3 download, whoever starts it.
-        refusal = licence_refusal_for("h3")
-        if refusal:
-            return 451, refusal
-        if h3_option_ready(_opt):
-            return 200, {"ok": True, "nothing_to_do": True}
-    # Files alone are not "nothing to do": a 16-59 GB Mac also needs the compact engine built.
-    # Otherwise the failed card's "Finish setting up Hailuo H3" button built nothing (APHDSAA9).
-    elif h3_available() and not h3_ram_verdict().get("needs_q8_dit"):
-        return 200, {"ok": True, "nothing_to_do": True}
-    plan = h3_app_install_plan(force=True)
-    if plan.get("error"):
-        return 500, {"error": "Could not read the Hailuo H3 download plan: " + plan["error"]}
-    if not plan.get("enough_space"):
-        what = "download" if small else "download and its compact engine"
-        return 409, {"error": (f"Hailuo H3 needs {plan['need_bytes'] / 1e9:.0f} GB free for the rest of the "
-                               f"{what}; this disk has {plan['free_bytes'] / 1e9:.0f} GB. "
-                               "Free some space, then try again."), "disk": True}
     with H3_APP_INSTALL_LOCK:
-        if H3_APP_INSTALL.get("active"):
+        if H3_APP_INSTALL.get("active") or H3_APP_INSTALL.get("starting"):
             return 409, {"error": "Hailuo H3 is already downloading.", "install": True}
-        _H3_APP_INSTALL_STOP.clear()
-        H3_APP_INSTALL.clear()
-        H3_APP_INSTALL.update({"state": "running", "active": True, "kind": kind,
-                               "step_index": 0, "step_key": H3_APP_INSTALL_STEPS[0][0],
-                               "step_label": H3_APP_INSTALL_STEPS[0][1],
-                               "started_ts": time.time(), "finished_ts": None,
-                               "error": None, "pgid": None,
-                               "log": collections.deque(maxlen=60)})
-    _h3_app_install_record(wanted=True, started_at=iso_now(), state="running")
-    threading.Thread(target=_h3_app_install_thread, daemon=True, name="h3-app-install").start()
-    push("[h3-install] Hailuo H3 download started" + (" (resuming)" if plan.get("done_bytes") else ""))
-    return 202, {"ok": True, "started": True}
+        H3_APP_INSTALL["starting"] = True
+    started_thread = False
+    try:
+        if option is not None and not h3_app_install_set_option(option):
+            return 400, {"error": "That Hailuo H3 download is not offered on this Mac."}
+        _opt = h3_app_install_option()
+        small = _opt in H3_READY_OPTIONS
+        if small:
+            if not (h3_q4_offered() if _opt == H3_Q4_OPTION else h3_small_offered()):
+                return 400, {"error": "That Hailuo H3 pack is not available for download yet."}
+            # The same H3 licence screen as every H3 download, whoever starts it.
+            refusal = licence_refusal_for("h3")
+            if refusal:
+                return 451, refusal
+            if h3_option_ready(_opt):
+                return 200, {"ok": True, "nothing_to_do": True}
+        # Files alone are not "nothing to do": a 16-59 GB Mac also needs the compact engine built,
+        # and a Compact/Smallest install still needs the Full quality weights + Q8 build when upgrading.
+        elif _h3_full_ready(_opt):
+            return 200, {"ok": True, "nothing_to_do": True}
+        plan = h3_app_install_plan(force=True)
+        if plan.get("error"):
+            return 500, {"error": "Could not read the Hailuo H3 download plan: " + plan["error"]}
+        if not plan.get("enough_space"):
+            what = "download" if small else "download and its compact engine"
+            return 409, {"error": (f"Hailuo H3 needs {plan['need_bytes'] / 1e9:.0f} GB free for the rest of the "
+                                   f"{what}; this disk has {plan['free_bytes'] / 1e9:.0f} GB. "
+                                   "Free some space, then try again."), "disk": True}
+        with H3_APP_INSTALL_LOCK:
+            _H3_APP_INSTALL_STOP.clear()
+            H3_APP_INSTALL.clear()
+            H3_APP_INSTALL.update({"state": "running", "active": True, "kind": kind,
+                                   "step_index": 0, "step_key": H3_APP_INSTALL_STEPS[0][0],
+                                   "step_label": H3_APP_INSTALL_STEPS[0][1],
+                                   "started_ts": time.time(), "finished_ts": None,
+                                   "error": None, "pgid": None,
+                                   "log": collections.deque(maxlen=60)})
+        _h3_app_install_record(wanted=True, started_at=iso_now(), state="running")
+        threading.Thread(target=_h3_app_install_thread, daemon=True, name="h3-app-install").start()
+        started_thread = True
+        push("[h3-install] Hailuo H3 download started" + (" (resuming)" if plan.get("done_bytes") else ""))
+        return 202, {"ok": True, "started": True}
+    finally:
+        if not started_thread:
+            with H3_APP_INSTALL_LOCK:
+                H3_APP_INSTALL.pop("starting", None)
 
 
 def h3_app_install_stop() -> bool:
@@ -26216,13 +26300,14 @@ def _h3_app_install_thread() -> None:
     if small:
         ok = not stopped and error is None and h3_option_ready(_opt)
     else:
-        ok = (not stopped and error is None and h3_available()
-              and not h3_ram_verdict().get("needs_q8_dit"))
+        ok = not stopped and error is None and _h3_full_ready(_opt)
     if small and not stopped and error is None and not ok:
         error = ("The download finished but the Hailuo H3 pack did not check out. "
                  "Press Resume: nothing already downloaded is lost.")
     elif not stopped and error is None and not ok:
-        missing = h3_paths()["missing"][:3]
+        _hp_end = h3_paths()
+        missing = (_h3_full_paths()["missing"][:3] if _hp_end.get("pack") in ("small", "q4")
+                   else _hp_end["missing"][:3])
         error = ("The download finished but Hailuo H3 still reports: " + "; ".join(missing)
                  if missing else
                  "The download finished but the compact engine was not built. "
@@ -26250,7 +26335,7 @@ def h3_app_install_resume_loop(delay_s: float = H3_APP_RESUME_DELAY_S, sleep=tim
         return
     _opt = h3_app_install_option()
     if (h3_option_ready(_opt) if _opt in H3_READY_OPTIONS
-            else h3_available() and not h3_ram_verdict().get("needs_q8_dit")):
+            else _h3_full_ready(_opt)):
         return
     if licence_refusal_for("h3"):
         return
@@ -29160,6 +29245,83 @@ def _analytics_render_tier(params: dict, engine: str) -> str:
     return str(params.get("quality") or params.get("mode") or "unknown")
 
 
+# Closed vocabulary for Pro render speed profiles on `render_completed` (Pro edition only).
+# Maps the Studio's server-stamped `params["pro_profile"]` labels to coarse slugs; anything
+# outside this allowlist is never emitted (no free text, prompts, paths, or IDs).
+_ANALYTICS_PRO_PROFILE_MAP = {
+    "Pro": "pro",
+    "Pro Fast draft": "pro_fast_draft",
+    "Ming Faster": "ming_faster",
+    "pro": "pro",
+    "pro_fast_draft": "pro_fast_draft",
+    "ming_faster": "ming_faster",
+    "none": "none",
+}
+_ANALYTICS_PRO_PROFILES = frozenset({"none", "pro", "pro_fast_draft", "ming_faster"})
+_ANALYTICS_NON_LTX_RENDER_MODES = frozenset({
+    "train", "music", "speech", "image",
+    "revoice", "revoice_detect", "voice_prepare", "voice_train",
+    "sharp_export", "vertical_export",
+})
+
+
+def _analytics_has_pro_speedup_receipt(engine: str, mode: str) -> bool:
+    """Only engines with a real runtime execution receipt emit pro_speedup /
+    pro_fast_draft / pro_profile on Pro render_completed. Engines without a
+    runtime receipt (such as H3 and other image engines) omit these fields
+    rather than reporting an unobserved execution state as Free speed."""
+    if engine == "ming":
+        return mode == "image"
+    if engine == "ltx":
+        return mode not in _ANALYTICS_NON_LTX_RENDER_MODES
+    return False
+
+
+def _analytics_pro_render_props(job: dict, p: dict) -> dict:
+    """Coarse Pro speed-up signals for `render_completed` on Pro edition renders
+    for engines with a runtime execution receipt (LTX video, Ming-Image).
+
+    Reads only server-stamped execution flags (`p["pro_speedup"]` / `job["pro_speedup_ran"]`,
+    `p["pro_fast_draft_ran"]` / `job["pro_fast_draft_ran"]`, and allowlisted `p["pro_profile"]`),
+    never user form toggles (`p["pro_fast_draft"]` is "on"/"off", `p["ming_pro_speed"]`),
+    config switches (`cfg.ming_pro_profile`), free text, paths, or IDs.
+    """
+    if isinstance(p.get("pro_speedup"), bool):
+        speedup = p["pro_speedup"]
+    else:
+        speedup = job.get("pro_speedup_ran") is True
+
+    if isinstance(p.get("pro_fast_draft_ran"), bool):
+        fast_draft = p["pro_fast_draft_ran"]
+    else:
+        fast_draft = job.get("pro_fast_draft_ran") is True
+
+    raw_profile = p.get("pro_profile")
+    mapped = (_ANALYTICS_PRO_PROFILE_MAP.get(raw_profile)
+              if isinstance(raw_profile, str) else None)
+
+    if fast_draft:
+        speedup = True
+
+    if speedup:
+        if mapped and mapped != "none":
+            profile = mapped
+        else:
+            profile = "pro_fast_draft" if fast_draft else "pro"
+    elif mapped and mapped != "none" and p.get("pro_speedup") is not False:
+        speedup = True
+        profile = mapped
+    else:
+        fast_draft = False
+        profile = "none"
+
+    return {
+        "pro_speedup": bool(speedup),
+        "pro_fast_draft": bool(fast_draft),
+        "pro_profile": profile,
+    }
+
+
 def _analytics_render_event(job: dict) -> None:
     """Emit render_completed / render_failed / render_refused for a finished
     queue job.
@@ -29229,6 +29391,9 @@ def _analytics_render_event(job: dict) -> None:
         }
         props.update(m5_receipts.properties(job))
         props.update(m5_receipts.timing_properties(job, props["chip_family"], engine))
+        if (status == "done" and _analytics_edition() == "pro"
+                and _analytics_has_pro_speedup_receipt(engine, mode)):
+            props.update(_analytics_pro_render_props(job, p))
         if mode == "image" and job.get("image_partial"):
             partial = job["image_partial"]
             import image_diagnostics
@@ -46593,6 +46758,13 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0) -
     # times from 12 installs in the week to 2026-09-09. Say no at the door,
     # as a refusal, with the engine that does the same job.
     if str(engine_override or "").lower().startswith("ph3image") and not _ph3image_available():
+        _ph3_st = ph3image_status()
+        if _ph3_st.get("reason") == "h3_full_needed":
+            _pk = "Smallest" if _ph3_st.get("h3_pack") == "small" else "Compact"
+            raise RenderRefused(
+                "pack_missing",
+                f"P-H3-Image needs the full Hailuo H3 install. Your {_pk} install cannot run it. "
+                "Download Full quality Hailuo H3 in Image Studio or Models, or use FLUX 3 Klein.")
         raise RenderRefused(
             "pack_missing",
             "P-H3-Image isn't ready on this Mac: it runs on the Hailuo H3 pack and needs its own "
@@ -46607,6 +46779,13 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0) -
     if str(engine_override or "").lower().startswith("h3restyle") and not h3restyle_status().get("available"):
         # The same door for a queued or API request as the picker gives: every piece checked (engine
         # modules, both decoder files, the adapter at its exact size) before the expensive part starts.
+        _rs_st = h3restyle_status()
+        if _rs_st.get("reason") == "h3_full_needed":
+            _pk = "Smallest" if _rs_st.get("h3_pack") == "small" else "Compact"
+            raise RenderRefused(
+                "pack_missing",
+                f"Restyle needs the full Hailuo H3 install. Your {_pk} install cannot run it. "
+                "Download Full quality Hailuo H3 in Image Studio or Models.")
         raise RenderRefused(
             "pack_missing",
             "Restyle on Hailuo H3 isn't ready on this Mac: it runs on the Hailuo H3 pack, decodes with "
@@ -46782,6 +46961,13 @@ def run_image_job_inner(job: dict) -> None:
     # _sync_hf_token_to_env.
     _sync_hf_token_to_env()
     p = job["params"]
+    # Clear stale Pro execution receipts at image-job start (for example on
+    # /queue/retry where params was copied from an earlier run) so a fallback
+    # or failure never inherits a previous job's receipt.
+    for _k in ("pro_speedup_ran", "pro_fast_draft_ran"):
+        job.pop(_k, None)
+    for _k in ("pro_speedup", "pro_fast_draft_ran", "pro_profile"):
+        p.pop(_k, None)
     prompt = (p.get("prompt") or "").strip()
     if not prompt:
         raise RuntimeError("image job: prompt required")
@@ -47010,11 +47196,14 @@ def run_image_job_inner(job: dict) -> None:
     # unified Recent tab pick these up just like /image/generate output.
     generated_at = time.time()
     candidate_paths: list[str] = []
+    ming_faster_ran = False
     for c in candidates:
         png = c.get("png_path")
         if not png:
             continue
         candidate_paths.append(png)
+        if cfg.kind == "ming" and c.get("pro_profile") == "Ming Faster":
+            ming_faster_ran = True
         sidecar_path = Path(png).with_suffix(Path(png).suffix + ".json")
         sidecar = {
             "schema": "phosphene/library/image@1",
@@ -47058,6 +47247,18 @@ def run_image_job_inner(job: dict) -> None:
     p["candidate_paths"] = candidate_paths
     p["elapsed_seconds"] = elapsed
     p["engine"] = cfg.kind + (f"/{cfg.mflux_family}" if cfg.kind == "mflux" else "")
+    if cfg.kind == "ming":
+        # Real execution receipt from successful returned candidates (never from
+        # cfg.ming_pro_profile or the Faster form switch). In a mixed batch where
+        # an earlier candidate used Faster Ming-Image and a later one fell back to
+        # normal speed, job-level pro_speedup is True if any successful candidate
+        # used the Pro speed-up.
+        job["pro_speedup_ran"] = ming_faster_ran
+        job["pro_fast_draft_ran"] = False
+        p["pro_speedup"] = ming_faster_ran
+        p["pro_fast_draft_ran"] = False
+        if ming_faster_ran:
+            p["pro_profile"] = "Ming Faster"
     p["model"] = (f"{PH3IMAGE_REPO}@{PH3IMAGE_REVISION[:7]}" if cfg.kind == "ph3image"
                   else f"{H3IMAGE_REPO}@{H3IMAGE_REVISION[:7]}" if cfg.kind == "h3image"
                   else f"{MING_REPO}@{MING_REVISION[:7]}" if cfg.kind == "ming"

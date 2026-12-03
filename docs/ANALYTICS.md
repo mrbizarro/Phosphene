@@ -316,10 +316,13 @@ including image and training jobs.
 | `mem_avail_gb` | int | `8` | 4.19.16 — LTX and (5.0.79+) Hailuo H3 renders: the memory the kernel reported available when the render started, as the lower edge of `0, 2, 4, 6, 8, 12, 16, 24, 32, 64` GB. Absent when unread |
 | `mem_override` | bool | `true` | 29 Nov 2026 — Hailuo H3 only, present only when the person pressed **Try anyway** on a "not enough free memory" refusal, so the run started although the memory check said other apps held the memory. Whether these finish (`render_completed`) or fail (`render_failed`, e.g. `metal_oom`) is what decides whether the check itself can be loosened |
 | `source` | string | `"storyboard"` | v4.9.7 — which surface queued the job. **Closed vocabulary**: `form`, `batch`, `storyboard`, `characters`, `image_studio`, `retry`, `api`, `chain` (an Upscale ×2 queued automatically behind an H3 draft), `bench` (a Phosphene Bench step, see [`bench_result`](#bench_result)), `unknown`. Makes "how much of the rendering is Storyboard" a one-click breakdown |
+| `pro_speedup` | bool | `true` | Pro edition `render_completed` for engines with a runtime execution receipt only (`ltx` video renders and `ming` image renders; absent on Free renders, on failed or refused renders, and on engines without a runtime speed-up receipt such as Hailuo H3 and other image engines — an unobserved state is never reported as Free speed): whether a Pro speed-up actually ran (`true`) or it rendered at Free speed (`false`). For a multi-image Ming-Image batch, `true` if any successful candidate in the batch used Faster Ming-Image. Used to spot silent fallbacks to Free speed quickly |
+| `pro_fast_draft` | bool | `false` | Pro edition `render_completed` for `ltx` video renders and `ming` image renders only: whether Pro Fast draft actually ran (`true` or `false`; reports actual execution, never the form switch alone) |
+| `pro_profile` | string | `"pro"` | Pro edition `render_completed` for `ltx` video renders and `ming` image renders only: coarse label for the Pro speed profile that ran. **Closed allowlist**: `pro` (LTX Pro speed-up), `pro_fast_draft` (LTX Pro Fast draft), `ming_faster` (Faster Ming-Image — including a mixed batch where at least one successful candidate used it), or `none` (rendered at Free speed). Anything outside this list is dropped — never free text, prompts, paths, or IDs |
 
 ### `render_failed`
 
-Same as `render_completed` (minus `first_render`), plus:
+Same as `render_completed` (minus `first_render` and the Pro speed-up fields), plus:
 
 | Field | Type | Example | Notes |
 |---|---|---|---|
