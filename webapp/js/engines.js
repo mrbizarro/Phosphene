@@ -2376,12 +2376,28 @@ function h3DraftsInstallLabel(cell) {
   const gb = (cell && cell.install_gb) || d.download_gb || '';
   return T('engines.pro_drafts_get', 'Get') + (gb ? ' ' + gb + ' GB' : '');
 }
+function h3DraftsSetupState(cell) {
+  const ps = (cell && cell.pro_setup) || (H3 && H3.drafts && H3.drafts.pro_setup) || globalThis.proAddonState || null;
+  return (ps && ps.state) || 'getting_ready';
+}
+function h3DraftsSetupReason(cell) {
+  const ps = (cell && cell.pro_setup) || (H3 && H3.drafts && H3.drafts.pro_setup) || globalThis.proAddonState || null;
+  return (ps && ps.reason) || null;
+}
+function h3DraftsSetupFoot(state) {
+  if (state === 'restart') return T('engines.pro_draft_restart', 'Restart Phosphene to finish');
+  if (state === 'needs_key') return T('engines.pro_draft_needs_key', 'Paste Pro key in Settings');
+  if (state === 'waiting') return T('engines.pro_draft_waiting', 'Retrying in ~15 min');
+  if (state === 'retry') return T('engines.pro_draft_retry', 'Click to finish Pro setup');
+  return T('engines.pro_draft_getting_ready', 'Getting Pro ready…');
+}
 function h3DraftsInstall() {
   if (typeof fetch !== 'function') return;
   fetch('/h3/drafts/install', { method: 'POST' })
     .then(r => r.json().catch(() => ({})).then(j => ({ status: r.status, j })))
     .then(({ status, j }) => {
       if (status === 402 && typeof openProModal === 'function') { openProModal(null, 'feature_gate', null, 'chip.h3-drafts'); return; }
+      if (status === 503 && j && j.pro_setup && typeof proAddonGetReady === 'function') { proAddonGetReady(T('engines.pro_drafts_name', 'Pro drafts')); return; }
       if (status >= 400 && j && j.error && typeof phosToast === 'function') phosToast(j.error, { kind: 'error' });
     })
     .catch(() => {});
@@ -2405,16 +2421,22 @@ function _tierChipHtml(engine, kind, item, cell, active) {
   // The two Pro drafts on Free: greyed, and they say Pro rather than "unavailable" (the
   // server's pro_required; paid only, no Free quota). A click opens the Pro window.
   const proLocked = !!cell && cell.available === false && !!cell.pro_required;
+  // A Pro member whose add-on is still updating or waiting for a restart: plain, actionable
+  // copy (never "unavailable" with no way forward).
+  const proSetup = !!cell && cell.available === false && !proLocked && cell.unavailable_code === 'pro_setup';
+  const proSetupState = proSetup ? h3DraftsSetupState(cell) : null;
   const cls = 'q-chip pill-btn pill-quality'
     + (active ? ' active' : '') + (ok ? '' : ' unavailable')
     + (flexLocked ? ' flex-locked' : '')
     + (refsLocked ? ' refs-locked' : '')
     + (proLocked ? ' pro-locked' : '')
+    + (proSetup ? ' pro-setup' : '')
     + (needsInstall ? ' needs-install' : '');
   const spec = (kind === 'quality') ? E.qualitySpec(item, cell)
                                     : E.lengthSpec(item, cell);
   const foot = flexLocked ? T('engines.h3_only', 'H3 only')
              : proLocked ? T('engines.pro_draft_locked', 'Pro')
+             : proSetup ? h3DraftsSetupFoot(proSetupState)
              : refsLocked ? T('engines.refs_5s_only', '5 s with Refs')
              : !ok ? 'unavailable'
              : needsInstall ? E.installLabel(cell)
@@ -2428,6 +2450,7 @@ function _tierChipHtml(engine, kind, item, cell, active) {
   const basis = (ok && basisFn) ? basisFn(cell) : '';
   const title = flexLocked ? H3_FLEX_CELL_TIP
     : refsLocked ? T('engines.refs_length_tip', 'References makes 5-second clips. Remove extra pictures or the place for 10 s or 15 s.')
+    : proSetup && typeof proAddonText === 'function' ? proAddonText(proSetupState, item.label, h3DraftsSetupReason(cell))
     : ok
     ? basis
     : cellUnavailableReason(cell) || 'Not available on this install.';
@@ -2511,6 +2534,11 @@ function renderTierAxes(engine) {
       // moved the form to a bigger, slower canvas nobody asked for.
       if (b.classList.contains('pro-locked')) {
         if (typeof openProModal === 'function') openProModal(b);
+        return;
+      }
+      if (b.classList.contains('pro-setup')) {
+        const qItem = (qualities || []).find(x => x.key === b.getAttribute(`data-${qAttr}`));
+        if (typeof proAddonGetReady === 'function') proAddonGetReady((qItem && qItem.label) || T('engines.pro_drafts_name', 'Pro drafts'), b);
         return;
       }
       if (b.classList.contains('needs-install')) {

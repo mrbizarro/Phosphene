@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import collections
 import os
+import stat
 import sys
 import threading
 from pathlib import Path
@@ -476,13 +477,47 @@ def _file_facts(path) -> tuple:
         return (str(path), -1, -1)
 
 
+def _is_macos_metadata_file(path: Path) -> bool:
+    """True only for positively identified AppleDouble (._*) or .DS_Store small regular files."""
+    p = Path(path)
+    name = p.name
+    is_ad = name.startswith("._") and len(name) > 2
+    is_ds = name == ".DS_Store"
+    if not (is_ad or is_ds):
+        return False
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return False
+    if not stat.S_ISREG(st.st_mode):
+        return False
+    min_size = 4 if is_ad else 8
+    if st.st_size < min_size or st.st_size > 1024 * 1024:
+        return False
+    try:
+        fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError:
+        return False
+    try:
+        head = os.read(fd, 8)
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+    if is_ad:
+        return len(head) >= 4 and head[:4] == b"\x00\x05\x16\x07"
+    return head == b"\x00\x00\x00\x01Bud1"
+
+
 def embedding_key(prompt: str, gemma_path, model_dir, max_length: int) -> tuple:
     """Everything the embeddings depend on. The text encoder is keyed by its
     weight files, the connector by its file, so a re-downloaded or switched
     model can never be served an old prompt's embeddings."""
     gemma = Path(str(gemma_path))
-    shards = tuple(_file_facts(p) for p in sorted(gemma.glob("*.safetensors"))) if gemma.is_dir() \
-        else (_file_facts(gemma),)
+    shards = tuple(
+        _file_facts(p) for p in sorted(gemma.glob("*.safetensors"))
+        if not _is_macos_metadata_file(p)
+    ) if gemma.is_dir() else (_file_facts(gemma),)
     return (str(prompt), str(gemma_path), shards,
             _file_facts(Path(str(model_dir)) / "connector.safetensors"), int(max_length))
 

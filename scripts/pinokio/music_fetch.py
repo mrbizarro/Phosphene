@@ -14,6 +14,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
+import stat
 import sys
 import time
 
@@ -79,6 +80,44 @@ def file_problem(path: Path, rec: dict | None = None, *, hashes: bool = False) -
     return None
 
 
+_APPLEDOUBLE_MAGIC = b"\x00\x05\x16\x07"
+_DS_STORE_MAGIC = b"\x00\x00\x00\x01Bud1"
+_MAX_MACOS_METADATA_BYTES = 1024 * 1024
+
+
+def _is_macos_metadata_file(path: Path) -> bool:
+    """True only for positively identified AppleDouble (._*) or .DS_Store small regular files."""
+    p = Path(path)
+    name = p.name
+    is_ad = name.startswith("._") and len(name) > 2
+    is_ds = name == ".DS_Store"
+    if not (is_ad or is_ds):
+        return False
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return False
+    if not stat.S_ISREG(st.st_mode):
+        return False
+    min_size = 4 if is_ad else 8
+    if st.st_size < min_size or st.st_size > _MAX_MACOS_METADATA_BYTES:
+        return False
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(p, flags)
+    except OSError:
+        return False
+    try:
+        head = os.read(fd, 8)
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+    if is_ad:
+        return len(head) >= 4 and head[:4] == _APPLEDOUBLE_MAGIC
+    return head == _DS_STORE_MAGIC
+
+
 def pack_problems(root: Path, *, hashes: bool = False) -> list[str]:
     """Stat-only for /status; full hashes for Install/Update/--check."""
     errors = []
@@ -104,9 +143,22 @@ def pack_problems(root: Path, *, hashes: bool = False) -> list[str]:
             parents = {str(p) for n in allowed for p in PurePosixPath(n).parents if str(p) != "."}
             for p in base.rglob("*"):
                 rel = p.relative_to(base).as_posix()
-                if p.is_symlink() or (rel not in (parents if p.is_dir() else allowed)):
+                if p.is_symlink():
                     errors.append(f"generator/{rel}: unexpected entry")
-        elif not any((base / "licenses").glob("*")):
+                    continue
+                if p.is_dir():
+                    if rel not in parents:
+                        errors.append(f"generator/{rel}: unexpected entry")
+                    continue
+                if rel not in allowed:
+                    parent_rel = p.parent.relative_to(base).as_posix()
+                    if (parent_rel == "." or parent_rel in parents) and _is_macos_metadata_file(p):
+                        continue
+                    errors.append(f"generator/{rel}: unexpected entry")
+        elif not any(
+            p for p in (base / "licenses").glob("*")
+            if not _is_macos_metadata_file(p)
+        ):
             errors.append("vae/licenses: missing notices")
     # Records all downloaded files, including metadata that has no source hash.
     receipt = root / "pack_source.json"

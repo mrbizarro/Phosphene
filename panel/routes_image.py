@@ -970,10 +970,10 @@ def post_image_generate(h, path, qs, ctype) -> None:
     # a 10am n=4 batch would be overwritten by an 11am n=2 batch
     # on indices 0-1). The library reader walks recursively so
     # the extra depth is invisible to consumers.
-    out_dir = (P.UPLOADS / "library" / "manual"
-               / P.time.strftime("%Y%m%d")
-               / str(int(P.time.time() * 1000)))
-    out_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        out_dir = P._make_image_output_dir()
+    except RuntimeError as e:
+        h._json({"error": str(e)}, 500); return
 
     # Acquire the process-wide GPU gate — fail fast (429) if ANY GPU
     # job is running: a video/image/training render on the worker

@@ -4556,6 +4556,48 @@ def _ltx_lora_compatibility(path: str | Path) -> dict:
         }
 
 
+_APPLEDOUBLE_MAGIC = b"\x00\x05\x16\x07"
+_DS_STORE_MAGIC = b"\x00\x00\x00\x01Bud1"
+_MAX_MACOS_METADATA_BYTES = 1024 * 1024
+
+
+def _is_macos_metadata_file(path) -> bool:
+    """True only for positively identified AppleDouble (._*) or .DS_Store small regular files.
+
+    Never matches symlinks, directories, missing files, or user weights whose names
+    happen to begin with `._`.
+    """
+    p = Path(path)
+    name = p.name
+    is_ad = name.startswith("._") and len(name) > 2
+    is_ds = name == ".DS_Store"
+    if not (is_ad or is_ds):
+        return False
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return False
+    if not stat.S_ISREG(st.st_mode):
+        return False
+    min_size = 4 if is_ad else 8
+    if st.st_size < min_size or st.st_size > _MAX_MACOS_METADATA_BYTES:
+        return False
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(p, flags)
+    except OSError:
+        return False
+    try:
+        head = os.read(fd, 8)
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+    if is_ad:
+        return len(head) >= 4 and head[:4] == _APPLEDOUBLE_MAGIC
+    return head == _DS_STORE_MAGIC
+
+
 def list_user_loras() -> list[dict]:
     """Scan mlx_models/loras/ and return one entry per .safetensors found.
     Filenames are matched case-insensitive on the extension; subdirectories
@@ -4564,7 +4606,7 @@ def list_user_loras() -> list[dict]:
     if not LORAS_DIR.exists():
         return out
     for path in sorted(LORAS_DIR.iterdir()):
-        if not path.is_file() or path.suffix.lower() != ".safetensors":
+        if not path.is_file() or path.suffix.lower() != ".safetensors" or _is_macos_metadata_file(path):
             continue
         try:
             size_bytes = path.stat().st_size
@@ -4926,6 +4968,8 @@ def list_characters() -> list[dict]:
     voice_exts = sorted(TRAIN_VOICE_EXTS)
     out: list[dict] = []
     for face_path in sorted(loras_dir.glob("*_v2.safetensors")):
+        if _is_macos_metadata_file(face_path):
+            continue
         trigger = face_path.name[: -len("_v2.safetensors")]
         if not _CHARACTERS_ID_RE.match(trigger):
             continue
@@ -5252,6 +5296,8 @@ def list_styles() -> list[dict]:
         return []
     out: list[dict] = []
     for style_path in sorted(loras_dir.glob("*.style.safetensors")):
+        if _is_macos_metadata_file(style_path):
+            continue
         # Strip the ".style.safetensors" suffix to recover the trigger.
         trigger = style_path.name[: -len(".style.safetensors")]
         if not _CHARACTERS_ID_RE.match(trigger):
@@ -6245,6 +6291,8 @@ def _image_snapshot_has_weights(snap) -> bool:
         for f in snap.rglob("*"):
             if f.is_symlink() and not f.exists():
                 return False                       # dangling: its blob never arrived
+            if _is_macos_metadata_file(f):
+                continue
             if f.name.endswith(".safetensors") and f.is_file() and f.stat().st_size > 0:
                 weights += 1
             elif f.name.endswith(".safetensors.index.json"):
@@ -6366,7 +6414,7 @@ def model_dir_problem(model_dir) -> str:
             try:
                 if str(pack_path(quant, ver["id"])) != text or not pack_repo(quant, ver["id"]):
                     continue
-                if not (is_dir and any(folder.glob("*.safetensors"))):
+                if not (is_dir and any(p for p in folder.glob("*.safetensors") if not _is_macos_metadata_file(p))):
                     return "empty"
                 if pack_missing_files(quant, ver["id"]) and not pack_available_anywhere(quant, ver["id"]):
                     return "partial"
@@ -7667,7 +7715,7 @@ def _placement_errors(expected: dict | None = None, hasher=None) -> list[dict]:
         except OSError:
             continue
         for name in names:
-            if not name.endswith(_PLACEMENT_EXT) or (str(base), name) in pairs:
+            if not name.endswith(_PLACEMENT_EXT) or (str(base), name) in pairs or _is_macos_metadata_file(base / name):
                 continue
             candidates = homes.get(name) or []
             if not candidates:
@@ -7780,7 +7828,7 @@ def _json_files_for_repo(repo_def: dict, base: Path) -> list[str]:
     if "*.json" in (repo_def.get("download_include") or []):
         try:
             names += sorted(p.name for p in Path(base).glob("*.json")
-                            if p.is_file() and not p.name.startswith("._"))
+                            if p.is_file() and not _is_macos_metadata_file(p))
         except OSError:
             pass
     seen: set = set()
@@ -17331,6 +17379,8 @@ def _h3_prune_runner_layout(directory: Path) -> None:
     removed by hand; nothing else would ever reclaim the copy)."""
     try:
         for copy in directory.glob("*.safetensors"):
+            if _is_macos_metadata_file(copy):
+                continue
             if not (directory.parent / copy.name).exists():
                 copy.unlink(missing_ok=True)
     except OSError:
@@ -18085,6 +18135,7 @@ H3_PRO_DRAFT_PRO_REASON = ("Fast draft and Ultra-fast draft are part of Phosphen
                            "Draft renders on Free.")
 H3_PRO_DRAFT_SETUP_REASON = ("Getting Pro ready on this Studio. The Pro drafts switch on "
                              "when it is done.")
+H3_PRO_DRAFT_RESTART_REASON = "Restart Phosphene to finish setting up Pro."
 H3_PRO_DRAFT_LENGTH_REASON = "The Pro drafts make clips up to 5 seconds. Pick 3s or 5s."
 
 
@@ -18115,7 +18166,9 @@ def h3_drafts_gate(cell: dict) -> tuple[bool, str, str]:
         return (False, H3_PRO_DRAFT_PRO_REASON, "pro_required")
     spec = h3_drafts_spec()
     if spec is None:
-        return (False, H3_PRO_DRAFT_SETUP_REASON, "pro_setup")
+        st = pro_addon_state()
+        reason = H3_PRO_DRAFT_RESTART_REASON if st.get("state") == "restart" else H3_PRO_DRAFT_SETUP_REASON
+        return (False, reason, "pro_setup")
     floor = h3_drafts.min_ram_gb(spec)
     if 0 < float(SYSTEM_RAM_GB or 0) and float(SYSTEM_RAM_GB) + 0.5 < floor:
         return (False, h3_drafts_ram_reason(floor), "ram")
@@ -18123,14 +18176,17 @@ def h3_drafts_gate(cell: dict) -> tuple[bool, str, str]:
 
 
 def h3_drafts_status() -> dict:
+    pro = pro_is_active()
     spec = h3_drafts_spec()
+    addon = spec is not None
     resolved = h3_drafts.paths(H3_MODELS, spec)
     dl = h3_drafts.state()
     return {
-        "pro_active": pro_is_active(),
-        "addon": spec is not None,
+        "pro_active": pro,
+        "addon": addon,
+        "pro_setup": (pro_addon_state() if pro and not addon else None),
         "downloaded": bool(resolved["files_ok"]),
-        "available": bool(spec is not None and resolved["files_ok"]),
+        "available": bool(addon and resolved["files_ok"]),
         "installing": dl.get("status") == "downloading",
         "download": dl,
         "download_gb": h3_drafts.download_gb(spec),
@@ -18147,7 +18203,9 @@ def _h3_install_drafts(push_log) -> dict:
         return {"ok": False, "pro_required": True, "error": H3_PRO_DRAFT_PRO_REASON}
     spec = h3_drafts_spec()
     if spec is None:
-        return {"ok": False, "pro_setup": pro_addon_get_ready(), "error": H3_PRO_DRAFT_SETUP_REASON}
+        st = pro_addon_get_ready()
+        err = H3_PRO_DRAFT_RESTART_REASON if st.get("state") == "restart" else H3_PRO_DRAFT_SETUP_REASON
+        return {"ok": False, "pro_setup": st, "error": err}
     paths = h3_paths()
     if paths["missing"]:
         return {"ok": False,
@@ -21686,7 +21744,7 @@ def list_h3_user_loras() -> list[dict]:
     if not base.exists():
         return out
     for path in sorted(base.iterdir()):
-        if not path.is_file() or path.suffix.lower() != ".safetensors":
+        if not path.is_file() or path.suffix.lower() != ".safetensors" or _is_macos_metadata_file(path):
             continue
         try:
             size_bytes = path.stat().st_size
@@ -22155,6 +22213,8 @@ def h3_visible_tiers() -> list[dict]:
             _ok, _why, _code = h3_drafts_gate(t)
             t["pro_required"] = (not ok and _code == "pro_required")
             t["unavailable_code"] = _code or t.get("unavailable_code")
+            if not ok and _code == "pro_setup":
+                t["pro_setup"] = pro_addon_state()
             if ok:
                 _dst = h3_drafts_status()
                 t["needs_install"] = not _dst["downloaded"]
@@ -27177,7 +27237,7 @@ def _analytics_weights_ready() -> bool:
     own files answers."""
     try:
         d = Path(base_model_dir())
-        return d.is_dir() and any(d.glob("*.safetensors"))
+        return d.is_dir() and any(p for p in d.glob("*.safetensors") if not _is_macos_metadata_file(p))
     except Exception:                                          # noqa: BLE001
         return False
 
@@ -31799,26 +31859,87 @@ def pro_addon_changed() -> None:
         pass
 
 
+# Every `_ps.extra(...)` answer the Studio requires from a matching Pro add-on.
+# An older add-on missing any of these counts as out of date rather than ready.
+PRO_ADDON_REQUIRED_EXTRAS = (
+    "h3_flex_turbo",
+    "h3_fast_drafts",
+    "h3_remake",
+    "h3_references",
+    "crisper_detail",
+    "ai_fill",
+    "ph3image_fast",
+    "revoice",
+)
+
+
+def _pro_addon_missing_extras() -> list[str]:
+    """Required Pro options the loaded add-on does not answer for (e.g. an older Pinokio parts
+    pack whose seal is valid but that predates a newer Studio option)."""
+    try:
+        import _ps
+        extra_fn = getattr(_ps, "extra", None)
+    except Exception:  # noqa: BLE001
+        return list(PRO_ADDON_REQUIRED_EXTRAS)
+    if not callable(extra_fn):
+        return list(PRO_ADDON_REQUIRED_EXTRAS)
+    return [name for name in PRO_ADDON_REQUIRED_EXTRAS if _h3_pro_addon(name) is None]
+
+
+def _pinokio_parts_setup_state(parts: dict, *, default_reason: str) -> dict:
+    """Map Pinokio pro_parts status into a setup state. Honors bounded cooldowns for
+    offline/rate-limited/refused attempts and unlocks manual retry once the cooldown elapses."""
+    err = parts.get("error")
+    if err and not parts.get("busy"):
+        if err == "busy":
+            return {"state": "waiting", "reason": err}
+        if err in ("rate_limited", "unreachable", "refused"):
+            cooldown = parts.get("cooldown_seconds")
+            if cooldown is None or cooldown > 0:
+                return {"state": "waiting", "reason": err}
+        return {"state": "retry", "reason": err}
+    return {"state": "getting_ready", "reason": parts.get("phase") or default_reason}
+
+
 def pro_addon_state() -> dict:
-    """Is the Pro add-on here to answer for the Studio-side Pro options (Faster Flex Turbo, Crisper
-    detail, AI fill, References)? {state, reason}:
+    """Is the Pro add-on here to answer for the Studio-side Pro options (Faster Flex Turbo, Fast
+    drafts, Remake Pro, Crisper detail, AI fill, References, Re-voice, Fast pictures)? {state, reason}:
       free           no Pro licence on this Mac (the only state that shows what Pro is)
-      ready          the add-on answers
-      getting_ready  Pinokio: the add-on is being fetched with this Studio's licence, or its pass is being
-                     renewed for it; options switch on by themselves
+      ready          Mac app: the add-on accepts the pass; Pinokio: accepts the pass and answers
+                     every required Studio option
+      getting_ready  Pinokio: the add-on is being fetched or updated (reason = phase | addon_outdated |
+                     seal reason) with this Studio's licence; options switch on by themselves
       needs_key      Pinokio Pro through the Mac app's pass only: the add-on is fetched with a key pasted
                      in this Studio (Settings > Pro), it does not use another seat
       waiting        Pinokio: the server asked to wait or was offline; the Studio asks again by itself
-      retry          Pinokio: the last fetch failed (reason = pro_parts error code)
-      restart        Mac app: the running Studio has no add-on (Pro started after it); reopen Phosphene
+      retry          Pinokio: the last fetch failed (or its cooldown elapsed) and can be retried now
+      restart        Mac app without a valid add-on seal, or Pinokio after a fresh add-on downloaded
+                     while an older add-on is still loaded in memory; restart Phosphene to finish
     """
     if not pro_is_active():
         return {"state": "free", "reason": None}
     seal = _pro_addon_seal()
-    if seal and seal.get("ok") is True:
-        return {"state": "ready", "reason": None}
     if _dist.is_mac_app():
+        if seal and seal.get("ok") is True:
+            return {"state": "ready", "reason": None}
         return {"state": "restart", "reason": (seal or {}).get("reason") or "no_addon"}
+    if seal and seal.get("ok") is True:
+        if not _pro_addon_missing_extras():
+            return {"state": "ready", "reason": None}
+        parts = (_pro_parts.status() if _pro_parts is not None else {}) or {}
+        if parts.get("restart_needed") or (
+            parts.get("addon") and parts.get("installed")
+            and seal.get("bundle") and parts.get("installed") != seal.get("bundle")
+        ):
+            return {"state": "restart", "reason": "parts_restart"}
+        try:
+            import pro_licence
+            licensed = pro_licence.load() is not None
+        except Exception:  # noqa: BLE001
+            licensed = False
+        if not licensed:
+            return {"state": "needs_key", "reason": "no_licence"}
+        return _pinokio_parts_setup_state(parts, default_reason="addon_outdated")
     if seal is not None:
         # The add-on is loaded but refuses the pass (most often a pass issued for another pack): renew it
         # for this add-on's pack in the background, at most every 10 minutes.
@@ -31845,13 +31966,7 @@ def pro_addon_state() -> dict:
         # On disk and verified but not importable in this process (e.g. a restart is due).
         if parts.get("restart_needed"):
             return {"state": "restart", "reason": "parts_restart"}
-    if parts.get("error") in ("rate_limited", "unreachable", "busy") and not parts.get("busy"):
-        # The server asked to wait (a few pack offers a day) or could not be reached: pro_parts asks again by
-        # itself in 15 minutes, so a click would not help.
-        return {"state": "waiting", "reason": parts.get("error")}
-    if parts.get("error") and not parts.get("busy"):
-        return {"state": "retry", "reason": parts.get("error")}
-    return {"state": "getting_ready", "reason": parts.get("phase") or "checking"}
+    return _pinokio_parts_setup_state(parts, default_reason="checking")
 
 
 def pro_addon_get_ready() -> dict:
@@ -46585,8 +46700,7 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0) -
         # the rest of the Mac): a busy 64 GB Mac streams instead of being refused or swapping.
         cfg.h3image_budget_gb = max(float(need_gb), round(free_gb - 1.0, 1))
 
-    cache_root = _hf_cache_root()
-    cache_root.mkdir(parents=True, exist_ok=True)
+    cache_root = _ensure_image_dir(_hf_cache_root(), "Model cache folder")
     free_disk_gb = _preflight_disk_free_gb(cache_root)
     cached = _preflight_model_cached(cfg)
     if not cached:
@@ -46599,6 +46713,50 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0) -
     push(
         f"[preflight] OK · engine={engine_override} need~{need_gb:.0f}G "
         f"free={free_gb:.1f}G disk={free_disk_gb:.0f}G cached={cached}"
+    )
+
+
+def _ensure_image_dir(target: Path, label: str) -> Path:
+    """Ensure an image cache/output directory exists, with clear broken-link/file errors."""
+    return agent_image_engine._ensure_dir_ready(target, label)
+
+
+def _make_image_output_dir() -> Path:
+    """Create a fresh per-request output dir under UPLOADS/library/manual/<YYYYMMDD>/.
+
+    Validates the date parent via `_ensure_image_dir` (clean error if an ancestor is a
+    broken symlink or file), then allocates a unique leaf subdir exclusively with
+    `mkdir(exist_ok=False)` so a pre-existing file, directory, broken symlink, working
+    symlink, or same-millisecond request at the leaf never overwrites or redirects
+    outputs. Every fallback candidate also uses exclusive creation and retries on
+    collision, raising a clear RuntimeError if all attempts are occupied.
+    """
+    day_dir = _ensure_image_dir(
+        UPLOADS / "library" / "manual" / time.strftime("%Y%m%d"),
+        "Image output folder",
+    )
+    stamp = str(int(time.time() * 1000))
+    for idx in range(64):
+        name = stamp if idx == 0 else f"{stamp}_{idx}"
+        cand = day_dir / name
+        try:
+            cand.mkdir(exist_ok=False)
+            return cand
+        except FileExistsError:
+            continue
+        except OSError as exc:
+            agent_image_engine._raise_dir_oserror(cand, exc, "Image output folder")
+    for _ in range(64):
+        cand = day_dir / f"{stamp}_{uuid.uuid4().hex[:8]}"
+        try:
+            cand.mkdir(exist_ok=False)
+            return cand
+        except FileExistsError:
+            continue
+        except OSError as exc:
+            agent_image_engine._raise_dir_oserror(cand, exc, "Image output folder")
+    raise RuntimeError(
+        f"Image output folder inside {day_dir} could not be created because all candidate names already exist."
     )
 
 
@@ -46762,10 +46920,7 @@ def run_image_job_inner(job: dict) -> None:
 
     # Same date-bucketed + per-request output dir scheme as /image/generate
     # so the library reader (and any downstream consumer) sees one shape.
-    out_dir = (UPLOADS / "library" / "manual"
-               / time.strftime("%Y%m%d")
-               / str(int(time.time() * 1000)))
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = _make_image_output_dir()
 
     if _video_render_active():
         # A video render is in flight — running mflux/HiDream concurrently can

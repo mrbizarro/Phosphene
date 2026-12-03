@@ -33,6 +33,7 @@ import math
 import os
 import platform
 import shutil
+import stat
 import signal
 import statistics
 import subprocess
@@ -54,6 +55,173 @@ INSTRUMENTAL_STYLE = "instrumental, no vocals"
 
 def say(*parts):
     print("[music]", *parts, flush=True)
+
+
+_APPLEDOUBLE_MAGIC = b"\x00\x05\x16\x07"
+_DS_STORE_MAGIC = b"\x00\x00\x00\x01Bud1"
+_MAX_MACOS_METADATA_BYTES = 1024 * 1024
+
+
+def _is_macos_metadata_file(path) -> bool:
+    """True only for positively identified macOS AppleDouble (._*) or .DS_Store regular files.
+
+    Requires an existing small regular file (never matches symlinks, directories, or
+    missing paths) with a verified AppleDouble (0x00051607, >=4 bytes) or
+    .DS_Store (\\x00\\x00\\x00\\x01Bud1, >=8 bytes) binary header. Never inspects parent
+    directory names (no subtree skipping).
+    """
+    p = Path(path)
+    name = p.name
+    is_ad = name.startswith("._") and len(name) > 2
+    is_ds = name == ".DS_Store"
+    if not (is_ad or is_ds):
+        return False
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return False
+    if not stat.S_ISREG(st.st_mode):
+        return False
+    min_size = 4 if is_ad else 8
+    if st.st_size < min_size or st.st_size > _MAX_MACOS_METADATA_BYTES:
+        return False
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(p, flags)
+    except OSError:
+        return False
+    try:
+        head = os.read(fd, 8)
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+    if is_ad:
+        return len(head) >= 4 and head[:4] == _APPLEDOUBLE_MAGIC
+    return head == _DS_STORE_MAGIC
+
+
+def _manifest_expected_files(directory: Path) -> set[str]:
+    expected: set[str] = set()
+    for mname in ("conversion.json", "weights_manifest.json"):
+        mp = directory / mname
+        if not mp.is_file():
+            continue
+        try:
+            mdata = json.loads(mp.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            continue
+        if isinstance(mdata, dict) and isinstance(mdata.get("files"), dict):
+            expected.update(str(k) for k in mdata["files"].keys())
+    return expected
+
+
+def install_macos_metadata_filter() -> None:
+    """Ignore positively identified macOS AppleDouble (._*) and .DS_Store regular files
+    in YuE2 weight & tree checks while keeping manifest entries, non-metadata ._* files,
+    directories, and symlinks under full validation.
+
+    Upstream `yue2.storage.model_identity` globs `*.safetensors` without skipping
+    AppleDouble sidecars (`._model.safetensors`), causing
+    `ValueError: Weight integrity failed: ._model.safetensors` on external/exFAT drives.
+    `lyra.conversion._actual_tree` and `yue2.storage.collect_hashes` also walk all files.
+    """
+    import yue2.storage as _storage
+
+    if not getattr(_storage.model_identity, "_phosphene_macos_filtered", False):
+        def _model_identity(path, verify=True):
+            path = Path(path)
+            manifest = path / "weights_manifest.json"
+            expected = json.loads(manifest.read_text()) if manifest.exists() else None
+            expected_names = (
+                set(expected.get("files", {}))
+                if isinstance(expected, dict) and isinstance(expected.get("files"), dict)
+                else set()
+            )
+            files = [
+                p for p in sorted(path.glob("*.safetensors"))
+                if p.name in expected_names or not _is_macos_metadata_file(p)
+            ]
+            if not files:
+                raise FileNotFoundError(f"No safetensors weights in {path}")
+            entries = {}
+            for file in files:
+                digest = _storage.sha256_file(file)
+                if verify and expected is not None:
+                    wanted = expected.get("files", {}).get(file.name, {}).get("sha256")
+                    if wanted != digest:
+                        raise ValueError(f"Weight integrity failed: {file.name}")
+                entries[file.name] = {"sha256": digest, "bytes": file.stat().st_size}
+            if expected is not None and set(entries) != set(expected.get("files", {})):
+                raise ValueError("Weight manifest has missing or unexpected shards")
+            return {"files": entries, "config_sha256": _storage.sha256_file(path / "config.json")}
+
+        _model_identity._phosphene_macos_filtered = True
+        _storage.model_identity = _model_identity
+        for mod_name in ("lyra.pipeline", "lyra.commands", "yue2.pipeline", "yue2.fast"):
+            mod = sys.modules.get(mod_name)
+            if mod is not None and hasattr(mod, "model_identity"):
+                mod.model_identity = _model_identity
+
+    if hasattr(_storage, "collect_hashes") and not getattr(
+        _storage.collect_hashes, "_phosphene_macos_filtered", False
+    ):
+        def _collect_hashes(directory, exclude=("result.json",)):
+            directory = Path(directory)
+            expected_files = _manifest_expected_files(directory)
+            out = {}
+            for p in sorted(directory.rglob("*")):
+                if not p.is_file() or p.name in exclude:
+                    continue
+                rel = p.relative_to(directory).as_posix()
+                parent_parts = p.relative_to(directory).parts[:-1]
+                in_dot_dir = any(part.startswith("._") or part == ".DS_Store" for part in parent_parts)
+                if not in_dot_dir and rel not in expected_files and _is_macos_metadata_file(p):
+                    continue
+                out[str(p.relative_to(directory))] = {
+                    "sha256": _storage.sha256_file(p),
+                    "bytes": p.stat().st_size,
+                }
+            return out
+
+        _collect_hashes._phosphene_macos_filtered = True
+        _storage.collect_hashes = _collect_hashes
+        mod = sys.modules.get("yue2.pipeline")
+        if mod is not None and hasattr(mod, "collect_hashes"):
+            mod.collect_hashes = _collect_hashes
+
+    try:
+        import lyra.conversion as _conversion
+    except ImportError:
+        _conversion = None
+    if _conversion is not None and hasattr(_conversion, "_actual_tree") and not getattr(
+        _conversion._actual_tree, "_phosphene_macos_filtered", False
+    ):
+        def _actual_tree(directory: Path) -> tuple[set[str], set[str]]:
+            directory = Path(directory)
+            expected_files = _manifest_expected_files(directory)
+            files: set[str] = set()
+            directories: set[str] = set()
+            for path in directory.rglob("*"):
+                relative = path.relative_to(directory).as_posix()
+                if path.is_symlink():
+                    raise ValueError(f"Converted artifacts cannot contain symlinks: {relative}")
+                if path.is_file():
+                    parent_parts = path.relative_to(directory).parts[:-1]
+                    in_dot_dir = any(
+                        part.startswith("._") or part == ".DS_Store" for part in parent_parts
+                    )
+                    if not in_dot_dir and relative not in expected_files and _is_macos_metadata_file(path):
+                        continue
+                    files.add(relative)
+                elif path.is_dir():
+                    directories.add(relative)
+                else:
+                    raise ValueError(f"Unsupported converted artifact: {relative}")
+            return files, directories
+
+        _actual_tree._phosphene_macos_filtered = True
+        _conversion._actual_tree = _actual_tree
 
 
 _VALID_METER_DENOMS = frozenset({1, 2, 4, 8, 16, 32})
@@ -875,6 +1043,7 @@ def main(argv=None):
         yue2_fast_ar.install()
         say("stage", "fast decode")
 
+    install_macos_metadata_filter()
     config = GenerationConfig(ode_steps=int(args.steps))
     # The constructor starts the memory guard and samples at once: a Mac that
     # is already short (a 16 GB Mac with a browser open) stops HERE, and that

@@ -193,7 +193,10 @@ def _klein_ready() -> bool:
     try:
         root = Path(snap)
         for comp in bench.KLEIN_COMPONENTS:
-            files = [p for p in (root / comp).rglob("*") if not p.is_dir()]
+            files = [
+                p for p in (root / comp).rglob("*")
+                if not p.is_dir() and not P._is_macos_metadata_file(p)
+            ]
             if not files or not all(p.exists() for p in files):
                 return False
             if comp != "tokenizer" and not any(p.suffix == ".safetensors" for p in files):

@@ -26,6 +26,7 @@ import base64
 import fcntl
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -59,9 +60,11 @@ MAX_PART = 32 << 20
 MAX_PACK = 1 << 30
 CHECK_EVERY = 24 * 3600
 TIMEOUT = 30
+SYNC_STATE = "sync_state.json"
+COOLDOWN_ERRORS = ("rate_limited", "unreachable", "refused")
 _lock = threading.Lock()
 _state = {"busy": False, "error": None, "checked_at": None, "restart_needed": False, "rolled_back": None,
-          "phase": None, "last_manual": 0.0}
+          "phase": None, "last_manual": 0.0, "state_root": None}
 MANUAL_GAP = 20          # seconds between two manual retries
 
 
@@ -180,6 +183,92 @@ def _needs_addon(rec: dict | None) -> bool:
             or (REVOICE not in files and not rec.get("no_revoice")))
 
 
+def _read_sync_state() -> dict:
+    """Persisted retry cooldown/error for pending Pro parts sync (survives restarts)."""
+    try:
+        d = json.loads((root() / SYNC_STATE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(d, dict):
+        return {}
+    out = {}
+    ra = d.get("retry_after")
+    if isinstance(ra, (int, float)) and math.isfinite(ra) and ra > 0:
+        out["retry_after"] = float(ra)
+    err = d.get("error")
+    if isinstance(err, str) and err:
+        out["error"] = err[:60]
+    av = d.get("app_version")
+    if isinstance(av, str) and av:
+        out["app_version"] = av[:64]
+    ca = d.get("checked_at")
+    if isinstance(ca, (int, float)) and math.isfinite(ca) and ca > 0:
+        out["checked_at"] = int(ca)
+    return out
+
+
+def _write_sync_state(doc: dict | None) -> None:
+    path = root() / SYNC_STATE
+    if doc is None:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return
+    part = None
+    try:
+        root().mkdir(parents=True, exist_ok=True)
+        part = root() / (".sync.%s.tmp" % os.urandom(4).hex())
+        part.write_text(json.dumps(doc, indent=1, sort_keys=True), encoding="utf-8")
+        os.replace(part, path)
+    except OSError:
+        if part is not None:
+            try:
+                part.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+def cooldown_remaining(now: float | None = None, sync: dict | None = None) -> int:
+    """Seconds remaining in the persisted retry cooldown (0 when a retry is allowed)."""
+    sync = _read_sync_state() if sync is None else sync
+    ra = sync.get("retry_after")
+    if not isinstance(ra, (int, float)) or ra <= 0:
+        return 0
+    now = time.time() if now is None else now
+    rem = ra - now
+    if rem <= 0:
+        return 0
+    return min(RETRY, int(math.ceil(rem)))
+
+
+def _needs_version_sync(rec: dict | None = None) -> bool:
+    """Parts follow the Studio version: when an installed parts record was fetched under a
+    different Studio version, keep syncing (honoring retry cooldown) until a fetch succeeds,
+    even if automatic Studio updates are switched off."""
+    rec = _record() if rec is None else rec
+    if not rec:
+        return False
+    return rec.get("app_version") != _version()
+
+
+def _stamp_app_version(rec: dict, app_version: str) -> None:
+    """Record that this verified parts install was checked under `app_version` (avoids re-fetching
+    on every start when the Studio bumped without a newer Pro pack)."""
+    if rec.get("app_version") == app_version:
+        return
+    updated = dict(rec, app_version=app_version)
+    part = root() / (".current.%s.tmp" % os.urandom(4).hex())
+    try:
+        part.write_text(json.dumps(updated, indent=1, sort_keys=True), encoding="utf-8")
+        os.replace(part, root() / "current.json")
+    except OSError:
+        try:
+            part.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 def addon_bundle() -> str | None:
     """The Pro pack version the add-on THIS process answers with is sealed to: the licence pass must be
     issued for it (the seal refuses a pass for another pack: wrong_bundle). The loaded module wins over
@@ -214,6 +303,7 @@ def rollback() -> str | None:
         return None
     with _lock:
         _state["rolled_back"] = prev["version"]
+        _state["state_root"] = str(root())
     return d
 
 
@@ -406,6 +496,7 @@ def fetch(opener=None, *, automatic=False) -> dict:
         m, msg = _verify(offer)
         rec = _record()
         if rec and rec["version"] == m["version"] and installed() and not _needs_addon(rec):
+            _stamp_app_version(rec, _version())
             return _done({"ok": True, "version": m["version"], "changed": False})
         root().mkdir(parents=True, exist_ok=True)
         tmp = root() / (".fetch-%d-%s" % (os.getpid(), os.urandom(4).hex()))
@@ -434,7 +525,7 @@ def fetch(opener=None, *, automatic=False) -> dict:
         os.replace(out, dest)
         doc = {"version": m["version"], "dir": dest_name, "files": files, "key_id": offer["key_id"],
                "manifest": offer["manifest"], "signature": offer["signature"],
-               "installed_at": int(time.time())}
+               "app_version": _version(), "installed_at": int(time.time())}
         if ADDON not in files:
             doc["no_addon"] = True                  # this pack has none: do not fetch it again for that
         if REVOICE not in files:
@@ -512,16 +603,31 @@ def _prune(keep: set) -> None:
 
 
 def _done(r: dict) -> dict:
+    now = time.time()
+    ok = bool(r.get("ok"))
+    err = None if ok else r.get("error")
+    if ok:
+        _write_sync_state(None)
+    elif err and err not in ("busy", "no_licence", "mac_app", "automatic_updates_off"):
+        _write_sync_state({
+            "app_version": _version(),
+            "error": str(err)[:60],
+            "retry_after": now + RETRY,
+            "checked_at": int(now),
+        })
     with _lock:
-        _state["error"] = None if r.get("ok") else r.get("error")
-        _state["checked_at"] = int(time.time())
+        _state["error"] = err
+        _state["checked_at"] = int(now)
         _state["phase"] = None
+        _state["state_root"] = str(root())
     return r
 
 
 PLAIN = {
     "no_licence": "Remote Control needs your Pro licence key in this Studio. Paste it in Settings > Pro.",
     "unreachable": "The licence server could not be reached. Check the internet connection.",
+    "rate_limited": "The download server asked to wait; Phosphene will try again automatically.",
+    "refused": "The licence server could not offer the Pro components right now; Phosphene will try again automatically.",
     "busy": "Already working on it.",
     "bad_signature": "The downloaded Pro components did not pass the signature check, so they were not installed. Try again; if it repeats, contact support.",
     "hash": "The download was damaged (its checksum did not match). Nothing was installed. Try again.",
@@ -545,13 +651,28 @@ def explain(code) -> str | None:
 
 def status() -> dict:
     rec = _record()
+    cur_root = str(root())
     with _lock:
         st = dict(_state)
+    same_root = st.get("state_root") in (None, cur_root)
     ok = bool(rec and installed())
-    return {"installed": rec["version"] if ok else None, "addon": bool(ok and ADDON in rec.get("files", {})),
+    sync = _read_sync_state()
+    now = time.time()
+    rem = cooldown_remaining(now, sync)
+    err = st["error"] if same_root else None
+    checked_at = st["checked_at"] if same_root else None
+    if err is None and sync.get("error"):
+        if rem > 0 or _needs_version_sync(rec) or not ok:
+            err = sync.get("error")
+            checked_at = checked_at or sync.get("checked_at")
+    retry_after = float(sync["retry_after"]) if rem > 0 and "retry_after" in sync else None
+    return {"installed": rec["version"] if ok else None, "app_version": rec.get("app_version") if ok else None,
+            "addon": bool(ok and ADDON in rec.get("files", {})),
             "busy": st["busy"], "phase": st["phase"],
-            "error": st["error"], "message": explain(st["error"]), "checked_at": st["checked_at"],
-            "restart_needed": st["restart_needed"], "rolled_back": st["rolled_back"]}
+            "error": err, "message": explain(err), "checked_at": checked_at,
+            "retry_after": retry_after, "cooldown_seconds": rem,
+            "restart_needed": st["restart_needed"] if same_root else False,
+            "rolled_back": st["rolled_back"] if same_root else None}
 
 
 def retry_now() -> dict:
@@ -560,10 +681,15 @@ def retry_now() -> dict:
         return {"ok": False, "error": "mac_app"}
     if not _licence():
         return {"ok": False, "error": "no_licence", "message": explain("no_licence")}
+    sync = _read_sync_state()
+    now = time.time()
+    rem = cooldown_remaining(now, sync)
+    if rem > 0 and sync.get("error") in COOLDOWN_ERRORS:
+        return {"ok": True, "started": False, "cooldown": rem,
+                "message": "Waiting before trying again; Phosphene will retry automatically."}
     with _lock:
         if _state["busy"]:
             return {"ok": True, "started": False, "message": "Already working on it."}
-        now = time.time()
         if now - _state["last_manual"] < MANUAL_GAP:
             return {"ok": True, "started": False, "message": "Just tried; give it a few seconds."}
         _state["last_manual"] = now
@@ -575,20 +701,41 @@ def retry_now() -> dict:
 _P = [None]
 
 
+def _loaded_in_process(P) -> bool:
+    """True when compiled Pro parts from an earlier install are already loaded in this process."""
+    return (P is not None and getattr(P, "pro_remote", None) is not None) or (sys.modules.get("_ps") is not None)
+
+
+def _finish_fetch(P, r: dict | None) -> None:
+    if r is None:
+        return
+    if not r.get("ok"):
+        if P is not None:
+            _refresh(P)
+        return
+    if r.get("changed") and _loaded_in_process(P):
+        with _lock:
+            _state["restart_needed"] = True
+            _state["state_root"] = str(root())
+    if P is not None:
+        _bring_up(P)
+
+
 def _manual_run() -> None:
     r = fetch()
-    if r.get("ok") and _P[0] is not None:
-        _bring_up(_P[0])
+    _finish_fetch(_P[0], r)
 
 
 def _bring_up(P) -> None:
     """Newly installed parts start without a Studio restart (routes look P.pro_remote up live)."""
     if getattr(P, "pro_remote", None) is not None:
-        with _lock:
-            if _state.get("changed_since_load"):
-                _state["restart_needed"] = True        # new components are on disk; the running ones stay until restart
-        if "_ps" not in sys.modules:
+        if sys.modules.get("_ps") is None:
             activate()                                 # the add-on was never loaded: the new folder goes first, no restart
+        _refresh(P)
+        return
+    if sys.modules.get("_ps") is not None:
+        # The old add-on is already imported (cannot be unloaded in-process); refresh Studio caches so
+        # pro_addon_state sees restart_needed instead of leaving options stuck.
         _refresh(P)
         return
     if activate() is None:
@@ -603,6 +750,7 @@ def _bring_up(P) -> None:
         with _lock:
             _state["error"] = "incompatible"
             _state["restart_needed"] = bool(back)
+            _state["state_root"] = str(root())
         return
     P.pro_remote = mod
     mod.boot(P)
@@ -641,13 +789,19 @@ def start(P, sleep=time.sleep, rounds=None) -> bool:
         n = 0
         while rounds is None or n < rounds:
             n += 1
-            r = fetch(automatic=True) if _licence() and _automatic_allowed() else None
-            if r and r.get("ok"):
-                if r.get("changed") and getattr(P, "pro_remote", None) is not None:
-                    with _lock:
-                        _state["restart_needed"] = True
-                _bring_up(P)
-            sleep(_next_wait(r))
+            r = None
+            wait = None
+            if _licence():
+                want_auto = _automatic_allowed()
+                want_sync = (not want_auto) and _needs_version_sync()
+                if want_auto or want_sync:
+                    rem = cooldown_remaining()
+                    if rem > 0:
+                        wait = rem
+                    else:
+                        r = fetch(automatic=True) if want_auto else fetch()
+            _finish_fetch(P, r)
+            sleep(wait if wait is not None else _next_wait(r))
     if rounds is not None:
         loop()
         return True

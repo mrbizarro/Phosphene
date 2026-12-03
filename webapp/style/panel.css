@@ -11669,6 +11669,11 @@
        from the server's own Flex rules. */
     #h3LengthGroup .q-chip.flex-locked,
     #h3QualityGroup .q-chip.flex-locked { text-decoration-line: none; }
+    #h3QualityGroup .q-chip.pro-setup {
+      opacity: 0.78; cursor: pointer;
+      text-decoration-line: none;
+    }
+    #h3QualityGroup .q-chip.pro-setup .ql-tier { font-style: normal; }
     .form-pane > #modeGroup .mode-chip.flex-locked,
     #h3SpeedGroup .pill-btn.flex-locked,
     #h3StepsGroup .pill-btn.flex-locked {

@@ -25,6 +25,8 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import stat
 from pathlib import Path
 
 PROFILE_VERSION = 2  # 2: pitch peak climbed + interpolated (1 read up to 7 % high)
@@ -162,13 +164,46 @@ def check(take_profile, reference, take_vector=None):
     return record
 
 
+def _is_macos_metadata_file(path: Path) -> bool:
+    """True only for positively identified AppleDouble (._*) or .DS_Store small regular files."""
+    p = Path(path)
+    name = p.name
+    is_ad = name.startswith("._") and len(name) > 2
+    is_ds = name == ".DS_Store"
+    if not (is_ad or is_ds):
+        return False
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return False
+    if not stat.S_ISREG(st.st_mode):
+        return False
+    min_size = 4 if is_ad else 8
+    if st.st_size < min_size or st.st_size > 1024 * 1024:
+        return False
+    try:
+        fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError:
+        return False
+    try:
+        head = os.read(fd, 8)
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+    if is_ad:
+        return len(head) >= 4 and head[:4] == b"\x00\x05\x16\x07"
+    return head == b"\x00\x00\x00\x01Bud1"
+
+
 def fingerprints(P, job, paths, folder):
     """Speaker vectors for audio files, {path: list|None}; {} when the Speech
     pack (its speaker encoder) is not installed. Never downloads anything."""
     models = Path(getattr(P, 'SPEECH_MODELS', '') or '') / 'base'
     python = P._speech_python() if hasattr(P, '_speech_python') else None
     if not paths or python is None or not (models / 'config.json').is_file() \
-            or not any(models.glob('*.safetensors')):
+            or not any(p for p in models.glob('*.safetensors')
+                       if not _is_macos_metadata_file(p)):
         return {}
     out = Path(folder) / 'fingerprints.json'
     result = P.run_tracked_subprocess([str(python), str(P.ROOT / 'scripts/voice_identity_embed.py'), str(models),

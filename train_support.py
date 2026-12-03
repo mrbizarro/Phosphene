@@ -153,7 +153,7 @@ def _train_list_completed() -> list[dict]:
         for p in sorted(P.LORAS_DIR.iterdir(),
                         key=lambda x: x.stat().st_mtime if x.exists() else 0,
                         reverse=True):
-            if p.suffix.lower() != ".safetensors":
+            if p.suffix.lower() != ".safetensors" or P._is_macos_metadata_file(p):
                 continue
             # Style LoRAs use a `.style.safetensors` suffix, so the sidecar
             # is `.style.json` not `.json`. Probe both paths.

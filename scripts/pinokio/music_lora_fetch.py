@@ -48,6 +48,7 @@ import argparse
 import hashlib
 import json
 import os
+import stat
 from pathlib import Path
 import re as _re
 import shutil
@@ -280,6 +281,44 @@ def _entry(path: Path, root: Path, *, builtin: bool) -> dict:
             "instrumental": path.name == INSTRUMENTAL_ADAPTER, **meta}
 
 
+_APPLEDOUBLE_MAGIC = b"\x00\x05\x16\x07"
+_DS_STORE_MAGIC = b"\x00\x00\x00\x01Bud1"
+_MAX_MACOS_METADATA_BYTES = 1024 * 1024
+
+
+def _is_macos_metadata_file(path: Path) -> bool:
+    """True only for positively identified AppleDouble (._*) or .DS_Store small regular files."""
+    p = Path(path)
+    name = p.name
+    is_ad = name.startswith("._") and len(name) > 2
+    is_ds = name == ".DS_Store"
+    if not (is_ad or is_ds):
+        return False
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return False
+    if not stat.S_ISREG(st.st_mode):
+        return False
+    min_size = 4 if is_ad else 8
+    if st.st_size < min_size or st.st_size > _MAX_MACOS_METADATA_BYTES:
+        return False
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(p, flags)
+    except OSError:
+        return False
+    try:
+        head = os.read(fd, 8)
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+    if is_ad:
+        return len(head) >= 4 and head[:4] == _APPLEDOUBLE_MAGIC
+    return head == _DS_STORE_MAGIC
+
+
 def pack_adapters(root) -> list[dict]:
     """Every adapter the picker offers: the pinned pack, then the user folder."""
     root = Path(root).expanduser()
@@ -290,11 +329,13 @@ def pack_adapters(root) -> list[dict]:
     # pinned about `user/`, so anything non-empty there is the owner's to try.
     found = [_entry(path, root, builtin=True)
              for path in sorted(root.glob("*.safetensors"))
-             if not part_problems(root, path.name, SOURCES.get(path.name))]
+             if (path.name in SOURCES or not _is_macos_metadata_file(path))
+             and not part_problems(root, path.name, SOURCES.get(path.name))]
     user = root / USER_SUBDIR
     if user.is_dir():
         found += [_entry(path, root, builtin=False)
-                  for path in sorted(user.rglob("*.safetensors"))]
+                  for path in sorted(user.rglob("*.safetensors"))
+                  if not _is_macos_metadata_file(path)]
     return found
 
 
@@ -373,7 +414,7 @@ def resolve_in_pack(root, identifier: str) -> Path:
     candidate = (root / str(identifier)).resolve()
     if not candidate.is_relative_to(root):
         raise ValueError("A LoRA has to come from the music LoRA folder")
-    if not candidate.is_file() or candidate.suffix.lower() != ".safetensors":
+    if not candidate.is_file() or candidate.suffix.lower() != ".safetensors" or _is_macos_metadata_file(candidate):
         raise FileNotFoundError(f"No LoRA named {identifier!r} in {root}")
     return candidate
 

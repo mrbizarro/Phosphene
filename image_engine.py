@@ -57,6 +57,7 @@ tier-aware default table.
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import re
@@ -739,6 +740,82 @@ ASPECT_DIMS = {
 }
 
 
+def _first_broken_symlink(target: Path) -> Path | None:
+    """Return the first symlink on or above `target` whose target cannot be reached."""
+    for p in (target, *target.parents):
+        try:
+            if p.is_symlink() and not p.exists():
+                return p
+        except OSError:
+            return p
+    return None
+
+
+def _first_non_dir_on_path(target: Path) -> Path | None:
+    """Return the deepest existing component on or above `target` that is not a directory."""
+    for p in (target, *target.parents):
+        try:
+            if (p.exists() or p.is_symlink()) and not p.is_dir():
+                return p
+        except OSError:
+            return p
+    return None
+
+
+def _raise_dir_oserror(target: Path, exc: OSError, label: str = "Image output folder") -> None:
+    """Translate an OSError from creating `target` into a plain, actionable RuntimeError."""
+    broken = _first_broken_symlink(target)
+    if broken is not None:
+        try:
+            where = os.readlink(broken)
+        except OSError:
+            where = "a place that is gone"
+        raise RuntimeError(
+            f"{label} ({broken}) is a link to {where}, which can't be reached. "
+            "If you moved it to an external drive, plug in that drive or fix the link, then try again."
+        ) from exc
+    code = getattr(exc, "errno", None)
+    blocker = _first_non_dir_on_path(target)
+    if blocker is not None or code == errno.ENOTDIR or isinstance(exc, FileExistsError):
+        where = blocker if blocker is not None else target
+        raise RuntimeError(
+            f"{label} ({target}) can't be created because a file is in the way at {where}. "
+            "Move or rename that file, then try again."
+        ) from exc
+    if code in (errno.EACCES, errno.EPERM):
+        raise RuntimeError(
+            f"{label} ({target}) isn't writable. Check the folder's permissions, then try again."
+        ) from exc
+    if code == errno.EROFS:
+        raise RuntimeError(f"{label} ({target}) is on a read-only disk.") from exc
+    if code == errno.ENOSPC:
+        raise RuntimeError(
+            f"{label} ({target}) is on a full disk. Free up space, then try again."
+        ) from exc
+    raise RuntimeError(f"Could not create {label.lower()} ({target}): {exc.strerror or exc}") from exc
+
+
+def _ensure_dir_ready(target: Path, label: str = "Image output folder") -> Path:
+    """Create `target` (and parents), turning raw [Errno 17]/[Errno 20] into an actionable error.
+
+    Path.mkdir(parents=True, exist_ok=True) raises FileExistsError ([Errno 17]) when
+    `target` or any parent is a dangling symlink (e.g. an unplugged external drive) or
+    when `target` itself is a regular file, and NotADirectoryError ([Errno 20]) when
+    an ancestor is a regular file. Surface the exact blocker instead of raw errno 17.
+    """
+    target = Path(target)
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        _raise_dir_oserror(target, exc, label)
+    if not target.is_dir():
+        raise RuntimeError(
+            f"{label} ({target}) can't be created because a file is in the way at {target}. "
+            "Move or rename that file, then try again."
+        )
+    return target
+
+
 def generate(*, prompt: str, n: int, output_dir: Path,
              aspect: str = "16:9",
              base_seed: int | None = None,
@@ -778,8 +855,7 @@ def generate(*, prompt: str, n: int, output_dir: Path,
     """
     import ph3_image_service
     ph3_image_service.evict(keep=config.kind)
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    output_dir = _ensure_dir_ready(Path(output_dir), "Image output folder")
     width, height = ASPECT_DIMS.get(aspect, ASPECT_DIMS["16:9"])
 
     refs = list(refs or [])

@@ -2443,6 +2443,7 @@ async function proStatusRefresh() {
   if (btn) { btn.hidden = isMacApp(); btn.textContent = active ? T('settings.licence', 'Licence') : 'Pro'; }
   if (mark) { mark.hidden = !active; mark.textContent = active && st.label ? st.label : 'Pro'; }
   globalThis.proRenewalNotice = (st && st.renewal_notice) || null;
+  globalThis.proAddonState = (st && st.addon) || null;
   globalThis.proSpeedStatus = (st && st.ltx_speedup) || null;
   globalThis.proCrisperStatus = (st && st.crisper_detail) || null;
   globalThis.proMingSpeedStatus = (st && st.ming_speed) || null;
@@ -2452,6 +2453,7 @@ async function proStatusRefresh() {
   crisperRender();
   proDraftRender();
   mingSpeedRender();
+  if (typeof renderH3Axes === 'function') { try { renderH3Axes(); } catch (_) {} }
   return st;
 }
 
@@ -2754,11 +2756,16 @@ const proIsOn = () => !!document.documentElement.dataset.pro;
 // is not here yet is told what happens next and the Studio fetches it; the buy window is for Free only.
 // Before 5.0.72 Pinokio never fetched the add-on, Faster Flex Turbo read its own "Pro" from it, and a paying
 // member's every click opened the buy window while Settings > Pro said Pro was on.
-function proAddonText(state, feature) {
+function proAddonText(state, feature, reason) {
   const f = feature || T('settings.pro_this_option', 'This Pro option');
   if (state === 'needs_key') return T('settings.pro_addon_needs_key', '{feature} needs your Pro key in this Studio once: paste it in Settings > Pro. It does not use another seat.', {feature: f});
   if (state === 'restart') return T('settings.pro_addon_restart', '{feature}: quit and reopen Phosphene to finish switching Pro on.', {feature: f});
-  if (state === 'waiting') return T('settings.pro_addon_waiting', '{feature}: getting Pro ready on this Studio. The download server asked to wait, so the Studio tries again by itself in about 15 minutes.', {feature: f});
+  if (state === 'waiting') {
+    if (reason === 'unreachable') {
+      return T('settings.pro_addon_waiting_offline', '{feature}: could not reach the download server. The Studio tries again by itself in about 15 minutes.', {feature: f});
+    }
+    return T('settings.pro_addon_waiting', '{feature}: getting Pro ready on this Studio. The download server asked to wait, so the Studio tries again by itself in about 15 minutes.', {feature: f});
+  }
   if (state === 'retry') return T('settings.pro_addon_retry', '{feature}: getting Pro ready did not finish. Click again to try again.', {feature: f});
   return T('settings.pro_addon_getting_ready', '{feature}: getting Pro ready on this Studio (a one-time download). It switches on by itself in a minute or two.', {feature: f});
 }
@@ -2770,8 +2777,9 @@ async function proAddonGetReady(feature, opener = null) {
     st = await r.json().catch(() => null);
   } catch (_) { st = null; }
   const state = (st && st.state) || 'getting_ready';
+  const reason = (st && st.reason) || null;
   if (state === 'ready') return st;
-  if (typeof phosToast === 'function') phosToast(proAddonText(state, feature), { kind: state === 'retry' ? 'danger' : 'info' });
+  if (typeof phosToast === 'function') phosToast(proAddonText(state, feature, reason), { kind: state === 'retry' ? 'danger' : 'info' });
   // Look again until it is here; each look redraws the options that wait for it.
   if (state === 'getting_ready' && !globalThis._proAddonTimer) {
     globalThis._proAddonTimer = setTimeout(async () => {

@@ -977,6 +977,13 @@ function updateH3Availability(s) {
                || (((next.flex_turbo || {}).available) !== ((H3.flex_turbo || {}).available))
                || (((next.flex_turbo || {}).supported) !== ((H3.flex_turbo || {}).supported))
                || (((next.flex_turbo || {}).download || {}).status !== ((H3.flex_turbo || {}).download || {}).status)
+               // And the two Pro drafts: add-on setup/restart transitions and adapter download.
+               || (((next.drafts || {}).available) !== ((H3.drafts || {}).available))
+               || (((next.drafts || {}).addon) !== ((H3.drafts || {}).addon))
+               || (((next.drafts || {}).downloaded) !== ((H3.drafts || {}).downloaded))
+               || (((next.drafts || {}).installing) !== ((H3.drafts || {}).installing))
+               || ((((next.drafts || {}).pro_setup || {}).state) !== (((H3.drafts || {}).pro_setup || {}).state))
+               || ((((next.drafts || {}).pro_setup || {}).reason) !== (((H3.drafts || {}).pro_setup || {}).reason))
                || ((next.tiers || []).length !== (H3.tiers || []).length);
   // BOTH bindings, and they must stay the same object: the H3-specific code
   // reads `H3` on nearly every line, the registry reads the probe map. A
@@ -986,6 +993,7 @@ function updateH3Availability(s) {
                     || (next.v13 || {}).installing || (H3.v13 || {}).installing
                     || (next.flex || {}).installing || (H3.flex || {}).installing
                     || (next.flex_turbo || {}).installing || (H3.flex_turbo || {}).installing);
+  const _draftDl = !!((next.drafts || {}).installing || (H3.drafts || {}).installing);
   H3 = next;
   window._ENGINE_PROBES.h3 = next;
   // References follows every tick: the download's progress, its end, a Pro licence turning on.
@@ -999,6 +1007,10 @@ function updateH3Availability(s) {
   if (_triDl && !changed && typeof renderH3Turbo === 'function'
       && typeof currentEngine === 'function' && currentEngine() === 'h3') {
     try { renderH3Turbo(); } catch (e) {}
+  }
+  if (_draftDl && !changed && typeof renderH3Axes === 'function'
+      && typeof currentEngine === 'function' && currentEngine() === 'h3') {
+    try { renderH3Axes(); } catch (e) {}
   }
   if (changed) {
     setEngine(currentEngine(), { persist: false });

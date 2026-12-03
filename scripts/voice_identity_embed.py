@@ -11,6 +11,8 @@ short or silent maps to null; the gate then falls back to pitch alone.
 from __future__ import annotations
 
 import json
+import os
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -37,6 +39,38 @@ def voiced(audio):
     return frames[keep].reshape(-1)
 
 
+def _is_macos_metadata_file(path: Path) -> bool:
+    """True only for positively identified AppleDouble (._*) or .DS_Store small regular files."""
+    p = Path(path)
+    name = p.name
+    is_ad = name.startswith("._") and len(name) > 2
+    is_ds = name == ".DS_Store"
+    if not (is_ad or is_ds):
+        return False
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return False
+    if not stat.S_ISREG(st.st_mode):
+        return False
+    min_size = 4 if is_ad else 8
+    if st.st_size < min_size or st.st_size > 1024 * 1024:
+        return False
+    try:
+        fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError:
+        return False
+    try:
+        head = os.read(fd, 8)
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+    if is_ad:
+        return len(head) >= 4 and head[:4] == b"\x00\x05\x16\x07"
+    return head == b"\x00\x00\x00\x01Bud1"
+
+
 def encoder(model_dir: Path):
     import mlx.core as mx
     from mlx_audio.tts.models.qwen3_tts.config import Qwen3TTSSpeakerEncoderConfig
@@ -47,6 +81,8 @@ def encoder(model_dir: Path):
     model = Qwen3TTSSpeakerEncoder(Qwen3TTSSpeakerEncoderConfig(**{k: v for k, v in config.items() if k in fields}))
     weights = []
     for file in sorted(model_dir.glob('*.safetensors')):
+        if _is_macos_metadata_file(file):
+            continue
         for key, value in mx.load(str(file)).items():
             if not key.startswith('speaker_encoder.'):
                 continue
