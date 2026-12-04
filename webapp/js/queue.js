@@ -129,6 +129,9 @@ function h3FinishFieldsFromSidecar(p, tierKey) {
   // hand-edited file, and t2v is the safe read (a bogus mode would be snapped
   // back server-side anyway, but then the first frame would be silently lost).
   const mode = (p.mode === 'i2v') ? 'i2v' : 't2v';
+  const srcQ = p.h3_quality
+    || ((typeof h3TierByKeyExact === 'function' && p.h3_tier && h3TierByKeyExact(p.h3_tier)) || {}).quality
+    || '';
   const fields = {
     mode: mode,
     engine: 'h3',
@@ -138,9 +141,14 @@ function h3FinishFieldsFromSidecar(p, tierKey) {
     prompt: String(p.prompt || ''),
     negative_prompt: String(p.negative_prompt || ''),
     seed: seed,
-    // Export canvas: '' lets the caller keep whatever the panel has, which
-    // matters for sidecars written before h3_upscale existed.
-    h3_upscale: (typeof p.h3_upscale === 'string' && p.h3_upscale) ? p.h3_upscale : '',
+    // Export canvas: '' lets the target quality pick its own default (e.g.
+    // finishing a Draft whose default was 'off' at Standard/High, or sidecars
+    // written before h3_upscale existed).
+    h3_upscale: (typeof p.h3_upscale === 'string' && p.h3_upscale
+                 && !(p.h3_upscale === 'off' && srcQ && typeof _h3DefaultUpscaleForQuality === 'function'
+                      && _h3DefaultUpscaleForQuality(srcQ) === 'off')
+                 && !(p.h3_upscale === 'fit_720p' && target.quality === 'native'))
+      ? p.h3_upscale : '',
     // The sidecar stores the resolved override as an int, 0 = "the cell's own
     // count" (Auto, which follows the TARGET canvas). Any other count the
     // server accepts (4-30) is a deliberate pin and carries over as-is, even
@@ -343,7 +351,10 @@ async function h3FinishActive() {
     }
     if (typeof _setCropFocus === 'function') _setCropFocus('image', fields.image_crop_focus);
   }
-  if (fields.h3_upscale && typeof setH3Upscale === 'function') setH3Upscale(fields.h3_upscale);
+  if (fields.h3_upscale) {
+    if (typeof _h3ApplyUpscaleUi === 'function') _h3ApplyUpscaleUi(fields.h3_upscale);
+    else if (typeof setH3Upscale === 'function') setH3Upscale(fields.h3_upscale, { save: false });
+  }
   // The source's adapters, not whatever the picker holds now (an empty list
   // clears it), and its framing BEFORE the shape stamps geometry.
   _restoreLoraPicker(fields.loras, fields.h3_lora_scale_v);
@@ -362,6 +373,10 @@ async function h3FinishActive() {
   // fighting the source of truth. The LENGTH inside `fields.h3_tier` is the
   // clip's own — only the quality moved.
   setH3Tier(fields.h3_tier);
+  if (fields.h3_upscale) {
+    if (typeof _h3ApplyUpscaleUi === 'function') _h3ApplyUpscaleUi(fields.h3_upscale);
+    else if (typeof setH3Upscale === 'function') setH3Upscale(fields.h3_upscale, { save: false });
+  }
   // And the shot list after the shape, for the same reason it comes after in
   // loadParams: the box count is a property of the length.
   if (typeof setH3ChainPrompts === 'function') {
@@ -790,9 +805,14 @@ function setEngine(engine, opts) {
   if (qLabel) qLabel.textContent = e.strip_label || 'Quality';
   if (target === 'h3') {
     renderH3Axes();
-    setH3Tier((document.getElementById('h3_tier') || {}).value || H3.default_tier);
-    setH3Upscale((document.getElementById('h3_upscale') || {}).value
-                 || H3.default_upscale || 'fit_720p');
+    setH3Tier((document.getElementById('h3_tier') || {}).value || H3.default_tier, { syncUpscale: true });
+    if (typeof _h3ApplyUpscaleUi === 'function') {
+      _h3ApplyUpscaleUi((document.getElementById('h3_upscale') || {}).value
+                        || H3.default_upscale || 'fit_720p');
+    } else {
+      setH3Upscale((document.getElementById('h3_upscale') || {}).value
+                   || H3.default_upscale || 'fit_720p', { save: false });
+    }
     setH3Steps((document.getElementById('h3_steps') || {}).value || 'auto');
     // Paints the Speed switch and writes #h3_tristep / #h3_turbo from it.
     renderH3Turbo();
@@ -10223,8 +10243,12 @@ async function loadParams(recipe) {
     }
   }
   if (_engLanded === 'h3') {
-    if (typeof setH3Upscale === 'function' && p.h3_upscale) {
-      try { setH3Upscale(p.h3_upscale); } catch (e) {}
+    if (p.h3_upscale) {
+      if (typeof _h3ApplyUpscaleUi === 'function') {
+        try { _h3ApplyUpscaleUi(p.h3_upscale); } catch (e) {}
+      } else if (typeof setH3Upscale === 'function') {
+        try { setH3Upscale(p.h3_upscale, { save: false }); } catch (e) {}
+      }
     }
     if (typeof setH3Orientation === 'function') {
       try { setH3Orientation(p.h3_orientation || 'landscape'); } catch (e) {}
@@ -10265,9 +10289,9 @@ async function loadParams(recipe) {
     // wide_5s, long_10s). Either way one call, and the CELL stamps the geometry.
     if (typeof setH3Quality === 'function' && p.h3_quality && p.h3_length
         && h3CellFor(p.h3_quality, p.h3_length)) {
-      try { _h3ApplyShape(p.h3_quality, p.h3_length, { fallback: true }); } catch (e) {}
+      try { _h3ApplyShape(p.h3_quality, p.h3_length, { fallback: true, keepUpscale: !!p.h3_upscale, syncUpscale: !p.h3_upscale }); } catch (e) {}
     } else if (typeof setH3Tier === 'function' && p.h3_tier) {
-      try { setH3Tier(p.h3_tier); } catch (e) {}
+      try { setH3Tier(p.h3_tier, { keepUpscale: !!p.h3_upscale, syncUpscale: !p.h3_upscale }); } catch (e) {}
     }
     // Per-window prompts AFTER the shape: the number of boxes is a property of
     // the length, so restoring the list before the cell is applied would drop

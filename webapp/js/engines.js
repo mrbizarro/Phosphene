@@ -134,6 +134,14 @@ function h3TierByKey(key) {
 function h3CellFor(quality, length) {
   return (H3.tiers || []).find(t => t.quality === quality && t.length === length) || null;
 }
+// A Pro draft (Fast draft, Ultra-fast draft) on Free. The server's pro_required alone decides it,
+// never `available` or what was clicked before (owner, 4 Dec 2026: on Free they lit up after a
+// click on High). Locked means greyed with the Pro tag and its time; a click opens the Pro window
+// and never selects it.
+function h3CellProLocked(cell) {
+  return !!(cell && cell.pro_draft && cell.pro_required);
+}
+globalThis.h3CellProLocked = h3CellProLocked;
 function h3CurrentQuality() {
   return (document.getElementById('h3_quality') || {}).value
       || H3.default_quality || 'draft';
@@ -179,14 +187,21 @@ function h3CurrentCell() {
     if (l) l.value = cell.length;
   }
   // Same treatment for the export canvas, and for the same reason.
+  // Drafts, Pro drafts and Native default to 'off' (no pointless second encode).
   const up = document.getElementById('h3_upscale');
   if (!up) return;
-  let savedUp = null;
-  try { savedUp = localStorage.getItem('phos_h3_upscale'); } catch (e) {}
-  const allowed = H3.upscale_modes || ['off', 'fit_720p', 'fit_1080p'];
-  // The after-the-draft Upscale & Face Fix is an extra job, so a reload
-  // starts with it OFF even if an older panel saved it as the preference.
-  if (savedUp && savedUp !== 'ltx_x2' && allowed.indexOf(savedUp) !== -1) up.value = savedUp;
+  const restoredQ = (document.getElementById('h3_quality') || {}).value || H3.default_quality;
+  const restoredDef = _h3DefaultUpscaleForQuality(restoredQ);
+  if (restoredDef === 'off') {
+    up.value = 'off';
+  } else {
+    let savedUp = null;
+    try { savedUp = localStorage.getItem('phos_h3_upscale'); } catch (e) {}
+    const allowed = H3.upscale_modes || ['off', 'fit_720p', 'fit_1080p'];
+    // The after-the-draft Upscale & Face Fix is an extra job, so a reload
+    // starts with it OFF even if an older panel saved it as the preference.
+    if (savedUp && savedUp !== 'ltx_x2' && allowed.indexOf(savedUp) !== -1) up.value = savedUp;
+  }
   // And again for the sampler-depth pills, same reason.
   const st = document.getElementById('h3_steps');
   if (!st) return;
@@ -232,7 +247,13 @@ function _h3SyncExportNote() {
 // Fix (a checkbox under the pills): the draft ships as rendered and the fix is
 // queued behind it. It is never saved as the preference; the size the user had
 // is, so unticking the box returns to it.
-function setH3Upscale(mode) {
+function _h3DefaultUpscaleForQuality(qKey) {
+  const q = qKey ? (H3.qualities || []).find(x => x.key === qKey) : null;
+  if (q && typeof q.default_upscale === 'string' && q.default_upscale) return q.default_upscale;
+  if (q && (q.draft || q.pro_draft || q.key === 'native')) return 'off';
+  return H3.default_upscale || 'fit_720p';
+}
+function setH3Upscale(mode, opts) {
   const allowed = H3.upscale_modes || ['off', 'fit_720p', 'fit_1080p'];
   const v = allowed.indexOf(mode) !== -1 ? mode : (H3.default_upscale || 'fit_720p');
   const inp = document.getElementById('h3_upscale');
@@ -250,7 +271,9 @@ function setH3Upscale(mode) {
   _h3SyncFaceFixEta();
   const row = document.getElementById('h3FaceFixAfterRow');
   if (row) row.hidden = allowed.indexOf('ltx_x2') === -1;
-  if (!fix) { try { localStorage.setItem('phos_h3_upscale', v); } catch (e) {} }
+  if (!(opts && opts.save === false)) {
+    if (!fix) { try { localStorage.setItem('phos_h3_upscale', v); } catch (e) {} }
+  }
   _h3SyncExportNote();
   if (typeof updateDerived === 'function') { try { updateDerived(); } catch (e) {} }
   // The export target is what the "After the render" summary SAYS, and that
@@ -259,11 +282,16 @@ function setH3Upscale(mode) {
   // old Customize summary for the same reason, where it mattered less.)
   if (typeof updateCustomizeSummary === 'function') { try { updateCustomizeSummary(); } catch (e) {} }
 }
+function _h3ApplyUpscaleUi(mode) {
+  setH3Upscale(mode, { save: false });
+}
 function setH3FaceFixAfter(on) {
-  if (on) { setH3Upscale('ltx_x2'); return; }
+  if (on) { _h3ApplyUpscaleUi('ltx_x2'); return; }
+  const defUp = _h3DefaultUpscaleForQuality(h3CurrentQuality());
+  if (defUp === 'off') { _h3ApplyUpscaleUi('off'); return; }
   let size = null;
   try { size = localStorage.getItem('phos_h3_upscale'); } catch (e) {}
-  setH3Upscale(size && size !== 'ltx_x2' ? size : (H3.default_upscale || 'fit_720p'));
+  _h3ApplyUpscaleUi(size && size !== 'ltx_x2' ? size : (H3.default_upscale || 'fit_720p'));
 }
 document.querySelectorAll('#h3UpscaleGroup [data-h3-upscale]').forEach(b => {
   b.onclick = () => setH3Upscale(b.dataset.h3Upscale);
@@ -2412,15 +2440,17 @@ function _tierChipHtml(engine, kind, item, cell, active) {
     && !cell.pro_draft;
   const refsLocked = engine === 'h3' && kind === 'length' && !!cell && cell.available !== false
     && typeof globalThis._h3RefsOn === 'function' && globalThis._h3RefsOn() && Number(cell.seconds || 0) > 5;
-  const ok = !cell ? false : (cell.available !== false && !flexLocked && !refsLocked);
+  const ok = !cell ? false : (cell.available !== false && !flexLocked && !refsLocked
+    && !(engine === 'h3' && h3CellProLocked(cell)));
   // NEEDS-INSTALL is a third state, distinct from unavailable: the cell is
   // renderable on this Mac, the weights just aren't here yet. It reads as a
   // CTA (dashed + download glyph via .needs-install) and its third slot names
   // the download instead of an ETA the user cannot have yet.
   const needsInstall = ok && E.needsInstall ? !!E.needsInstall(cell) : false;
   // The two Pro drafts on Free: greyed, and they say Pro rather than "unavailable" (the
-  // server's pro_required; paid only, no Free quota). A click opens the Pro window.
-  const proLocked = !!cell && cell.available === false && !!cell.pro_required;
+  // server's pro_required; paid only, no Free quota). A click opens the Pro window. A Pro draft
+  // is locked on pro_required alone (h3CellProLocked), whatever `available` says.
+  const proLocked = !!cell && !!cell.pro_required && (cell.available === false || !!cell.pro_draft);
   // A Pro member whose add-on is still updating or waiting for a restart: plain, actionable
   // copy (never "unavailable" with no way forward).
   const proSetup = !!cell && cell.available === false && !proLocked && cell.unavailable_code === 'pro_setup';
@@ -2435,7 +2465,7 @@ function _tierChipHtml(engine, kind, item, cell, active) {
   const spec = (kind === 'quality') ? E.qualitySpec(item, cell)
                                     : E.lengthSpec(item, cell);
   const foot = flexLocked ? T('engines.h3_only', 'H3 only')
-             : proLocked ? T('engines.pro_draft_locked', 'Pro')
+             : proLocked ? ((cell.pro_draft && String(E.eta(cell) || '').split(' · ')[0]) || T('engines.pro_draft_locked', 'Pro'))
              : proSetup ? h3DraftsSetupFoot(proSetupState)
              : refsLocked ? T('engines.refs_5s_only', '5 s with Refs')
              : !ok ? 'unavailable'
@@ -2472,7 +2502,7 @@ function _tierChipHtml(engine, kind, item, cell, active) {
     <button type="button" class="${cls}" data-${attr}="${escapeHtml(item.key)}"
             ${ok ? '' : 'aria-disabled="true"'} title="${escapeHtml(fullTitle)}">
       <span class="ql-name">${escapeHtml(String(item.label || '').replace(' · ', ' '))}${
-        (engine === 'h3' && kind === 'quality' && item.pro_draft) ? ' <span class="pro-tag' + (cell && cell.available !== false ? ' pro-on' : '') + '">Pro</span>' : ''}</span>
+        (engine === 'h3' && kind === 'quality' && item.pro_draft) ? ' <span class="pro-tag' + (cell && cell.available !== false && !proLocked ? ' pro-on' : '') + '">Pro</span>' : ''}</span>
       <span class="ql-tier">${escapeHtml(footShort)}</span>
     </button>`;
 }
@@ -2533,7 +2563,7 @@ function renderTierAxes(engine) {
       // pre-render block explained why for ~1.5 s, and the next poll silently
       // moved the form to a bigger, slower canvas nobody asked for.
       if (b.classList.contains('pro-locked')) {
-        if (typeof openProModal === 'function') openProModal(b);
+        if (typeof openProModal === 'function') openProModal(b, 'feature_gate', null, 'chip.h3-drafts');
         return;
       }
       if (b.classList.contains('pro-setup')) {
@@ -2822,7 +2852,7 @@ function _h3FallbackCell(cell) {
     .sort((a, b) => (b.seconds - a.seconds) || (b.order - a.order));
   for (const l of lens) {
     const c = h3CellFor(cell.quality, l.key);
-    if (c && c.available !== false) return c;
+    if (c && c.available !== false && !h3CellProLocked(c)) return c;
   }
   const curQ = h3QualityByKey(cell.quality);
   const qOrder = curQ && Number.isFinite(Number(curQ.order)) ? Number(curQ.order) : 99;
@@ -2832,7 +2862,7 @@ function _h3FallbackCell(cell) {
   for (const q of lowerQs) {
     for (const l of lens) {
       const c = h3CellFor(q.key, l.key);
-      if (c && c.available !== false) return c;
+      if (c && c.available !== false && !h3CellProLocked(c)) return c;
     }
   }
   return h3TierByKey(H3.default_tier);
@@ -2886,7 +2916,7 @@ function _h3ApplyShape(qualityKey, lengthKey, opts) {
   if (!cell) cell = h3CellFor(qualityKey, H3.default_length || '5s')
                 || h3TierByKey(H3.default_tier);
   if (!cell) return;
-  if (cell.available === false) {
+  if (cell.available === false || h3CellProLocked(cell)) {
     const note = document.getElementById('engineRowNote');
     const reason = cellUnavailableReason(cell);
     if (!opts.fallback) {
@@ -2896,7 +2926,7 @@ function _h3ApplyShape(qualityKey, lengthKey, opts) {
       return;
     }
     const fb = _h3FallbackCell(cell);
-    if (!fb || fb.available === false) return;
+    if (!fb || fb.available === false || h3CellProLocked(fb)) return;
     if (note) {
       note.textContent = reason + T('engines.falling_back_to', ' Falling back to ') + fb.label + '.';
       note.hidden = false;
@@ -2918,6 +2948,7 @@ function _h3ApplyShape(qualityKey, lengthKey, opts) {
     renderH3Axes();
     return;
   }
+  const prevQ = (document.getElementById('h3_quality') || {}).value || '';
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   set('h3_quality', cell.quality);
   set('h3_length', cell.length);
@@ -2945,6 +2976,21 @@ function _h3ApplyShape(qualityKey, lengthKey, opts) {
   if (blurbEl) {
     blurbEl.textContent = '';
     blurbEl.hidden = true;
+  }
+  // Sync upscale default on quality switches without clobbering the user's
+  // saved Standard/High preference in localStorage: Drafts, Pro drafts and
+  // Native switch the UI to 'off' (no pointless second encode), while
+  // Standard and High restore the user's saved preference (default fit_720p).
+  if (!opts.keepUpscale && (cell.quality !== prevQ || opts.syncUpscale)) {
+    const defUp = _h3DefaultUpscaleForQuality(cell.quality);
+    if (defUp === 'off') {
+      _h3ApplyUpscaleUi('off');
+    } else if (defUp !== 'ltx_x2') {
+      let savedUp = null;
+      try { savedUp = localStorage.getItem('phos_h3_upscale'); } catch (e) {}
+      const allowed = H3.upscale_modes || ['off', 'fit_720p', 'fit_1080p'];
+      _h3ApplyUpscaleUi((savedUp && savedUp !== 'ltx_x2' && allowed.indexOf(savedUp) !== -1) ? savedUp : defUp);
+    }
   }
   // The export line is per (canvas × target): switching quality changes whether
   // this canvas exports clean or padded, so it has to be re-read here too.
@@ -3131,13 +3177,13 @@ function setH3ChainPrompts(listValue) {
 // carries: Load Params, Draft→Finish, setQuality's H3 re-assertion and the boot
 // path all hand this a key (possibly a legacy one) and expect the form to land
 // on that shape. It decomposes into the two axes and delegates.
-function setH3Tier(key) {
+function setH3Tier(key, opts) {
   const tier = h3TierByKey(key);
   if (!tier) return;
   // fallback:true — every caller of this is a RESTORE (boot, Load Params,
   // Finish, setQuality's H3 re-assertion), and a restore that lands on a shape
   // this install can't serve must degrade, not leave the form armed with it.
-  _h3ApplyShape(tier.quality, tier.length, { fallback: true });
+  _h3ApplyShape(tier.quality, tier.length, Object.assign({ fallback: true }, opts || {}));
 }
 
 // ---- H3-07: the Video-tab prompt helper -------------------------------------
@@ -3358,4 +3404,5 @@ Object.assign(globalThis, {
   switchLtxGeneration,
   // What the form has picked, for capabilities.js (the generic greying).
   h3SpeedPref, h3CurrentQuality, h3CurrentLength, _modeChipMode,
+  _h3DefaultUpscaleForQuality, _h3ApplyUpscaleUi,
 });

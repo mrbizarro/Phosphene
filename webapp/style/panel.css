@@ -18666,3 +18666,8 @@ html[dir="rtl"] #remakeSection .rmk-arrow { transform: scaleX(-1); }
 .sbe-captions-dialog .sbe-caption-controls button { width: auto !important; flex: 0 0 auto; padding: 8px 14px; border-radius: 6px; font: 600 14px/1.2 var(--sans); }
 .sbe-captions-dialog #sbeCaptionMake { color: #fff; border: 0; background: linear-gradient(90deg, #ff2e9f 0%, #b14aff 55%, #5eeaff 100%); }
 .sbe-captions-dialog p { margin: 6px 0 10px; font-size: 13px; color: var(--muted); }
+
+/* A Pro draft on Free (owner, 4 Dec 2026): greyed with the Pro tag and its time as the Pro gap,
+   never struck through like a cell this Mac cannot render. */
+#h3QualityGroup .q-chip.pro-locked { text-decoration-line: none; }
+#h3QualityGroup .q-chip.pro-locked .ql-tier { font-style: normal; }

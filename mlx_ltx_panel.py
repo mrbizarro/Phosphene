@@ -10008,30 +10008,34 @@ def _detect_tier() -> str:
     return _ram_tier_for_gb(SYSTEM_RAM_GB)
 
 
-# L282 (29 Nov 2026): on a 24 GB Mac, LTX Standard text-to-video and picture-to-video clips of up to
-# 5 seconds (121 model frames) in a wide or tall shape render at up to 1024 px (1024x576) instead of
-# 768. That is exactly what was measured: a 24 GB Mac already runs the block-streamed path
-# (LOW_RAM_STREAM_RAM_GB), where 1024x576 peaks at 9.4 GB against 7.3 GB at 768x448 (worst of text
-# and picture to video, lab M4 Max under the 24 GB small-Mac settings, lab L282), about 6.6 GB
-# under what macOS lets the GPU use there, at about 1.8x the render time. Everything else keeps
-# the tier's 768 (the tier row, CAPABILITIES["base"], is unchanged): Quick and Balanced (so the
-# default stays as fast as the times measured on real 24 GB Macs), square shapes, longer clips,
-# and every other mode that reads tier_max_dim (A2V, Extend, storyboard, upscale...). 16 and 18 GB
-# Macs keep 768 (only ~1.3 GB of headroom at 1024); 32 and 36 GB Macs render resident, where
-# 1024 peaks at 24 GB, so they keep 768 until a real-Mac run proves streaming there.
+# L282 (29 Nov 2026) & B5 (4 Dec 2026): on base-tier Macs with 24 GB or more (24, 32 and 36 GB),
+# LTX Standard text-to-video and picture-to-video clips of up to 5 seconds (121 model frames) in a
+# wide or tall shape render at up to 1024 px (1024x576) instead of 768. On 24 GB (block-streamed),
+# 1024x576 peaks at 9.4 GB against 7.3 GB at 768x448 (worst of text and picture to video, lab L282).
+# On 32 GB (resident, 21.33 GiB MLX cap, 4 GiB cache cap, 0.704 GB decode budget), worst-case I2V
+# 1024x576 5 s peaks at 17.03 GiB MLX / 21.04 GiB process footprint with 0 MB swap growth (4 Dec
+# 2026 lab simulation), removing the inversion where 24 GB got 1024x576 while 32 and 36 GB were
+# capped at 768x448. Everything else keeps the tier's 768 (the tier row, CAPABILITIES["base"], is
+# unchanged): Quick and Balanced, square shapes, longer clips, and every other mode that reads
+# tier_max_dim (A2V, Extend, storyboard, upscale...). 16 and 18 GB Macs keep 768 (only ~1.3 GB of
+# headroom at 1024); 48 GB and up keep their uncapped tier (1280x704).
 BASE_CANVAS_24GB = 1024
 _LIFT_MAX_PIXELS = 1024 * 576
 _LIFT_MAX_FRAMES = 121
 
 
 def ltx_standard_lift_on() -> bool:
-    """True on a 24 GB Mac of the base tier (the only Macs the L282 lift is for)."""
-    return SYSTEM_TIER == "base" and 24 <= float(SYSTEM_RAM_GB or 0) <= LOW_RAM_STREAM_RAM_GB
+    """True on base-tier Macs with 24 GB or more (24, 32, 36 GB).
+
+    Upper bound < TIER_MIN_RAM_GB['standard'] ensures an explicit LTX_TIER_OVERRIDE=base
+    on a >=48 GB Mac (or tests that patch SYSTEM_TIER='base' on a 64 GB host) keeps the
+    base tier's 768 px cap."""
+    return SYSTEM_TIER == "base" and 24 <= float(SYSTEM_RAM_GB or 0) < TIER_MIN_RAM_GB["standard"]
 
 
 def ltx_job_canvas_cap(kind: str, quality, width: int, height: int, model_frames=None) -> int:
-    """The long-side cap for one T2V/I2V job: the tier's (tier_max_dim), lifted to 1024 for a
-    24 GB Mac's Standard clips that match what L282 measured (see BASE_CANVAS_24GB)."""
+    """The long-side cap for one T2V/I2V job: the tier's (tier_max_dim), lifted to 1024 for
+    24, 32 and 36 GB Macs' Standard clips up to 5 s (see BASE_CANVAS_24GB)."""
     # SYSTEM_CAPS directly, not tier_max_dim(): this runs at import, while the quality table is
     # built, long before tier_max_dim is defined (a base-tier Mac crashed at start without it).
     cap = int(SYSTEM_CAPS.get(f"{kind}_max_dim", 0) or 0)
@@ -13847,8 +13851,8 @@ def _ltx_qualities() -> dict[str, dict]:
         # before any clamp below (4.17 Codex EST-13): a clamped cell may only
         # SCALE from that measurement, never claim it.
         q["native_width"], q["native_height"] = q["width"], q["height"]
-        # L282 (30 Nov 2026): a 24 GB Mac's Standard chip shows 1024x576 (ltx_job_canvas_cap);
-        # Quick and Balanced keep 768, as measured on real 24 GB Macs.
+        # L282 / B5: 24, 32 and 36 GB Macs' Standard chip shows 1024x576 (ltx_job_canvas_cap);
+        # Quick and Balanced keep 768 on the base tier.
         _t2v_cap = _t2v_cap_mac
         if _t2v_cap and q.get("pipeline") != "hq":
             _t2v_cap = ltx_job_canvas_cap("t2v", q.get("key"), q["width"], q["height"])
@@ -15009,6 +15013,26 @@ def ltx_tiers_payload() -> dict:
 # pixels" as one Generate click. compute_upscale_plan returns None for it.
 H3_UPSCALE_MODES = ("off", "fit_720p", "fit_1080p", "ltx_x2")
 H3_UPSCALE_DEFAULT = "fit_720p"
+
+
+def h3_default_upscale_for_tier(tier_or_quality) -> str:
+    """Default post-render export target for an H3 quality or tier.
+
+    Standard (768x448) and High (1024x576) keep ``fit_720p`` so their delivered
+    clip is 1280x720. Drafts, Pro drafts and Preview skip the extra ffmpeg
+    re-encode (they are quick throwaway looks), Native (1344x768) keeps its
+    native size, and Fast HD uses its own ``ltx_x2`` pass."""
+    if isinstance(tier_or_quality, dict):
+        cell = tier_or_quality
+    else:
+        key = str(tier_or_quality or "").strip().lower()
+        cell = H3_TIERS.get(key) or H3_QUALITIES.get(key) or {}
+    if cell.get("fast_hd"):
+        return "ltx_x2"
+    qkey = str(cell.get("quality") or cell.get("key") or "").strip().lower()
+    if cell.get("draft") or cell.get("pro_draft") or qkey == "native":
+        return "off"
+    return H3_UPSCALE_DEFAULT
 # ORIENTATION — H3's canvases are all landscape, which left vertical social
 # formats unreachable on this engine (owner-reported 2026-08-15). Portrait is
 # the SAME canvas rotated: 576x1024 is the same 0.59 MP, the same packed-row
@@ -22278,7 +22302,9 @@ def h3_visible_tiers() -> list[dict]:
             # Free sees the two Pro drafts with the Pro note (greyed); a Pro member without
             # the add-on file sees a download offer in the chip itself.
             _ok, _why, _code = h3_drafts_gate(t)
-            t["pro_required"] = (not ok and _code == "pro_required")
+            # Entitlement is independent of length: Free always opens Pro, even on a
+            # duration these drafts cannot render. Pro retains the length/setup/RAM reason.
+            t["pro_required"] = not pro_is_active()
             t["unavailable_code"] = _code or t.get("unavailable_code")
             if not ok and _code == "pro_setup":
                 t["pro_setup"] = pro_addon_state()
@@ -22313,6 +22339,7 @@ def h3_visible_qualities() -> list[dict]:
                     key=lambda q: q["order"]):
         q = dict(q)
         q["export_note"] = _h3_export_notes(q["width"], q["height"])
+        q["default_upscale"] = h3_default_upscale_for_tier(q)
         out.append(q)
     return out
 
@@ -35090,7 +35117,7 @@ def oneshot_form(data: dict) -> tuple[dict, str | None]:
         form["h3_quality"] = quality or "standard"
         form["h3_length"] = TAKE_H3_PART_LENGTH
         form["h3_turbo"] = _onoff(g("turbo", "on"), "on")
-        form["h3_upscale"] = g("upscale") or "fit_720p"
+        form["h3_upscale"] = g("upscale") or h3_default_upscale_for_tier(form["h3_quality"])
     elif character:
         form["character_id"] = character
         form["quality_choice"] = quality or "pro"
@@ -45095,15 +45122,20 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
     # Post-render export canvas for an H3 clip (parity with LTX's `upscale`).
     # Separate field because the LTX control is data-ltx-only in the UI and is
     # neutralised below — reusing it would make one pill mean two things.
-    _h3_upscale = (f("h3_upscale", H3_UPSCALE_DEFAULT) or H3_UPSCALE_DEFAULT).strip().lower()
-    if _h3_upscale in ("native", ""):
+    # Omitted values resolve per finalised tier below (off for Draft, Pro
+    # drafts and Native; fit_720p for Standard and High; ltx_x2 for Fast HD).
+    _h3_upscale_present = "h3_upscale" in form
+    _h3_upscale_raw = (f("h3_upscale", "") or "").strip().lower()
+    if _h3_upscale_raw in ("native", "off") or (_h3_upscale_present and _h3_upscale_raw == ""):
         _h3_upscale = "off"
-    if _h3_upscale in ("720p", "fit720p"):
+    elif _h3_upscale_raw in ("720p", "fit720p", "fit_720p"):
         _h3_upscale = "fit_720p"
-    if _h3_upscale in ("1080p", "fit1080p"):
+    elif _h3_upscale_raw in ("1080p", "fit1080p", "fit_1080p"):
         _h3_upscale = "fit_1080p"
-    if _h3_upscale not in H3_UPSCALE_MODES:
-        _h3_upscale = H3_UPSCALE_DEFAULT
+    elif _h3_upscale_raw in H3_UPSCALE_MODES:
+        _h3_upscale = _h3_upscale_raw
+    else:
+        _h3_upscale = ""
     # Sampler depth override for an H3 render ("Steps" pills). 0 = Auto = the
     # tier's tuned count (9 points → 8 forwards; High 16 → 15 since 2026-09-16).
     # The official reference recipe runs 20; wall time scales ~(steps-1)/8.
@@ -45431,11 +45463,24 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                            or H3_ORIENTATION_DEFAULT).strip().lower()
         if _h3_orientation not in H3_ORIENTATIONS:
             _h3_orientation = H3_ORIENTATION_DEFAULT
+        _h3_final_cell = H3_TIERS[_h3_tier]
+        if not _h3_upscale:
+            _h3_upscale = h3_default_upscale_for_tier(_h3_final_cell)
+        if _h3_upscale in ("fit_720p", "fit_1080p"):
+            _tw_h3, _th_h3 = int(_h3_final_cell["width"]), int(_h3_final_cell["height"])
+            if _h3_orientation == "portrait":
+                _tw_h3, _th_h3 = _th_h3, _tw_h3
+            if compute_upscale_plan(_tw_h3, _th_h3, _h3_upscale) is None:
+                # Already at or above the fit target (e.g. Native 1344x768 with
+                # fit_720p): never shrink and never claim a no-op fit pass.
+                _h3_upscale = "off"
         # An LTX schedule preset means nothing on the H3 lane; a leftover
         # value from an engine switch must not ride onto the job.
         _schedule_preset = ""
         _i2v_ref_mode = "anchor"
     else:
+        if not _h3_upscale:
+            _h3_upscale = h3_default_upscale_for_tier(H3_TIERS[_h3_tier])
         # A chained shot list means nothing on the LTX lane, and a fallback to
         # LTX above must not leave one on the job.
         _h3_chain_prompts = []
@@ -51189,9 +51234,10 @@ def run_h3_job_inner(job: dict) -> None:
     # stays on disk but hidden from the gallery, exactly like the LTX path.
     native_path = out_path
     final_target = out_path
-    h3_upscale_mode = (p.get("h3_upscale") or H3_UPSCALE_DEFAULT).strip().lower()
+    _h3_default_up = h3_default_upscale_for_tier(tier)
+    h3_upscale_mode = (p.get("h3_upscale") or _h3_default_up).strip().lower()
     if h3_upscale_mode not in H3_UPSCALE_MODES:
-        h3_upscale_mode = H3_UPSCALE_DEFAULT
+        h3_upscale_mode = _h3_default_up
     if mode == "v2a":
         # Add sound delivers the source's own video stream, untouched: no
         # export re-encode, no Face Fix redraw — the picture is the user's.
@@ -51202,6 +51248,10 @@ def run_h3_job_inner(job: dict) -> None:
         upscale_plan = compute_upscale_plan(width, height, h3_upscale_mode)
     except RuntimeError as exc:
         push(f"[h3] export target ignored: {exc}")
+    if upscale_plan is None and h3_upscale_mode in ("fit_720p", "fit_1080p"):
+        # No-op fit (e.g. Native 1344x768 or already 1280x720): skip the extra
+        # encode and record "off" so the sidecar matches what shipped.
+        h3_upscale_mode = "off"
     if upscale_plan:
         codec = job_codec
         export_preset = os.environ.get("LTX_UPSCALE_PRESET", "medium")

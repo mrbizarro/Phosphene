@@ -181,6 +181,9 @@ function _capSyncCells(row) {
   // otherwise Fast HD would lock every other canvas and trap the picker.
   const { pick } = capPickNow();
   document.querySelectorAll('#h3QualityGroup [data-h3-quality]').forEach(chip => {
+    // A Pro-locked chip (a Pro draft on Free) stays the Pro window's: a speed lock on top would
+    // swallow the click and toast a speed reason instead (engines.js h3CellProLocked).
+    if (chip.classList.contains('pro-locked')) { capUnlock(chip); return; }
     const next = capVariantFor(row.engine, Object.assign({}, pick, { quality: chip.dataset.h3Quality })) || row;
     const p = capCheck(next, { cell: h3CellFor(chip.dataset.h3Quality, l) });
     _capSet(chip, p.length ? p[0].reason : '');
