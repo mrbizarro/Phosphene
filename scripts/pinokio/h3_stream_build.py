@@ -211,6 +211,42 @@ def _save(mx, path: Path, arrays: dict) -> None:
     os.replace(tmp, path)
 
 
+#: The pinned pack's data order per shard (h3_stream_order.json, beside this file).
+ORDER_FILE = Path(__file__).resolve().with_name("h3_stream_order.json")
+
+
+def _pinned_order(name: str, keys: list):
+    """The pinned shard's data order for exactly these tensors, else None.
+
+    WHY (3 Dec 2026). mx.save_safetensors wrote a shard's data in its hash map's order up
+    to mlx 0.32.4 and in insertion order from 0.32.5: same tensors, same header names, a
+    different file, so every shard failed its pin twice and the streamed build turned
+    itself off (the Mac then downloads the whole 41 GB master). The order of the pinned
+    files is fixed here, so the bytes no longer depend on the MLX version. A shard whose
+    tensors are not the pinned ones (a synthetic test master) keeps mx.save_safetensors."""
+    try:
+        table = json.loads(ORDER_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    perm = table.get(name)
+    if not isinstance(perm, list) or len(perm) != len(keys):
+        return None
+    sys.path.insert(0, str(ORDER_FILE.parent))
+    import safetensors_fixed
+    try:
+        return safetensors_fixed.ordered_keys(keys, perm)
+    except ValueError:
+        return None
+
+
+def _save_fixed(path: Path, arrays: dict, order: list) -> None:
+    """safetensors_fixed.write to a temporary name, then rename (as _save)."""
+    import safetensors_fixed
+    tmp = path.with_name(path.name[: -len(".safetensors")] + ".tmp.safetensors")
+    safetensors_fixed.write(tmp, arrays, order)
+    os.replace(tmp, path)
+
+
 def cmd_chunk(a) -> int:
     mx, _ = _engine()
     plan = _load_plan(Path(a.plan))
@@ -257,7 +293,11 @@ def cmd_shard(a) -> int:
     # shard twice (a quit right here only costs this shard's download again).
     for p in pieces:
         p.unlink(missing_ok=True)
-    _save(mx, Path(a.out), shard)
+    order = _pinned_order(sh["name"], list(shard))
+    if order is None:
+        _save(mx, Path(a.out), shard)
+    else:
+        _save_fixed(Path(a.out), shard, order)
     print(f"  wrote {sh['name']} ({sh['out_bytes'] / 1e9:.2f} GB, {len(shard)} tensors)", flush=True)
     return 0
 

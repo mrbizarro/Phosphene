@@ -3,7 +3,7 @@
   "showcase": {
     "pro": [
       {
-        "text": "Pro makes 5-second H3 clips faster: 14:57 on Free, 10:02 on Pro, the same clip on the same Mac. 10 and 15-second H3 clips render at Free speed for now.",
+        "text": "Pro makes 5-second Hailuo H3 High picture-to-video clips faster: 15:30 Free, 12:45 Pro (about 1.2x, M4 Max 64 GB). Text-to-video and longer clips run at Free speed.",
         "media": "/assets/whats_new/speed_h3_free_vs_pro.mp4",
         "poster": "/assets/whats_new/speed_h3_free_vs_pro.jpg",
         "link": "https://phosphene.video/pricing/#speed-measured"
@@ -5697,8 +5697,467 @@
     "silent": true,
     "date": "2026-12-02"
   },
-  "5.0.107": {"silent": true, "date": "2026-12-03"},
-  "5.0.108": {"silent": true, "date": "2026-12-03"},
-  "5.0.109": {"silent": true, "date": "2026-12-04"},
-  "5.0.110": {"silent": true, "date": "2026-12-04"}
+  "5.0.107": {
+    "silent": true,
+    "date": "2026-12-03"
+  },
+  "5.0.108": {
+    "silent": true,
+    "date": "2026-12-03"
+  },
+  "5.0.109": {
+    "silent": true,
+    "date": "2026-12-04"
+  },
+  "5.0.110": {
+    "silent": true,
+    "date": "2026-12-04"
+  },
+  "5.0.111": {
+    "date": "2026-12-04",
+    "headline": "Faster Hailuo H3 and steadier Pro drafts, faster Remake by default on 64 GB+, and updated Hailuo H3 for everyone.",
+    "section": "Updated for everyone: Hailuo H3",
+    "free": [
+      "Hailuo H3 gets a core speed update on Apple Silicon Macs: a 5-second Standard clip finished in 239.8 seconds instead of 246.8 on an M4 Max with 64 GB, with the same picture.",
+      "Pro speed comparisons across the app now show today's measured Hailuo H3 High picture-to-video timings (15:30 Free vs 12:45 Pro on an M4 Max with 64 GB)."
+    ],
+    "pro": [
+      "Hailuo H3 High picture-to-video runs about 1.2x faster (12:45 vs 15:30 on M4 Max 64 GB), and M4 Max Standard clips run about 5% faster (228.8 s vs 239.8 s).",
+      "Pro Fast draft and Ultra-fast draft stay closer to your starting picture with much less background flicker, at the same 1 to 2 minute wait.",
+      "Hailuo H3 Remake on 64 GB+ Macs now starts on Fast · exact (about 15 to 17 minutes vs 22 to 27 on M4 Max 64 GB); High stays one click away."
+    ],
+    "pro_perks": [
+      "h3-faster",
+      "h3-fast-draft",
+      "h3-quick-draft",
+      "h3-remake-fast"
+    ],
+    "hero": {
+      "kind": "media",
+      "title": "Hailuo H3 High: Free vs Pro",
+      "caption": "One 5-second Hailuo H3 High picture-to-video clip, same seed, same Mac (M4 Max, 64 GB). Free 15:30, Pro 12:45 (about 1.2x faster). Clock sped up.",
+      "video": "/assets/whats_new/speed_h3_free_vs_pro.mp4",
+      "poster": "/assets/whats_new/speed_h3_free_vs_pro.jpg"
+    },
+    "how": [
+      {
+        "id": "h3-drafts",
+        "title": "Steadier Hailuo H3 Pro drafts",
+        "pro": {
+          "video": "/assets/whats_new/how_h3_drafts_15.mp4",
+          "poster": "/assets/whats_new/how_h3_drafts_15.jpg",
+          "label": "Pro: Fast draft & Ultra-fast draft",
+          "caption": "Before and now side by side from the same portrait: faces stay closer to your starting photo with less background flicker, in the same ~1 to 2 minutes."
+        }
+      },
+      {
+        "id": "remake",
+        "title": "Remake faster by default on 64 GB+",
+        "pro": {
+          "video": "/assets/whats_new/how_remake.mp4",
+          "poster": "/assets/whats_new/how_remake.jpg",
+          "label": "Pro: Fast · exact default (64 GB+)",
+          "caption": "Remake on 64 GB+ Macs now opens on Fast · exact by default, keeping mouth timing sharp while saving 7 to 12 minutes on M4 Max 64 GB; High stays one click away."
+        }
+      }
+    ],
+    "i18n": {
+      "de": {
+        "headline": "Schnelleres Hailuo H3, ruhigere Pro-Entwürfe, schnelleres Remake ab 64 GB und ein Hailuo-H3-Update für alle.",
+        "section": "Aktualisiert für alle: Hailuo H3",
+        "free": [
+          "Hailuo H3 erhält ein Tempo-Update auf Apple Silicon: Ein 5-Sekunden-Clip in Standard dauerte auf einem M4 Max mit 64 GB 239,8 statt 246,8 Sekunden, bei gleichem Bild.",
+          "Die Pro-Geschwindigkeitsangaben in der App zeigen jetzt die heute gemessenen Zeiten für Hailuo H3 Hoch Bild-zu-Video (15:30 Free vs. 12:45 Pro auf einem M4 Max mit 64 GB)."
+        ],
+        "pro": [
+          "Hailuo H3 Hoch Bild-zu-Video läuft etwa 1,2x schneller (12:45 statt 15:30 auf M4 Max 64 GB); auf M4 Max ist auch Standard etwa 5 % schneller (228,8 s statt 239,8 s).",
+          "Pro Schneller Entwurf und Ultraschneller Entwurf bleiben näher am Startbild und flackern deutlich weniger im Hintergrund, bei derselben Wartezeit von 1 bis 2 Minuten.",
+          "Hailuo H3 Remake startet auf Macs ab 64 GB standardmäßig mit Schnell · exakt (etwa 15 bis 17 Min. statt 22 bis 27 auf M4 Max 64 GB); Hoch bleibt einen Klick entfernt."
+        ],
+        "hero": {
+          "title": "Hailuo H3 Hoch: Free vs. Pro",
+          "caption": "Ein 5-Sekunden-Bild-zu-Video-Clip mit Hailuo H3 Hoch, gleicher Seed, derselbe Mac (M4 Max, 64 GB). Free 15:30, Pro 12:45 (etwa 1,2x schneller). Uhr im Zeitraffer."
+        },
+        "how": {
+          "h3-drafts": {
+            "title": "Ruhigere Hailuo-H3-Pro-Entwürfe",
+            "pro": {
+              "label": "Pro: Schneller & Ultraschneller Entwurf",
+              "caption": "Vorher und jetzt nebeneinander aus demselben Porträt: Gesichter bleiben näher am Startfoto und der Hintergrund flackert weniger, in denselben ~1 bis 2 Minuten."
+            }
+          },
+          "remake": {
+            "title": "Remake ab 64 GB standardmäßig schneller",
+            "pro": {
+              "label": "Pro: Schnell · exakt als Standard (ab 64 GB)",
+              "caption": "Remake startet auf Macs ab 64 GB jetzt mit Schnell · exakt, hält Lippenbewegungen präzise und spart 7 bis 12 Minuten auf M4 Max 64 GB; Hoch bleibt einen Klick entfernt."
+            }
+          }
+        }
+      },
+      "es": {
+        "headline": "Hailuo H3 más rápido, borradores Pro más estables, Remake rápido por defecto en 64 GB+ y mejora en Hailuo H3 para todos.",
+        "section": "Actualizado para todos: Hailuo H3",
+        "free": [
+          "Hailuo H3 recibe una mejora en Apple Silicon: un clip Estándar de 5 segundos terminó en 239,8 segundos en lugar de 246,8 en un M4 Max de 64 GB, con la misma imagen.",
+          "Las cifras de velocidad Pro en la app muestran ahora las mediciones actuales de Hailuo H3 Alto imagen a video (15:30 en Free frente a 12:45 en Pro en un M4 Max de 64 GB)."
+        ],
+        "pro": [
+          "Hailuo H3 Alto imagen a video va cerca de 1.2x más rápido (12:45 vs 15:30 en M4 Max 64 GB), y en M4 Max Estándar va cerca de un 5% más rápido (228,8 s vs 239,8 s).",
+          "Borrador rápido y Borrador ultrarrápido de Pro se mantienen más fieles a tu foto inicial con mucho menos parpadeo de fondo, en la misma espera de 1 a 2 minutos.",
+          "Hailuo H3 Remake en Mac de 64 GB+ abre en Rápido · exacto por defecto (unos 15 a 17 min vs 22 a 27 en M4 Max 64 GB); Alto sigue a un clic."
+        ],
+        "hero": {
+          "title": "Hailuo H3 Alto: Free frente a Pro",
+          "caption": "Un clip de imagen a video de 5 segundos con Hailuo H3 Alto, misma semilla, mismo Mac (M4 Max, 64 GB). Free 15:30, Pro 12:45 (cerca de 1.2x más rápido). Reloj acelerado."
+        },
+        "how": {
+          "h3-drafts": {
+            "title": "Borradores Pro de Hailuo H3 más estables",
+            "pro": {
+              "label": "Pro: Borrador rápido y ultrarrápido",
+              "caption": "Antes y ahora lado a lado con el mismo retrato: los rostros se mantienen más fieles a la foto inicial y el fondo parpadea menos, en los mismos ~1 a 2 minutos."
+            }
+          },
+          "remake": {
+            "title": "Remake más rápido por defecto en 64 GB+",
+            "pro": {
+              "label": "Pro: Rápido · exacto por defecto (64 GB+)",
+              "caption": "Remake en Mac de 64 GB+ abre ahora en Rápido · exacto por defecto, manteniendo la boca precisa y ahorrando 7 a 12 minutos en M4 Max 64 GB; Alto sigue a un clic."
+            }
+          }
+        }
+      },
+      "fr": {
+        "headline": "Hailuo H3 plus rapide, brouillons Pro plus stables, Remake rapide par défaut dès 64 Go et mise à jour Hailuo H3 pour tous.",
+        "section": "Mis à jour pour tous : Hailuo H3",
+        "free": [
+          "Hailuo H3 gagne en vitesse sur Apple Silicon : un clip Standard de 5 secondes a pris 239,8 secondes au lieu de 246,8 sur un M4 Max 64 Go, avec la même image.",
+          "Les comparaisons de vitesse Pro dans l'app affichent désormais les temps mesurés actuels pour Hailuo H3 Élevé image vers vidéo (15:30 Free contre 12:45 Pro sur M4 Max 64 Go)."
+        ],
+        "pro": [
+          "Hailuo H3 Élevé image vers vidéo va environ 1,2x plus vite (12:45 contre 15:30 sur M4 Max 64 Go), et Standard sur M4 Max est environ 5 % plus rapide (228,8 s vs 239,8 s).",
+          "Les brouillons Pro Rapide et Ultra-rapide restent plus fidèles à votre image de départ avec beaucoup moins de scintillement d'arrière-plan, pour la même attente d'1 à 2 minutes.",
+          "Hailuo H3 Remake sur Mac 64 Go+ s'ouvre sur Rapide · exact par défaut (environ 15 à 17 min contre 22 à 27 sur M4 Max 64 Go) ; Élevé reste à un clic."
+        ],
+        "hero": {
+          "title": "Hailuo H3 Élevé : Free vs Pro",
+          "caption": "Un clip image vers vidéo de 5 secondes Hailuo H3 Élevé, même seed, même Mac (M4 Max, 64 Go). Free 15:30, Pro 12:45 (environ 1,2x plus rapide). Horloge accélérée."
+        },
+        "how": {
+          "h3-drafts": {
+            "title": "Brouillons Pro Hailuo H3 plus stables",
+            "pro": {
+              "label": "Pro : Brouillon rapide et ultra-rapide",
+              "caption": "Avant et maintenant côte à côte à partir du même portrait : les visages restent plus proches de la photo de départ avec moins de scintillement, en ~1 à 2 minutes."
+            }
+          },
+          "remake": {
+            "title": "Remake plus rapide par défaut dès 64 Go",
+            "pro": {
+              "label": "Pro : Rapide · exact par défaut (64 Go+)",
+              "caption": "Sur Mac 64 Go+, Remake choisit désormais Rapide · exact par défaut, en gardant des lèvres nettes et en gagnant 7 à 12 min sur M4 Max 64 Go ; Élevé reste à un clic."
+            }
+          }
+        }
+      },
+      "it": {
+        "headline": "Hailuo H3 più veloce, bozze Pro più stabili, Remake rapido di default su 64 GB+ e aggiornamento Hailuo H3 per tutti.",
+        "section": "Aggiornato per tutti: Hailuo H3",
+        "free": [
+          "Hailuo H3 si aggiorna su Apple Silicon: una clip Standard da 5 secondi ha impiegato 239,8 secondi invece di 246,8 su un M4 Max da 64 GB, con la stessa immagine.",
+          "I tempi Pro nell'app mostrano ora le misurazioni attuali per Hailuo H3 Alto da immagine a video (15:30 Free contro 12:45 Pro su un M4 Max da 64 GB)."
+        ],
+        "pro": [
+          "Hailuo H3 Alto da immagine a video è circa 1,2x più veloce (12:45 contro 15:30 su M4 Max 64 GB), e su M4 Max anche Standard è circa il 5% più rapido (228,8 s vs 239,8 s).",
+          "Bozza rapida e Bozza ultra-rapida Pro restano più fedeli alla foto iniziale con molto meno sfarfallio dello sfondo, nella stessa attesa di 1-2 minuti.",
+          "Hailuo H3 Remake sui Mac da 64 GB+ parte su Rapido · esatto (circa 15-17 minuti contro 22-27 su M4 Max 64 GB); Alto resta a un clic."
+        ],
+        "hero": {
+          "title": "Hailuo H3 Alto: Free vs Pro",
+          "caption": "Una clip da immagine a video da 5 secondi con Hailuo H3 Alto, stesso seed, stesso Mac (M4 Max, 64 GB). Free 15:30, Pro 12:45 (circa 1,2x più veloce). Orologio accelerato."
+        },
+        "how": {
+          "h3-drafts": {
+            "title": "Bozze Pro Hailuo H3 più stabili",
+            "pro": {
+              "label": "Pro: Bozza rapida e ultra-rapida",
+              "caption": "Prima e ora affiancati dallo stesso ritratto: i volti restano più vicini alla foto iniziale con meno sfarfallio dello sfondo, negli stessi ~1-2 minuti."
+            }
+          },
+          "remake": {
+            "title": "Remake più veloce di default su 64 GB+",
+            "pro": {
+              "label": "Pro: Rapido · esatto di default (64 GB+)",
+              "caption": "Su Mac da 64 GB+, Remake si apre ora su Rapido · esatto di default, mantenendo i movimenti della bocca precisi e risparmiando 7-12 minuti su M4 Max 64 GB; Alto resta a un clic."
+            }
+          }
+        }
+      },
+      "ja": {
+        "headline": "Hailuo H3がより高速に、Proドラフトがより安定、64 GB+でRemake標準高速化、全員向けH3更新。",
+        "section": "全員向けアップデート: Hailuo H3",
+        "free": [
+          "Apple SiliconでHailuo H3が更新されました。64 GBのM4 Maxでは5秒の標準クリップが246.8秒から239.8秒に短縮され、同じ画質を保ちます。",
+          "アプリ内のPro速度表記を、現在のHailuo H3高画質・画像から動画の実測値（64 GB M4 MaxでFree 15:30、Pro 12:45）に更新しました。"
+        ],
+        "pro": [
+          "Hailuo H3高画質・画像から動画が約1.2倍高速（64 GB M4 Maxで15:30が12:45）。さらにM4 Maxでは標準も同じ映像のまま約5%高速（228.8秒 vs 239.8秒）です。",
+          "Proの高速ドラフトと超高速ドラフトは、元の画像により忠実になり背景のちらつきも大幅に減少しました。待ち時間は同じ約1〜2分です。",
+          "64 GB以上のMacではHailuo H3 Remakeの既定が「高速・正確」（64 GB M4 Maxで22〜27分ではなく約15〜17分）になりました。高画質もワンクリックで選べます。"
+        ],
+        "hero": {
+          "title": "Hailuo H3 高画質: Free vs Pro",
+          "caption": "同じシード・同じMac（M4 Max、64 GB）での5秒Hailuo H3高画質・画像から動画クリップ。Free 15:30、Pro 12:45（約1.2倍高速）。時計は早送り表示。"
+        },
+        "how": {
+          "h3-drafts": {
+            "title": "より安定したHailuo H3 Proドラフト",
+            "pro": {
+              "label": "Pro: 高速ドラフト・超高速ドラフト",
+              "caption": "同じポートレートでの更新前後を比較。顔が元の写真により近く保たれ、背景のちらつきも減少。所要時間は同じ約1〜2分です。"
+            }
+          },
+          "remake": {
+            "title": "64 GB以上でRemakeが既定で高速に",
+            "pro": {
+              "label": "Pro: 高速・正確が既定（64 GB+）",
+              "caption": "64 GB以上のMacでRemakeの初期設定が「高速・正確」になり、64 GB M4 Maxで口元の動きを保ったまま7〜12分短縮。高画質もワンクリックで選べます。"
+            }
+          }
+        }
+      },
+      "ko": {
+        "headline": "더 빠른 Hailuo H3, 안정적인 Pro 초안, 64 GB+ Remake 기본 고속화, 모두를 위한 H3 업데이트.",
+        "section": "모두를 위한 업데이트: Hailuo H3",
+        "free": [
+          "Apple Silicon Mac에서 Hailuo H3가 업데이트되었습니다. 64 GB M4 Max 기준 5초 표준 클립이 같은 화질로 246.8초에서 239.8초로 빨라졌습니다.",
+          "앱 내 Pro 속도 안내를 현재 실측된 Hailuo H3 고화질 이미지-투-비디오 시간(64 GB M4 Max 기준 Free 15:30, Pro 12:45)으로 업데이트했습니다."
+        ],
+        "pro": [
+          "Hailuo H3 고화질 이미지-투-비디오가 약 1.2배 빨라졌고(64 GB M4 Max 기준 15:30 -> 12:45), M4 Max에서는 표준 클립도 같은 영상으로 약 5% 빨라집니다(228.8초 vs 239.8초).",
+          "Pro 빠른 초안과 초고속 초안이 같은 1~2분 대기 시간에 시작 사진에 더 충실하고 배경 깜빡임이 크게 줄었습니다.",
+          "64 GB 이상 Mac의 Hailuo H3 Remake 기본값이 빠름 · 정확(64 GB M4 Max 기준 22~27분 대신 약 15~17분)으로 바뀌었으며, 고화질도 한 번 클릭으로 선택할 수 있습니다."
+        ],
+        "hero": {
+          "title": "Hailuo H3 고화질: Free vs Pro",
+          "caption": "같은 시드, 같은 Mac(M4 Max, 64 GB)에서 만든 5초 Hailuo H3 고화질 이미지-투-비디오 클립. Free 15:30, Pro 12:45(약 1.2배 빠름). 시계는 배속입니다."
+        },
+        "how": {
+          "h3-drafts": {
+            "title": "더 안정적인 Hailuo H3 Pro 초안",
+            "pro": {
+              "label": "Pro: 빠른 초안 및 초고속 초안",
+              "caption": "같은 인물 사진의 이전과 현재 비교: 얼굴이 시작 사진에 더 가깝게 유지되고 배경 깜빡임이 줄었으며, 시간은 같은 약 1~2분입니다."
+            }
+          },
+          "remake": {
+            "title": "64 GB+에서 Remake 기본 고속화",
+            "pro": {
+              "label": "Pro: 빠름 · 정확 기본값 (64 GB+)",
+              "caption": "64 GB 이상 Mac에서 Remake가 기본으로 빠름 · 정확으로 열려 64 GB M4 Max 기준 입 모양을 유지하며 7~12분을 절약합니다. 고화질도 한 번 클릭으로 선택 가능합니다."
+            }
+          }
+        }
+      },
+      "pt": {
+        "headline": "Hailuo H3 mais rápido, rascunhos Pro mais estáveis, Remake rápido por padrão em 64 GB+ e H3 atualizado para todos.",
+        "section": "Atualizado para todos: Hailuo H3",
+        "free": [
+          "O Hailuo H3 recebeu uma melhoria no Apple Silicon: um clipe Padrão de 5 segundos terminou em 239,8 segundos em vez de 246,8 em um M4 Max de 64 GB, com a mesma imagem.",
+          "Os números de velocidade Pro no app agora mostram as medições atuais do Hailuo H3 Alto imagem para vídeo (15:30 no Free vs. 12:45 no Pro em um M4 Max de 64 GB)."
+        ],
+        "pro": [
+          "Hailuo H3 Alto imagem para vídeo roda cerca de 1,2x mais rápido (12:45 vs 15:30 no M4 Max 64 GB), e no M4 Max Padrão termina cerca de 5% mais rápido (228,8 s vs 239,8 s).",
+          "Rascunho rápido e Rascunho ultrarrápido do Pro ficam mais fiéis à foto inicial com bem menos tremulação no fundo, na mesma espera de 1 a 2 minutos.",
+          "O Hailuo H3 Remake em Macs de 64 GB+ abre em Rápido · exato por padrão (cerca de 15 a 17 min vs 22 a 27 no M4 Max 64 GB); Alto continua a um clique."
+        ],
+        "hero": {
+          "title": "Hailuo H3 Alto: Free vs. Pro",
+          "caption": "Um clipe imagem para vídeo de 5 segundos no Hailuo H3 Alto, mesma semente, mesmo Mac (M4 Max, 64 GB). Free 15:30, Pro 12:45 (cerca de 1,2x mais rápido). Relógio acelerado."
+        },
+        "how": {
+          "h3-drafts": {
+            "title": "Rascunhos Pro do Hailuo H3 mais estáveis",
+            "pro": {
+              "label": "Pro: Rascunho rápido e ultrarrápido",
+              "caption": "Antes e agora lado a lado com o mesmo retrato: os rostos ficam mais fiéis à foto inicial com menos tremulação no fundo, nos mesmos ~1 a 2 minutos."
+            }
+          },
+          "remake": {
+            "title": "Remake mais rápido por padrão em 64 GB+",
+            "pro": {
+              "label": "Pro: Rápido · exato por padrão (64 GB+)",
+              "caption": "Em Macs de 64 GB+, o Remake agora abre em Rápido · exato por padrão, mantendo o movimento da boca preciso e economizando 7 a 12 min no M4 Max 64 GB; Alto segue a um clique."
+            }
+          }
+        }
+      },
+      "ru": {
+        "headline": "Более быстрый Hailuo H3, стабильные Pro-черновики, быстрый Remake по умолчанию на 64 ГБ+ и обновление H3 для всех.",
+        "section": "Обновлено для всех: Hailuo H3",
+        "free": [
+          "Hailuo H3 получил ускорение на Apple Silicon: 5-секундный клип Стандарт занял 239,8 с вместо 246,8 с на M4 Max 64 ГБ с тем же изображением.",
+          "Показатели скорости Pro в приложении теперь отражают актуальные замеры Hailuo H3 Высокое из изображения (15:30 Free против 12:45 Pro на M4 Max 64 ГБ)."
+        ],
+        "pro": [
+          "Hailuo H3 Высокое из изображения рендерится примерно в 1,2x быстрее (12:45 вместо 15:30 на M4 Max 64 ГБ), а режим Стандарт на M4 Max быстрее примерно на 5% (228,8 с вместо 239,8 с).",
+          "Pro Быстрый и Сверхбыстрый черновики лучше сохраняют исходное фото и почти не мерцают на фоне при том же времени ожидания 1-2 минуты.",
+          "Hailuo H3 Remake на Mac от 64 ГБ открывается в режиме Быстро · точно (примерно 15-17 мин вместо 22-27 на M4 Max 64 ГБ); Высокое качество остается в одном клике."
+        ],
+        "hero": {
+          "title": "Hailuo H3 Высокое: Free и Pro",
+          "caption": "Один 5-секундный клип Hailuo H3 Высокое из изображения, тот же seed, тот же Mac (M4 Max, 64 ГБ). Free 15:30, Pro 12:45 (примерно в 1,2x быстрее). Часы ускорены."
+        },
+        "how": {
+          "h3-drafts": {
+            "title": "Более стабильные Pro-черновики Hailuo H3",
+            "pro": {
+              "label": "Pro: Быстрый и Сверхбыстрый черновик",
+              "caption": "До и после рядом с одного портрета: лицо ближе к исходному фото, фон мерцает меньше, время рендера то же (~1-2 минуты)."
+            }
+          },
+          "remake": {
+            "title": "Быстрый Remake по умолчанию на 64 ГБ+",
+            "pro": {
+              "label": "Pro: Быстро · точно по умолчанию (64 ГБ+)",
+              "caption": "На Mac от 64 ГБ Remake теперь сразу выбирает Быстро · точно: точная мимика и экономия 7-12 мин на M4 Max 64 ГБ; Высокое остается в одном клике."
+            }
+          }
+        }
+      },
+      "zh-Hans": {
+        "headline": "Pro 带来更快的 Hailuo H3、更稳定的快速草稿、64 GB+ 默认快速重制，以及面向所有人的 Hailuo H3 提速。",
+        "section": "面向所有人的更新：Hailuo H3",
+        "free": [
+          "Hailuo H3 在 Apple Silicon 上获得核心提速：在 M4 Max 64 GB 上，5 秒标准片段从 246.8 秒缩短到 239.8 秒，画面保持一致。",
+          "应用内的 Pro 速度说明已更新为当前实测的 Hailuo H3 高清图生视频耗时（M4 Max 64 GB 上 Free 15:30，Pro 12:45）。"
+        ],
+        "pro": [
+          "Hailuo H3 高清图生视频提速约 1.2 倍（M4 Max 64 GB 上从 15:30 缩短到 12:45）；M4 Max 上的标准模式也提速约 5%（228.8 秒对比 239.8 秒），画面一致。",
+          "Pro 快速草稿和极速草稿更贴近起始图片，背景闪烁大幅减少，等待时间仍为约 1 到 2 分钟。",
+          "64 GB 及以上 Mac 的 Hailuo H3 重制现默认使用“快速 · 精准”（M4 Max 64 GB 上约 15 到 17 分钟，原为 22 到 27 分钟），高清仍可一键切换。"
+        ],
+        "hero": {
+          "title": "Hailuo H3 高清：Free 对比 Pro",
+          "caption": "同一段 5 秒 Hailuo H3 高清图生视频，相同种子，同一台 Mac（M4 Max，64 GB）。Free 15:30，Pro 12:45（约快 1.2 倍）。计时器已加速播放。"
+        },
+        "how": {
+          "h3-drafts": {
+            "title": "更稳定的 Hailuo H3 Pro 草稿",
+            "pro": {
+              "label": "Pro：快速草稿与极速草稿",
+              "caption": "同一张人像更新前后并排对比：人物面部更贴近原图，背景闪烁更少，同样只需约 1 到 2 分钟。"
+            }
+          },
+          "remake": {
+            "title": "64 GB+ 重制默认更快",
+            "pro": {
+              "label": "Pro：默认快速 · 精准（64 GB+）",
+              "caption": "64 GB 及以上 Mac 的重制现默认开启“快速 · 精准”，在 M4 Max 64 GB 上保持口型精准并节省 7 到 12 分钟；高清仍可一键切换。"
+            }
+          }
+        }
+      },
+      "tr": {
+        "headline": "Pro'da daha hızlı Hailuo H3, daha kararlı taslaklar, 64 GB+'ta varsayılan hızlı Remake ve herkes için H3 güncellemesi.",
+        "section": "Herkes için güncellendi: Hailuo H3",
+        "free": [
+          "Hailuo H3, Apple Silicon Mac'lerde hız güncellemesi aldı: 64 GB M4 Max'te 5 saniyelik Standart klip aynı görüntüyle 246,8 yerine 239,8 saniyede bitti.",
+          "Uygulamadaki Pro hız karşılaştırmaları artık bugünün ölçülen Hailuo H3 Yüksek görüntüden videoya sürelerini gösterir (64 GB M4 Max'te Free 15:30, Pro 12:45)."
+        ],
+        "pro": [
+          "Hailuo H3 Yüksek görüntüden videoya yaklaşık 1,2x daha hızlı (64 GB M4 Max'te 15:30 yerine 12:45); M4 Max'te Standart da aynı görüntüyle yaklaşık %5 daha hızlı (228,8 s vs 239,8 s).",
+          "Pro Hızlı taslak ve Ultra hızlı taslak, aynı 1-2 dakikalık sürede başlangıç fotoğrafına daha sadık kalır ve arka plan titremesi belirgin biçimde azalır.",
+          "64 GB+ Mac'lerde Hailuo H3 Remake varsayılan olarak Hızlı · tam ile açılır (64 GB M4 Max'te 22-27 yerine yaklaşık 15-17 dk); Yüksek tek tık uzakta kalır."
+        ],
+        "hero": {
+          "title": "Hailuo H3 Yüksek: Free ve Pro",
+          "caption": "Aynı tohum, aynı Mac (M4 Max, 64 GB) ile 5 saniyelik Hailuo H3 Yüksek görüntüden videoya klip. Free 15:30, Pro 12:45 (yaklaşık 1,2x daha hızlı). Saat hızlandırıldı."
+        },
+        "how": {
+          "h3-drafts": {
+            "title": "Daha kararlı Hailuo H3 Pro taslakları",
+            "pro": {
+              "label": "Pro: Hızlı taslak ve Ultra hızlı taslak",
+              "caption": "Aynı portreden önce ve sonra yan yana: yüzler başlangıç fotoğrafına daha yakın kalır ve arka plan daha az titrer, yine yaklaşık 1-2 dakikada."
+            }
+          },
+          "remake": {
+            "title": "64 GB+ Mac'lerde Remake varsayılan olarak daha hızlı",
+            "pro": {
+              "label": "Pro: Varsayılan Hızlı · tam (64 GB+)",
+              "caption": "64 GB+ Mac'lerde Remake artık varsayılan olarak Hızlı · tam ile açılır; 64 GB M4 Max'te dudak zamanlamasını koruyup 7-12 dk kazandırır, Yüksek tek tıkla seçilebilir."
+            }
+          }
+        }
+      },
+      "ar": {
+        "headline": "Hailuo H3 أسرع ومسودات Pro أكثر ثباتًا وإعادة صنع أسرع افتراضيًا على 64 غيغابايت+، وتحديث Hailuo H3 للجميع.",
+        "section": "تحديث للجميع: Hailuo H3",
+        "free": [
+          "يحصل Hailuo H3 على تحديث سرعة على أجهزة Apple Silicon: استغرق مقطع قياسي مدته 5 ثوانٍ 239.8 ثانية بدلًا من 246.8 على جهاز M4 Max بذاكرة 64 غيغابايت بالصورة نفسها.",
+          "تعرض مقارنات سرعة Pro في التطبيق الآن قياسات اليوم الفعلية لمقاطع Hailuo H3 عالية الجودة من صورة إلى فيديو (15:30 مجاني مقابل 12:45 في Pro على M4 Max 64 غيغابايت)."
+        ],
+        "pro": [
+          "تعمل مقاطع Hailuo H3 عالية الجودة من صورة إلى فيديو أسرع بنحو 1.2x (12:45 بدلًا من 15:30 على M4 Max 64 غيغابايت)، ومقاطع قياسي على M4 Max أسرع بنحو 5% (228.8 ث مقابل 239.8 ث).",
+          "تبقى المسودة السريعة والمسودة فائقة السرعة في Pro أقرب إلى صورتك الأولى مع وميض أقل بكثير في الخلفية، وفي مدة الانتظار نفسها (دقيقة إلى دقيقتين).",
+          "تبدأ إعادة الصنع في Hailuo H3 على 64 غيغابايت+ الآن على سريع · دقيق افتراضيًا (15 إلى 17 دقيقة بدلًا من 22 إلى 27 على M4 Max 64 غيغابايت)، وتبقى جودة عالية بنقرة واحدة."
+        ],
+        "hero": {
+          "title": "Hailuo H3 جودة عالية: مجاني مقابل Pro",
+          "caption": "مقطع واحد بطول 5 ثوانٍ من صورة إلى فيديو بجودة عالية في Hailuo H3 على الجهاز نفسه (M4 Max، 64 غيغابايت). مجاني 15:30، وPro 12:45 (أسرع بنحو 1.2x). الساعة مسرّعة."
+        },
+        "how": {
+          "h3-drafts": {
+            "title": "مسودات Pro أكثر ثباتًا في Hailuo H3",
+            "pro": {
+              "label": "Pro: مسودة سريعة ومسودة فائقة السرعة",
+              "caption": "مقارنة قبل والآن جنبًا إلى جنب من الصورة الشخصية نفسها: تبقى الوجوه أقرب إلى الصورة الأولى مع وميض أقل في الخلفية خلال ~1 إلى 2 دقيقة نفسها."
+            }
+          },
+          "remake": {
+            "title": "إعادة الصنع أسرع افتراضيًا على 64 غيغابايت+",
+            "pro": {
+              "label": "Pro: سريع · دقيق افتراضيًا (64 غيغابايت+)",
+              "caption": "تفتح إعادة الصنع على أجهزة 64 غيغابايت+ الآن على سريع · دقيق افتراضيًا، مع دقة حركة الفم وتوفير 7 إلى 12 دقيقة على M4 Max 64 غيغابايت؛ وتبقى جودة عالية بنقرة واحدة."
+            }
+          }
+        }
+      },
+      "zh-Hant": {
+        "headline": "Pro 帶來更快的 Hailuo H3、更穩定的快速草稿、64 GB+ 預設快速重製，以及人人可用的 Hailuo H3 提速。",
+        "section": "人人可用的更新：Hailuo H3",
+        "free": [
+          "Hailuo H3 在 Apple Silicon 上獲得核心更新：在 M4 Max 64 GB 上，5 秒標準片段從 246.8 秒縮短至 239.8 秒，畫面維持一致。",
+          "App 內的 Pro 速度比較已更新為目前實測的 Hailuo H3 高畫質圖生影片耗時（M4 Max 64 GB 上 Free 15:30、Pro 12:45）。"
+        ],
+        "pro": [
+          "Hailuo H3 高畫質圖生影片提速約 1.2 倍（M4 Max 64 GB 上由 15:30 縮短至 12:45）；M4 Max 上的標準模式亦提速約 5%（228.8 秒對比 239.8 秒），畫面一致。",
+          "Pro 快速草稿與極速草稿更貼近起始圖片，背景閃爍大幅減少，等待時間同樣維持約 1 至 2 分鐘。",
+          "64 GB 以上 Mac 的 Hailuo H3 重製現預設為「快速 · 精確」（M4 Max 64 GB 上約 15 至 17 分鐘，原為 22 至 27 分鐘），高畫質仍可一鍵切換。"
+        ],
+        "hero": {
+          "title": "Hailuo H3 高畫質：Free 與 Pro 對照",
+          "caption": "同一支 5 秒 Hailuo H3 高畫質圖生影片，相同種子、同一台 Mac（M4 Max，64 GB）。Free 15:30，Pro 12:45（約快 1.2 倍）。計時器已加速播放。"
+        },
+        "how": {
+          "h3-drafts": {
+            "title": "更穩定的 Hailuo H3 Pro 草稿",
+            "pro": {
+              "label": "Pro：快速草稿與極速草稿",
+              "caption": "同一張人像更新前後並排對照：臉部更貼近原始照片、背景閃爍更少，時間同樣約 1 至 2 分鐘。"
+            }
+          },
+          "remake": {
+            "title": "64 GB+ 重製預設更快",
+            "pro": {
+              "label": "Pro：預設快速 · 精確（64 GB+）",
+              "caption": "64 GB 以上 Mac 的重製現預設採用「快速 · 精確」，在 M4 Max 64 GB 上保留準確口型並省下 7 至 12 分鐘；高畫質仍可一鍵切換。"
+            }
+          }
+        }
+      }
+    }
+  }
 }

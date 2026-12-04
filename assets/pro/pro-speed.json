@@ -1,106 +1,18 @@
 {
  "v": 1,
- "generated": "2026-11-28T20:54:36Z",
- "release": "5.0.95",
+ "generated": "2026-12-04T12:30:00Z",
+ "release": "5.0.111",
  "rows": [
   {
-   "chip": "M2 Max",
-   "ram": 64,
-   "perk": "h3-faster",
-   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
-   "free_s": 4590.0,
-   "pro_s": 3090.0,
-   "kind": "estimate",
-   "macs": 3,
-   "renders": 6
-  },
-  {
-   "chip": "M4 Max",
-   "ram": 48,
-   "perk": "h3-faster",
-   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
-   "free_s": 2280.0,
-   "pro_s": 1530.0,
-   "kind": "estimate",
-   "macs": 3,
-   "renders": 5
-  },
-  {
    "chip": "M4 Max",
    "ram": 64,
    "perk": "h3-faster",
-   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
-   "free_s": 896.5,
-   "pro_s": 601.9,
+   "setting": "Hailuo H3 High, picture to video, 5 s, 1024×576, best",
+   "free_s": 930.2,
+   "pro_s": 764.9,
    "kind": "measured",
-   "macs": 4,
-   "renders": 6
-  },
-  {
-   "chip": "M5 Max",
-   "ram": 64,
-   "perk": "h3-faster",
-   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
-   "free_s": 800.0,
-   "pro_s": 540.0,
-   "kind": "estimate",
-   "macs": 8,
-   "renders": 50
-  },
-  {
-   "chip": "M5 Max",
-   "ram": 128,
-   "perk": "h3-faster",
-   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
-   "free_s": 760.0,
-   "pro_s": 510.0,
-   "kind": "estimate",
-   "macs": 11,
-   "renders": 140
-  },
-  {
-   "chip": "M5 Pro",
-   "ram": 48,
-   "perk": "h3-faster",
-   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
-   "free_s": 1500.0,
-   "pro_s": 1010.0,
-   "kind": "estimate",
-   "macs": 5,
-   "renders": 8
-  },
-  {
-   "chip": "M5 Pro",
-   "ram": 64,
-   "perk": "h3-faster",
-   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
-   "free_s": 1470.0,
-   "pro_s": 990.0,
-   "kind": "estimate",
-   "macs": 5,
-   "renders": 7
-  },
-  {
-   "chip": "M5 Ultra",
-   "ram": 96,
-   "perk": "h3-faster",
-   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
-   "free_s": 400.0,
-   "pro_s": 270.0,
-   "kind": "estimate",
-   "macs": 5,
-   "renders": 58
-  },
-  {
-   "chip": "M5 Ultra",
-   "ram": 256,
-   "perk": "h3-faster",
-   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
-   "free_s": 360.0,
-   "pro_s": 240.0,
-   "kind": "estimate",
-   "macs": 5,
-   "renders": 272
+   "macs": 1,
+   "renders": 1
   },
   {
    "chip": "M1 Max",
@@ -468,7 +380,7 @@
   "h3-faster": {
    "min_ram_gb": 36,
    "mac_app_only": true,
-   "applies_when": "Picture to video, 5 seconds. Longer Hailuo H3 clips run at Free speed for now."
+   "applies_when": "High picture to video, 5 seconds. Text to video and longer Hailuo H3 clips run at Free speed for now."
   },
   "h3-flex-turbo": {
    "min_ram_gb": 36,

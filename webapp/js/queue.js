@@ -1001,6 +1001,7 @@ function updateH3Availability(s) {
                || (((next.drafts || {}).available) !== ((H3.drafts || {}).available))
                || (((next.drafts || {}).addon) !== ((H3.drafts || {}).addon))
                || (((next.drafts || {}).downloaded) !== ((H3.drafts || {}).downloaded))
+               || (((next.drafts || {}).upgrade_available) !== ((H3.drafts || {}).upgrade_available))
                || (((next.drafts || {}).installing) !== ((H3.drafts || {}).installing))
                || ((((next.drafts || {}).pro_setup || {}).state) !== (((H3.drafts || {}).pro_setup || {}).state))
                || ((((next.drafts || {}).pro_setup || {}).reason) !== (((H3.drafts || {}).pro_setup || {}).reason))

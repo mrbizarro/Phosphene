@@ -2431,6 +2431,38 @@ function h3DraftsInstall() {
     .catch(() => {});
 }
 
+// Existing Pro draft installs: keep both draft chips clickable on the verified
+// adapter while offering a one-click download for the newer draft add-on.
+function _renderH3DraftsUpgradeRow(qStrip) {
+  if (!qStrip || !qStrip.parentNode || typeof document === 'undefined') return;
+  const d = (H3 && H3.drafts) || {};
+  const show = !!(d.downloaded && d.upgrade_available);
+  let row = document.getElementById('h3DraftsUpgradeRow');
+  if (!show) {
+    if (row && row.parentNode) row.parentNode.removeChild(row);
+    return;
+  }
+  if (!row) {
+    row = document.createElement('div');
+    row.id = 'h3DraftsUpgradeRow';
+    row.className = 'h3-drafts-upgrade';
+    if (typeof qStrip.insertAdjacentElement === 'function') {
+      qStrip.insertAdjacentElement('afterend', row);
+    } else {
+      qStrip.parentNode.insertBefore(row, qStrip.nextSibling || null);
+    }
+  }
+  const installing = !!d.installing;
+  const label = h3DraftsInstallLabel(null);
+  const name = T('engines.pro_drafts_name', 'Pro drafts');
+  row.innerHTML = `<button type="button" class="pill-btn h3-drafts-upgrade-btn${installing ? ' is-busy' : ''}" data-h3-drafts-upgrade="1"${installing ? ' disabled' : ''}>`
+    + `<span class="h3-du-name">${escapeHtml(name)}</span>`
+    + `<span class="h3-du-cta">${escapeHtml(label)}</span>`
+    + `</button>`;
+  const btn = row.querySelector('[data-h3-drafts-upgrade]');
+  if (btn) btn.onclick = () => { if (!installing) h3DraftsInstall(); };
+}
+
 function _tierChipHtml(engine, kind, item, cell, active) {
   const E = TIER_ENGINES[engine] || TIER_ENGINES.h3;
   // While H3 Flex is the pick, a cell it cannot render is greyed like an
@@ -2602,6 +2634,9 @@ function renderTierAxes(engine) {
     const txt = (cell && cell.note) || '';
     note.textContent = txt;
     note.hidden = !txt;
+  }
+  if (engine === 'h3' && typeof _renderH3DraftsUpgradeRow === 'function') {
+    _renderH3DraftsUpgradeRow(qStrip);
   }
   // Every LTX repaint settles the Speed row too — one hook covers boot,
   // shape changes, Load Params and engine switches, and the function

@@ -5235,6 +5235,24 @@
       content: '↓ ';
       font-weight: 700;
     }
+    .h3-drafts-upgrade {
+      display: flex;
+      justify-content: flex-start;
+      margin-top: 6px;
+    }
+    .h3-drafts-upgrade-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      font-size: 13px;
+      border-style: dashed;
+      border-color: var(--accent, rgba(94, 234, 255, 0.45));
+      color: var(--accent-bright, #5EEAFF);
+      background: rgba(255, 255, 255, 0.035);
+    }
+    .h3-drafts-upgrade-btn .h3-du-cta { opacity: 0.9; font-weight: 600; }
+    .h3-drafts-upgrade-btn.is-busy { opacity: 0.75; cursor: progress; }
     /* Quality row gets a small Turbo toggle alongside the chips — small,
        secondary-looking, opt-in. Locked-recipe defaults stay the path of
        least resistance. */

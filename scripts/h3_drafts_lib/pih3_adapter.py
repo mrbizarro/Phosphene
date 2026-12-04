@@ -58,13 +58,18 @@ _PARTS = (
 )
 
 
-def pih3_sigmas(num_steps: int, shift: float, final_step_size_scale: float = 0.6) -> list[float]:
-    """The pi-Flow Euler schedule: ``num_steps`` sigmas pushed through ``shift`` plus the final 0."""
+def pih3_sigmas(
+    num_steps: int,
+    shift: float,
+    final_step_size_scale: float = 0.6,
+    max_raw_t: float | None = None,
+) -> list[float]:
+    """Build the draft sigma schedule: ``num_steps`` values pushed through ``shift`` plus 0."""
     if num_steps not in SUPPORTED_STEPS:
         raise ValueError(f"pi-H3 supports 2 or 4 steps, got {num_steps}")
-    max_raw_t = {2: 0.93, 4: 0.96}[num_steps]
-    end_raw_t = max_raw_t * final_step_size_scale / (num_steps - 1 + final_step_size_scale)
-    raw = np.linspace(max_raw_t, end_raw_t, num_steps, dtype=np.float32)
+    top_t = float({2: 0.93, 4: 0.96}[num_steps] if max_raw_t is None else max_raw_t)
+    end_raw_t = top_t * final_step_size_scale / (num_steps - 1 + final_step_size_scale)
+    raw = np.linspace(top_t, end_raw_t, num_steps, dtype=np.float32)
     sig = (shift * raw / (1.0 + (shift - 1.0) * raw)).astype(np.float32)
     return [float(s) for s in sig] + [0.0]
 

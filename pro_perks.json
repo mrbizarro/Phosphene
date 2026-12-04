@@ -655,82 +655,82 @@
     {
       "id": "h3-faster",
       "kind": "speed-up",
-      "name": "Quicker 5-second Hailuo H3 clips",
-      "now": "5-second Hailuo H3 clips in 10:02 instead of 14:57, the same clip on the same Mac.",
-      "gain": "about 1.5x faster",
-      "where": "Hailuo H3, picture to video, 5 seconds",
+      "name": "Quicker 5-second Hailuo H3 picture-to-video clips",
+      "now": "5-second Hailuo H3 High picture-to-video clips in 12:45 instead of 15:30, the same clip on the same Mac.",
+      "gain": "about 1.2x faster",
+      "where": "Hailuo H3 High, picture to video, 5 seconds (text to video runs at Free speed)",
       "min_ram_gb": 36,
       "since": "5.0.0",
-      "ratio": 1.48,
+      "ratio": 1.22,
       "measured": {
         "machine": "M4 Max 64 GB",
-        "clip": "Hailuo H3 High, picture to video, 5 s, seed 4101",
+        "clip": "Hailuo H3 High, picture to video, 5 s, seed 6101",
         "rows": {
-          "free_s": 896.5,
-          "pro_s": 601.9
+          "free_s": 930.2,
+          "pro_s": 764.9
         },
-        "source": "assets/pro/compare.json (h3_5s): Free 896.5 s, Pro 601.9 s, faces, motion, speech and sync reviewed equal"
+        "source": "assets/pro/compare.json (h3_5s): Free 930.2 s, Pro 764.9 s, M4 Max 64 GB lab (SSIM 0.958, PSNR 30.9 dB)"
       },
       "i18n": {
         "de": {
-          "name": "Schnellere 5-Sekunden-Clips mit Hailuo H3",
-          "now": "5-Sekunden-Clips mit Hailuo H3 in 10:02 statt 14:57, derselbe Clip auf demselben Mac.",
-          "gain": "etwa 1,5× schneller"
+          "name": "Schnellere 5-Sekunden-Bild-zu-Video-Clips mit Hailuo H3",
+          "now": "5-Sekunden-Bild-zu-Video-Clips mit Hailuo H3 (Hoch) in 12:45 statt 15:30, derselbe Clip auf demselben Mac.",
+          "gain": "etwa 1,2× schneller"
         },
         "es": {
-          "name": "Clips de 5 segundos de Hailuo H3 más rápidos",
-          "now": "Clips de 5 segundos de Hailuo H3 en 10:02 en lugar de 14:57, el mismo clip en el mismo Mac.",
-          "gain": "cerca de 1.5× más rápido"
+          "name": "Clips de imagen a video de 5 s de Hailuo H3 más rápidos",
+          "now": "Clips de imagen a video de 5 segundos de Hailuo H3 (Alto) en 12:45 en lugar de 15:30, el mismo clip en el mismo Mac.",
+          "gain": "cerca de 1.2× más rápido"
         },
         "fr": {
-          "name": "Clips Hailuo H3 de 5 secondes plus rapides",
-          "now": "Clips Hailuo H3 de 5 secondes en 10:02 au lieu de 14:57, le même clip sur le même Mac.",
-          "gain": "environ 1,5× plus rapide"
+          "name": "Clips image vers vidéo Hailuo H3 de 5 s plus rapides",
+          "now": "Clips image vers vidéo Hailuo H3 de 5 secondes (Élevé) en 12:45 au lieu de 15:30, le même clip sur le même Mac.",
+          "gain": "environ 1,2× plus rapide"
         },
         "it": {
-          "name": "Clip Hailuo H3 da 5 secondi più veloci",
-          "now": "Clip Hailuo H3 da 5 secondi in 10:02 invece di 14:57, la stessa clip sullo stesso Mac.",
-          "gain": "circa 1,5× più veloce"
+          "name": "Clip da immagine a video Hailuo H3 da 5 s più veloci",
+          "now": "Clip da immagine a video Hailuo H3 da 5 secondi (Alto) in 12:45 invece di 15:30, la stessa clip sullo stesso Mac.",
+          "gain": "circa 1,2× più veloce"
         },
         "ja": {
-          "name": "5秒のHailuo H3クリップを高速化",
-          "now": "5秒のHailuo H3クリップが14:57から10:02に。同じクリップ、同じMacでの比較です。",
-          "gain": "約1.5倍高速"
+          "name": "5秒のHailuo H3 画像から動画クリップを高速化",
+          "now": "5秒のHailuo H3（高画質・画像から動画）クリップが15:30から12:45に。同じクリップ、同じMacでの比較です。",
+          "gain": "約1.2倍高速"
         },
         "ko": {
-          "name": "더 빠른 5초 Hailuo H3 클립",
-          "now": "5초 Hailuo H3 클립을 14:57 대신 10:02에. 같은 Mac에서 같은 클립 기준이에요.",
-          "gain": "약 1.5배 빠름"
+          "name": "더 빠른 5초 Hailuo H3 이미지-투-비디오 클립",
+          "now": "5초 Hailuo H3 고화질 이미지-투-비디오 클립을 15:30 대신 12:45에. 같은 Mac에서 같은 클립 기준이에요.",
+          "gain": "약 1.2배 빠름"
         },
         "pt": {
-          "name": "Clipes de 5 segundos do Hailuo H3 mais rápidos",
-          "now": "Clipes de 5 segundos do Hailuo H3 em 10:02 em vez de 14:57, o mesmo clipe no mesmo Mac.",
-          "gain": "cerca de 1,5× mais rápido"
+          "name": "Clipes de imagem para vídeo de 5 s do Hailuo H3 mais rápidos",
+          "now": "Clipes de imagem para vídeo de 5 segundos do Hailuo H3 (Alto) em 12:45 em vez de 15:30, o mesmo clipe no mesmo Mac.",
+          "gain": "cerca de 1,2× mais rápido"
         },
         "ru": {
-          "name": "Ускоренные 5-секундные клипы Hailuo H3",
-          "now": "5-секундные клипы Hailuo H3 за 10:02 вместо 14:57: тот же клип на том же Mac.",
-          "gain": "примерно в 1,5 раза быстрее"
+          "name": "Ускоренные 5-секундные клипы Hailuo H3 из изображения",
+          "now": "5-секундные клипы Hailuo H3 (Высокое, из изображения) за 12:45 вместо 15:30: тот же клип на том же Mac.",
+          "gain": "примерно в 1,2 раза быстрее"
         },
         "zh-Hans": {
-          "name": "更快的 5 秒 Hailuo H3 片段",
-          "now": "5 秒 Hailuo H3 片段只需 10:02，原来要 14:57。同一片段，同一台 Mac。",
-          "gain": "约快 1.5 倍"
+          "name": "更快的 5 秒 Hailuo H3 图生视频片段",
+          "now": "5 秒 Hailuo H3 高清图生视频片段只需 12:45，原来要 15:30。同一片段，同一台 Mac。",
+          "gain": "约快 1.2 倍"
         },
         "tr": {
-          "name": "Daha hızlı 5 saniyelik Hailuo H3 klipleri",
-          "now": "5 saniyelik Hailuo H3 klipleri 14:57 yerine 10:02’de. Aynı klip, aynı Mac.",
-          "gain": "yaklaşık 1,5× daha hızlı"
+          "name": "Daha hızlı 5 saniyelik Hailuo H3 görüntüden videoya klipler",
+          "now": "5 saniyelik Hailuo H3 Yüksek görüntüden videoya klipleri 15:30 yerine 12:45’te. Aynı klip, aynı Mac.",
+          "gain": "yaklaşık 1,2× daha hızlı"
         },
         "ar": {
-          "name": "مقاطع Hailuo H3 أسرع بطول 5 ثوانٍ",
-          "now": "مقاطع Hailuo H3 بطول 5 ثوانٍ في 10:02 بدلًا من 14:57، المقطع نفسه على جهاز Mac نفسه.",
-          "gain": "أسرع بنحو 1.5×"
+          "name": "مقاطع تحويل الصورة إلى فيديو أسرع من Hailuo H3 بطول 5 ثوانٍ",
+          "now": "مقاطع تحويل الصورة إلى فيديو من Hailuo H3 (جودة عالية) بطول 5 ثوانٍ في 12:45 بدلًا من 15:30، المقطع نفسه على جهاز Mac نفسه.",
+          "gain": "أسرع بنحو 1.2×"
         },
         "zh-Hant": {
-          "name": "更快的 5 秒 Hailuo H3 片段",
-          "now": "5 秒 Hailuo H3 片段只要 10:02，原本需要 14:57。同一片段，同一台 Mac。",
-          "gain": "約快 1.5 倍"
+          "name": "更快的 5 秒 Hailuo H3 圖生影片片段",
+          "now": "5 秒 Hailuo H3 高畫質圖生影片片段只要 12:45，原本需要 15:30。同一片段，同一台 Mac。",
+          "gain": "約快 1.2 倍"
         }
       }
     },

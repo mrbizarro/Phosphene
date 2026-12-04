@@ -82,7 +82,17 @@ def _load(name: str, path: str):
     return mod
 
 
-def install(g, adapter: str, time_table: str, steps: int, pih3, dwd) -> dict:
+def install(
+    g,
+    adapter: str,
+    time_table: str,
+    steps: int,
+    pih3,
+    dwd,
+    *,
+    max_raw_t: float | None = None,
+    final_scale: float = 0.6,
+) -> dict:
     """Patch the loaded runner module `g` for one draft render. Returns the shared state (tests)."""
     import mlx.core as mx
 
@@ -92,8 +102,10 @@ def install(g, adapter: str, time_table: str, steps: int, pih3, dwd) -> dict:
     def build_schedules(points, config, subset=None, *, knots=None, sampler="euler", seed=0):
         v = g.MiniMaxH3Scheduler(shift=config.sigma_shift_video)
         a = g.MiniMaxH3Scheduler(shift=config.sigma_shift_audio)
-        v.set_timesteps(sigmas=pih3.pih3_sigmas(steps, config.sigma_shift_video))
-        a.set_timesteps(sigmas=pih3.pih3_sigmas(steps, config.sigma_shift_audio))
+        v.set_timesteps(sigmas=pih3.pih3_sigmas(
+            steps, config.sigma_shift_video, final_step_size_scale=final_scale, max_raw_t=max_raw_t))
+        a.set_timesteps(sigmas=pih3.pih3_sigmas(
+            steps, config.sigma_shift_audio, final_step_size_scale=final_scale, max_raw_t=max_raw_t))
         return v, a
 
     base_cache = g.ModulationCache
@@ -169,6 +181,10 @@ def main() -> int:
     adapter = pop_flag(argv, "--draft-adapter")
     table = pop_flag(argv, "--draft-time-table")
     steps = int(pop_flag(argv, "--draft-steps") or 2)
+    raw_max_t = pop_flag(argv, "--draft-max-raw-t")
+    raw_final_scale = pop_flag(argv, "--draft-final-scale")
+    max_raw_t = float(raw_max_t) if raw_max_t is not None else None
+    final_scale = float(raw_final_scale) if raw_final_scale is not None else 0.6
     if not adapter or not os.path.isfile(adapter):
         raise SystemExit(f"[h3-drafts] the draft add-on file is missing: {adapter}")
     if not table or not os.path.isfile(table):
@@ -191,8 +207,8 @@ def main() -> int:
     dwd = _load("h3_drafts_dwd", os.path.join(LIB, "dwd_head.py"))
     import generate_staged as g
 
-    install(g, adapter, table, steps, pih3, dwd)
-    print(f"[h3-drafts] {steps}-step draft, own pixel decoder, engine {engine}", flush=True)
+    install(g, adapter, table, steps, pih3, dwd, max_raw_t=max_raw_t, final_scale=final_scale)
+    print("[h3-drafts] starting draft render", flush=True)
     sys.argv = [os.path.join(engine, "scripts", "generate_staged.py")] + argv
     return int(g.main() or 0)
 

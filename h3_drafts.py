@@ -50,18 +50,151 @@ def is_draft_quality(key) -> bool:
     return str(key or "") in QUALITIES
 
 
+def _safe_filename(name) -> str | None:
+    s = str(name or "").strip()
+    if not s or "/" in s or "\\" in s or ".." in s or not s.endswith(".safetensors"):
+        return None
+    return s
+
+
+def adapter_filename(adapter: dict) -> str:
+    """Local filename inside models/h3-drafts/ for an adapter entry.
+
+    Diffusers-layout entries (``<folder>/diffusion_pytorch_model.safetensors``) would collide on the
+    generic basename, so they get a neutral name derived from the checksum (or an explicit
+    ``local_file``). The on-disk name never repeats the upstream folder or model name, so a user
+    cannot read from their disk which adapter we run. Single-file 1.0 names stay unchanged.
+    """
+    explicit = _safe_filename(adapter.get("local_file"))
+    if explicit:
+        return explicit
+    parts = [p for p in str(adapter.get("file") or "").split("/") if p]
+    if len(parts) >= 2 and parts[-1] == "diffusion_pytorch_model.safetensors":
+        sha = str(adapter.get("sha256") or "")[:12] or hashlib.sha256("/".join(parts).encode()).hexdigest()[:12]
+        derived = _safe_filename(f"ph-{sha}.safetensors") if sha else None
+        if derived:
+            return derived
+    return parts[-1] if parts else "draft_adapter.safetensors"
+
+
+def _unit_float_ok(val) -> bool:
+    if isinstance(val, bool):
+        return False
+    try:
+        x = float(val)
+        return 0.0 < x <= 1.0
+    except (TypeError, ValueError):
+        return False
+
+
+def _part_ok(part, *, allow_local_file: bool = False) -> bool:
+    if not isinstance(part, dict) or not all(part.get(k) for k in ("repo", "revision", "file", "sha256", "bytes")):
+        return False
+    if allow_local_file and part.get("local_file") is not None and _safe_filename(part.get("local_file")) is None:
+        return False
+    if isinstance(part.get("bytes"), bool):
+        return False
+    try:
+        return int(part["bytes"]) > 0
+    except (TypeError, ValueError):
+        return False
+
+
 def spec_ok(spec) -> bool:
     if not isinstance(spec, dict) or not all(spec.get(k) for k in SPEC_KEYS):
         return False
-    a, t = spec.get("adapter"), spec.get("time_table")
-    if not isinstance(a, dict) or not all(a.get(k) for k in ("repo", "revision", "file", "sha256", "bytes")):
+    if not _part_ok(spec.get("adapter"), allow_local_file=True):
         return False
-    if not isinstance(t, dict) or not all(t.get(k) for k in ("repo", "revision", "file", "sha256", "bytes")):
+    if not _part_ok(spec.get("time_table")):
+        return False
+    if spec.get("max_raw_t") is not None and not _unit_float_ok(spec.get("max_raw_t")):
+        return False
+    if spec.get("final_step_size_scale") is not None and not _unit_float_ok(spec.get("final_step_size_scale")):
+        return False
+    if isinstance(spec.get("steps"), bool):
         return False
     try:
         return int(spec["steps"]) in (2, 4)
     except (TypeError, ValueError):
         return False
+
+
+def _v15_block_ok(v15) -> bool:
+    """Validate a nested ``v15`` upgrade block as a complete unit (adapter + schedule + steps)."""
+    if not isinstance(v15, dict):
+        return False
+    if not _part_ok(v15.get("adapter"), allow_local_file=True):
+        return False
+    if not _unit_float_ok(v15.get("max_raw_t")):
+        return False
+    if not _unit_float_ok(v15.get("final_step_size_scale")):
+        return False
+    if isinstance(v15.get("steps"), bool):
+        return False
+    try:
+        return int(v15.get("steps")) in (2, 4)
+    except (TypeError, ValueError):
+        return False
+
+
+def legacy_spec(doc) -> dict | None:
+    """Return the top-level legacy (1.0) spec without any nested upgrade block."""
+    if not isinstance(doc, dict):
+        return None
+    base = {k: v for k, v in doc.items() if k != "v15"}
+    return base if spec_ok(base) else None
+
+
+def resolve_spec(doc) -> dict | None:
+    """Resolve the offered download spec from the Pro add-on answer.
+
+    If the Pro add-on includes a complete nested ``v15`` upgrade block alongside the legacy 1.0
+    top-level fields (so older Studios without 1.5 schedule support stay on 1.0), prefer ``v15``
+    here while inheriting shared fields (time_table, min_ram_gb, license, credit). An incomplete
+    or invalid ``v15`` block is rejected as a unit and falls back to the legacy top-level spec.
+    """
+    if not isinstance(doc, dict):
+        return None
+    v15 = doc.get("v15")
+    if _v15_block_ok(v15):
+        merged = {k: v for k, v in doc.items() if k != "v15"}
+        merged.update(v15)
+        if spec_ok(merged):
+            return merged
+    return legacy_spec(doc)
+
+
+def download_spec(doc) -> dict | None:
+    """The offered download spec from the Pro add-on (prefers complete v15, else legacy 1.0)."""
+    return resolve_spec(doc)
+
+
+def resolve_active(models_root, doc) -> tuple[dict | None, dict]:
+    """Return ``(active_spec, paths)`` for status and rendering on this Mac.
+
+    Uses the offered spec (e.g. 1.5) once its verified adapter and time table are on disk.
+    Until that upgrade completes (not started, downloading, connection drop, checksum failure,
+    or too little disk), keeps an already-installed complete legacy (1.0) spec active — both
+    adapter and schedule together — so both Pro drafts remain usable.
+    """
+    offered = resolve_spec(doc)
+    if offered is None:
+        return None, paths(models_root, None)
+    offered_paths = paths(models_root, offered)
+    if offered_paths["files_ok"]:
+        return offered, offered_paths
+    legacy = legacy_spec(doc)
+    if legacy is not None and adapter_filename(legacy["adapter"]) != adapter_filename(offered["adapter"]):
+        legacy_paths = paths(models_root, legacy)
+        if legacy_paths["files_ok"]:
+            return legacy, legacy_paths
+    return offered, offered_paths
+
+
+def active_spec(models_root, doc) -> dict | None:
+    """The spec currently active for rendering on this Mac (see ``resolve_active``)."""
+    spec, _ = resolve_active(models_root, doc)
+    return spec
 
 
 def min_ram_gb(spec) -> float:
@@ -89,7 +222,7 @@ def paths(models_root, spec) -> dict:
     if not spec_ok(spec):
         out["missing"].append("the drafts are part of Phosphene Pro")
         return out
-    a = d / str(spec["adapter"]["file"]).split("/")[-1]
+    a = d / adapter_filename(spec["adapter"])
     t = d / TABLE_NAME
     try:
         a_ok = a.is_file() and a.stat().st_size == int(spec["adapter"]["bytes"])
@@ -113,10 +246,15 @@ def runner_argv(python, studio_root, engine_root, resolved: dict, spec) -> list[
     the usual runner arguments (model paths, size, frames, seed, prompt, output)."""
     if not resolved.get("files_ok"):
         raise RuntimeError("the draft add-on is not downloaded yet")
-    return [str(python), str(Path(studio_root) / "scripts" / "h3_drafts_run.py"), str(engine_root),
+    argv = [str(python), str(Path(studio_root) / "scripts" / "h3_drafts_run.py"), str(engine_root),
             "--draft-adapter", str(resolved["adapter"]),
             "--draft-time-table", str(resolved["time_table"]),
             "--draft-steps", str(int(spec["steps"]))]
+    if spec.get("max_raw_t") is not None:
+        argv += ["--draft-max-raw-t", str(float(spec["max_raw_t"]))]
+    if spec.get("final_step_size_scale") is not None:
+        argv += ["--draft-final-scale", str(float(spec["final_step_size_scale"]))]
+    return argv
 
 
 # ---- download -----------------------------------------------------------------------------------
@@ -169,7 +307,7 @@ def fetch_bg(models_root, spec, push_log, urlopen) -> None:
     a = spec["adapter"]
     want = int(a["bytes"])
     total_mb = want >> 20
-    dest = d / str(a["file"]).split("/")[-1]
+    dest = d / adapter_filename(a)
     part = dest.with_name(dest.name + ".part")
     try:
         d.mkdir(parents=True, exist_ok=True)
@@ -208,6 +346,16 @@ def fetch_bg(models_root, spec, push_log, urlopen) -> None:
                 part.unlink()
                 raise RuntimeError("the downloaded file does not match its checksum - try again")
             part.replace(dest)
+            for old_raw in (spec.get("supersedes") or ()):
+                old_name = _safe_filename(old_raw)
+                if old_name and old_name != dest.name:
+                    old_path = d / old_name
+                    try:
+                        if old_path.is_file():
+                            old_path.unlink()
+                            push_log(f"[h3:drafts] removed superseded {old_name}")
+                    except OSError:
+                        pass
         push_log(f"[h3:drafts] ready -> {d}")
         _set(status="done", mb=total_mb, total_mb=total_mb)
     except Exception as e:  # noqa: BLE001 - one plain line for the Studio

@@ -18163,13 +18163,28 @@ H3_PRO_DRAFT_RESTART_REASON = "Restart Phosphene to finish setting up Pro."
 H3_PRO_DRAFT_LENGTH_REASON = "The Pro drafts make clips up to 5 seconds. Pick 3s or 5s."
 
 
-def h3_drafts_spec() -> dict | None:
-    """The two drafts' plan from the Pro add-on, or None (Free, no add-on, or a malformed answer)."""
+def _h3_drafts_raw_spec() -> dict | None:
+    """Raw Pro add-on answer for `h3_fast_drafts`, or None when Pro is inactive."""
     _status = globals().get("pro_status")
     if _status is None or not bool(_status().get("active")):
         return None
     doc = _h3_pro_addon("h3_fast_drafts")
-    return doc if h3_drafts.spec_ok(doc) else None
+    return doc if isinstance(doc, dict) else None
+
+
+def h3_drafts_download_spec() -> dict | None:
+    """The offered download spec from the Pro add-on (prefers complete v15, else legacy 1.0)."""
+    return h3_drafts.download_spec(_h3_drafts_raw_spec())
+
+
+def h3_drafts_active() -> tuple[dict | None, dict]:
+    """Return ``(active_spec, paths)`` together so status and render always agree."""
+    return h3_drafts.resolve_active(H3_MODELS, _h3_drafts_raw_spec())
+
+
+def h3_drafts_spec() -> dict | None:
+    """The active render plan from the Pro add-on, or None (Free, no add-on, or a malformed answer)."""
+    return h3_drafts_active()[0]
 
 
 def h3_drafts_allowed() -> bool:
@@ -18201,19 +18216,26 @@ def h3_drafts_gate(cell: dict) -> tuple[bool, str, str]:
 
 def h3_drafts_status() -> dict:
     pro = pro_is_active()
-    spec = h3_drafts_spec()
+    raw = _h3_drafts_raw_spec()
+    spec, resolved = h3_drafts.resolve_active(H3_MODELS, raw)
+    dl_spec = h3_drafts.download_spec(raw)
     addon = spec is not None
-    resolved = h3_drafts.paths(H3_MODELS, spec)
     dl = h3_drafts.state()
+    upgrade_available = bool(
+        addon and dl_spec is not None and resolved["files_ok"]
+        and h3_drafts.adapter_filename(dl_spec["adapter"]) != h3_drafts.adapter_filename(spec["adapter"])
+        and not h3_drafts.paths(H3_MODELS, dl_spec)["files_ok"]
+    )
     return {
         "pro_active": pro,
         "addon": addon,
         "pro_setup": (pro_addon_state() if pro and not addon else None),
         "downloaded": bool(resolved["files_ok"]),
         "available": bool(addon and resolved["files_ok"]),
+        "upgrade_available": upgrade_available,
         "installing": dl.get("status") == "downloading",
         "download": dl,
-        "download_gb": h3_drafts.download_gb(spec),
+        "download_gb": h3_drafts.download_gb(dl_spec or spec),
         "min_ram_gb": int(h3_drafts.min_ram_gb(spec)),
         "missing": list(resolved["missing"]),
         "labels": dict(h3_drafts.LABELS),
@@ -18225,7 +18247,7 @@ def _h3_install_drafts(push_log) -> dict:
     """On-demand download of the drafts' add-on (Pro, one at a time, resumable)."""
     if not pro_is_active():
         return {"ok": False, "pro_required": True, "error": H3_PRO_DRAFT_PRO_REASON}
-    spec = h3_drafts_spec()
+    spec = h3_drafts_download_spec()
     if spec is None:
         st = pro_addon_get_ready()
         err = H3_PRO_DRAFT_RESTART_REASON if st.get("state") == "restart" else H3_PRO_DRAFT_SETUP_REASON
@@ -22314,6 +22336,7 @@ def h3_visible_tiers() -> list[dict]:
                 t["install_gb"] = _dst["download_gb"]
                 t["installing"] = _dst["installing"]
                 t["install_progress"] = (_dst["download"].get("mb"), _dst["download"].get("total_mb"))
+                t["upgrade_available"] = _dst["upgrade_available"]
         if "revoice_fits" in t:
             # Priced now, against the runner on disk (one that keeps the store on disk
             # opens Clean up sound on 16-35 GB Macs).
@@ -31990,7 +32013,7 @@ SIDECAR_WARNING = ("The clip was saved, but its settings record ({name}) could n
 # the ratio of Free wall time to Pro wall time per engine. A receipt uses the ratio for the ONE number it
 # shows ("saved ~N min"); it never claims a time that was not measured.
 # The ratios come from pro_perks.json (the one list of Pro perks and their measurements).
-PRO_SPEEDUPS = {"h3": pro_perks.ratio("h3-faster", 1.48), "ltx": pro_perks.ratio("ltx-faster", 1.29),
+PRO_SPEEDUPS = {"h3": pro_perks.ratio("h3-faster", 1.22), "ltx": pro_perks.ratio("ltx-faster", 1.29),
                 "image": pro_perks.ratio("ph3-image-fast-pro", 1.54)}
 PRO_PLANS = {"monthly": "Pro", "yearly": "Pro", "year_cny_wechat": "Pro", "founding": "Founding", "hardship": "Pro", "pro": "Pro", "dev": "Pro"}
 
@@ -50181,8 +50204,7 @@ def run_h3_job_inner(job: dict) -> None:
             # make_job moved a Free request off this cell; this is a queued job whose licence
             # ended, or a stale tab.
             raise RuntimeError(_d_why + " Pick Draft, Standard or High.")
-        _draft_spec = h3_drafts_spec()
-        _draft_paths = h3_drafts.paths(H3_MODELS, _draft_spec)
+        _draft_spec, _draft_paths = h3_drafts_active()
         if not _draft_paths["files_ok"]:
             raise RuntimeError(
                 f"The Pro drafts need their add-on first (about {h3_drafts.download_gb(_draft_spec):g} GB, "

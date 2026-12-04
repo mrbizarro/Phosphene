@@ -39,6 +39,21 @@
 # mlx (0.31.1 there), mlx-vlm (0.4.4 there), transformers (<5.13 there),
 # tokenizers (0.22.x there), huggingface-hub (1.x there).
 #
+# MOVED (3 Dec 2026, build c of the MLX review): mlx/mlx-metal 0.32.4 -> 0.32.5,
+# nothing else. Resolved from zero (Python 3.11, macOS 14 arm64 wheels only)
+# with every other line of the previous set held: the resolve moves only these
+# two lines. mlx 0.32.5 keeps the macOS 14 wheel floor. The LTX venv is NOT
+# moved (engine_constraints.txt stays at mlx==0.31.1). The Pro pack binds these
+# exact versions too: move this file and re-bind the Pro pack in the same release.
+#
+# mlx-vlm STAYS at 0.7.8 on purpose. 0.8.2 was tried in the same build: it reads
+# a picture differently (same picture request: 74 of 599 conditioning rows moved
+# by more than 1 %, the large-magnitude rows changed places; text-only requests
+# are unaffected), so every picture-to-video, References and picture-edit
+# result would change, for a vision-tower gain of about 0.01 s per call warm.
+# With 0.7.8 on mlx 0.32.5 the picture conditioning is bit-identical to the
+# 0.32.4 set. Move mlx-vlm only with its own same-seed picture comparison.
+#
 # Moving it: regenerate the WHOLE file from a from-zero install's venv, then a
 # from-zero install + H3 renders on the new set. Change the engine pin
 # (scripts/pinokio/h3_checkout.sh) and this file in the same commit when the
@@ -46,12 +61,13 @@
 
 # ---- What the H3 runner is built on (the panel's preflight judges these:
 # ---- H3_ENV_JUDGED in mlx_ltx_panel.py) -------------------------------------
-# MLX. >=0.32 (see above); 0.32.4 is what fresh installs resolve from
-# 2026-10-14.
-mlx==0.32.4
-mlx-metal==0.32.4
+# MLX. >=0.32 (see above); 0.32.5 from 3 Dec 2026 (0.32.4 from 2026-10-14).
+# 0.32.4 -> 0.32.5 gave pixel-identical H3 Draft and High clips on M4 Max 64 GB
+# (same seed, 3 Dec 2026).
+mlx==0.32.5
+mlx-metal==0.32.5
 # The Qwen3-VL text encoder (mlx_vlm.models.qwen3_vl). Requires mlx>=0.32.3 and
-# transformers>=5.14.0.
+# transformers>=5.14.0. Held at 0.7.8: see MOVED above.
 mlx-vlm==0.7.8
 # The tokenizer and image processor (AutoTokenizer / AutoProcessor). transformers
 # checks its own dependencies AT IMPORT and refuses to load on a mismatch - for

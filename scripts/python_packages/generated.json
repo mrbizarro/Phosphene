@@ -61,8 +61,8 @@
       "lock_sha256": "97e2d6e8a7c4df32d4561da6bb0be92f02de01ca9f81864ee0fb0c5e3105570b"
     },
     "h3": {
-      "input_sha256": "d24de0ed40c6d3aca05e30faf889a890794c443df16b6ab78dbdc60a3ff6c853",
-      "lock_sha256": "bdd15b25a7fd5927cc70214622141078f83b6855513ff6ac196b0237689ef420"
+      "input_sha256": "cea63848c3175000bd886a3cfc444d0fcecf5ca3a3611b3a727b0727ec5ae1e3",
+      "lock_sha256": "bce958b871ebc55d5375a1d1bd2c704d4b9330eb779b0fe71853527487d3cef9"
     },
     "speech": {
       "input_sha256": "ff2722cdd83f175d5ad15fb5e83ad7cf8369d3dd118aff734376460c187e0288",
@@ -80,6 +80,6 @@
     "scripts/pinokio/a2v_stems_deps.sh": "bd7cb19d6d4b4c4c14213c303b9b641b31642935dcd7edce2a6a9bf6ae1b6619",
     "scripts/pinokio/flux3_env.py": "4ee3c6a63fcfb5e960acc3d2a3fa46099e23d82f79a1c202363e88b240b18c0e",
     "scripts/speech/speech_setup.sh": "113bcc580285bc9b44d6e83abc1eecced65a610d77526fb29c92ccb0df6390d8",
-    "mlx_ltx_panel.py": "ce7f9eccdfe1dfac6f0dbd4461e2e7bd63c049786e5b80ffbcee05e8b683db47"
+    "mlx_ltx_panel.py": "e414c7bcfcfdcd40e7b9b9d67635551d6645ef9cec0a9294749c0f9c7b5db988"
   }
 }
