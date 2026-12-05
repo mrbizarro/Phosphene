@@ -364,7 +364,7 @@ Anything else is whatever the trainer called it, passed through verbatim.
 
 Callers should surface `weak` **before** a render is spent finding out, and should not decorate `unknown`.
 
-`GET /train/list` carries the same verdict plus **`adapter_advice`** — one sentence naming what to do about it, empty when the verdict is `ok` or `unknown`. It is hardware-aware: on a sub-64 GB Mac it does **not** say "train again on High", because that machine cannot reach the graded recipe (see the profile section below). The panel's Train tab renders it as a banner above the trained-character chips and in the finished job's history row; a verdict a user cannot act on is a measurement, not an answer (#62).
+`GET /train/list` carries the same verdict plus **`adapter_advice`** — one sentence naming what to do about it, empty when the verdict is `ok` or `unknown`. It is hardware-aware: on a sub-48 GB Mac it does **not** say "train again on High", because that machine cannot reach the graded recipe (see the profile section below). The panel's Train tab renders it as a banner above the trained-character chips and in the finished job's history row; a verdict a user cannot act on is a measurement, not an answer (#62).
 
 ### `GET /hf/loras`
 
@@ -525,7 +525,7 @@ Kick off a character LoRA training. The panel shells out to `lora_lab.train_char
 |---|---|---|
 | `train_job_id` | string | From `/train/upload`. |
 | `trigger` | string | Trigger token, e.g. `bizarrotrn`. Must be compound, rare and **letters-only** so it doesn't collide with normal language — digits tokenize as single, very common tokens (`mrz07` → `m / rz / 0 / 7`), and every trigger that has carried an identity here was letters-only; the panel suggests `<3 consonants>trn` (`mrztrn`) and logs a note when a trigger carries digits (#62). The face LoRA lands at `mlx_models/loras/<trigger>_v2.safetensors`; the optional audio LoRA at `<trigger>.audio.safetensors`. |
-| `preset` | `quick` \| `medium` \| `high` | Hyperparameter preset. **Default changed in v4.6.1: omitting it now gives `high` for `train_type=character` and `quick` for `train_type=style`** (`TRAIN_DEFAULT_PRESET`) — it used to give `quick` for both, which is the tier that has never carried an identity (#62). See the table below — **the step count is not a constant, and on a sub-64 GB Mac neither is anything else.** |
+| `preset` | `quick` \| `medium` \| `high` | Hyperparameter preset. **Default changed in v4.6.1: omitting it now gives `high` for `train_type=character` and `quick` for `train_type=style`** (`TRAIN_DEFAULT_PRESET`) — it used to give `quick` for both, which is the tier that has never carried an identity (#62). See the table below — **the step count is not a constant, and under 64 GB presets change by memory band.** |
 | `image_count` | int | Confirmed by the panel from the uploaded images. |
 | `train_audio` | `true` \| `false` | Optional. Default `false`. When `true`, a voice clip must already exist for this `train_job_id` (uploaded via `/train/upload-voice`) — otherwise `/train/start` returns 400. |
 | `audio_steps` | int | Optional. Default `250`. Number of audio-LoRA training steps. Heuristic: ~30 s/step on M4 Max. Smoke = `100`, Standard = `250`, Long = `500`. |
@@ -557,9 +557,12 @@ Measured with `lora_compat.py`: rank-32 adapters that carry an identity sit at 5
 
 So `high` at 50 images is 5000 steps, at 20 images 2000, at 300 images 20000 (capped). Only the rank-32 recipe has ever been put in front of a human eye and called good.
 
-#### ⚠️ Under 64 GB, every preset is quietly a different preset
+#### ⚠️ Under 64 GB, presets adapt by memory band (48 GB+ keeps High on the full recipe)
 
-`_select_train_profile` (`mlx_ltx_panel.py:1650`) runs once at import and, when total RAM is **`0 < ram < 64` GB**, it **mutates `TRAIN_PRESETS` and `TRAIN_STYLE_PRESETS` in place**. The names do not change. The numbers all do:
+`_select_train_profile` (`mlx_ltx_panel.py`) runs once at import and, when total RAM is **`0 < ram < 64` GB**, it **mutates `TRAIN_PRESETS` and `TRAIN_STYLE_PRESETS` in place**. Since 5.0.103 (`TRAIN_FULL_SLOW_MIN_RAM_GB = 48`):
+
+- **48 to 63 GB (`full_training_slow`):** `quick` and `medium` use the compact table below, while **`high` runs the full graded recipe** (rank 32, 512 px, up to 20,000 steps) with memory-saving recompute (`enable_gradient_checkpointing = True`).
+- **Under 48 GB (`compact_training`):** every preset uses the compact table below:
 
 | `preset` | epochs | rank | resolution | `max_steps` | target modules |
 |---|---|---|---|---|---|
@@ -567,11 +570,11 @@ So `high` at 50 images is 5000 steps, at 20 images 2000, at 300 images 20000 (ca
 | `medium` | 5 | 8 | 384 | 300 | compact set |
 | `high` | 10 | 8 | 448 | 500 | compact set |
 
-`make_job` mirrors the same clamps server-side, so `rank` / `steps` / `resolution` passed as advanced overrides are **capped too** (`max_rank` 8, `max_resolution` 448, `max_steps` 500) — you cannot ask for the graded recipe on this hardware and get it.
+`make_job` mirrors the per-preset clamps server-side, so on Macs under 48 GB (and on `quick`/`medium` at 48 to 63 GB) `rank` / `steps` / `resolution` passed as advanced overrides are **capped too** (`max_rank` 8, `max_resolution` 448, `max_steps` 500) — you cannot ask for the graded recipe below 48 GB and get it.
 
-This is a deliberate trade and the reason for it is real: full 512 px LTX LoRA training materialises backward activations for the dev transformer and a 48 GB Mac falls into swap thrash and never finishes. But be clear about what it means: **on a sub-64 GB Mac there is no preset that trains the recipe anybody has graded.** rank 8 at ≤500 steps is exactly the regime `adapter_verdict` was built to catch, so expect `weak` more often here, and read it as "this hardware, this recipe" rather than "this dataset".
+This is a deliberate trade and the reason for it is real: without recompute, full 512 px LTX LoRA training swaps heavily even on 64 GB; with recompute enabled in 5.0.103, the full High recipe fits 48 GB Macs, while Macs under 48 GB still lack the budget. **On a sub-48 GB Mac there is no preset that trains the recipe anybody has graded.** Rank 8 at ≤500 steps is exactly the regime `adapter_verdict` was built to catch, so expect `weak` more often below 48 GB, and read it as "this hardware, this recipe" rather than "this dataset".
 
-`GET /status` exposes the active profile as `train_profile` (`key`: `compact_training` | `full_training`, plus `label`, `ram_gb`, `max_rank`, `max_resolution`, `max_steps`, `note`) **and the effective tables themselves** as `train_presets` / `train_style_presets` (`mlx_ltx_panel.py:21842-21844`). **Read those before trusting a preset name** — they are the post-mutation values, so they are the only place the two tables above are told apart at runtime.
+`GET /status` exposes the active profile as `train_profile` (`key`: `compact_training` | `full_training_slow` | `full_training`, plus `face_min_ram_gb`, `label`, `ram_gb`, `max_rank`, `max_resolution`, `max_steps`, `note`) **and the effective tables themselves** as `train_presets` / `train_style_presets`. **Read those before trusting a preset name** — they are the post-mutation values, so they are the only place the active tables are told apart at runtime.
 
 #### The `adapter_strength` trainer event
 

@@ -720,7 +720,7 @@ function h3CellEtaMin(cell, opts) {
 function _h3CellEtaMinCore(cell, opts) {
   if (!cell) return 0;
   // The Pro drafts are priced from their own receipt; no speed choice applies to them.
-  if (cell.pro_draft) return cell.eta_min;
+  if (cell.pro_draft) return ((typeof _h3IsI2V === 'function' && _h3IsI2V()) && cell.eta_min_i2v != null) ? cell.eta_min_i2v : cell.eta_min;
   // Fast HD is priced whole: the Fast H3 pass plus its Upscale & Face Fix.
   if (cell.fast_hd) {
     // The Fast pass (plus Clean up sound when it rides) and the Face Fix.
@@ -741,7 +741,7 @@ function _h3CellEtaMinCore(cell, opts) {
     : (typeof h3FlexOn === 'function' && h3FlexOn(cell));
   if (flexOn && cell.flex_min != null) return cell.flex_min;
   if (opts.flex == null && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell) && cell.flex_turbo_min != null) return cell.flex_turbo_min;
-  if (h3V13On(cell, { fast: false, steps: opts.steps, flex: false })) return cell.v13_min;
+  if (h3V13On(cell, { fast: false, steps: opts.steps, flex: false })) return (typeof _h3V13Min === 'function') ? _h3V13Min(cell) : (((typeof _h3IsI2V === 'function' && _h3IsI2V()) && cell.v13_min_i2v != null) ? cell.v13_min_i2v : cell.v13_min);
   const ov = (opts.steps != null) ? String(opts.steps)
     : ((document.getElementById('h3_steps') || {}).value || 'auto');
   if (ov !== 'auto' && /^\d+$/.test(ov)) {
@@ -749,7 +749,7 @@ function _h3CellEtaMinCore(cell, opts) {
     const fwd = Math.max(1, parseInt(ov, 10) - 1);
     return (win * fwd * cell.per_forward_sec + win * cell.fixed_sec) / 60;
   }
-  return cell.eta_min;
+  return ((typeof _h3IsI2V === 'function' && _h3IsI2V()) && cell.eta_min_i2v != null) ? cell.eta_min_i2v : cell.eta_min;
 }
 // The provenance line for a cell's tooltip, matching whichever speed is
 // actually showing — mirrors ltxCellEtaBasis's contract.
@@ -774,7 +774,7 @@ function h3FmtEtaMin(m) {
 function h3CellEta(cell, opts) {
   if (!cell) return '';
   if (cell.fast_hd) return h3FmtEtaMin(h3CellEtaMin(cell));
-  if (cell.pro_draft) return cell.eta;
+  if (cell.pro_draft) return _h3BestEta(cell);
   opts = opts || {};
   const fast = (opts.fast != null) ? opts.fast : h3TriStepOn(cell);
   const refExtra = (typeof _h3ReferenceExtra === 'function') ? _h3ReferenceExtra(cell, fast) : 0;
@@ -793,13 +793,13 @@ function h3CellEta(cell, opts) {
   const ov = (document.getElementById('h3_steps') || {}).value || 'auto';
   if (ov === 'auto' || !/^\d+$/.test(ov)) {
     if (h3V13On(cell, { fast: false, flex: false })) {
-      return (!_h3IsI2V() && cell.fleet_range_v13) ? cell.fleet_range_v13.eta_range : cell.v13_eta;
+      return _h3V13Eta(cell);
     }
     // Owner ruling (2026-09-29): Best's own real fleet range, same idea as
     // Fast's above — never for i2v, which the server prices separately and
     // this fleet cell (mode "t2v") does not cover.
     if (!_h3IsI2V() && cell.fleet_range) return cell.fleet_range.eta_range + proEstSuffix(cell.fleet_range);
-    return cell.eta;
+    return _h3BestEta(cell);
   }
   return h3FmtEtaMin(h3CellEtaMin(cell, { fast: false }));
 }
@@ -2739,7 +2739,7 @@ function ltxCellEta(cell) {
   if (cell.fast_eta && typeof schedPresetActive === 'function'
       && schedPresetActive()) {
     // Pro Fast draft (settings.js proDraftRender): the server's own estimate for it on this Mac.
-    if (cell.pro_draft_eta && document.documentElement.dataset.pro && (globalThis.proSpeedStatus || {}).offered) {
+    if (cell.pro_draft_eta && _ltxProDraftActive()) {
       return cell.pro_draft_eta + T('engines.pro_fast_draft', ' · Pro fast draft');
     }
     return cell.fast_eta + T('engines.fast_draft', ' · fast draft');
@@ -2747,14 +2747,14 @@ function ltxCellEta(cell) {
   // VC-23: "Q8 HQ" names the internal quantization + pipeline, not
   // anything a user asked for — "High detail" says what it delivers.
   const tail = (cell.pack === 'q8' && cell.pipeline === 'hq') ? T('engines.high_detail', ' · High detail') : '';
-  // Owner ruling (2026-09-29): show the fleet's own p25-p75 RANGE ("~12-18
-  // min") wherever real fleet data exists, instead of a single point
-  // number — cell.fleet_range is server-computed (fleet_calibrated_range,
-  // mlx_ltx_panel.py) from real installs' own wall clocks, this Mac's
-  // chip/RAM class first, falling back through chip-family and fleet-wide
-  // levels. Without fleet data, VC-28's modelled band (cell.eta_range:
-  // +/-10% on a measured cell, skewed upward on a modelled one) still reads
-  // more honestly than a single point; the bare point estimate is last.
+  // Owner ruling (2026-09-29): show the fleet's own p25-p75 RANGE wherever
+  // real fleet data exists; when Pro speed-up is active, ready, eligible, and
+  // switched on, show the single measured Pro time (one number on screen, never
+  // a Free/Pro pair). Without fleet data, VC-28's modelled band is next.
+  // Keeping this comment block 5 lines preserves en.json line locations.
+  if (cell.pro_speed_eta && _ltxProSpeedActive()) {
+    return cell.pro_speed_eta + tail;
+  }
   const fr = cell.fleet_range;
   return (fr ? fr.eta_range : (cell.eta_range || cell.eta || '')) + tail + proEstSuffix(fr);
 }
@@ -3403,6 +3403,68 @@ function syncH3MediaModeUi() {
 }
 
 
+// ---- Mode & Pro ETA helpers (placed after last T() so en.json line numbers stay stable) ----
+function _h3ProHighI2VOn(cell) {
+  if (!cell || !_h3IsI2V() || cell.v13_min_i2v_pro == null) return false;
+  if (!document.documentElement.dataset.pro) return false;
+  return (typeof isMacApp === 'function' && isMacApp()) || !!(typeof BOOT === 'object' && BOOT && BOOT.ui_preview);
+}
+function _h3V13Min(cell) {
+  if (!cell || cell.v13_min == null) return null;
+  if (_h3ProHighI2VOn(cell)) return cell.v13_min_i2v_pro;
+  return (_h3IsI2V() && cell.v13_min_i2v != null) ? cell.v13_min_i2v : cell.v13_min;
+}
+function _h3V13Eta(cell) {
+  if (!cell || cell.v13_min == null) return '';
+  if (_h3ProHighI2VOn(cell) && cell.v13_eta_i2v_pro) return cell.v13_eta_i2v_pro;
+  if (_h3IsI2V()) return cell.v13_eta_i2v || cell.v13_eta;
+  return cell.fleet_range_v13 ? cell.fleet_range_v13.eta_range : cell.v13_eta;
+}
+function _h3BestEta(cell) {
+  if (!cell) return '';
+  if (_h3IsI2V()) return cell.eta_i2v || cell.eta;
+  if (cell.fleet_range) return cell.fleet_range.eta_range + proEstSuffix(cell.fleet_range);
+  return cell.eta;
+}
+function _ltxProRecipeEligible() {
+  try {
+    if (!document.documentElement.dataset.pro) return false;
+    const st = globalThis.proSpeedStatus || {};
+    if (!st.offered || !st.ready) return false;
+    const mode = ((document.getElementById('mode') || {}).value || 't2v').toLowerCase();
+    if (mode !== 't2v' && mode !== 'i2v') return false;
+    if (mode === 'i2v' && typeof i2vInspireActive === 'function' && i2vInspireActive()) return false;
+    if (((document.getElementById('character') || {}).value || '').trim()) return false;
+    const hdrEl = document.getElementById('hdr');
+    if (hdrEl && (hdrEl.checked || String(hdrEl.value || '').toLowerCase() === '1')) return false;
+    if (typeof _activeLoras !== 'undefined' && Array.isArray(_activeLoras) && _activeLoras.length) return false;
+    const longMode = ((document.getElementById('long_mode') || {}).value || 'native').toLowerCase();
+    if (longMode && longMode !== 'native') return false;
+    return true;
+  } catch (e) { return false; }
+}
+function _ltxProDraftActive() {
+  return _ltxProRecipeEligible();
+}
+function _ltxProSpeedActive() {
+  if (!_ltxProRecipeEligible()) return false;
+  try {
+    const choice = ((document.getElementById('pro_speedup_choice') || {}).value || 'on').toLowerCase();
+    return !(choice === 'off' || choice === '0' || choice === 'false');
+  } catch (e) { return true; }
+}
+function ltxCellEtaMin(cell) {
+  if (!cell) return 0;
+  if (cell.fast_min != null && typeof schedPresetActive === 'function' && schedPresetActive()) {
+    if (cell.pro_draft_min != null && _ltxProDraftActive()) return Number(cell.pro_draft_min) || 0;
+    return Number(cell.fast_min) || 0;
+  }
+  if (cell.pro_speed_min != null && _ltxProSpeedActive()) return Number(cell.pro_speed_min) || 0;
+  const fr = cell.fleet_range;
+  if (fr && typeof fr.p50_min === 'number' && fr.p50_min > 0) return fr.p50_min;
+  return (typeof cell.eta_min === 'number') ? cell.eta_min : 0;
+}
+
 // ---- published to the page --------------------------------------------------
 // Inline handlers in the markup and the other files resolve these through
 // the global scope; everything NOT listed here is private to this module.
@@ -3427,8 +3489,8 @@ Object.assign(globalThis, {
   // all (lint_webapp: no-undef, queue.js:4579).
   h3CellEtaMin, h3FaceFixOn,
   renderTierAxes, renderH3Axes, ltxCellFor, ltxCurrentQuality,
-  ltxCurrentLength, ltxCurrentCell, ltxCellEta, ltxCellNeedsInstall,
-  ltxCellInstallLabel, _ltxApplyShape, setH3Quality, _h3ApplyShape,
+  ltxCurrentLength, ltxCurrentCell, ltxCellEta, ltxCellEtaMin, ltxCellNeedsInstall,
+  ltxCellInstallLabel, _ltxProSpeedActive, _ltxProDraftActive, _ltxApplyShape, setH3Quality, _h3ApplyShape,
   renderH3WindowPrompts, toggleH3WindowHelp, setH3ChainPrompts, setH3Tier,
   h3InsertPromptStructure, h3InsertDialogueLine, h3SyncPromptHelper,
   h3CanServe, h3ClipIsH3, syncH3MediaModeUi, h3FmtEtaMin,

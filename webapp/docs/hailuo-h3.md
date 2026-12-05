@@ -10,7 +10,7 @@ You install H3 separately because it needs a large download.
 - **What it needs:** an Apple Silicon Mac with **16 GB of memory or more**, and about **97 GB free** on the drive where you store models. This covers the 75 GB download and the 22 GB compact engine built during installation.
 - **How:** first, in the panel, click the **Hailuo H3** side of the engine switch, choose **Read the licence** and tick **I accept**. Then select Phosphene in Pinokio and click **Install Hailuo H3 (second video engine, ~75 GB)** in the sidebar; until you accept, the installer stops with a `FATAL` line.
 - **On a 16–59 GB Mac**, installation ends by preparing H3's compact engine, which uses less memory. This takes about 5 more minutes and downloads nothing. If you already have the downloaded model files but not the compact engine, click **Build Hailuo H3 compact engine** in the sidebar.
-- **Memory, by Mac:** H3 now runs from 16 GB. From 16 GB you make Draft and Standard clips, from 18 GB also High. A Mac with less memory than a clip needs is told so in plain words before the render starts, so it does not slow to a crawl. **Clean up sound** and the long chained clips need more memory and stay at 36 GB and up.
+- **Memory, by Mac:** H3 runs from 16 GB: Draft, Standard, High, **Clean up sound**, and clips up to 10 seconds all run from 16 GB. Native 1344×768 and 15-second clips need more than 16 GB, and Macs with 36 GB or more keep the whole model in memory. A Mac with less memory than a clip needs is told so in plain words before the render starts, so it does not slow to a crawl.
 - **How it fits:** below 36 GB, H3 reads the model from your drive one block at a time instead of holding it all in memory. In our test a Standard 5 s clip used 7.7 GB of working memory instead of 26.9 GB, and the clip came out the same, frame for frame and sound for sound. That test ran on a 64 GB Mac limited to the memory of a 16 GB one. We have not run it on a real 16 GB Mac yet, so a first render there is a first. A base chip is slower than the M4 Max we measured on, so expect a longer wait.
 - **Getting it if H3 is already installed:** press **Update**, then restart. The new engine is fetched and your model files stay.
 [[/pinokio]]
@@ -19,7 +19,7 @@ You install H3 separately because it needs a large download.
 - **How:** click the **Hailuo H3** side of the engine switch. Its card shows the size, the free space on your Mac and the licence. Click **Download Hailuo H3**, read the licence and tick **I accept**, and the download starts. Keep using Phosphene meanwhile; H3 turns on by itself when it is ready.
 - **If you quit or the Mac restarts,** the download carries on from where it stopped the next time Phosphene opens. Nothing already downloaded is fetched again. **Stop** on the card pauses it until you click **Resume download**.
 - **At the end** Phosphene builds H3's compact engine, which uses less memory (about 5 minutes, no download).
-- **Memory, by Mac:** from 16 GB you make Draft and Standard clips, from 18 GB also High. **Clean up sound** and the long chained clips need 36 GB and up. Below 36 GB, H3 reads the model from your drive one block at a time; we measured that on a 64 GB Mac limited to the memory of a 16 GB one, not yet on a real 16 GB Mac.
+- **Memory, by Mac:** from 16 GB you make Draft, Standard and High clips (with Clean up sound and clips up to 10 seconds). Native 1344×768 and 15-second clips need more than 16 GB; 36 GB or more keeps the model resident in memory. Below 36 GB, H3 reads the model from your drive one block at a time.
 [[/mac-app]]
 - **Licence:** H3 uses the MiniMax H3 Community License, which does not cover the European Union, the United Kingdom, South Korea or the United States. The licence screen asks you to accept once per Mac; your acceptance is saved, and you are asked again only if the licence changes. If H3 is already installed, it keeps working and asks once before your next H3 render. Phosphene shows the notice for you to confirm; it does not check your location. While H3 is selected, the panel shows **MiniMax H3** with a **Licence** link. The licence details include the reporting link.
 
@@ -141,7 +141,7 @@ Powered by MiniMax H3. H3 Flex Turbo runs a published Turbo LoRA for Pika H3 Fle
 
 ## Faster Hailuo H3 (Pro) {#faster-h3}
 
-**Faster Hailuo H3** is part of **Phosphene Pro**. Picture-to-video clips of 5, 10 and 15 seconds render about 1.15 to 1.23 times faster than on Free, with the same faces, motion, voice and joins in our tests. It needs Apple Silicon with 36 GB of memory or more.
+**Faster Hailuo H3** is part of **Phosphene Pro**. Five-second High picture-to-video clips render faster than on Free (about 1.2x faster in lab tests on an M4 Max with 64 GB), with the same faces, motion and voice. Text-to-video and longer clips run at Free speed for now. It needs Apple Silicon with 36 GB of memory or more.
 
 - **What you do:** nothing. Turn Pro on in Settings and render picture-to-video as usual.
 - **Not sped up:** text-to-video renders exactly as on Free, so Pro is never worse than Free.

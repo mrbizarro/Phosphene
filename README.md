@@ -2,7 +2,7 @@
 
 **Phosphene is a free, open-source Mac app that makes AI video with sound, pictures, songs and speech on your own Apple Silicon Mac.** It runs LTX-2.5, MiniMax H3 (Hailuo H3) and MiniMax-H3-Image locally with MLX: offline, no cloud, no API key, no account, no NVIDIA GPU.
 
-**Current release: v5.0.111.** Mac app or Pinokio · M1 to M5 · from 16 GB of memory · MIT licence · made by Mr Bizarro
+**Current release: v5.0.112.** Mac app or Pinokio · M1 to M5 · from 16 GB of memory · MIT licence · made by Mr Bizarro
 
 <p align="center">
   <a href="https://phosphene.video/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=home&amp;utm_content=hero"><img src="assets/readme/app_video.webp" alt="The Phosphene Mac app: the Video tab with LTX-2.5 selected, a prompt box, the player and a gallery of AI video clips made locally on a Mac" width="100%"></a>
@@ -42,8 +42,8 @@ LTX-2.5 works from 16 GB of memory at smaller sizes and at full size from 48 GB.
 
 MiniMax H3, also called Hailuo H3, is Phosphene's second video engine, for scenes where people speak: dialogue, voices and sound come out of one pass, with lips that match.
 It does text and image to video, start and end frames, keyframes, Extend up to 15 seconds, lip-sync, and **Add sound**, which gives a silent clip its own soundscape.
-Since 5.0.7 it runs from **16 GB** of memory: Draft and Standard from 16 GB, High from 18 GB; Clean up sound and 10 and 15-second chained clips need 36 GB.
-It is an optional download of about 75 GB (allow about 100 GB free while it installs), inside the Mac app or from the Pinokio sidebar.
+Since 5.0.7 it runs from **16 GB** of memory: Draft, Standard, High, Clean up sound, and clips up to 10 seconds run from 16 GB (Native 1344×768 and 15-second clips need more than 16 GB; 36 GB or more keeps the whole model in memory).
+It is an optional download: Smallest (~23–30 GB, 41–48 GB free while installing), Compact (~39 GB, 57 GB free), or Full (~75 GB, about 97–100 GB free while installing), inside the Mac app or from the Pinokio sidebar.
 Its licence does not cover the EU, the UK, South Korea or the US.
 
 <p align="center">
@@ -98,7 +98,7 @@ The Images tab makes stills and edits them in plain words, then sends any pictur
 ### Characters and LoRAs
 
 Train a character LoRA on your Mac from 15 to 50 of your own photos, of an original character or of yourself, then put it in any LTX shot. Gemma writes the training captions locally.
-Training needs 24 GB; the graded High recipe runs on 64 GB or more. Browse and install LTX and H3 LoRAs inside the app.
+Training needs 24 GB; the graded High recipe runs on 48 GB or more. Browse and install LTX and H3 LoRAs inside the app.
 
 ## Mac requirements
 
@@ -108,14 +108,14 @@ Any Apple Silicon Mac from M1 to M5: MacBook Air, MacBook Pro, iMac, Mac mini, M
 
 | Memory | What you can make |
 | --- | --- |
-| **16 GB** | LTX-2.5 video at smaller sizes, MiniMax H3 Draft and Standard (High from 18 GB), FLUX.2 [klein] pictures, songs, speech |
-| **24 GB** | Also image editing with Reference Edit, FLUX 3 Klein and Ideogram 4, and character training |
-| **32 GB** | Also P-H3-Image |
-| **36 GB** | Also MiniMax-H3-Image, long chained H3 clips and Clean up sound |
-| **48 to 64 GB** | Also LTX-2.5 at full size, High quality, Keyframes, Extend, trained characters |
+| **16 GB** | LTX-2.5 video at smaller sizes, MiniMax H3 (Draft, Standard, High, Clean up sound, up to 10 s), FLUX.2 [klein] pictures, songs, speech |
+| **24 GB** | Also image editing with Reference Edit, FLUX 3 Klein, Ming-Image 0.2 Design, Ideogram 4, and character training |
+| **32 GB** | Also P-H3-Image and MiniMax-H3-Image (preview) |
+| **36 GB** | Also MiniMax H3 resident mode, Pro H3 drafts, Faster Flex Turbo, and Faster H3 High picture-to-video |
+| **48 to 64 GB** | Also LTX-2.5 at full size, High quality, Keyframes, Extend, and Train Character at the graded High recipe |
 | **96 GB and up** | Larger keyframe and extend sizes; no size limits from 120 GB |
 
-**Disk:** setup itself downloads no models and needs 18 GB free. LTX-2.5 video is about 27.5 GB; MiniMax H3 about 75 GB; songs about 11 GB; speech about 6 GB; image models download on first use. In the Mac app the models can live on an external drive: choose the folder at setup or later in Settings.
+**Disk:** setup itself downloads no models and needs 18 GB free. LTX-2.5 video is about 27.5 GB; MiniMax H3 is ~23–30 GB (Smallest), ~39 GB (Compact), or ~75 GB (Full); songs about 11 GB; speech about 6 GB; image models download on first use. In the Mac app the models can live on an external drive: choose the folder at setup or later in Settings.
 The [Mac requirements page](https://phosphene.video/mac-requirements/?utm_source=github&utm_medium=readme&utm_campaign=website&utm_content=requirements) answers it for your exact chip and memory, with render times measured on Macs like yours.
 
 ## Install
@@ -172,13 +172,14 @@ Agents can make video, images, speech and music, wait for jobs and fetch the fil
 
 ## How fast is it?
 
-Median times across Phosphene users for a 5-second LTX-2.5 clip at Balanced, model loading included (opt-out usage counts, 10 August to 22 October 2026):
+Median times across real Phosphene users for a 5-second LTX-2.5 clip at Balanced (opt-out usage counts, 5.0.84–5.0.102, November 2026, classes with 5 or more Macs):
 
-| Mac | Size | Median |
-| --- | --- | --- |
-| M4, 16 GB | 480p | 10:40 (36 Macs) |
-| M4 Pro, 48 GB | 576p | 6:00 (30 Macs) |
-| M4 Max, 64 GB | 576p | 3:00 (16 Macs) |
+| Mac | Median |
+| --- | --- |
+| M4, 16 GB | 7–10 min (11 Macs, 27 clips) |
+| M4 Pro, 48 GB | 5–7 min (17 Macs, 72 clips) |
+| M5, 16 GB | 3–4 min (12 Macs, 65 clips) |
+| M5 Pro, 48 GB | 2–3 min (6 Macs, 24 clips) |
 
 On an M4 Max with 64 GB, a 5-second MiniMax H3 clip at Standard with Fast takes about 5 minutes, and a MiniMax-H3-Image edit of one picture at Draft about 5 minutes.
 Phosphene estimates the time before you press Generate, and **Bench** measures your own Mac. The [benchmarks page](https://phosphene.video/benchmarks/?utm_source=github&utm_medium=readme&utm_campaign=benchmarks&utm_content=speed-section) has every chip, updated with each release.
@@ -197,7 +198,7 @@ Yes. No subscription, credits or watermark, and every feature available today st
 Yes. Download the models once, then render without a connection. Online, it checks for updates and downloads only the models you ask for.
 
 **Can I run LTX-2.5 or MiniMax H3 on an M1 or a 16 GB Mac?**
-Yes. LTX-2.5 runs from 16 GB at smaller sizes on any Apple Silicon Mac, and MiniMax H3 runs from 16 GB at Draft and Standard (High from 18 GB). Smaller and older chips take longer.
+Yes. LTX-2.5 runs from 16 GB at smaller sizes on any Apple Silicon Mac, and MiniMax H3 runs from 16 GB at Draft, Standard and High (up to 10 seconds; Native 1344×768 and 15-second clips need more than 16 GB). Smaller and older chips take longer.
 
 **LTX-2.5 or MiniMax H3?**
 MiniMax H3 for people talking: dialogue and voices that match lips. LTX-2.5 for everything else: more modes, keyframes, trained characters, Motion Control and the smallest Macs. Phosphene has both behind one switch.

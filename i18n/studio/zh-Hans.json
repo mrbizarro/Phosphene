@@ -5489,7 +5489,7 @@
     "settings.phosphene_is_doing_this_by": "Phosphene 正在自行处理。完成后“生成”会自动从这里继续。",
     "settings.pick_a_start_image_and": "选一张首图和一张尾图，模型会补上中间的动态。",
     "settings.pick_a_video_you_already": "选一段已经渲染好的视频，模型会在首尾任意一端延长。",
-    "settings.pick_fast_draft_on_the_speed_row": "在“速度”一行选择“快速草稿”，LTX-2.5 均衡片段只需通常片段约一半的时间就能完成：同一场景的不同版本，适合尝试创意。以 5 秒片段测得：16 GB 内存上限下为 50 秒而不是 98 秒，64 GB 的 Mac 上为 76 秒而不是 150 秒。适用于 16 GB 及以上内存的 Mac。",
+    "settings.pick_fast_draft_on_the_speed_row": "在速度行选择“快速草稿”，LTX-2.5 均衡片段约用平时一半的时间即可完成：同一场景的另一版画面，适合尝试创意。M4 Max 64 GB 实验室 5 秒片段实测：76 秒而非 150 秒。适用于 16 GB 及以上内存的 Mac。",
     "settings.please_tell_us_what_went": "请用一两句话说明出了什么问题 ",
     "settings.priority_support": "优先支持",
     "settings.pro_addon_getting_ready": "{feature}：正在这个 Studio 里准备 Pro（只需下载一次）。一两分钟后会自动开启。",

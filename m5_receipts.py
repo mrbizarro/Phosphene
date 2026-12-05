@@ -1,5 +1,5 @@
 """Closed-vocabulary execution receipts; never accept request-provided labels."""
-ITEMS = ("h3_m5_a1", "h3_m5_b1", "h3_m4_c1")
+ITEMS = ("h3_m5_a1", "h3_m5_b1", "h3_m4_c1", "h3_pro_d1", "h3_pro_sa1", "h3_pro_vd12")
 PREFIXES = {"PHOS_M5_ACCEL": "m5_accel", "PHOS_M5_ATTEMPT": "m5_accel_attempted",
             "PHOS_M5_FALLBACK": "m5_accel_fallback"}
 

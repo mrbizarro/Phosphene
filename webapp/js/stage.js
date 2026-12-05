@@ -755,7 +755,7 @@ function imgStudioUpdateEstimate() {
     return;
   }
   const coldStart = info.cold_start_sec || 0;
-  let perImage = info.sec_per_image;
+  let perImage = (['ming_standard_inline', 'ming_high_inline'].includes(eng) && info.pro_sec_per_image && (document.getElementById('imgStudioMingProSpeed') || {}).checked && !IMG_STUDIO.refs.filter(r => r && r.path).length) ? info.pro_sec_per_image : info.sec_per_image;
   // An H3-Image edit adds each picture's own rows to every step. Measured on an M4 Max 64 GB:
   // one 2048 px picture at Draft (4 MP) = 291 s against 120 s from text, so the picture costs
   // about as much again as the image itself (a 2048 px picture is as many rows as a 4 MP target).

@@ -5534,7 +5534,7 @@
     "settings.phosphene_is_doing_this_by": "Phosphene está haciendo esto por su cuenta. Generar continuará aquí automáticamente al terminar.",
     "settings.pick_a_start_image_and": "Elige una imagen inicial y una final, y el modelo rellena el movimiento intermedio.",
     "settings.pick_a_video_you_already": "Elige un video que ya hayas renderizado y el modelo añade más tiempo en cualquiera de los extremos.",
-    "settings.pick_fast_draft_on_the_speed_row": "Elige Borrador rápido en la fila Velocidad y un clip LTX-2.5 Equilibrado vuelve en aproximadamente la mitad del tiempo de un clip habitual: otra toma de la misma escena, para probar ideas. Medido en un clip de 5 segundos: 50 s en lugar de 98 s con un límite de memoria de 16 GB, 76 s en lugar de 150 s en un Mac de 64 GB. Para Mac con 16 GB o más.",
+    "settings.pick_fast_draft_on_the_speed_row": "Elige Borrador rápido en la fila Velocidad y un clip LTX-2.5 Equilibrado vuelve en aproximadamente la mitad del tiempo de un clip habitual: otra toma de la misma escena, para probar ideas. Medición de laboratorio en un M4 Max con 64 GB para un clip de 5 segundos: 76 s en lugar de 150 s. Funciona en Mac con 16 GB o más.",
     "settings.please_tell_us_what_went": "Cuéntanos en una o dos frases qué salió mal ",
     "settings.priority_support": "Soporte prioritario",
     "settings.pro_addon_getting_ready": "{feature}: preparando Pro en este Studio (una descarga única). Se activa solo en un minuto o dos.",

@@ -5533,7 +5533,7 @@
     "settings.phosphene_is_doing_this_by": "Phosphene lo sta facendo da solo. Genera riprende qui automaticamente al termine.",
     "settings.pick_a_start_image_and": "Scegli un'immagine iniziale e una finale, il modello riempie il movimento nel mezzo.",
     "settings.pick_a_video_you_already": "Scegli un video già renderizzato, il modello aggiunge tempo a una delle due estremità.",
-    "settings.pick_fast_draft_on_the_speed_row": "Scegli Bozza rapida nella riga Velocità e una clip LTX-2.5 Bilanciata torna in circa metà del tempo di una clip normale: una variante diversa della stessa scena, per provare idee. Misurato su una clip da 5 secondi: 50 s invece di 98 s con un limite di memoria di 16 GB, 76 s invece di 150 s su un Mac da 64 GB. Mac con 16 GB o più.",
+    "settings.pick_fast_draft_on_the_speed_row": "Scegli Bozza rapida nella riga Velocità e una clip LTX-2.5 Bilanciata torna in circa metà del tempo di una clip normale: una variante diversa della stessa scena, per provare idee. Misurazione di laboratorio su un M4 Max 64 GB per una clip da 5 secondi: 76 s invece di 150 s. Funziona su Mac con 16 GB o più.",
     "settings.please_tell_us_what_went": "Raccontaci cosa è andato storto in una o due frasi ",
     "settings.priority_support": "Assistenza prioritaria",
     "settings.pro_addon_getting_ready": "{feature}: Pro si sta preparando in questo Studio (un download una tantum). Si attiva da solo in un minuto o due.",

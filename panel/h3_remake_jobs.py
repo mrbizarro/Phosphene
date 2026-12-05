@@ -298,6 +298,15 @@ def run(job):
         policy.prune_cache(P.STATE_DIR / 'cache' / 'h3_remake')
     if not output.is_file(): raise RuntimeError('Remake finished without a video. Try again.')
     if P._h3_clip_is_blank(output): raise RuntimeError('Remake could not make this video. Try a different start picture.')
+    remake_pro_ran = p.get('remake_quality') in policy.PRO_OPTIONS
+    job['pro_speedup_ran'] = remake_pro_ran
+    job['pro_fast_draft_ran'] = False
+    p['pro_speedup'] = remake_pro_ran
+    p['pro_fast_draft_ran'] = False
+    if remake_pro_ran:
+        p['pro_profile'] = 'h3_remake_' + str(p['remake_quality'])
+    else:
+        p.pop('pro_profile', None)
     p['elapsed_seconds'] = round(time.time() - started, 2)
     source = SOURCES[('swap', 128)]
     P.write_sidecar(output.with_suffix('.mp4.json'), {'params': {**p, 'seed_used': p['seed']}, 'engine': 'h3', 'command': 'hailuo_h3',

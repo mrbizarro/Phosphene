@@ -5715,7 +5715,7 @@ async function poll() {
         ? `<span class="now-clamp-note" title="${escapeHtml(clampNotes.join('; '))}">⚠ ${escapeHtml(clampNotes[0])}</span>`
         : '',
     ].filter(Boolean).join('<br>');
-    const proNow = cur.pro_profile ? `<span class="pro-chip" title="This render runs the ${escapeHtml(String(cur.pro_profile))} Pro speed profile">Pro speed · ${escapeHtml(String(cur.pro_profile))}</span>` : '';
+    const proNow = (cur.pro_speedup !== false && cur.pro_profile && !String(cur.pro_profile).includes('_') && String(cur.pro_profile).toLowerCase() !== 'revoice' && String(cur.pro_profile).toLowerCase() !== 'none') ? `<span class="pro-chip" title="This render runs the ${escapeHtml(String(cur.pro_profile))} Pro speed profile">Pro speed · ${escapeHtml(String(cur.pro_profile))}</span>` : '';
     nowCard.querySelector('.meta').innerHTML = (underline
       ? `${baseMeta}<br>${underline}`
       : baseMeta) + (proNow ? ` ${proNow}` : '');
@@ -11035,7 +11035,7 @@ function batchPerRenderMin() {
       return m || 0;
     }
     const cell = ltxCellFor(ltxCurrentQuality(), ltxCurrentLength());
-    return (cell && typeof cell.eta_min === 'number') ? cell.eta_min : 0;
+    return (typeof ltxCellEtaMin === 'function') ? ltxCellEtaMin(cell) : ((cell && typeof cell.eta_min === 'number') ? cell.eta_min : 0);
   } catch (_) { return 0; }
 }
 

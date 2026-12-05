@@ -79,7 +79,7 @@ Your Mac's memory determines which quality settings and engines you can use. Pho
 | LTX video and Images | Any Apple Silicon Mac. Below 48 GB, you get smaller video sizes. LTX's High quality, Start & end frame and Extend are hidden. Macs with 24 GB or less automatically use a low-memory video path. |
 | Music Studio | 16 GB or more. 24 GB or more recommended for long songs with other apps open |
 | Training a character | 24 GB or more |
-| Hailuo H3 | 16 GB or more (Draft and Standard from 16 GB, High from 18 GB). With 60 GB or more, you can also choose the full engine |
+| Hailuo H3 | 16 GB or more (Draft, Standard, High, Clean up sound, and clips up to 10 s from 16 GB; Native 1344×768 and 15 s need more than 16 GB). With 60 GB or more, you can also choose the full engine |
 | LTX High · 720p | A 64 GB Mac; memory use peaks near 50 GB |
 
 Before a long render, close apps that use a lot of memory, such as browsers with many tabs, Slack or the iOS Simulator. A render is the process of creating your video or audio. If your Mac runs out of memory, it stops the render. See [Troubleshooting](#docs/troubleshooting/memory).

@@ -25115,7 +25115,7 @@
    "where": "settings.js:774"
   },
   "settings.pick_fast_draft_on_the_speed_row": {
-   "text": "Pick Fast draft on the Speed row and an LTX-2.5 Balanced clip comes back in about half the time of a usual clip: a different take of the same scene, for trying ideas. Measured on a 5-second clip: 50 s instead of 98 s with a 16 GB memory limit, 76 s instead of 150 s on a 64 GB Mac. Macs with 16 GB or more.",
+   "text": "Pick Fast draft on the Speed row and an LTX-2.5 Balanced clip comes back in about half the time of a usual clip: a different take of the same scene, for trying ideas. Lab measurement on an M4 Max 64 GB for a 5-second clip: 76 s instead of 150 s. Works on Macs with 16 GB or more.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro speed changed",
    "where": "settings.js:2716"
   },
@@ -25703,11 +25703,6 @@
    "text": "Where:",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list html",
    "where": "settings.js:2871"
-  },
-  "settings.with_a_16_gb_memory_limit": {
-   "text": "with a 16 GB memory limit",
-   "note": "Studio · in the Settings window and the models card · written by the code that handles pro draft fmt",
-   "where": "settings.js:2657"
   },
   "settings.working": {
    "text": "Working…",

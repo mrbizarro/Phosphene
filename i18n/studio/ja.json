@@ -5485,7 +5485,7 @@
     "settings.phosphene_is_doing_this_by": "Phosphene が自動で処理しています。完了すると、ここで生成が自動的に再開します。",
     "settings.pick_a_start_image_and": "開始画像と終了画像を選ぶと、モデルが間の動きを補完します。",
     "settings.pick_a_video_you_already": "レンダリング済みの動画を選ぶと、モデルが前後どちらかに時間を追加します。",
-    "settings.pick_fast_draft_on_the_speed_row": "速度の行で「高速ドラフト」を選ぶと、LTX-2.5 バランスのクリップが通常の約半分の時間で仕上がります。同じシーンの別テイクで、アイデア出しに向いています。5秒のクリップで計測: メモリ上限16 GBでは98秒が50秒に、64 GBのMacでは150秒が76秒になりました。メモリ16 GB以上のMac向けです。",
+    "settings.pick_fast_draft_on_the_speed_row": "速度の行で「高速ドラフト」を選ぶと、LTX-2.5 バランスのクリップが通常の約半分の時間で仕上がります。同じシーンの別テイクで、アイデア出しに向いています。M4 Max 64 GBでの5秒クリップ計測：150秒が76秒に。16 GB以上のMacで動作します。",
     "settings.please_tell_us_what_went": "うまくいかなかった点を1〜2文で教えてください ",
     "settings.priority_support": "優先サポート",
     "settings.pro_addon_getting_ready": "{feature}: この Studio で Pro を準備しています（初回のみのダウンロード）。1〜2 分で自動的に有効になります。",

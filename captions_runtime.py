@@ -30,6 +30,24 @@ def environment(state_dir, progress):
     return str(python)
 
 
+def _pythonpath(studio: Path) -> str:
+    """Put verified Pinokio Pro parts ahead of the Studio root so Smart captions
+    inside the isolated captions venv can import `_ps`, `pro_captions`, and
+    `pro_captions_engine`. Mac app installs already live inside the Pro pack."""
+    entries = []
+    try:
+        import distribution as _dist
+        if not _dist.is_mac_app():
+            import pro_parts
+            parts = pro_parts.installed()
+            if parts:
+                entries.append(parts)
+    except Exception:
+        pass
+    entries.append(str(studio))
+    return os.pathsep.join(entries)
+
+
 def run(request, directory, state_dir, ffmpeg, ffprobe, progress):
     python = environment(state_dir, progress)
     directory = Path(directory)
@@ -38,7 +56,7 @@ def run(request, directory, state_dir, ffmpeg, ffprobe, progress):
     source.write_text(json.dumps(request, ensure_ascii=False), encoding='utf-8')
     env = dict(os.environ)
     studio = Path(__file__).resolve().parent
-    env['PYTHONPATH'] = str(studio)
+    env['PYTHONPATH'] = _pythonpath(studio)
     env['PATH'] = os.pathsep.join([str(Path(ffmpeg).parent), str(Path(ffprobe).parent), env.get('PATH', '')])
     env['LTX_FFMPEG'] = str(ffmpeg)
     # Model caches belong to Phosphene's data folder, including on an external drive.

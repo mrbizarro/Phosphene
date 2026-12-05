@@ -2453,7 +2453,7 @@ async function proStatusRefresh() {
   crisperRender();
   proDraftRender();
   mingSpeedRender();
-  if (typeof renderH3Axes === 'function') { try { renderH3Axes(); } catch (_) {} }
+  if (typeof renderH3Axes === 'function') { try { renderH3Axes(); } catch (_) {} } if (typeof renderTierAxes === 'function') { try { renderTierAxes('ltx'); if (typeof updateDerived === 'function') updateDerived(); if (typeof updateShotSetupSummary === 'function') updateShotSetupSummary(); if (typeof updateBatchSummary === 'function') updateBatchSummary(); } catch (_) {} }
   return st;
 }
 
@@ -2574,7 +2574,7 @@ function mingSpeedRender() {
   box.checked = choice !== 'off';
   pill.title = st.reason === 'mac_too_small'
     ? T('settings.ming_speed_mac_small', 'Faster Ming-Image needs a 24 GB Mac or more; this render uses normal speed.')
-    : T('settings.ming_speed_on_title', 'Faster Ming-Image: on for Standard (1 MP) and High (4 MP) text-to-image.');
+    : T('settings.ming_speed_on_title', 'Faster Ming-Image: on for Standard (1 MP) and High (4 MP) text-to-image.'); if (typeof imgStudioUpdateEstimate === 'function') { try { imgStudioUpdateEstimate(); } catch (_) {} }
 }
 function mingSpeedChanged() {
   const box = document.getElementById('imgStudioMingProSpeed');
@@ -2654,10 +2654,10 @@ function proDraftFmt(sec, unitOf) {
   const n = Number(sec) || 0, big = Math.max(n, Number(unitOf) || 0);
   return big < 600 ? Math.round(n) + ' s' : Math.max(1, Math.round(n / 60)) + ' min';
 }
-const PRO_DRAFT_CLASS_LABEL = {resident: T('settings.on_a_64_gb_mac', 'on a 64 GB Mac'), streamed: T('settings.with_a_16_gb_memory_limit', 'with a 16 GB memory limit')};
+const PRO_DRAFT_CLASS_LABEL = {resident: T('settings.on_a_64_gb_mac', 'on a 64 GB Mac')};
 function proDraftMeasuredText(fd) {
   const rows = (fd && fd.measured) || {};
-  const parts = ['resident', 'streamed'].filter(k => rows[k]).map(k =>
+  const parts = ['resident'].filter(k => rows[k]).map(k =>
     T('settings.free_to_draft_where', '{free} to {draft} {where}', {free: proDraftFmt(rows[k].free_s), draft: proDraftFmt(rows[k].draft_s, rows[k].free_s), where: PRO_DRAFT_CLASS_LABEL[k] || ''}).trim());
   return parts.length ? T('settings.measured_on_a_5_second_clip', ' Measured on a 5-second clip: {parts}.', {parts: parts.join('; ')}) : '';
 }
@@ -2691,7 +2691,7 @@ function proDraftRender() {
 function proSpeedChanged() {
   const box = document.getElementById('proSpeedToggle');
   try { localStorage.setItem(PRO_SPEED_KEY, box.checked ? 'on' : 'off'); } catch (e) { /* this render only */ }
-  proSpeedRender();
+  proSpeedRender(); if (typeof renderTierAxes === 'function') { try { renderTierAxes('ltx'); if (typeof updateDerived === 'function') updateDerived(); if (typeof updateShotSetupSummary === 'function') updateShotSetupSummary(); if (typeof updateBatchSummary === 'function') updateBatchSummary(); } catch (_) {} }
 }
 
 // ---- What Pro turns on, shown where it applies ---------------------------------------------------
@@ -2713,7 +2713,7 @@ const PRO_FEATURES = [
     short: T('settings.ltx_faster_short_conditions', 'less waiting on LTX-2.5 Balanced clips in the Mac app, up to 10 seconds at 1024x576, without characters or styles.'),
     where: T('settings.beside_quality_on_ltx_2', 'Beside Quality, on LTX-2.5 Balanced') },
   { id: 'ltx-fast-draft', name: T('settings.fast_draft_in_half_the_time', 'Fast draft in half the time'),
-    line: T('settings.pick_fast_draft_on_the_speed_row', 'Pick Fast draft on the Speed row and an LTX-2.5 Balanced clip comes back in about half the time of a usual clip: a different take of the same scene, for trying ideas. Measured on a 5-second clip: 50 s instead of 98 s with a 16 GB memory limit, 76 s instead of 150 s on a 64 GB Mac. Macs with 16 GB or more.'),
+    line: T('settings.pick_fast_draft_on_the_speed_row', 'Pick Fast draft on the Speed row and an LTX-2.5 Balanced clip comes back in about half the time of a usual clip: a different take of the same scene, for trying ideas. Lab measurement on an M4 Max 64 GB for a 5-second clip: 76 s instead of 150 s. Works on Macs with 16 GB or more.'),
     short: T('settings.fast_draft_in_about_half_the_time', 'Fast draft in about half the time of a usual LTX clip, on Macs with 16 GB or more.'),
     where: T('settings.speed_row_fast_draft_on_ltx', 'Speed row, Fast draft, on LTX-2.5 Balanced') },
   { id: 'h3-flex-turbo', name: T('settings.faster_flex_turbo', 'Faster Flex Turbo'),

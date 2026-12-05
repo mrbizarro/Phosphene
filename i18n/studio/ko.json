@@ -5485,7 +5485,7 @@
     "settings.phosphene_is_doing_this_by": "Phosphene 앱이 이 작업을 알아서 하고 있어요. 끝나면 생성이 여기서 자동으로 이어져요.",
     "settings.pick_a_start_image_and": "시작 이미지와 끝 이미지를 고르면 모델이 그 사이의 움직임을 채워요.",
     "settings.pick_a_video_you_already": "이미 렌더링한 영상을 고르면 모델이 양쪽 끝에 시간을 더해요.",
-    "settings.pick_fast_draft_on_the_speed_row": "속도 행에서 빠른 초안을 고르면 LTX-2.5 균형 클립이 일반 클립의 절반 정도 시간에 완성돼요. 같은 장면의 다른 테이크라서 아이디어를 시험하기 좋아요. 5초 클립 기준: 메모리 한도 16 GB에서는 98초 대신 50초, 64 GB Mac에서는 150초 대신 76초예요. 메모리 16 GB 이상의 Mac에서 쓸 수 있어요.",
+    "settings.pick_fast_draft_on_the_speed_row": "속도 행에서 빠른 초안을 고르면 LTX-2.5 균형 클립이 일반 클립의 절반 정도 시간에 완성돼요. 같은 장면의 다른 테이크라서 아이디어를 시험하기 좋아요. M4 Max 64 GB에서 5초 클립 측정: 150초 대신 76초. 메모리 16 GB 이상 Mac에서 작동합니다.",
     "settings.please_tell_us_what_went": "무엇이 잘못됐는지 한두 문장으로 알려 주세요 ",
     "settings.priority_support": "우선 지원",
     "settings.pro_addon_getting_ready": "{feature}: 이 Studio에서 Pro를 준비하는 중입니다(한 번만 받는 다운로드). 1~2분 안에 저절로 켜집니다.",

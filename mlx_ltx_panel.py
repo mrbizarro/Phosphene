@@ -10452,18 +10452,21 @@ H3_LOWMEM_PEAK_PER_KROW_GIB = 0.22
 H3_REVOICE_DISK_BLOCKS_HELD = 4       # int8 in use + being read, + the bf16 copy (x2)
 H3_TRISTEP_DEFAULT_QUALITIES = H3_TRISTEP_QUALITIES
 # End-to-end wall clocks for TriStep cells, M4 Max, keyed (quality, length).
-# Keyed (quality, length, mode). All with the character + vh5tape LoRAs on top
-# and the full VAE decode (notes/h3-review/tristep-draft/run.out and
-# notes/h3-review/comfy-vae-tristep/REPORT.md):
-#   draft i2v   640×384  v01           3.0 min (panel queue, cold cache: 3.4)
-#   standard    768×448  v01 i2v 4.8 · t2v 4.9
-#   high       1024×576  gym i2v 9.0 · walk/v01 t2v 8.4
+# End-to-end wall clocks, M4 Max 64 GB, MLX 0.32.5, Q8 DiT, keyed (quality, length, mode).
+# Measured without user LoRAs on this hardware (2026-12-03/04):
+#   draft 5s    640x384  t2v 167.2 s (2.79 m) · i2v 187.6 s (3.13 m)
+#   standard 3s 768x448  t2v 150.6 s (2.51 m) · i2v 161.9 s (2.70 m)
+#   standard 5s 768x448  t2v 237.7 s (3.96 m) · i2v 277.2 s (4.62 m)
+#   high 5s    1024x576  t2v 478.7 s (7.98 m) · i2v 546.6 s (9.11 m)
 H3_TRISTEP_MEASURED_ETA: dict[tuple[str, str, str], tuple[float, str]] = {
-    ("draft", "5s", "i2v"): (3.0, "~3 min"),
-    ("standard", "5s", "i2v"): (4.8, "~5 min"),
-    ("standard", "5s", "t2v"): (4.9, "~5 min"),
-    ("high", "5s", "i2v"): (9.0, "~9 min"),
-    ("high", "5s", "t2v"): (8.4, "~8 min"),
+    ("draft", "5s", "t2v"): (2.79, "~3 min"),
+    ("draft", "5s", "i2v"): (3.13, "~3 min"),
+    ("standard", "3s", "t2v"): (2.51, "~3 min"),
+    ("standard", "3s", "i2v"): (2.70, "~3 min"),
+    ("standard", "5s", "t2v"): (3.96, "~4 min"),
+    ("standard", "5s", "i2v"): (4.62, "~5 min"),
+    ("high", "5s", "t2v"): (7.98, "~8 min"),
+    ("high", "5s", "i2v"): (9.11, "~9 min"),
 }
 
 # ---- lightx2v v1.3: Best at High on LightX2V's few-step adapter ---------------
@@ -10515,9 +10518,22 @@ H3_V13_LABEL = "High: faster Best (lightx2v v1.3)"
 H3_V13_CREDIT = ("lightx2v v1.3 by LightX2V (ModelTC). Code: Apache-2.0; "
                  "weights: MiniMax H3 Community License.")
 # End-to-end wall clocks, M4 Max 64 GB, keyed (quality, length, mode).
+# High 3s T2V: 454.7 s (7.58 m).
+# High 5s T2V: 865.4 s (14.42 m; kept at 14.5 within 0.5%).
+# High 5s I2V: 930.2 s & 953.3 s, mean 941.8 s = 15.70 m.
 H3_V13_MEASURED_ETA: dict[tuple[str, str, str], tuple[float, str]] = {
+    ("high", "3s", "t2v"): (7.58, "~8 min"),
     ("high", "5s", "t2v"): (14.5, "~15 min"),
+    ("high", "5s", "i2v"): (15.7, "~16 min"),
 }
+# Picture-to-video conditioning overhead vs text-to-video (measured across 5 matched T2V/I2V pairs:
+# Draft 5s 1.12, Standard 3s 1.08, Standard 5s 1.17, High 5s Quick 1.14, High 5s Best 1.09 -> 1.12).
+# Applied consistently to unmeasured I2V cells so I2V never prices below T2V on 3s, 10s, 15s, or Best.
+H3_I2V_OVERHEAD = 1.12
+# Shipped Pro speed-up on Mac app >= 36 GB (High 5s I2V Best v1.3):
+# measured 930.2 s Free -> 764.9 s Pro on M4 Max 64 GB.
+H3_PRO_HIGH_I2V_RATIO = round(764.9 / 930.2, 3)  # 0.822
+H3_PRO_HIGH_I2V_MIN_RAM_GB = 36.0
 
 # ---- Pika H3 Flex: Pika Labs' six-step H3 student, natively on Apple Silicon --
 # Pika H3 Flex running natively on Apple Silicon (MLX) - the first Mac port we know of.
@@ -10948,11 +10964,18 @@ H3_PRO_DRAFT_NOTE = ("A draft is a quick look at the shot: faces and fine detail
 # video, 124 frames, M4 Max 64 GB, nothing else on the GPU (28 Nov 2026; staging/
 # h3-two-drafts/RESULT.md in the project notes). Other Macs scale by _h3_speed_factor like
 # every other receipt; 3 s is priced from the 5 s receipt by frames (not measured).
+# End-to-end wall clocks of the two Pro drafts (M4 Max 64 GB, Q8 DiT, MLX 0.32.5):
+#   Ultra-fast 5s (512x288): 67.5 s T2V (1.13 m), 73.5 s I2V (1.23 m)
+#   Fast draft 5s (640x384): 103.4 s T2V (1.72 m), 111.1 s I2V (1.85 m)
+# Fixed non-denoise load/TE/audio/DWD cost is ~25 s (0.42 min), so 3 s scales only the denoise portion.
+H3_PRO_DRAFT_FIXED_MIN = 0.42
 H3_PRO_DRAFT_MEASURED: dict[tuple[str, str], tuple[float, str]] = {
-    # 61.3 s wall (2 forwards x 21.4 s), max resident 24.2 GB.
-    (h3_drafts.ULTRA, "5s"): (1.02, "~1 min"),
-    # 96.1 s wall (2 forwards x 38.0 s), max resident 23.6 GB.
-    (h3_drafts.FAST, "5s"): (1.6, "~2 min"),
+    (h3_drafts.ULTRA, "5s"): (1.13, "~1 min"),
+    (h3_drafts.FAST, "5s"): (1.72, "~2 min"),
+}
+H3_PRO_DRAFT_MEASURED_I2V: dict[tuple[str, str], tuple[float, str]] = {
+    (h3_drafts.ULTRA, "5s"): (1.23, "~1 min"),
+    (h3_drafts.FAST, "5s"): (1.85, "~2 min"),
 }
 H3_PRO_DRAFT_LENGTHS = ("3s", "5s")
 
@@ -11021,10 +11044,11 @@ H3_FWD_REF_SEC = 126.0            # measured s/forward at the reference canvas
 # stops being fitted to a measured point and the model quietly starts lying.
 H3_FWD_FAR_W, H3_FWD_FAR_H = 1344, 768
 H3_FWD_FAR_SEC = 315.0
-# Of the 131 s of fixed cost measured at 1024×576/124f, 90.5 s was the VAE
-# decode; the rest is the staged weight load and does not scale with the canvas.
-H3_LOAD_SEC = 40.5
-H3_DECODE_SEC_PER_PX_FRAME = 90.5 / float(H3_REF_W * H3_REF_H * H3_REF_FRAMES)
+# Fixed non-denoise cost on Q8 DiT / MLX 0.32.5 (measured 2026-12-03):
+#   ~20 s staged weight load + text encode + audio VAE + mux (constant per window)
+#   + Video VAE decode: 76.8 s at High 1024x576x124 (40.8 s at Std 768x448x124, linear in px*frames).
+H3_LOAD_SEC = 20.0
+H3_DECODE_SEC_PER_PX_FRAME = 76.8 / float(H3_REF_W * H3_REF_H * H3_REF_FRAMES)
 # Past this, an estimate stops being "how long until I can look at it" and starts
 # being "queue it and walk away". Same threshold the old 15 s / dense tiers used.
 ETA_BATCH_MIN = 25.0
@@ -11063,9 +11087,15 @@ def _h3_packed_rows(w: int, h: int, frames: int) -> int:
     return int(round((H3_ROWS_REF - H3_ROWS_AUDIO) * scale + H3_ROWS_AUDIO))
 
 
-# Exponent of the seconds-per-forward power law, fitted to the two ENDS of the
-# measured range rather than typed. Derived here so the two anchors above stay
-# the only numbers anyone has to edit when a new canvas gets measured.
+# Transformer forward cost on M4 Max 64 GB (Q8 DiT, MLX 0.32.5):
+#   sec/fwd(R) = H3_FWD_C0 + H3_FWD_C1 * R + H3_FWD_C2 * R^2, where R = rows / 1000.
+# Linear GEMM/MLP cost dominates at small canvases (3s, Draft) while quadratic attention
+# dominates at High/Native; a pure power law fitted only to High and Native underpredicted
+# Draft 5s by -20% and 3s by ~35%. Fitted to 5.0.111 measured step times:
+#   Draft 5s (10.2k) 38.8 s, Standard 5s (13.8k) 59.3 s, High 5s (22.9k) 128.4 s, Native 5s (39.3k) 315.0 s.
+H3_FWD_C0 = 2.0482
+H3_FWD_C1 = 2.0754
+H3_FWD_C2 = 0.14985
 H3_FWD_EXPONENT = (
     math.log(H3_FWD_FAR_SEC / H3_FWD_REF_SEC)
     / math.log(_h3_packed_rows(H3_FWD_FAR_W, H3_FWD_FAR_H, H3_REF_FRAMES)
@@ -11075,7 +11105,8 @@ H3_FWD_EXPONENT = (
 
 def _h3_forward_seconds(rows: int) -> float:
     """Seconds for ONE denoise forward at this sequence length."""
-    return H3_FWD_REF_SEC * (max(1, int(rows)) / float(H3_ROWS_REF)) ** H3_FWD_EXPONENT
+    r = max(1, int(rows)) / 1000.0
+    return H3_FWD_C0 + H3_FWD_C1 * r + H3_FWD_C2 * r * r
 
 
 def _h3_fixed_seconds(w: int, h: int, window_frames: int) -> float:
@@ -11095,10 +11126,14 @@ def _h3_fixed_seconds(w: int, h: int, window_frames: int) -> float:
 # 300, M1 Ultra 420, M4 Pro/M3 Max 600, M1 Max 900. Before this table an M4 Pro
 # was promised the M4 Max number and saw "~30 s left" for forty minutes.
 # Unknown chips price as an M4 Max (factor 1.0), as before.
+# Render speed by chip CLASS relative to the M4 Max 64 GB baseline.
+# Calibrated against the 5.0.79–5.0.86 real-Mac fleet table in CAPABILITIES.md
+# (5+ Macs per row across 28 chip/RAM classes) and assets/pro/pro-speed.json (3,228 Macs).
 HW_SPEED_FACTOR_LTX = {
-    "M5 Max": 0.35, "M3 Ultra": 0.5, "M5 Pro": 0.65, "M2 Ultra": 0.7, "M1 Ultra": 0.85,
-    "M2 Max": 1.0, "M4 Max": 1.0, "M3 Max": 1.2, "M5": 1.35, "M1 Max": 1.7, "M4 Pro": 1.7,
-    "M4": 2.3, "M3 Pro": 2.8, "M2 Pro": 2.8, "M1 Pro": 3.3, "M1": 4.2, "M2": 5.0, "M3": 5.0,
+    "M5 Max": 0.49, "M3 Ultra": 0.75, "M5 Pro": 1.05, "M2 Ultra": 1.15, "M1 Ultra": 1.30,
+    "M4 Max": 1.00, "M3 Max": 1.65, "M2 Max": 1.75,
+    "M5": 2.25, "M4 Pro": 2.15, "M1 Max": 2.30, "M3 Pro": 2.85, "M2 Pro": 3.85,
+    "M1 Pro": 3.85, "M4": 5.35, "M1": 7.80, "M2": 7.80, "M3": 10.80,
 }
 # H3-03: field data (one user's fleet read, M5 Pro 48 GB) put Best at 1.29-1.34x
 # the panel's own Best estimate, flat across three cells — the ratio to Fast
@@ -11106,9 +11141,11 @@ HW_SPEED_FACTOR_LTX = {
 # median that lumped M5 Pro in with M5 Max) was the miscalibration, not the
 # render. Raised toward the measured ~0.78-0.8; still coarse (one install), so
 # _eta_calibration_factor (below) is what corrects it further on THIS Mac.
-HW_SPEED_FACTOR_H3 = {**HW_SPEED_FACTOR_LTX,
+HW_SPEED_FACTOR_H3 = {
     "M5 Max": 0.4, "M5 Pro": 0.8, "M3 Ultra": 0.7, "M2 Ultra": 1.0, "M1 Ultra": 1.4,
-    "M4 Pro": 2.0, "M3 Max": 2.0, "M1 Max": 3.0}
+    "M2 Max": 1.0, "M4 Max": 1.0, "M3 Max": 2.0, "M5": 1.35, "M1 Max": 3.0, "M4 Pro": 2.0,
+    "M4": 2.3, "M3 Pro": 2.8, "M2 Pro": 2.8, "M1 Pro": 3.3, "M1": 4.2, "M2": 5.0, "M3": 5.0,
+}
 
 
 def _hw_speed_factor(engine: str = "ltx") -> float:
@@ -12349,19 +12386,21 @@ def h3_lowram_chain_note(windows: int, ram_gb: float | None = None) -> str:
     return H3_TIER_LOWRAM_CHAIN_NOTE.format(ram=int(round(ram)))
 
 
-# VC-01: LTX had no equivalent of _h3_ram_factor — every estimate scaled by
-# chip alone, so a 16 GB Mac (which LOW_RAM_STREAM pushes onto a slower,
-# disk-streamed DiT load — see LOW_RAM_STREAM_RAM_GB above) was priced as if
-# it were a 64 GB one running the identical chip. Same shape as H3's factor:
-# one number, applied once, replaced entirely by an explicit override.
-LTX_LOWRAM_FACTOR = 1.3
+# VC-01 / 5.0.111 fleet audit: real-Mac fleet rows in CAPABILITIES.md show almost
+# flat times between 16 GB, 24 GB, and 32 GB on the same chip at 768x448 (M1 Pro 16 vs 32 GB
+# both 5-7 min; M4 16 vs 24 GB both 7-10 min; M5 16 vs 24 vs 32 GB all 3-4 min). The old 1.3x
+# penalty double-counted streaming overhead already present in per-chip timings.
+LTX_LOWRAM_FACTOR = 1.05
+# Binned 36 GB M4 Max (32-core GPU / 410 GB/s vs 40-core / 546 GB/s on 48/64/128 GB M4 Max):
+# CAPABILITIES fleet (5 Macs: 2-3 min at 768x448) and pro-speed.json (8 Macs, 195 renders:
+# 220 s vs 152 s = 1.45x).
+LTX_M4_MAX_36GB_FACTOR = 1.60
 
 
 def _ltx_ram_factor(ram_gb: float | None = None) -> float:
     """How much slower than the resident-weights lane LTX runs on this Mac's
-    LOW_RAM_STREAM lane (1.0 above LOW_RAM_STREAM_RAM_GB). Same override
-    contract as _h3_ram_factor: an explicit PHOSPHENE_SPEED_FACTOR is a
-    TOTAL factor and replaces this."""
+    LOW_RAM_STREAM lane (1.0 above LOW_RAM_STREAM_RAM_GB), plus the binned 36 GB
+    M4 Max GPU tier. An explicit PHOSPHENE_SPEED_FACTOR replaces this."""
     raw = (os.environ.get("PHOSPHENE_SPEED_FACTOR") or "").strip()
     if raw:
         try:
@@ -12370,9 +12409,13 @@ def _ltx_ram_factor(ram_gb: float | None = None) -> float:
         except ValueError:
             pass
     ram = float(SYSTEM_RAM_GB if ram_gb is None else ram_gb)
-    if ram <= 0 or ram > LOW_RAM_STREAM_RAM_GB:
+    if ram <= 0:
         return 1.0
-    return LTX_LOWRAM_FACTOR
+    if ram <= LOW_RAM_STREAM_RAM_GB:
+        return LTX_LOWRAM_FACTOR
+    if 30.0 <= ram <= 40.0 and _hw_chip_family() == "M4 Max":
+        return LTX_M4_MAX_36GB_FACTOR
+    return 1.0
 
 
 def _ltx_speed_factor() -> float:
@@ -12970,16 +13013,22 @@ def _build_h3_tiers() -> dict[str, dict]:
                     "tristep_default": q["key"] in H3_TRISTEP_DEFAULT_QUALITIES,
                     "tristep_forwards": windows * H3_TRISTEP_FORWARDS,
                 }
-                # T2V and I2V priced separately where a receipt says they differ;
-                # the model (no mode term) covers the rest.
+                # T2V and I2V priced separately: direct measurement first, then chained
+                # 5s anchor (strictly linear in windows for 10s/15s), then physics model
+                # (with measured I2V conditioning overhead for i2v).
+                base_q = "draft" if q.get("fast_hd") else q["key"]
                 for mode_key, suffix in (("t2v", ""), ("i2v", "_i2v")):
-                    m_min, m_eta, m_meas = tri_min, _fmt_eta(tri_min), False
-                    # Fast HD's H3 half IS a Draft-canvas Fast render.
-                    hit = H3_TRISTEP_MEASURED_ETA.get(
-                        ("draft" if q.get("fast_hd") else q["key"], ln["key"], mode_key))
+                    mode_scale = H3_I2V_OVERHEAD if mode_key == "i2v" else 1.0
+                    m_min, m_eta, m_meas = tri_min * mode_scale, _fmt_eta(tri_min * mode_scale), False
+                    hit = H3_TRISTEP_MEASURED_ETA.get((base_q, ln["key"], mode_key))
                     if hit:
                         m_min, m_meas = hit[0] * hw, True
                         m_eta = hit[1] if hw == 1.0 else _fmt_eta(m_min)
+                    elif windows > 1:
+                        hit5 = H3_TRISTEP_MEASURED_ETA.get((base_q, "5s", mode_key))
+                        if hit5:
+                            m_min = hit5[0] * windows * hw
+                            m_eta = _fmt_eta(m_min)
                     tristep["tristep_min" + suffix] = round(m_min, 2)
                     tristep["tristep_eta" + suffix] = m_eta
                     tristep["tristep_measured" + suffix] = m_meas
@@ -13007,16 +13056,43 @@ def _build_h3_tiers() -> dict[str, dict]:
             v13 = {}
             if (q["key"] in H3_V13_QUALITIES and not ln["dense"]
                     and not q.get("fast_hd")):
-                v_min = min(eta_min, h3_estimate_minutes(
+                v_base = min(eta_min, h3_estimate_minutes(
                     w, h, window_frames, windows, H3_V13_FORWARDS) * H3_V13_FORWARD_COST)
-                v_eta, v_meas = _fmt_eta(v_min), False
+                v_min, v_eta, v_meas = v_base, _fmt_eta(v_base), False
                 hit = H3_V13_MEASURED_ETA.get((q["key"], ln["key"], "t2v"))
                 if hit:
                     v_min, v_meas = hit[0] * hw, True
                     v_eta = hit[1] if hw == 1.0 else _fmt_eta(v_min)
+                elif windows > 1:
+                    hit5 = H3_V13_MEASURED_ETA.get((q["key"], "5s", "t2v"))
+                    if hit5:
+                        v_min = hit5[0] * windows * hw
+                        v_eta = _fmt_eta(v_min)
+                # Separate I2V anchor (High 5s I2V measured 15.7 min Free vs 14.5 min T2V).
+                v_i2v_min, v_i2v_meas = v_min * H3_I2V_OVERHEAD, False
+                v_i2v_eta = _fmt_eta(v_i2v_min)
+                hit_i2v = H3_V13_MEASURED_ETA.get((q["key"], ln["key"], "i2v"))
+                if hit_i2v:
+                    v_i2v_min, v_i2v_meas = hit_i2v[0] * hw, True
+                    v_i2v_eta = hit_i2v[1] if hw == 1.0 else _fmt_eta(v_i2v_min)
+                elif windows > 1:
+                    hit5_i2v = H3_V13_MEASURED_ETA.get((q["key"], "5s", "i2v"))
+                    if hit5_i2v:
+                        v_i2v_min = hit5_i2v[0] * windows * hw
+                        v_i2v_eta = _fmt_eta(v_i2v_min)
                 v13 = {"v13_min": round(v_min, 2), "v13_eta": v_eta,
-                       "v13_measured": v_meas, "v13_steps": H3_V13_STEPS,
+                       "v13_measured": v_meas,
+                       "v13_min_i2v": round(v_i2v_min, 2), "v13_eta_i2v": v_i2v_eta,
+                       "v13_measured_i2v": v_i2v_meas,
+                       "v13_steps": H3_V13_STEPS,
                        "v13_forwards": windows * H3_V13_FORWARDS}
+                # Shipped live 5.0.111 Pro speed-up (h3_high_i2v_1): High 5s I2V Best v1.3
+                # on Macs with >= 36 GB (measured 930.2 s -> 764.9 s, ratio 0.822).
+                if (q["key"] == "high" and ln["key"] == "5s"
+                        and float(SYSTEM_RAM_GB or 0) >= H3_PRO_HIGH_I2V_MIN_RAM_GB):
+                    v_pro = round(v_i2v_min * H3_PRO_HIGH_I2V_RATIO, 2)
+                    v13["v13_min_i2v_pro"] = v_pro
+                    v13["v13_eta_i2v_pro"] = _fmt_eta(v_pro)
             # Pika H3 Flex prices every cell it renders on (h3_cell_takes_flex):
             # 6 forwards at about v1.3's per-forward cost. `takes_flex` is the
             # same rule handed to the browser, which greys every cell Flex
@@ -13046,17 +13122,30 @@ def _build_h3_tiers() -> dict[str, dict]:
                     t_eta = hit[1] if hw == 1.0 else _fmt_eta(t_min)
                 flex.update({"flex_turbo_min": round(t_min, 2), "flex_turbo_eta": t_eta,
                              "flex_turbo_measured": t_meas})
+            eta_min_i2v = eta_min * H3_I2V_OVERHEAD
+            eta_i2v = _fmt_eta(eta_min_i2v)
             if q.get("pro_draft"):
-                # Priced from its own receipt, never from the full-sampler model (two forwards
-                # and a small decoder are not what that model describes).
-                hit = H3_PRO_DRAFT_MEASURED.get((q["key"], ln["key"]))
-                base = H3_PRO_DRAFT_MEASURED.get((q["key"], "5s"))
-                if hit:
-                    eta_min, eta_measured = hit[0] * hw, True
-                    eta = hit[1] if hw == 1.0 else _fmt_eta(eta_min)
-                elif base:
-                    eta_min, eta_measured = base[0] * hw * frames / 124.0 * windows, False
-                    eta = _fmt_eta(eta_min)
+                # Priced from its own pi-H3 1.5 receipt, never from the full-sampler model.
+                # Non-5s lengths scale only the denoise portion per window (keeping fixed
+                # TE/load/audio unscaled) and multiply by windows once (never frames/124 * windows).
+                def _pro_draft_price(table):
+                    h_d = table.get((q["key"], ln["key"]))
+                    b_d = table.get((q["key"], "5s"))
+                    if h_d:
+                        m = h_d[0] * hw
+                        return m, (h_d[1] if hw == 1.0 else _fmt_eta(m)), True
+                    if b_d:
+                        r_win = _h3_packed_rows(w, h, window_frames)
+                        r_5s = max(1, _h3_packed_rows(w, h, 124))
+                        fixed_part = min(H3_PRO_DRAFT_FIXED_MIN, b_d[0] * 0.5)
+                        denoise_part = max(0.0, b_d[0] - fixed_part)
+                        per_win = fixed_part + denoise_part * (r_win / float(r_5s))
+                        m = per_win * windows * hw
+                        return m, _fmt_eta(m), False
+                    return eta_min, eta, False
+
+                eta_min, eta, eta_measured = _pro_draft_price(H3_PRO_DRAFT_MEASURED)
+                eta_min_i2v, eta_i2v, _ = _pro_draft_price(H3_PRO_DRAFT_MEASURED_I2V)
                 steps, forwards = 3, windows * 2
             spec = f"{w}×{h} · {frames}f"
             if windows > 1:
@@ -13085,6 +13174,7 @@ def _build_h3_tiers() -> dict[str, dict]:
                 "aspect": q["aspect"], "wide": q["wide"],
                 "spec": f"{spec} · {q['aspect']}",
                 "eta": eta, "eta_min": round(eta_min, 2),
+                "eta_i2v": eta_i2v, "eta_min_i2v": round(eta_min_i2v, 2),
                 "eta_measured": eta_measured,
                 "turbo_eta": turbo_eta, "turbo_min": round(turbo_min, 2),
                 "turbo_forwards": windows * H3_TURBO_FORWARDS,
@@ -13143,8 +13233,47 @@ _FLEET_SOURCE_RANK = {"cell": 0, "cell_scaled": 1, "chip_ram_tier": 2,
                       "ram_tier_scaled": 6, "model": 7}
 
 
+def _fleet_range_is_trustworthy(fr: dict | None, anchor_min: float | None, *, measured: bool = False) -> bool:
+    """Reject stale/thin/over-wide fleet buckets that contradict current measured physics.
+
+    fleet_timings.json (Oct 14, bucket_lower_edge, min_n_to_ship=3) predates v1.3, pi-H3 1.5,
+    MLX 0.32.5, and LTX +ltx25.9 and has n=3 rows (e.g. native_15s ~45 min vs 136 min) and
+    coarse buckets (e.g. 4-10 min for 4.14 min High). Keep a fleet range only when it has
+    at least 5 samples, agrees with the current measured/calibrated anchor (+/-10% when the
+    cell itself has a direct measurement, +/-15% otherwise), and isn't an overly wide bucket."""
+    if not isinstance(fr, dict):
+        return False
+    try:
+        a = float(anchor_min)
+        n = int(fr.get("n") or 0)
+        p25 = float(fr.get("p25_min"))
+        p50 = float(fr.get("p50_min"))
+        p75 = float(fr.get("p75_min"))
+    except (TypeError, ValueError):
+        return False
+    if n < 5 or not all(math.isfinite(x) for x in (a, p25, p50, p75)):
+        return False
+    if a <= 0 or not (0 < p25 <= p50 <= p75):
+        return False
+    tol = 0.10 if measured else 0.15
+    ratio = p50 / a
+    if ratio < (1.0 - tol) or ratio > (1.0 + tol):
+        return False
+    if (p75 / p25) > 1.75:
+        return False
+    return True
+
+
 def _reconcile_h3_fleet_ranges(cell: dict) -> None:
-    """Keep H3 Fast / v1.3 / Best fleet estimates consistent on this Mac."""
+    """Keep H3 Fast / v1.3 / Best fleet estimates honest and consistent on this Mac."""
+    # First guard every H3 cell (including Native and 10s single-pass) against stale or
+    # thin fleet buckets that contradict the measured 5.0.111 anchors/physics model.
+    for fk, anchor_key, meas_key in (("fleet_range", "eta_min", "eta_measured"),
+                                     ("fleet_range_fast", "tristep_min", "tristep_measured"),
+                                     ("fleet_range_v13", "v13_min", "v13_measured")):
+        if fk in cell and not _fleet_range_is_trustworthy(
+                cell.get(fk), cell.get(anchor_key), measured=bool(cell.get(meas_key))):
+            cell.pop(fk, None)
     if cell.get("fast_hd") or cell.get("tristep_min") is None:
         return
     hw = _h3_speed_factor(int(cell.get("chain_windows") or 1))
@@ -13613,8 +13742,12 @@ LTX_MEASURED_ETA: dict[tuple[str, str, str, str], tuple[float, str]] = {
     # Quick ≈ Balanced at 5 s: per-forward and decode floors dominate at
     # 640×448 (measured 123 s denoise vs 58 s modelled), which is exactly why
     # these are measured rather than trusted to the power law.
-    ("ltx25", "quick",    "5s", "q4"): (2.70, "~3 min"),   # 161.8 s bench
-    ("ltx25", "balanced", "5s", "q4"): (2.71, "~3 min"),   # 162.5 s bench
+    # Distilled Q4 5s cells on M4 Max 64 GB (+ltx25.9, 5.0.111):
+    #   quick 5s (640x448): CAPABILITIES 6-Mac fleet 1-1.5 min (midpoint 1.25 m)
+    #   balanced 5s (1024x576): pro-speed.json 34-Mac 152 s (2.53 m), 5.0.111 smoke 160.3 s
+    #   standard 5s (1280x704): 230.1 s (3.84 m) bench
+    ("ltx25", "quick",    "5s", "q4"): (1.32, "~1 min"),   # ~79 s (CAPABILITIES 6-Mac 1-1.5 m)
+    ("ltx25", "balanced", "5s", "q4"): (2.53, "~3 min"),   # 152 s (pro-speed.json / +ltx25.9)
     ("ltx25", "standard", "5s", "q4"): (3.84, "~4 min"),   # 230.1 s bench
     # THE PACK IS PART OF THE KEY, SO BOTH PACKS CAN BE MEASURED.
     #
@@ -14170,15 +14303,30 @@ def _build_ltx_tiers() -> dict[str, dict]:
             # identically (VC-12), and the tier table is shared across both.
             fleet = fleet_calibrated_range("ltx", "t2v", q["key"], frames,
                                            speed="")
-            if fleet:
+            if fleet and _fleet_range_is_trustworthy(fleet, eta_min):
                 tiers[key]["fleet_range"] = fleet
-            # Pro Fast draft on this Mac: the fleet's own times for this cell times the MEASURED
-            # Fast draft ratio for this Mac's class (pro_speedup.py). Only where that ratio was
-            # measured (Balanced, 5 s); the Speed row shows it to a Pro member with Fast draft on.
+            # Pro speed-up (ltx-faster, Mac app): measured on M4 Max 64 GB (+ltx25.9):
+            # 5s Balanced 138.7 s -> 108.6 s (0.783 warm) & 152 s -> 113 s (0.743 fleet);
+            # ~20% faster on 10s (pro_speedup.py).
+            ok, _ = pro_speedup.wanted(
+                toggle="on", version=version_id, quality=q["key"], mode="t2v",
+                added_styles=False, character=False, hdr=False, inspire=False,
+                schedule_preset="", fps=24.0, frames=frames, width=w, height=h,
+                windows=False,
+            )
+            if ok:
+                _pro_r = 0.76 if frames <= 121 else 0.80
+                _pro_min = round(eta_min * _pro_r, 2)
+                tiers[key]["pro_speed_min"] = _pro_min
+                tiers[key]["pro_speed_eta"] = _fmt_eta(_pro_min)
+            # Pro Fast draft on this Mac: this cell's time times the MEASURED Fast draft ratio
+            # for this Mac's class (pro_speedup.py). Computed from eta_min directly (not gated
+            # on fleet_range) so Pro Fast draft always shows its measured faster time.
             _dr = pro_speedup.draft_ratio(pro_speedup.mac_class(low_ram_streaming_enabled()), frames)
-            if fleet and _dr and q["key"] == "balanced":
-                tiers[key]["pro_draft_eta"] = _fmt_eta_range(round(fleet["p25_min"] * _dr, 2),
-                                                             round(fleet["p75_min"] * _dr, 2))
+            if _dr and q["key"] == "balanced":
+                _pdr_min = round(eta_min * _dr, 2)
+                tiers[key]["pro_draft_min"] = _pdr_min
+                tiers[key]["pro_draft_eta"] = _fmt_eta(_pdr_min)
     return tiers
 
 
@@ -14716,9 +14864,17 @@ def job_recipe_minutes(params: dict, *, calibration: bool = False) -> tuple[str,
         elif p.get("h3_flex_turbo") and cell.get("flex_turbo_min") is not None:
             minutes = cell.get("flex_turbo_min")
         elif p.get("h3_v13") and cell.get("v13_min") is not None:
-            # lightx2v v1.3 on Best at High: its own measured number, so a
-            # 15-minute recipe never calibrates against the 33-minute one.
-            minutes = cell.get("v13_min")
+            # lightx2v v1.3 on Best at High: its own measured number, per mode, and
+            # with the shipped Pro High 5s I2V speed-up where it applies.
+            if _job_i2v(p):
+                pro = bool(pro_status().get("active"))
+                if (not calibration and cell.get("v13_min_i2v_pro") is not None
+                        and _dist.is_mac_app() and pro):
+                    minutes = cell.get("v13_min_i2v_pro")
+                else:
+                    minutes = cell.get("v13_min_i2v") or cell.get("v13_min")
+            else:
+                minutes = cell.get("v13_min")
         elif pinned:
             if calibration:
                 return None        # a workload no cell prices (Codex H3-4)
@@ -14727,7 +14883,9 @@ def job_recipe_minutes(params: dict, *, calibration: bool = False) -> tuple[str,
             minutes = (win * fwd * float(cell.get("per_forward_sec") or 0)
                        + win * float(cell.get("fixed_sec") or 0)) / 60.0
         else:
-            minutes = cell.get("eta_min")
+            minutes = (cell.get("eta_min_i2v")
+                       if _job_i2v(p) and cell.get("eta_min_i2v") is not None
+                       else cell.get("eta_min"))
         return ("h3", float(minutes)) if minutes else None
     if engine != "ltx":
         return None
@@ -14764,10 +14922,33 @@ def job_recipe_minutes(params: dict, *, calibration: bool = False) -> tuple[str,
     if not cell or not cell.get("eta_min"):
         return None
     minutes = float(cell["eta_min"])
-    if str(p.get("schedule_preset") or "").strip().lower() == "fast":
+    sched = str(p.get("schedule_preset") or "").strip().lower()
+    if sched == "fast":
         if cell.get("fast_min") is None:
             return None
         minutes = float(cell["fast_min"])
+        if not calibration and cell.get("pro_draft_min") is not None:
+            elig = ltx_speedup_eligible(
+                p, mode=mode, quality=str(cell.get("quality") or ""),
+                width=int(width or cell["width"]), height=int(height or cell["height"]),
+                frames=frames, fps=float(p.get("frame_rate") or p.get("fps") or 24.0),
+                added_styles=bool(p.get("loras") or p.get("lora") or p.get("style_lora")),
+                character=bool(p.get("character") or p.get("character_id")),
+                windows=str(p.get("long_mode") or "native") != "native",
+            )
+            if elig == "draft":
+                minutes = float(cell["pro_draft_min"])
+    elif not calibration and cell.get("pro_speed_min") is not None:
+        elig = ltx_speedup_eligible(
+            p, mode=mode, quality=str(cell.get("quality") or ""),
+            width=int(width or cell["width"]), height=int(height or cell["height"]),
+            frames=frames, fps=float(p.get("frame_rate") or p.get("fps") or 24.0),
+            added_styles=bool(p.get("loras") or p.get("lora") or p.get("style_lora")),
+            character=bool(p.get("character") or p.get("character_id")),
+            windows=str(p.get("long_mode") or "native") != "native",
+        )
+        if elig == "on":
+            minutes = float(cell["pro_speed_min"])
     if calibration:
         if (str(p.get("long_mode") or "native") != "native"
                 or str(p.get("temporal_mode") or "native") != "native"
@@ -20057,6 +20238,9 @@ MING_PEAK_GB = {"standard": 14.8, "high": 16.5}
 MING_LOWMEM_PEAK_GB = {"standard": 5.1, "high": 16.5}
 MING_MEASURED_ETA = {"standard": 71, "high": 297}
 MING_LOWMEM_ETA = {"standard": 82, "high": 297}
+# Measured Pro Ming speed-up on M4 Max 64 GB (pro_perks.json ming-design-faster:
+# 43 s Standard vs 96 s dense, 4m30s = 270 s High vs 5m45s).
+MING_PRO_MEASURED_ETA = {"standard": 43, "high": 270}
 MING_FULL_MAX_RAM_GB = 18.5
 _ming_dl_lock = threading.Lock()
 _ming_dl_state: dict = {}
@@ -20235,6 +20419,8 @@ def ming_engine_rows() -> list[dict]:
         if len(observed) >= 2:
             sec = round(sum(max(1.0, el / max(1, n)) for (n, el) in observed) / len(observed), 1)
             samples = f"observed-{len(observed)}"
+        pro_ming_on = bool(ming_pro_speed_status().get("available"))
+        pro_sec = round(float(MING_PRO_MEASURED_ETA[tier]) * _hw_speed_factor("ltx"), 1) if pro_ming_on else None
         eta_txt = f"~{int(round(sec))} s" if sec < 90 else _h3image_eta_text(sec)
         mp_txt = "1 MP" if tier == "standard" else "4 MP"
         rows.append({
@@ -20242,7 +20428,8 @@ def ming_engine_rows() -> list[dict]:
             "cached": bool(status["downloaded"]), "ram_need_gb": round(float(need), 1),
             "mac_gb_needed": int(mac_gb), "fits_mac": bool(fits), "partial": False, "partial_gb": 0,
             "family_installed": bool(status["supported"]),
-            "download_gb": MING_DOWNLOAD_GB, "sec_per_image": sec, "cold_start_sec": 0.0,
+            "download_gb": MING_DOWNLOAD_GB, "sec_per_image": sec, "pro_sec_per_image": pro_sec,
+            "cold_start_sec": 0.0,
             "samples_source": samples, "gated": False, "megapixels": MING_TIERS[tier],
             "version_label": f"{MING_NAME} — {tier.capitalize()} ({mp_txt}, {eta_txt})",
             "license": MING_LICENSE, "label": MING_LABEL, "credit": MING_CREDIT,
@@ -29305,9 +29492,27 @@ _ANALYTICS_PRO_PROFILE_MAP = {
     "pro": "pro",
     "pro_fast_draft": "pro_fast_draft",
     "ming_faster": "ming_faster",
+    "h3_high_i2v": "h3_high_i2v",
+    "h3_pro_d1": "h3_pro_d1",
+    "h3_pro_stacked": "h3_pro_stacked",
+    "h3_flex_turbo": "h3_flex_turbo",
+    "h3_fast_draft": "h3_fast_draft",
+    "h3_ultra_draft": "h3_ultra_draft",
+    "h3_remake_exact": "h3_remake_exact",
+    "h3_remake_fast": "h3_remake_fast",
+    "h3_references": "h3_references",
+    "ph3image_fast": "ph3image_fast",
+    "revoice": "revoice",
     "none": "none",
 }
-_ANALYTICS_PRO_PROFILES = frozenset({"none", "pro", "pro_fast_draft", "ming_faster"})
+_ANALYTICS_PRO_FEATURE_PROFILES = frozenset({"h3_references", "revoice"})
+_ANALYTICS_PRO_PROFILES = frozenset({
+    "none", "pro", "pro_fast_draft", "ming_faster",
+    "h3_high_i2v", "h3_pro_d1", "h3_pro_stacked",
+    "h3_flex_turbo", "h3_fast_draft", "h3_ultra_draft",
+    "h3_remake_exact", "h3_remake_fast", "h3_references",
+    "ph3image_fast", "revoice",
+})
 _ANALYTICS_NON_LTX_RENDER_MODES = frozenset({
     "train", "music", "speech", "image",
     "revoice", "revoice_detect", "voice_prepare", "voice_train",
@@ -29318,18 +29523,23 @@ _ANALYTICS_NON_LTX_RENDER_MODES = frozenset({
 def _analytics_has_pro_speedup_receipt(engine: str, mode: str) -> bool:
     """Only engines with a real runtime execution receipt emit pro_speedup /
     pro_fast_draft / pro_profile on Pro render_completed. Engines without a
-    runtime receipt (such as H3 and other image engines) omit these fields
-    rather than reporting an unobserved execution state as Free speed."""
+    runtime receipt omit these fields rather than reporting an unobserved
+    execution state as Free speed."""
     if engine == "ming":
         return mode == "image"
+    if engine == "ph3image":
+        return mode == "image"
+    if engine == "h3":
+        return mode in ("t2v", "i2v", "remake")
     if engine == "ltx":
-        return mode not in _ANALYTICS_NON_LTX_RENDER_MODES
+        return mode == "revoice" or mode not in _ANALYTICS_NON_LTX_RENDER_MODES
     return False
 
 
 def _analytics_pro_render_props(job: dict, p: dict) -> dict:
     """Coarse Pro speed-up signals for `render_completed` on Pro edition renders
-    for engines with a runtime execution receipt (LTX video, Ming-Image).
+    for engines with a runtime execution receipt (LTX video, Hailuo H3,
+    Ming-Image, P-H3-Image, Re-voice).
 
     Reads only server-stamped execution flags (`p["pro_speedup"]` / `job["pro_speedup_ran"]`,
     `p["pro_fast_draft_ran"]` / `job["pro_fast_draft_ran"]`, and allowlisted `p["pro_profile"]`),
@@ -29358,6 +29568,9 @@ def _analytics_pro_render_props(job: dict, p: dict) -> dict:
             profile = mapped
         else:
             profile = "pro_fast_draft" if fast_draft else "pro"
+    elif mapped in _ANALYTICS_PRO_FEATURE_PROFILES:
+        fast_draft = False
+        profile = mapped
     elif mapped and mapped != "none" and p.get("pro_speedup") is not False:
         speedup = True
         profile = mapped
@@ -29370,6 +29583,65 @@ def _analytics_pro_render_props(job: dict, p: dict) -> dict:
         "pro_fast_draft": bool(fast_draft),
         "pro_profile": profile,
     }
+
+
+def _h3_record_pro_receipt(job: dict, p: dict, cmd: list[str], free_runner: str, python: str = "") -> None:
+    """Stamp closed-vocabulary Pro execution receipts after a successful H3 render.
+
+    Reads only the actual executed command's script slot (never arbitrary prompt args),
+    m5_receipts execution receipts, and real completed draft/Flex-Turbo/References runs —
+    never user form toggles."""
+    speedup = False
+    fast_draft = False
+    profile = "none"
+    q = str(p.get("h3_quality") or "").strip().lower()
+    active_m5 = set(m5_receipts.clean(job.get("m5_accel"))) - set(m5_receipts.clean(job.get("m5_accel_fallback")))
+    routed_runner = False
+    if free_runner and len(cmd) >= 2:
+        try:
+            script_arg = ""
+            if python:
+                slots = [i + 1 for i in range(len(cmd) - 1) if cmd[i] == str(python)]
+                if len(slots) == 1:
+                    script_arg = cmd[slots[0]]
+            else:
+                script_arg = cmd[1]
+            routed_runner = (
+                bool(script_arg)
+                and Path(script_arg).name == "generate_staged.py"
+                and Path(script_arg).resolve() != Path(free_runner).resolve()
+            )
+        except OSError:
+            routed_runner = False
+    if routed_runner:
+        speedup = True
+        profile = "h3_high_i2v"
+    elif "h3_pro_sa1" in active_m5 or "h3_pro_vd12" in active_m5:
+        speedup = True
+        profile = "h3_pro_stacked"
+    elif "h3_pro_d1" in active_m5:
+        speedup = True
+        profile = "h3_pro_d1"
+    elif p.get("h3_flex_turbo") and any(
+        cmd[i] == "--sigma-knots" and i > 1 and cmd[i - 1] != "--prompt" for i in range(len(cmd))
+    ):
+        speedup = True
+        profile = "h3_flex_turbo"
+    elif q in (h3_drafts.FAST, h3_drafts.ULTRA):
+        speedup = True
+        fast_draft = True
+        profile = "h3_" + q
+    elif p.get("h3_references") or ("--reference" in cmd and bool(p.get("h3_refs"))):
+        speedup = False
+        profile = "h3_references"
+    job["pro_speedup_ran"] = speedup
+    job["pro_fast_draft_ran"] = fast_draft
+    p["pro_speedup"] = speedup
+    p["pro_fast_draft_ran"] = fast_draft
+    if profile != "none":
+        p["pro_profile"] = profile
+    else:
+        p.pop("pro_profile", None)
 
 
 def _analytics_render_event(job: dict) -> None:
@@ -29456,6 +29728,7 @@ def _analytics_render_event(job: dict) -> None:
         # pinned to 7). Closed vocabulary; H3 renders only.
         if engine == "h3":
             props["h3_sampler"] = (("remake_" + p["remake_quality"]) if p.get("mode") == "remake" and p.get("remake_quality") in ("high", "fast", "exact") else
+                                   str(p.get("h3_quality")) if p.get("h3_quality") in ("fast_draft", "ultra_draft") else
                                    "fast" if p.get("h3_tristep") else
                                    "turbo" if p.get("h3_turbo") else
                                    "flex" if p.get("h3_flex") else
@@ -32278,6 +32551,25 @@ def ltx_speedup_prepare_async() -> bool:
     return True
 
 
+def ltx_speedup_eligible(p: dict, *, mode: str, quality: str, width: int, height: int, frames: int,
+                         fps: float, added_styles, character: bool, windows: bool) -> str:
+    """Non-mutating eligibility decision matching ltx_speedup_decide: '' | 'on' | 'draft'."""
+    st = ltx_speedup_status()
+    if not st.get("offered") or not st.get("ready"):
+        return ""
+    draft = pro_speedup.draft_on(p.get("pro_fast_draft"))
+    ok, _ = pro_speedup.wanted(
+        toggle="on" if draft else p.get("pro_speedup_choice"), version=ACTIVE_MODEL_VERSION,
+        quality=quality, mode=mode,
+        added_styles=added_styles, character=character, hdr=bool(p.get("hdr")),
+        inspire=(p.get("i2v_reference_mode") == "inspire"),
+        schedule_preset="" if draft else (p.get("schedule_preset") or ""),
+        fps=fps, frames=frames, width=width, height=height, windows=windows)
+    if not ok:
+        return ""
+    return "draft" if draft else "on"
+
+
 def ltx_speedup_decide(p: dict, *, mode: str, quality: str, width: int, height: int, frames: int,
                        fps: float, added_styles: list, character: bool, windows: bool) -> str:
     """What this LTX render asks of the Pro add-on: "" (nothing), "on" (the speed-up) or "draft"
@@ -32604,27 +32896,90 @@ agent_image_engine._ming_pro_status = lambda: pro_status()
 
 
 def pro_receipt(payload: dict) -> dict | None:
-    """The sidecar's Pro receipt: only when the render ran a Pro speed profile (params.pro_profile, admitted
-    by the Pro pipeline) and the elapsed time is known. Free renders never get one."""
+    """The sidecar's Pro receipt: only when a measured Free-vs-Pro speed profile ran for
+    this exact profile/engine (`params.pro_speedup` is not False), the elapsed time is
+    known, and a measured ratio > 1 exists. Never borrows another engine's ratio."""
+    # Exact profiles with a measured Free-vs-Pro speed-up ratio for that profile and engine.
+    # Analytics-only labels (feature-only such as h3_references / revoice, or profiles without
+    # an exact measured Free-vs-Pro pair such as h3_fast_draft, h3_ultra_draft, h3_remake_exact,
+    # h3_remake_fast, h3_pro_d1, h3_pro_stacked, h3_flex_turbo) return None from pro_receipt()
+    # so the gallery never shows a made-up "Pro speed · saved ~N min" chip and never borrows
+    # another engine's ratio.
+    ltx_profiles = frozenset({"pro", "ltx-cache-q"})
+    ltx_draft_profiles = frozenset({"pro fast draft", "pro_fast_draft"})
+    h3_profiles = frozenset({"h3_high_i2v", "h3-fast-path"})
+    ph3image_profiles = frozenset({"ph3image_fast", "image-q"})
+    ming_profiles = frozenset({"ming faster", "ming_faster"})
+
     params = payload.get("params") if isinstance(payload.get("params"), dict) else {}
     profile = params.get("pro_profile")
     elapsed = payload.get("elapsed_sec")
-    if not profile or not isinstance(elapsed, (int, float)) or elapsed <= 0:
+    if (not isinstance(profile, str) or not profile.strip()
+            or not isinstance(elapsed, (int, float)) or isinstance(elapsed, bool)
+            or elapsed <= 0):
         return None
-    engine = str(payload.get("engine") or params.get("engine") or "ltx").lower()
-    key = "image" if payload.get("mode") == "image" or engine in ("flux", "mflux", "image") else ("h3" if engine == "h3" else "ltx")
-    ratio = float(payload.get("pro_speedup") or PRO_SPEEDUPS.get(key, 1.0))
+    if params.get("pro_speedup") is False:
+        return None
+
+    prof_raw = profile.strip()
+    prof_key = prof_raw.lower()
+    if prof_key == "none":
+        return None
+
+    engine = str(payload.get("engine") or params.get("engine") or "ltx").strip().lower()
+    mode = str(payload.get("mode") or params.get("mode") or "").strip().lower()
+    ratio: float | None = None
+    key: str | None = None
     measured_on = "M4 Max · 64 GB"
-    if params.get("pro_fast_draft_ran"):
-        # A Fast draft: the measured Free / Fast draft ratio for this Mac's class (pro_speedup.py).
-        cls = pro_speedup.mac_class(low_ram_streaming_enabled())
-        r = pro_speedup.draft_ratio(cls)
-        if r:
+    display_profile = prof_raw
+
+    if engine == "ltx" and mode != "revoice":
+        key = "ltx"
+        if prof_key in ltx_draft_profiles or (
+            params.get("pro_fast_draft_ran") and prof_key in ltx_profiles
+        ):
+            # LTX Fast draft only: measured Free / Fast draft ratio for this Mac's class (pro_speedup.py).
+            cls = pro_speedup.mac_class(low_ram_streaming_enabled())
+            r = pro_speedup.draft_ratio(cls)
+            if not (r and 0 < r < 1):
+                # No measured Fast-draft pair for this class: do not substitute
+                # the unrelated normal LTX speed-up for a saved-time claim.
+                return None
             ratio = 1.0 / r
             measured_on = pro_speedup.FAST_DRAFT_MEASURED[cls]["where"]
+            display_profile = "Pro Fast draft"
+        elif prof_key in ltx_profiles:
+            ratio = PRO_SPEEDUPS.get("ltx")
+    elif engine == "h3" and mode != "remake":
+        key = "h3"
+        if prof_key in h3_profiles:
+            ratio = PRO_SPEEDUPS.get("h3")
+            if prof_key == "h3_high_i2v":
+                display_profile = "Pro"
+    elif engine == "ming":
+        key = "image"
+        if prof_key in ming_profiles:
+            ming_tier = str(params.get("ming_tier") or params.get("tier") or "").strip().lower()
+            perk_id = "ming-design-faster-high" if ming_tier == "high" else "ming-design-faster"
+            r = pro_perks.ratio(perk_id, 0.0)
+            ratio = (r if r > 1.0 else None)
+            display_profile = "Ming Faster"
+    elif engine in ("ph3image", "flux", "mflux", "image"):
+        key = "image"
+        if prof_key in ph3image_profiles and (engine == "ph3image" or prof_key == "image-q"):
+            ratio = PRO_SPEEDUPS.get("image")
+            if prof_key == "ph3image_fast":
+                display_profile = "Fast pictures"
+
+    if key is None or ratio is None or ratio <= 1.0:
+        return None
     free_equivalent = round(float(elapsed) * ratio, 1)
-    return {"profile": str(profile)[:40], "engine_key": key, "speedup": round(ratio, 2), "elapsed_sec": round(float(elapsed), 1),
-            "free_equivalent_sec": free_equivalent, "saved_sec": round(free_equivalent - float(elapsed), 1), "measured_on": measured_on}
+    saved = round(free_equivalent - float(elapsed), 1)
+    if saved <= 0:
+        return None
+    return {"profile": str(display_profile)[:40], "engine_key": key, "speedup": round(ratio, 2),
+            "elapsed_sec": round(float(elapsed), 1), "free_equivalent_sec": free_equivalent,
+            "saved_sec": saved, "measured_on": measured_on}
 
 
 def write_sidecar(path: Path, payload: dict) -> bool:
@@ -47327,6 +47682,20 @@ def run_image_job_inner(job: dict) -> None:
         p["pro_fast_draft_ran"] = False
         if ming_faster_ran:
             p["pro_profile"] = "Ming Faster"
+    elif cfg.kind == "ph3image":
+        ph3_pro_ran = bool(
+            candidate_paths
+            and cfg.ph3image_pro_profile
+            and Path(cfg.ph3image_script_path).name == "generate_image_pro.py"
+        )
+        job["pro_speedup_ran"] = ph3_pro_ran
+        job["pro_fast_draft_ran"] = False
+        p["pro_speedup"] = ph3_pro_ran
+        p["pro_fast_draft_ran"] = False
+        if ph3_pro_ran:
+            p["pro_profile"] = "ph3image_fast"
+        else:
+            p.pop("pro_profile", None)
     p["model"] = (f"{PH3IMAGE_REPO}@{PH3IMAGE_REVISION[:7]}" if cfg.kind == "ph3image"
                   else f"{H3IMAGE_REPO}@{H3IMAGE_REVISION[:7]}" if cfg.kind == "h3image"
                   else f"{MING_REPO}@{MING_REVISION[:7]}" if cfg.kind == "ming"
@@ -50661,6 +51030,10 @@ def run_h3_job_inner(job: dict) -> None:
             continue
         push(f"[h3] note: {_note}")
     push("[h3] $ " + " ".join(shlex.quote(c) for c in cmd))
+    for _k in ("pro_speedup_ran", "pro_fast_draft_ran"):
+        job.pop(_k, None)
+    for _k in ("pro_speedup", "pro_fast_draft_ran", "pro_profile"):
+        p.pop(_k, None)
 
     t0 = time.time()
     # Denoise clock, started when the runner enters `joint_denoise`. The ETA
@@ -51170,6 +51543,7 @@ def run_h3_job_inner(job: dict) -> None:
     if not out_path.is_file():
         raise RuntimeError(
             f"H3 finished but no file landed at {out_path} — check the log.")
+    _h3_record_pro_receipt(job, p, cmd, str(paths.get("runner") or ""), python=str(paths.get("python") or ""))
     if _h3_clip_is_blank(out_path):
         # Never report a flat black clip as done (older runners have no
         # integrity guard). The file is kept, only hidden from the gallery.
@@ -53018,7 +53392,14 @@ def run_job_inner(job: dict) -> None:
         addon = revoice_addon()
         if addon is None:
             raise RuntimeError(REVOICE_PRO_ONLY)
-        return addon.run(sys.modules[__name__], job)
+        res = addon.run(sys.modules[__name__], job)
+        if mode == "revoice":
+            job["pro_speedup_ran"] = False
+            job["pro_fast_draft_ran"] = False
+            p["pro_speedup"] = False
+            p["pro_fast_draft_ran"] = False
+            p["pro_profile"] = "revoice"
+        return res
     if mode in ("voice_prepare", "voice_train"):
         return run_voice_job_inner(job)
     # 4.19.8: a model whose licence asks for an explicit "I accept" never

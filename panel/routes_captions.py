@@ -20,8 +20,15 @@ _LOCK = threading.Lock()
 
 def _smart():
     try:
+        import importlib.util
+        import sys
         import _ps
-        return _ps.captions('status').get('ok') is True
+        if _ps.captions('status').get('ok') is not True:
+            return False
+        for mod in ('pro_captions', 'pro_captions_engine'):
+            if mod not in sys.modules and importlib.util.find_spec(mod) is None:
+                return False
+        return True
     except Exception:
         return False
 
