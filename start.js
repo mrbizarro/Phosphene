@@ -91,6 +91,6 @@ module.exports = {
     }
   }, {
     method: "local.set",
-    params: { url: "{{input.event[1]}}" }
+    params: { url: "{{input.event ? input.event[1] : ''}}" }
   }]
 }
