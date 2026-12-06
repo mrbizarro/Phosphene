@@ -963,7 +963,7 @@ function _rmkOpenPro(opener, door) {
   }
   // No Pro window on this page: the pricing page, tagged like every site link (siteLink).
   if (typeof siteLink !== 'function') return;
-  const u = new URL(siteLink('/pricing/', 'get-pro', 'feature-gate'));
+  const u = new URL(siteLink('/pricing/#plans', 'get-pro', 'feature-gate'));
   u.searchParams.set('pro_door', tag);
   if (typeof openExternal === 'function') openExternal(u.toString());
   else if (typeof window !== 'undefined' && window.open) window.open(u.toString(), '_blank', 'noopener');

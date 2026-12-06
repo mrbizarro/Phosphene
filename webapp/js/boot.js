@@ -46,7 +46,7 @@ const SITE_INSTALL_SLUG_RE = /^[a-z0-9_.~-]{1,40}$/;
 const SITE_INSTALL_VIAS = ['site-match', 'pinokio-list', 'no-match', 'before-tracking'];
 // Merge into any query already on the url: an old utm_* is replaced, never
 // doubled; other parameters and the #fragment stay.
-function siteLink(path, campaign, content, medium) {
+function siteLink(path, campaign, content, medium, door) {
   if (!SITE_CAMPAIGNS.includes(campaign)) throw new Error('unknown utm_campaign ' + campaign);
   if (content != null && !SITE_NAME_RE.test(content) && !SITE_VERSION_RE.test(content)) throw new Error('bad utm_content ' + content);
   if (medium != null && !SITE_MEDIUM_OVERRIDES.includes(medium)) throw new Error('bad utm_medium ' + medium);
@@ -56,20 +56,22 @@ function siteLink(path, campaign, content, medium) {
   if (u.protocol !== 'https:' || (u.hostname !== 'phosphene.video' && u.hostname !== 'www.phosphene.video')) {
     throw new Error('only phosphene.video links are tagged');
   }
-  ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].forEach(k => u.searchParams.delete(k));
+  ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'pro_door', 'is', 'iv'].forEach(k => u.searchParams.delete(k));
+  if (typeof _settingsCache !== 'undefined' && _settingsCache && _settingsCache.settings
+      && _settingsCache.settings.analytics_enabled === false) {
+    return u.toString();
+  }
   u.searchParams.set('utm_source', base.source);
   u.searchParams.set('utm_medium', base.medium);
   u.searchParams.set('utm_campaign', campaign);
   if (content) u.searchParams.set('utm_content', content);
+  if (door && /^[a-z0-9_.-]{1,40}$/.test(String(door))) u.searchParams.set('pro_door', String(door));
   // Get Pro / pricing links also say where this install first came from (install
   // source): is=<install_source>&iv=<install_via>, only once resolved. BOOT.install
   // ({is, iv} or {}) is first-paint; /status refreshes it (queue.js) when it resolves
   // after the page loaded. Two closed slugs, never an id.
-  if (SITE_PRO_CAMPAIGNS.includes(campaign) || u.pathname.startsWith('/pricing')) {
+  if (SITE_PRO_CAMPAIGNS.includes(campaign) || /(?:^|\/)pricing(?:\/|$)/.test(u.pathname)) {
     const inst = (typeof BOOT !== 'undefined' && BOOT.install) || {};
-    // Always drop an old pair first: an already-tagged href re-applied after an analytics
-    // opt-out (BOOT.install now {}) must not keep sending it (docs/ANALYTICS.md).
-    u.searchParams.delete('is'); u.searchParams.delete('iv');
     if (SITE_INSTALL_SLUG_RE.test(inst.is || '') && SITE_INSTALL_VIAS.includes(inst.iv)) {
       u.searchParams.set('is', inst.is);
       u.searchParams.set('iv', inst.iv);
@@ -84,7 +86,8 @@ function siteLink(path, campaign, content, medium) {
 function siteLinkApply(a) {
   const campaign = a.dataset.utmCampaign;
   if (!campaign) return;
-  try { a.href = siteLink(a.getAttribute('href'), campaign, a.dataset.utmContent || null, a.dataset.utmMedium || null); } catch (_) {}
+  const door = a.dataset.proDoor || (a.dataset.proWhere === 'whats_new' ? 'whats_new' : null);
+  try { a.href = siteLink(a.getAttribute('href'), campaign, a.dataset.utmContent || null, a.dataset.utmMedium || null, door); } catch (_) {}
 }
 (function wireSiteLinks() {
   const go = () => document.querySelectorAll('a[data-utm-campaign]').forEach(siteLinkApply);
@@ -105,7 +108,7 @@ function siteLinkApply(a) {
         const where = (a.dataset.proWhere || a.dataset.utmContent || '').replace(/-/g, '_');
         // The Pro window's plan buttons and What's new's offer links also say which plan (monthly, yearly, founding);
         // nothing else rides along.
-        const plan = (where === 'pro_modal' || where === 'whats_new') && ['monthly', 'yearly', 'founding'].includes(a.dataset.plan) ? a.dataset.plan : null;
+        const plan = (where === 'pro_modal' || where === 'whats_new') && ['monthly', 'yearly', 'founding', 'founding_cny', 'year_cny_wechat'].includes(a.dataset.plan) ? a.dataset.plan : null;
         if (where && where !== 'speedup_line') _uiEvent('pro_click', plan ? {where, action: 'get', plan} : {where, action: 'get'});
       }
     }

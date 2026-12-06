@@ -945,9 +945,8 @@ function currentEngine() {
 // localStorage value, a preview flag turned back off) falls through to the
 // default rather than resolving to nothing.
 function _syncEngineForMode() {
-  let want = null;
-  try { want = localStorage.getItem(H3_ENGINE_LS_KEY); } catch (e) {}
-  setEngine(engineById(want) ? want : ENGINE_DEFAULT, { persist: false });
+  const want = _savedVideoEngine();
+  setEngine(engineById(want) ? want : _preferredAvailableEngine(), { persist: false });
 }
 
 // /status carries a fresh h3 block every tick, so an install finishing in the
@@ -1033,8 +1032,9 @@ function updateH3Availability(s) {
       && typeof currentEngine === 'function' && currentEngine() === 'h3') {
     try { renderH3Axes(); } catch (e) {}
   }
+  const _autoH3 = _maybeAutoSelectH3(s, next);
   if (changed) {
-    setEngine(currentEngine(), { persist: false });
+    if (!_autoH3) setEngine(currentEngine(), { persist: false });
     // The Lip-sync form's engine row follows the runner's capabilities too.
     if (typeof renderA2vEngineRow === 'function') { try { renderA2vEngineRow(); } catch (e) {} }
     // The Finish button's label and its picker are both derived from the
@@ -12068,7 +12068,7 @@ function proHintRow(j) {
   if (!_proHintShown.has(j.id)) { _proHintShown.add(j.id); proHintPost(j.id, 'shown'); }
   const id = escapeHtml(JSON.stringify(j.id));
   return `<li class="pro-hint-row" data-pro-hint="${escapeHtml(j.id)}"><span class="pro-tag is-lead">Pro</span><span class="pro-hint-text">${escapeHtml(h.text)}</span>`
-    + `<a class="pro-hint-see" href="https://phosphene.video/pricing/" data-utm-campaign="get-pro" data-utm-content="fast-draft-line" target="_blank" rel="noopener" onclick='proHintSee(${id})'>${T('queue.see_pro', 'See Pro')}</a>`
+    + `<a class="pro-hint-see" href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="fast-draft-line" target="_blank" rel="noopener" onclick='proHintSee(${id})'>${T('queue.see_pro', 'See Pro')}</a>`
     + `<button type="button" class="pro-hint-x" aria-label="${TA('queue.hide_this', 'Hide this')}" title="${TA('queue.hide_this', 'Hide this')}" onclick='proHintDismiss(${id})'>×</button></li>`;
 }
 function proHintPost(job, action) {
@@ -12545,3 +12545,38 @@ function captionsActive() {
   return sbeCaptionsOpen(activePath);
 }
 Object.assign(globalThis, {captionsActive});
+
+// Prefer Hailuo H3 when a fresh install downloaded Hailuo H3 without LTX-2.5
+// (5.0.98+ pre-ticked default) and the user never explicitly saved an engine.
+let _lastBaseAvailable = (typeof BOOT !== 'undefined' && typeof BOOT.base_available === 'boolean')
+  ? BOOT.base_available : null;
+function _savedVideoEngine() {
+  try { return localStorage.getItem(H3_ENGINE_LS_KEY); } catch (e) { return null; }
+}
+function _h3CanServeCurrentMode(h3) {
+  const e = engineById('h3');
+  if (!e || !h3 || !h3.available || h3.capable === false) return false;
+  const mode = (typeof currentMode === 'string') ? currentMode : 't2v';
+  if (typeof engineServesMode === 'function' && !engineServesMode(e, mode)) return false;
+  if (mode === 'i2v' && h3.first_frame === false) return false;
+  if (typeof H3_MODE_CAP === 'object' && H3_MODE_CAP && H3_MODE_CAP[mode] && h3[H3_MODE_CAP[mode]] === false) return false;
+  return true;
+}
+function _preferredAvailableEngine(s) {
+  const baseOk = (s && typeof s.base_available === 'boolean') ? s.base_available : _lastBaseAvailable;
+  const h3 = (s && s.h3) || (typeof H3 !== 'undefined' ? H3 : null);
+  if (baseOk === false && _h3CanServeCurrentMode(h3)) return 'h3';
+  return ENGINE_DEFAULT;
+}
+function _maybeAutoSelectH3(s, next) {
+  if (s && typeof s.base_available === 'boolean') _lastBaseAvailable = s.base_available;
+  const want = !!(s && s.base_available === false && _h3CanServeCurrentMode(next)
+    && !_savedVideoEngine() && currentEngine() === 'ltx');
+  if (!want) return false;
+  const settled = setEngine('h3', { persist: false });
+  if (settled === 'h3' && typeof updateModelsCard === 'function') {
+    try { updateModelsCard(s); } catch (e) {}
+  }
+  return settled === 'h3';
+}
+Object.assign(globalThis, { _savedVideoEngine, _h3CanServeCurrentMode, _preferredAvailableEngine, _maybeAutoSelectH3 });

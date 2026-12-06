@@ -159,7 +159,7 @@ function wnProSec(r, proUser, opts) {
   if (full && !proUser) {
     body += wnShowcase(r.showcase)
       + `<div class="wn-ask"><p>${wnEsc(WN_ASK)}</p>`
-      + `<a class="wn-ask-link" href="${wnEsc(wnPricingUrl(r.pricing_url || 'https://phosphene.video/pricing/'))}" data-utm-campaign="get-pro" data-utm-content="whats-new" target="_blank" rel="noopener">${T('whatsnew.support_phosphene', 'Support Phosphene')} <span aria-hidden="true">↗</span></a></div>`;
+      + `<a class="wn-ask-link" href="${wnEsc(wnPricingUrl(r.pricing_url || 'https://phosphene.video/pricing/').replace(/#.*$/, '') + '#plans')}" data-utm-campaign="get-pro" data-utm-content="whats-new" target="_blank" rel="noopener">${T('whatsnew.support_phosphene', 'Support Phosphene')} <span aria-hidden="true">↗</span></a></div>`;
   }
   return `<section class="wn-sec wn-sec-pro">${wnSecHead(T('whatsnew.new_in_pro', 'New in Pro'), 'is-pro', (r.pro || []).length)}${body}</section>`;
 }
@@ -194,14 +194,30 @@ function wnPricingUrl(url) {
   } catch (e) { return url; }
 }
 
+function wnPlanPricingHref(url, plan) {
+  const base = wnPricingUrl(url || 'https://phosphene.video/pricing/');
+  try {
+    const u = new URL(base);
+    u.searchParams.set('plan', plan);
+    u.hash = 'plans';
+    return u.href;
+  } catch (e) {
+    return base.replace(/#.*$/, '') + (base.includes('?') ? '&' : '?') + 'plan=' + encodeURIComponent(plan) + '#plans';
+  }
+}
+
 function wnOffer(url, tag) {
-  const href = wnPricingUrl(url) || '';
-  const foundingHref = href.replace(/#.*$/, '') + '#plans';
+  // Plan buttons open /pricing/?plan=... (the pricing page first, never straight to checkout).
+  // /pricing/ highlights the chosen plan (?plan=), shows Monthly if monthly was clicked, keeps Mr. Bizarro's
+  // note + proof + 14-day refund visible on desktop, and scrolls straight to the cards on narrow/short windows (#plans).
+  const foundingPlan = wnSiteLang() === 'zh' ? 'founding_cny' : 'founding';
+  const foundingHref = wnPlanPricingHref(url, foundingPlan);
+  const monthlyHref = wnPlanPricingHref(url, 'monthly');
   return `<div class="wn-np-foot wn-np-offer"><p>${wnEsc(WN_ASK)}</p><div class="wn-np-offer-act">`
-    + `<a class="wn-np-founding" href="${wnEsc(foundingHref)}" data-plan="founding" data-utm-campaign="get-pro"${tag}>`
+    + `<a class="wn-np-founding" href="${wnEsc(foundingHref)}" data-plan="${wnEsc(foundingPlan)}" data-utm-campaign="get-pro"${tag}>`
     + `<b>${wnEsc(T('whatsnew.offer_founding_short', 'Founding · $199 / 3 yrs'))}</b>`
     + `<span>${wnEsc(T('whatsnew.offer_founding_sub', 'One-time · first 100 buyers'))} <span aria-hidden="true">↗</span></span></a>`
-    + `<a class="wn-np-cta" href="${wnEsc(href)}" data-plan="monthly" data-utm-campaign="get-pro"${tag}>`
+    + `<a class="wn-np-cta" href="${wnEsc(monthlyHref)}" data-plan="monthly" data-utm-campaign="get-pro"${tag}>`
     + `${wnEsc(T('whatsnew.offer_try_pro_15', 'Try Pro · $15/mo'))} <span aria-hidden="true">→</span></a>`
     + '</div></div>';
 }
@@ -232,7 +248,7 @@ function wnNowPro(d) {
   // The Pro page, tagged utm_medium=whats-new&utm_campaign=get-pro&utm_content=<version> (siteLinkApply adds them from
   // these data- attributes; data-pro-where keeps the anonymous Get Pro count on its closed word, whats_new).
   const proUrl = (n.cta && n.cta.url) || n.pro_url || d.pricing_url;
-  const proPage = wnEsc(wnPricingUrl(proUrl));
+  const proPage = wnEsc(wnPricingUrl(proUrl).replace(/#.*$/, '') + '#whats-in-pro');
   const tag = ` data-utm-medium="whats-new" data-utm-content="${wnEsc(d.version || '')}" data-pro-where="whats_new" target="_blank" rel="noopener"`;
   const cta = !proUser && n.cta ? wnOffer(proUrl, tag) : '';
   const memberLink = proUser
@@ -444,6 +460,9 @@ function wnMount(inner, onClick) {
   el.addEventListener('click', e => {
     if (e.target === el || e.target.closest('[data-wn-close]')) { wnClose(); return; }
     if (onClick) onClick(e, el);
+  });
+  el.addEventListener('auxclick', e => {
+    if (e.button === 1 && e.target.closest && e.target.closest('a[href]')) wnMarkSeen();
   });
   document.body.appendChild(el);
   WN.el = el;

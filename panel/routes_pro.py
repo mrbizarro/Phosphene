@@ -170,9 +170,8 @@ def get_pro_window(h, parsed) -> None:
     h._json(P.pro_window_payload(lang))
 
 
-# A plan button in the Pro window opens the Whop checkout straight away (owner, 28 Nov 2026: someone who
-# pressed a plan has chosen; a second choice on the pricing page lost them). The Studio opens it with the
-# Mac's own `open`, as /external/open does, so it works the same in the Mac app and in Pinokio's window.
+# A plan button in the Pro window opens /pricing/?plan=<plan>#plans with full attribution (the pricing page first,
+# never straight to checkout). Passing direct=1 keeps the direct Whop checkout + background note mint path.
 @post("/pro/checkout")
 def post_pro_checkout(h, path, qs, ctype) -> None:
     _rb = h._read_form_body()
@@ -184,9 +183,20 @@ def post_pro_checkout(h, path, qs, ctype) -> None:
         h._json({"ok": False, "error": "unknown plan"}, 400)
         return
     door = P.pro_door_ok((form.get("door", [""])[0] or "").strip())
-    url = P.pro_checkout_tagged_url(plan, door=door)
+    where = P._pro_checkout_where((form.get("where", [""])[0] or "").strip())
+    utm_medium = (form.get("utm_medium", [""])[0] or "").strip()
+    utm_content = (form.get("utm_content", [""])[0] or "").strip()
+    lang = (form.get("lang", [""])[0] or "").strip()
+    direct = form.get("direct", ["0"])[0] == "1"
+    url = (
+        P.pro_checkout_tagged_url(plan, door=door, where=where, utm_medium=utm_medium, utm_content=utm_content)
+        if direct
+        else P.pro_pricing_plan_url(plan, door=door, lang=lang, where=where, utm_medium=utm_medium, utm_content=utm_content)
+    )
     if not url:
-        h._json({"ok": False, "error": "no checkout for this plan"}, 404)
+        # Count unavailable-checkout presses once on the server before returning 404; opt-out is enforced inside pro_click_report.
+        P.pro_click_report(where, "get", plan)
+        h._json({"ok": False, "error": "no checkout for this plan", "counted": True, "plan": plan, "where": where}, 404)
         return
     opened = False
     if form.get("open", ["1"])[0] != "0":
@@ -194,13 +204,12 @@ def post_pro_checkout(h, path, qs, ctype) -> None:
             opened = P.subprocess.run(["open", url], check=False, timeout=5).returncode == 0
         except Exception:  # noqa: BLE001 - the page opens it itself
             opened = False
-    P.pro_click_report("pro_modal", "get", plan)
-
-    def _mint_note() -> None:
-        try:
-            P.pro_checkout_link(plan, door=door)
-        except Exception:  # noqa: BLE001 - tracking must never affect checkout
-            pass
-
-    P.threading.Thread(target=_mint_note, name="pro-checkout-note", daemon=True).start()
-    h._json({"ok": True, "opened": opened, "url": url, "minted": False, "plan": plan})
+    P.pro_click_report(where, "get", plan)
+    if direct:
+        def _mint_note() -> None:
+            try:
+                P.pro_checkout_link(plan, door=door, where=where, utm_medium=utm_medium, utm_content=utm_content)
+            except Exception:  # noqa: BLE001 - tracking must never affect checkout
+                pass
+        P.threading.Thread(target=_mint_note, name="pro-checkout-note", daemon=True).start()
+    h._json({"ok": True, "opened": opened, "url": url, "minted": False, "counted": True, "plan": plan, "where": where, "via": "whop" if direct else "pricing"})

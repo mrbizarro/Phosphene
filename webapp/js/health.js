@@ -1758,7 +1758,7 @@ function starCardAnswer(action) {
       }
     } catch (_) { opened = false; }
     if (!opened) {
-      const url = siteLink('/pricing/', 'get-pro', 'star-card');
+      const url = siteLink('/pricing/#plans', 'get-pro', 'star-card');
       if (typeof openExternal === 'function') openExternal(url);
       else window.open(url, '_blank', 'noopener');
     }

@@ -372,7 +372,7 @@ function updateModelsCard(s) {
 
   // Image and song readiness belong to their own forms. Falling through to
   // the video card's quiet state would falsely say all weights are installed.
-  if (currentMode === 'image' || document.body.dataset.workflow === 'audio') {
+  if (currentMode === 'image' || document.body.dataset.workflow === 'audio' || _h3InstallHidesLtxOffer(s, baseOk)) {
     card.style.display = 'none';
     setActions('');
     return;
@@ -2458,7 +2458,7 @@ async function proStatusRefresh() {
 }
 
 function _safeRenewUrl(url) {
-  const fallback = typeof siteLink === 'function' ? siteLink('/zh/pricing/', 'upgrade', 'china-renew') : '/zh/pricing/';
+  const fallback = typeof siteLink === 'function' ? siteLink('/zh/pricing/#plans', 'upgrade', 'china-renew') : '/zh/pricing/#plans';
   const s = String(url || '').trim();
   if (s.startsWith('https://whop.com/checkout/')) return s;
   try {
@@ -2583,8 +2583,8 @@ function mingSpeedChanged() {
     box.checked = false;
     proUiEvent({where: 'ming_speed', action: 'get'});
     const url = typeof siteLink === 'function'
-      ? siteLink('/pricing/', 'get-pro', 'ming-speed')
-      : 'https://phosphene.video/pricing/?utm_source=phosphene&utm_medium=app&utm_campaign=get-pro&utm_content=ming-speed';
+      ? siteLink('/pricing/#plans', 'get-pro', 'ming-speed')
+      : 'https://phosphene.video/pricing/?utm_source=phosphene&utm_medium=app&utm_campaign=get-pro&utm_content=ming-speed#plans';
     window.open(url, '_blank', 'noopener');
     return;
   }
@@ -3256,27 +3256,44 @@ function proFoundingRing(on) {
   const card = document.getElementById('proPlanFounding');
   if (card) card.classList.toggle('pro-plan-ring', !!on);
 }
-// A plan button carries its own Whop checkout link (BOOT.pro_checkout, the site's list in pro_checkout.json), so
-// hovering it shows whop.com and nothing in the window ever sends a plan press to the pricing page (owner,
-// 28 Nov 2026). Set when the window opens; a plan with no checkout link keeps href="#" and is never shown as one.
-function proCheckoutUrl(plan) {
+// Plan buttons in the in-app Pro window route to /pricing/?plan=<plan>#plans with full attribution
+// (the pricing page first, never straight to checkout).
+// Still checks BOOT.pro_checkout (pro_checkout.json single source of truth) so unknown plans never get a broken link.
+function proCheckoutUrl(plan, opts) {
   const urls = (typeof BOOT !== 'undefined' && BOOT.pro_checkout) || {};
   const u = urls[plan];
   if (typeof u !== 'string' || !u.startsWith('https://whop.com/checkout/')) return '';
-  if (typeof _settingsCache !== 'undefined' && _settingsCache && _settingsCache.settings
-      && _settingsCache.settings.analytics_enabled === false) return u;
-  const base = (typeof BOOT !== 'undefined' && BOOT.site_utm) || {};
-  if (!base.source || !base.medium) return u;
-  try {
-    const out = new URL(u);
-    out.searchParams.set('utm_source', base.source);
-    out.searchParams.set('utm_medium', base.medium);
-    out.searchParams.set('utm_campaign', 'get-pro');
-    out.searchParams.set('utm_content', 'pro-modal');
-    return out.toString();
-  } catch (_) {
-    return u;
+  let seg = '';
+  if (plan === 'founding_cny' || plan === 'year_cny_wechat') {
+    seg = 'zh';
+  } else {
+    const raw = (typeof BOOT !== 'undefined' && BOOT.i18n && BOOT.i18n.lang) || '';
+    const tag = String(raw).trim().replace('_', '-').toLowerCase();
+    const parts = tag ? tag.split('-') : [];
+    if (parts[0] === 'zh') seg = parts.slice(1).some(p => ['hant', 'tw', 'hk', 'mo'].includes(p)) ? 'zh-hant' : 'zh';
+    else if (parts[0]) seg = ({de: 'de', es: 'es', fr: 'fr', it: 'it', ja: 'ja', ko: 'ko', pt: 'pt', ru: 'ru', tr: 'tr', ar: 'ar', he: 'he'})[parts[0]] || '';
   }
+  const origin = globalThis.SITE_ORIGIN || ('https://' + 'phosphene.video');
+  const out = new URL(origin + (seg ? '/' + seg : '') + '/pricing/');
+  out.searchParams.set('plan', plan);
+  out.hash = 'plans';
+  if (typeof _settingsCache !== 'undefined' && _settingsCache && _settingsCache.settings
+      && _settingsCache.settings.analytics_enabled === false) return out.toString();
+  const base = (typeof BOOT !== 'undefined' && BOOT.site_utm) || {};
+  const o = opts || {};
+  if (base.source && base.medium) {
+    out.searchParams.set('utm_source', base.source);
+    out.searchParams.set('utm_medium', o.utmMedium || base.medium);
+    out.searchParams.set('utm_campaign', 'get-pro');
+    out.searchParams.set('utm_content', o.utmContent || 'pro-modal');
+    if (typeof proDoor === 'string' && proDoor) out.searchParams.set('pro_door', proDoor);
+    const inst = (typeof BOOT !== 'undefined' && BOOT.install) || {};
+    if (inst.is && inst.iv && /^[a-z0-9_.~-]{1,40}$/.test(inst.is) && ['site-match', 'pinokio-list', 'no-match', 'before-tracking'].includes(inst.iv)) {
+      out.searchParams.set('is', inst.is);
+      out.searchParams.set('iv', inst.iv);
+    }
+  }
+  return out.toString();
 }
 function proCheckoutHrefs() {
   document.querySelectorAll('#proModal a[data-checkout-plan]').forEach(a => {
@@ -3284,36 +3301,50 @@ function proCheckoutHrefs() {
     if (u) a.setAttribute('href', u);
   });
 }
-// A plan button: the Studio opens that plan's Whop checkout immediately (POST /pro/checkout opens with the
-// Mac's own `open` first and mints the checkout note in the background so tracking never blocks checkout).
-// A hard deadline (<= 1.5 s) guarantees that even if the Studio route stalls or errors, the button's own
-// whop.com href opens and data-busy always clears. Middle-click and Cmd/Ctrl/Shift/Alt-click behave like a
-// normal link (the anchor href already carries the tagged whop.com URL).
+// A plan button: the Studio opens /pricing/?plan=<plan>#plans immediately via POST /pro/checkout (so macOS `open` works
+// identically in the Mac app and Pinokio, and pro_click_report counts every click). A hard deadline (<= 1.2 s) ensures
+// that even if the Studio route stalls or errors, the button's own /pricing/?plan=... href opens and data-busy clears.
+// Middle-click (auxclick button 1) and Cmd/Ctrl/Shift/Alt-click let the browser open the tagged link directly while still
+// recording the entrance count once.
 const PRO_CHECKOUT_DEADLINE_MS = 1200;
 async function onProCheckoutPress(e) {
-  const a = e.target && e.target.closest ? e.target.closest('#proModal a[data-checkout-plan]') : null;
+  if (e.type === 'auxclick' && e.button !== 1) return;
+  if (e.type === 'click' && typeof e.button === 'number' && e.button !== 0) return;
+  const a = e.target && e.target.closest ? e.target.closest('a[data-checkout-plan]') : null;
   if (!a) return;
-  if ((typeof e.button === 'number' && e.button > 0) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
-    const u = proCheckoutUrl(a.dataset.checkoutPlan);
-    if (u) a.setAttribute('href', u);
+  const plan = a.dataset.checkoutPlan;
+  const where = a.dataset.proWhere === 'whats_new' ? 'whats_new' : 'pro_modal';
+  const utmMedium = a.dataset.utmMedium || '';
+  const utmContent = a.dataset.utmContent || '';
+  const door = where === 'whats_new' ? 'whats_new' : proDoor;
+  const targetUrl = proCheckoutUrl(plan, { utmMedium, utmContent });
+  if (e.type === 'auxclick' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+    if (targetUrl) a.setAttribute('href', targetUrl);
+    else if (a.dataset.fallbackHref) a.setAttribute('href', a.dataset.fallbackHref);
+    if (typeof proUiEvent === 'function') proUiEvent({where, action: 'get', plan});
     return;
   }
   e.preventDefault();
   if (a.dataset.busy === '1') return;
   a.dataset.busy = '1';
-  const plan = a.dataset.checkoutPlan;
-  const fallbackHref = proCheckoutUrl(plan);
+  const lang = (typeof BOOT !== 'undefined' && BOOT.i18n && BOOT.i18n.lang) || '';
+  const fallbackHref = targetUrl || a.dataset.fallbackHref || '';
   let done = false;
+  let serverCounted = false;
   let timedOut = false;
   let timer = null;
   const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
   try {
+    const body = new URLSearchParams({ plan, door, where });
+    if (lang) body.set('lang', lang);
+    if (utmMedium) body.set('utm_medium', utmMedium);
+    if (utmContent) body.set('utm_content', utmContent);
     const req = fetch('/pro/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'plan=' + encodeURIComponent(plan) + '&door=' + encodeURIComponent(proDoor),
+      body: body.toString(),
       signal: ctrl ? ctrl.signal : undefined,
-    }).then(r => (r && r.ok ? r.json().catch(() => null) : null)).catch(() => null);
+    }).then(r => (r ? r.json().catch(() => null) : null)).catch(() => null);
     const deadline = new Promise(resolve => {
       timer = setTimeout(() => {
         timedOut = true;
@@ -3323,6 +3354,7 @@ async function onProCheckoutPress(e) {
     });
     const d = await Promise.race([req, deadline]);
     if (timer) { clearTimeout(timer); timer = null; }
+    if (d && d.counted) serverCounted = true;
     if (d && d.ok && d.url) {
       if (!d.opened) window.open(d.url, '_blank', 'noopener');
       done = true;
@@ -3330,12 +3362,15 @@ async function onProCheckoutPress(e) {
   } catch (_) {
   } finally {
     if (timer) { clearTimeout(timer); timer = null; }
+    // On timeout, the local POST /pro/checkout request already reached Studio and runs pro_click_report server-side;
+    // only emit the client fallback event when the request failed outright without server counting.
+    if (!serverCounted && !timedOut && typeof proUiEvent === 'function') proUiEvent({where, action: 'get', plan});
     if (!done && fallbackHref) {
       try { window.open(fallbackHref, '_blank', 'noopener'); done = true; } catch (_) {}
     }
     if (typeof phosToast === 'function') phosToast(done
-      ? T('pro.opening_checkout', 'Opening the secure Whop checkout in your browser…')
-      : T('pro.checkout_unavailable', 'The checkout could not open. Check your internet connection, then try again.'), done ? {} : { kind: 'danger' });
+      ? T('pro.opening_pricing', 'Opening Phosphene Pro in your browser…')
+      : T('pro.checkout_unavailable', 'The page could not open. Check your internet connection, then try again.'), done ? {} : { kind: 'danger' });
     if (timedOut) {
       a.dataset.busy = '';
     } else {
@@ -3344,6 +3379,7 @@ async function onProCheckoutPress(e) {
   }
 }
 document.addEventListener('click', onProCheckoutPress, true);
+document.addEventListener('auxclick', onProCheckoutPress, true);
 // Restore Pro (a mailto) and the key form: only that the button was used is counted, never the key.
 document.addEventListener('click', e => {
   const a = e.target && e.target.closest ? e.target.closest('#proModal [data-pro-action="restore"]') : null;
@@ -3494,7 +3530,7 @@ Object.assign(globalThis, {
   refreshOutputsFolder, setOutputsFolder, pickOutputsFolder, resetOutputsFolder, outputsFolderSentence, proSpeedChanged, proDraftRender,
   crisperRender, crisperChanged, crisperPrepare, mingSpeedRender, mingSpeedChanged,
   downloadFirstVideo,
-  openProModal, closeProModal, proStatusRefresh, proAddonText, proAddonGetReady,
+  openProModal, closeProModal, proCheckoutUrl, proStatusRefresh, proAddonText, proAddonGetReady,
   openYourPro, closeYourPro, proMarksApply, proSpotText, proNoteHtml,
   proLicenceActivate, proLicenceRefresh, proLicenceDeactivate, proExpand, proShowPerk, proShowNew, proBackToPlans, proGoLicence,
   pushSubscription, pushToggle, pushTest,
@@ -3524,3 +3560,9 @@ async function downloadFirstVideo() {
 }
 
 // The first-run chooser and Manage models live in webapp/js/models.js (the Models page).
+function _h3InstallHidesLtxOffer(s, baseOk) {
+  if (baseOk || !s || document.body.dataset.engine === 'h3') return false;
+  let explicitLtx = false;
+  try { explicitLtx = (typeof H3_ENGINE_LS_KEY === 'string' && localStorage.getItem(H3_ENGINE_LS_KEY) === 'ltx'); } catch (_) {}
+  return !explicitLtx && !!(s.h3 && (s.h3.installing || (s.h3.app_install && s.h3.app_install.active)));
+}

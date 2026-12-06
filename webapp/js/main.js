@@ -169,7 +169,8 @@ renderCharacterStrip();         // the generation-scoped character quality ladde
 (function restoreEngineChoice() {
   let engine = null;
   try { engine = localStorage.getItem(H3_ENGINE_LS_KEY); } catch (e) {}
-  setEngine(engine === 'h3' ? 'h3' : 'ltx', { persist: false });
+  const fallback = typeof _preferredAvailableEngine === 'function' ? _preferredAvailableEngine() : 'ltx';
+  setEngine(engine === 'h3' ? 'h3' : (engine === 'ltx' ? 'ltx' : fallback), { persist: false });
 })();
 updateCustomizeSummary();
 updateDerived();

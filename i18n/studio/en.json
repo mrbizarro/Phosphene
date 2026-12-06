@@ -684,152 +684,152 @@
   "boot.avoid": {
    "text": "Avoid −",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles toggle avoid row",
-   "where": "boot.js:884"
+   "where": "boot.js:887"
   },
   "boot.avoid_2": {
    "text": "Avoid +",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles toggle avoid row",
-   "where": "boot.js:884"
+   "where": "boot.js:887"
   },
   "boot.clear": {
    "text": "Clear",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots",
-   "where": "boot.js:274"
+   "where": "boot.js:277"
   },
   "boot.control_gen_short": {
    "text": "On LTX-2.5 the motion carries over; the prompt barely changes the subject.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles paint control gen note",
-   "where": "boot.js:926"
+   "where": "boot.js:929"
   },
   "boot.fflf_needs_q8_it_always": {
    "text": "FFLF needs Q8 — it always renders the Q8 two-stage pass, whatever the Quality pill says. The model interpolates between the first and last frames.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles set keyframe mode",
-   "where": "boot.js:190"
+   "where": "boot.js:193"
   },
   "boot.generated_with_yue2_by_multimodal": {
    "text": "Generated with YuE2 by Multimodal Art Projection · MLX port by vanch007",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles update model credit",
-   "where": "boot.js:819"
+   "where": "boot.js:822"
   },
   "boot.hailuo_h3_compact_q8": {
    "text": "Hailuo H3 · compact (Q8)",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles model credit label",
-   "where": "boot.js:791"
+   "where": "boot.js:794"
   },
   "boot.hailuo_h3_full_bf16": {
    "text": "Hailuo H3 · full (bf16)",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles model credit label",
-   "where": "boot.js:791"
+   "where": "boot.js:794"
   },
   "boot.hailuo_h3_passes_through_every": {
    "text": "Hailuo H3 passes through every still at its At(s) time and lands exactly on the end frame — with the sound and dialogue made around them.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles set keyframe mode",
-   "where": "boot.js:185"
+   "where": "boot.js:188"
   },
   "boot.hailuo_h3_starts_on_the": {
    "text": "Hailuo H3 starts on the start frame and lands exactly on the end frame. The start frame is optional: leave it empty and H3 invents the opening, then arrives at your end frame.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles set keyframe mode",
-   "where": "boot.js:186"
+   "where": "boot.js:189"
   },
   "boot.keyframes_needs_q8_it_always": {
    "text": "{n} Keyframes needs Q8 — it always renders the Q8 two-stage pass, whatever the Quality pill says. Intermediate beats are locked at their At(s) times below.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles set keyframe mode · placeholders {n} are filled in by the app",
-   "where": "boot.js:189"
+   "where": "boot.js:192"
   },
   "boot.kf_all_full": {
    "text": "Every frame has a picture. Drag this one onto the frame to replace.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles keyframe fill next",
-   "where": "boot.js:465"
+   "where": "boot.js:468"
   },
   "boot.kf_at_aria": {
    "text": "{label} at (s)",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots · placeholders {label} are filled in by the app",
-   "where": "boot.js:285"
+   "where": "boot.js:288"
   },
   "boot.kf_at_tip": {
    "text": "{label} at (s): when the clip passes through this picture",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots · placeholders {label} are filled in by the app",
-   "where": "boot.js:285"
+   "where": "boot.js:288"
   },
   "boot.kf_beat_n": {
    "text": "Beat {n}",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots · placeholders {n} are filled in by the app",
-   "where": "boot.js:263"
+   "where": "boot.js:266"
   },
   "boot.kf_beat_tip": {
    "text": "Keyframe {i} of {n}: the clip passes through this picture at its time. Drop a picture, click to browse, or drag one from another frame to swap.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots · placeholders {i} {n} are filled in by the app",
-   "where": "boot.js:267"
+   "where": "boot.js:270"
   },
   "boot.kf_delete_upload": {
    "text": "Delete this imported image",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles keyframe recent render",
-   "where": "boot.js:450"
+   "where": "boot.js:453"
   },
   "boot.kf_drop_or_click": {
    "text": "Drop or click",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots",
-   "where": "boot.js:271"
+   "where": "boot.js:274"
   },
   "boot.kf_frames_tip": {
    "text": "Frames {list}",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles sync keyframe timing · placeholders {list} are filled in by the app",
-   "where": "boot.js:370"
+   "where": "boot.js:373"
   },
   "boot.kf_recent_aria": {
    "text": "Put {name} in the next empty frame",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles keyframe recent render · placeholders {name} are filled in by the app",
-   "where": "boot.js:448"
+   "where": "boot.js:451"
   },
   "boot.kf_remove": {
    "text": "Remove this keyframe",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots",
-   "where": "boot.js:288"
+   "where": "boot.js:291"
   },
   "boot.kf_segments": {
    "text": "Segments {list}",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles sync keyframe timing · placeholders {list} are filled in by the app",
-   "where": "boot.js:369"
+   "where": "boot.js:372"
   },
   "boot.kind_audio": {
    "text": "audio",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs kind word",
-   "where": "boot.js:591"
+   "where": "boot.js:594"
   },
   "boot.kind_photos": {
    "text": "photos",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs kind word",
-   "where": "boot.js:590"
+   "where": "boot.js:593"
   },
   "boot.kind_videos": {
    "text": "videos",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs kind word",
-   "where": "boot.js:590"
+   "where": "boot.js:593"
   },
   "boot.loading": {
    "text": "Loading…",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs load all",
-   "where": "boot.js:617"
+   "where": "boot.js:620"
   },
   "boot.minimax_h3_fl2va": {
    "text": "MiniMax H3 (FL2VA)",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles update model credit",
-   "where": "boot.js:846"
+   "where": "boot.js:849"
   },
   "boot.mlx_port_by_dgrauet": {
    "text": "MLX port by @dgrauet",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles update model credit",
-   "where": "boot.js:846"
+   "where": "boot.js:849"
   },
   "boot.outputs_n": {
    "text": "Outputs · {count}",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs count title · placeholders {count} are filled in by the app",
-   "where": "boot.js:595"
+   "where": "boot.js:598"
   },
   "boot.outputs_n_kind": {
    "text": "Outputs · {count} {kind}",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs count title · placeholders {count} {kind} are filled in by the app",
-   "where": "boot.js:596"
+   "where": "boot.js:599"
   },
   "boot.outputs_n_matches": {
    "text": {
@@ -837,7 +837,7 @@
     "other": "Outputs · {count} matches{kind}"
    },
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs title text · placeholders {count} {kind} are filled in by the app · plural: {count} is the number",
-   "where": "boot.js:584"
+   "where": "boot.js:587"
   },
   "boot.outputs_n_outputs": {
    "text": {
@@ -845,32 +845,32 @@
     "other": "Outputs · {count} outputs"
    },
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs title text · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "boot.js:586"
+   "where": "boot.js:589"
   },
   "boot.recent_uploads_click_to_use": {
    "text": "Recent uploads · click to use",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles render keyframe dynamic slots",
-   "where": "boot.js:279"
+   "where": "boot.js:282"
   },
   "boot.show_all": {
    "text": "Show all",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles outputs load all",
-   "where": "boot.js:632"
+   "where": "boot.js:635"
   },
   "boot.snapping_to": {
    "text": "snapping to ",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles set mode",
-   "where": "boot.js:976"
+   "where": "boot.js:979"
   },
   "boot.this_clip_was_rendered_with": {
    "text": "This clip was rendered with {label} — {credit}",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles update model credit · placeholders {credit} {label} are filled in by the app",
-   "where": "boot.js:855"
+   "where": "boot.js:858"
   },
   "boot.yue2_mlx_by_vanch007": {
    "text": "YuE2 · MLX by vanch007",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles update model credit",
-   "where": "boot.js:818"
+   "where": "boot.js:821"
   },
   "bottomPane.logs": {
    "text": "Logs",
@@ -9346,7 +9346,7 @@
   "formLevel.avoid": {
    "text": "Avoid",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles form level carry · this label is the term “Avoid”: the list of things the user does NOT want in the video (a negative prompt)",
-   "where": "boot.js:1334"
+   "where": "boot.js:1337"
   },
   "formLevel.easy": {
    "text": "Easy",
@@ -9362,22 +9362,22 @@
   "formLevel.face_fix": {
    "text": "Upscale & Face Fix",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles form level carry",
-   "where": "boot.js:1335"
+   "where": "boot.js:1338"
   },
   "formLevel.fast_draft": {
    "text": "Fast draft",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles form level carry",
-   "where": "boot.js:1336"
+   "where": "boot.js:1339"
   },
   "formLevel.n_loras": {
    "text": "{n} LoRAs",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles form level carry · placeholders {n} are filled in by the app",
-   "where": "boot.js:1333"
+   "where": "boot.js:1336"
   },
   "formLevel.one_lora": {
    "text": "1 LoRA",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles form level carry",
-   "where": "boot.js:1333"
+   "where": "boot.js:1336"
   },
   "formLevel.show_them": {
    "text": "Show",
@@ -9388,12 +9388,12 @@
   "formLevel.still_on": {
    "text": "Also on, from Advanced: {list}.",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles form level carry · placeholders {list} are filled in by the app",
-   "where": "boot.js:1346"
+   "where": "boot.js:1349"
   },
   "formLevel.window_prompts": {
    "text": "prompts per window",
    "note": "Studio · in start-up of the Studio page and the output filters · written by the code that handles form level carry",
-   "where": "boot.js:1342"
+   "where": "boot.js:1345"
   },
   "formMore.aria-label.more": {
    "text": "More",
@@ -16278,9 +16278,9 @@
    "where": "settings.js:3217"
   },
   "pro.checkout_unavailable": {
-   "text": "The checkout could not open. Check your internet connection, then try again.",
+   "text": "The page could not open. Check your internet connection, then try again.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles on pro checkout press",
-   "where": "settings.js:3338"
+   "where": "settings.js:3373"
   },
   "pro.free": {
    "text": "Free",
@@ -16332,10 +16332,10 @@
    "note": "Studio · in the Settings window and the models card · written by the code that handles pro feature list render",
    "where": "settings.js:2917"
   },
-  "pro.opening_checkout": {
-   "text": "Opening the secure Whop checkout in your browser…",
+  "pro.opening_pricing": {
+   "text": "Opening Phosphene Pro in your browser…",
    "note": "Studio · in the Settings window and the models card · written by the code that handles on pro checkout press",
-   "where": "settings.js:3337"
+   "where": "settings.js:3372"
   },
   "pro.race_less_short": {
    "text": "{pct}% less waiting",
@@ -24704,32 +24704,32 @@
   "settings.h3_source_download_btn": {
    "text": "Download it",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row",
-   "where": "settings.js:3460"
+   "where": "settings.js:3496"
   },
   "settings.h3_source_downloading_size": {
    "text": "Downloading the full-precision copy ({gb} GB)…",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:3446"
+   "where": "settings.js:3482"
   },
   "settings.h3_source_free_btn": {
    "text": "Free {gb} GB",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:3454"
+   "where": "settings.js:3490"
   },
   "settings.h3_source_freeing": {
    "text": "Checking the Compact engine, then freeing the space…",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row",
-   "where": "settings.js:3445"
+   "where": "settings.js:3481"
   },
   "settings.h3_source_gone": {
    "text": "The full-precision copy is not on this Mac. Full (bf16) needs it: {gb} GB download.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:3459"
+   "where": "settings.js:3495"
   },
   "settings.h3_source_kept": {
    "text": "The {gb} GB full-precision copy is only used by Full (bf16). Removing it does not change Compact videos.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles render h3 source row · placeholders {gb} are filled in by the app",
-   "where": "settings.js:3453"
+   "where": "settings.js:3489"
   },
   "settings.hailuo_h3_can_run_on": {
    "text": "Hailuo H3 can run on this Mac",
@@ -25044,47 +25044,47 @@
   "settings.outputs_choose_first": {
    "text": "Choose a folder first.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder",
-   "where": "settings.js:3394"
+   "where": "settings.js:3430"
   },
   "settings.outputs_could_not_use": {
    "text": "That folder could not be used.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder",
-   "where": "settings.js:3398"
+   "where": "settings.js:3434"
   },
   "settings.outputs_default_folder": {
    "text": "Saving to the default folder: {path}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {path} are filled in by the app",
-   "where": "settings.js:3370"
+   "where": "settings.js:3406"
   },
   "settings.outputs_not_connected": {
    "text": "{folder} is not connected. New videos and pictures stay on this Mac and are copied there when it is back.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {folder} are filled in by the app",
-   "where": "settings.js:3373"
+   "where": "settings.js:3409"
   },
   "settings.outputs_picker_failed": {
    "text": "The folder window could not open. Paste the folder's full path instead.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pick outputs folder",
-   "where": "settings.js:3411"
+   "where": "settings.js:3447"
   },
   "settings.outputs_picker_open": {
    "text": "A folder window is open. It may be behind this window.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles pick outputs folder",
-   "where": "settings.js:3405"
+   "where": "settings.js:3441"
   },
   "settings.outputs_reset_done": {
    "text": "New files go to the default folder again. Files already copied stay where they are.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles reset outputs folder",
-   "where": "settings.js:3423"
+   "where": "settings.js:3459"
   },
   "settings.outputs_saving_to": {
    "text": "Saving new videos and pictures to {folder}",
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {folder} are filled in by the app",
-   "where": "settings.js:3375"
+   "where": "settings.js:3411"
   },
   "settings.outputs_set_done": {
    "text": "Done. New videos and pictures will be saved in {folder}.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles set outputs folder · placeholders {folder} are filled in by the app",
-   "where": "settings.js:3399"
+   "where": "settings.js:3435"
   },
   "settings.outputs_waiting": {
    "text": {
@@ -25092,7 +25092,7 @@
     "other": "({count} files are waiting to be copied.)"
    },
    "note": "Studio · in the Settings window and the models card · written by the code that handles outputs folder sentence · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "settings.js:3376"
+   "where": "settings.js:3412"
   },
   "settings.own_words_hint": {
    "text": "A sentence or two in your own words. Diagnostics say what your Mac did, but not what you saw.",
@@ -25681,7 +25681,7 @@
   "settings.video_models_queued_progress_appears": {
    "text": "Video models queued. Progress appears here.",
    "note": "Studio · in the Settings window and the models card · written by the code that handles download first video",
-   "where": "settings.js:3521"
+   "where": "settings.js:3557"
   },
   "settings.what_pro_turns_on": {
    "text": "What Pro turns on",
@@ -31093,47 +31093,47 @@
   "whatsnew.about_pro": {
    "text": "About Pro",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn take",
-   "where": "whats_new.js:271"
+   "where": "whats_new.js:287"
   },
   "whatsnew.also_in_pro": {
    "text": "Also in Pro",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn now pro",
-   "where": "whats_new.js:231"
+   "where": "whats_new.js:247"
   },
   "whatsnew.back_to": {
    "text": "Back to {version}",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn render · placeholders {version} are filled in by the app",
-   "where": "whats_new.js:348"
+   "where": "whats_new.js:364"
   },
   "whatsnew.close": {
    "text": "Close",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn shell",
-   "where": "whats_new.js:338"
+   "where": "whats_new.js:354"
   },
   "whatsnew.coming_next_in_pro": {
    "text": "Coming next in Pro",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn now pro",
-   "where": "whats_new.js:215"
+   "where": "whats_new.js:231"
   },
   "whatsnew.coming_next_in_your_pro": {
    "text": "Coming next in your Pro",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn now pro",
-   "where": "whats_new.js:215"
+   "where": "whats_new.js:231"
   },
   "whatsnew.earlier_releases": {
    "text": "Earlier releases",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn render",
-   "where": "whats_new.js:348"
+   "where": "whats_new.js:364"
   },
   "whatsnew.every_past_release": {
    "text": "Every past release",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn render",
-   "where": "whats_new.js:352"
+   "where": "whats_new.js:368"
   },
   "whatsnew.every_release_since_the_first": {
    "text": "Every release since the first, on phosphene.video",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn earlier",
-   "where": "whats_new.js:327"
+   "where": "whats_new.js:343"
   },
   "whatsnew.highlight": {
    "text": "Highlight",
@@ -31148,12 +31148,12 @@
   "whatsnew.how_it_works": {
    "text": "How it works",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn np clip",
-   "where": "whats_new.js:255"
+   "where": "whats_new.js:271"
   },
   "whatsnew.included_in_your_pro": {
    "text": "Included in your Pro",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn now pro",
-   "where": "whats_new.js:217"
+   "where": "whats_new.js:233"
   },
   "whatsnew.measured_on_one_mac": {
    "text": "Measured on one Mac",
@@ -31173,37 +31173,37 @@
   "whatsnew.no_earlier_releases": {
    "text": "No earlier releases to show.",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn earlier",
-   "where": "whats_new.js:326"
+   "where": "whats_new.js:342"
   },
   "whatsnew.no_how_to_clip_for": {
    "text": "No how-to clip for this yet.",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles open how clip",
-   "where": "whats_new.js:487"
+   "where": "whats_new.js:506"
   },
   "whatsnew.nothing_new_to_show_for": {
    "text": "Nothing new to show for this version.",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles open whats new",
-   "where": "whats_new.js:463"
+   "where": "whats_new.js:482"
   },
   "whatsnew.now_in_pro": {
    "text": "Now in Pro",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn now pro",
-   "where": "whats_new.js:217"
+   "where": "whats_new.js:233"
   },
   "whatsnew.offer_founding_short": {
    "text": "Founding · $199 / 3 yrs",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn offer",
-   "where": "whats_new.js:202"
+   "where": "whats_new.js:218"
   },
   "whatsnew.offer_founding_sub": {
    "text": "One-time · first 100 buyers",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn offer",
-   "where": "whats_new.js:203"
+   "where": "whats_new.js:219"
   },
   "whatsnew.offer_try_pro_15": {
    "text": "Try Pro · $15/mo",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn offer",
-   "where": "whats_new.js:205"
+   "where": "whats_new.js:221"
   },
   "whatsnew.phosphene_stays_free_and_open": {
    "text": "Phosphene stays free and open source. Pro gets new features and speed-ups first, and keeps the project going.",
@@ -31213,7 +31213,7 @@
   "whatsnew.soon": {
    "text": "Soon",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn now pro",
-   "where": "whats_new.js:218"
+   "where": "whats_new.js:234"
   },
   "whatsnew.support_phosphene": {
    "text": "Support Phosphene",
@@ -31228,17 +31228,17 @@
   "whatsnew.what_s_in_pro": {
    "text": "What's in Pro",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn now pro",
-   "where": "whats_new.js:240"
+   "where": "whats_new.js:256"
   },
   "whatsnew.what_s_new": {
    "text": "What's new",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn render",
-   "where": "whats_new.js:351"
+   "where": "whats_new.js:367"
   },
   "whatsnew.with_pro": {
    "text": "With Pro",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn take",
-   "where": "whats_new.js:269"
+   "where": "whats_new.js:285"
   },
   "width.aria-label.width": {
    "text": "Width",

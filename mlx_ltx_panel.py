@@ -22861,6 +22861,8 @@ def h3_status() -> dict:
         "text_encoder_download": h3_text_encoder_dl_status(),
         # The Mac app's in-app download (None in Pinokio, which installs from its sidebar).
         "app_install": app_install,
+        # True on BOTH Mac app and Pinokio while the in-Studio H3 installer runs.
+        "installing": bool(H3_APP_INSTALL.get("active")),
         # Switch an old big install to the small pack (None when it is not offered here).
         "small_switch": h3_small_switch_status() if h3_small_offered() else None,
         # Every pack this Mac could move to (Compact "q4", Smallest "small"), with its own sizes.
@@ -28144,14 +28146,28 @@ def pro_buy_link(plan: str, door: str = "") -> str:
     return _site_links.SITE + "/buy/?" + urlencode(q)
 
 
-def _pro_checkout_attribution(plan: str, door: str = "") -> dict:
+PRO_CHECKOUT_WHERES = ("pro_modal", "whats_new")
+_PRO_CHECKOUT_MEDIUMS = ("whats-new",)
+_PRO_CHECKOUT_CONTENT_RE = re.compile(r"^(?:[a-z0-9]+(?:-[a-z0-9]+)*|\d+\.\d+\.\d+)$")
+
+
+def _pro_checkout_where(where) -> str:
+    return where if where in PRO_CHECKOUT_WHERES else "pro_modal"
+
+
+def _pro_checkout_attribution(plan: str, door: str = "", *, where: str = "pro_modal",
+                              utm_medium: str = "", utm_content: str = "") -> dict:
     """The checkout note's tags, the same words the website's own note carries (site analytics.ts
     intentBody): which app and button, never who. Empty when analytics is off, as the site does for
     Do Not Track."""
     if not _analytics_enabled():
         return {}
-    tags = {"utm_source": _site_links.SOURCE_APP, "utm_medium": _site_links.medium(),
-            "utm_campaign": "get-pro", "utm_content": "pro-modal", "placement": f"pro_modal.{plan}"}
+    w = _pro_checkout_where(where)
+    med = utm_medium if utm_medium in _PRO_CHECKOUT_MEDIUMS else _site_links.medium()
+    cnt = (utm_content if isinstance(utm_content, str) and _PRO_CHECKOUT_CONTENT_RE.fullmatch(utm_content)
+           else (running_version() if w == "whats_new" else "pro-modal"))
+    tags = {"utm_source": _site_links.SOURCE_APP, "utm_medium": med,
+            "utm_campaign": "get-pro", "utm_content": cnt, "placement": f"{w}.{plan}"}
     if pro_door_ok(door):
         tags["pro_door"] = door
     inst = install_source_tags()
@@ -28160,13 +28176,49 @@ def _pro_checkout_attribution(plan: str, door: str = "") -> dict:
     return tags
 
 
-def pro_checkout_tagged_url(plan: str, door: str = "") -> str:
-    """Immediate Whop checkout URL for a Pro window plan button, with UTM tags when analytics is on.
+_SITE_LANG_MAP = {"de": "de", "es": "es", "fr": "fr", "it": "it", "ja": "ja", "ko": "ko",
+                  "pt": "pt", "ru": "ru", "zh": "zh", "tr": "tr", "ar": "ar", "he": "he"}
+
+
+def _site_lang_segment(lang: str) -> str:
+    tag = str(lang or "").strip().replace("_", "-").lower()
+    if not tag:
+        return ""
+    parts = tag.split("-")
+    if parts[0] == "zh":
+        return "zh-hant" if any(p in ("hant", "tw", "hk", "mo") for p in parts[1:]) else "zh"
+    return _SITE_LANG_MAP.get(parts[0], "")
+
+
+def pro_pricing_plan_url(plan: str, door: str = "", lang: str = "", *, where: str = "pro_modal",
+                         utm_medium: str = "", utm_content: str = "") -> str:
+    """Localized phosphene.video/pricing/?plan=<plan>#plans URL for an in-app Pro window plan button.
+    The pricing page shows every plan side by side with the chosen one marked. Preserves
+    full attribution (utm_*, pro_door, install_source) while respecting analytics opt-out."""
+    if plan not in PRO_CHECKOUT_PLANS:
+        return ""
+    from urllib.parse import urlencode
+    seg = "zh" if plan in ("founding_cny", "year_cny_wechat") else _site_lang_segment(lang)
+    base = _site_links.SITE + (f"/{seg}/pricing/" if seg else "/pricing/")
+    q = {"plan": plan}
+    attrs = _pro_checkout_attribution(plan, door, where=where, utm_medium=utm_medium, utm_content=utm_content)
+    if attrs:
+        for k in ("utm_source", "utm_medium", "utm_campaign", "utm_content", "pro_door"):
+            if k in attrs:
+                q[k] = attrs[k]
+        if "install_source" in attrs and "install_via" in attrs:
+            q["is"], q["iv"] = attrs["install_source"], attrs["install_via"]
+    return f"{base}?{urlencode(q)}#plans"
+
+
+def pro_checkout_tagged_url(plan: str, door: str = "", *, where: str = "pro_modal",
+                            utm_medium: str = "", utm_content: str = "") -> str:
+    """Immediate Whop checkout URL for a Pro window plan button (direct=1 path), with UTM tags when analytics is on.
     Purely local (zero network calls) so checkout opens immediately without waiting for tracking."""
     base = pro_checkout_urls().get(plan)
     if not base:
         return ""
-    attrs = _pro_checkout_attribution(plan, door)
+    attrs = _pro_checkout_attribution(plan, door, where=where, utm_medium=utm_medium, utm_content=utm_content)
     if not attrs:
         return base
     from urllib.parse import urlencode
@@ -28174,7 +28226,8 @@ def pro_checkout_tagged_url(plan: str, door: str = "") -> str:
     return (base + ("&" if "?" in base else "?") + qs) if qs else base
 
 
-def pro_checkout_link(plan: str, post=None, door: str = "", buy_fetch=None) -> dict:
+def pro_checkout_link(plan: str, post=None, door: str = "", buy_fetch=None, *, where: str = "pro_modal",
+                      utm_medium: str = "", utm_content: str = "") -> dict:
     """The Whop checkout for a Pro window plan button: {url, minted, plan} or {} for an unknown plan.
 
     The website joins a payment to the button that led there through a checkout note to its server
@@ -28194,7 +28247,7 @@ def pro_checkout_link(plan: str, post=None, door: str = "", buy_fetch=None) -> d
     if post is None and buy_fetch is not None and pro_buy_live(buy_fetch):
         # Explicit /buy/ hand-off probe (never invoked on the critical checkout open path).
         return {"url": pro_buy_link(plan, door), "minted": False, "plan": plan, "via": "buy"}
-    attrs = _pro_checkout_attribution(plan, door)
+    attrs = _pro_checkout_attribution(plan, door, where=where, utm_medium=utm_medium, utm_content=utm_content)
     journey = str(uuid.uuid4())
     body = json.dumps({"stage": "checkout_started", "plan": plan, "journey": journey,
                        "environment": "production", "mint": True, "attribution": attrs}).encode()
@@ -61652,6 +61705,7 @@ def page(theme: str = "", accept_language: str = "") -> str:
         # this list — adding an engine is one entry there, not a UI rewrite.
         "engines": engines_payload(),
         "default_engine": ENGINE_DEFAULT,
+        "base_available": not base_missing(),
         # What every engine and variant can do (model_capabilities.py). The
         # page greys out whatever the picked variant does not declare, with
         # the row's own reason; make_job reads the same rows.

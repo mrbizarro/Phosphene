@@ -541,8 +541,8 @@ function modelsPageLeave() {
   refreshModelChoiceChip(M.plan);
 }
 function modelsGoMaking() {
-  if (typeof workflowSwitch === 'function') workflowSwitch('manual');
-  else modelsPageLeave();
+  if (typeof workflowSwitch === 'function') workflowSwitch('manual'); else modelsPageLeave();
+  _modelsSwitchToReadyH3();
 }
 
 // The default ticks of the guided version: the server's recommended set, read as rows.
@@ -2842,3 +2842,16 @@ async function initModelChoiceChip() { return modelsChipFetch(); }
 Object.assign(globalThis, {openModelChoices, openModelsModal, refreshModelChoices, submitModelChoices, skipModelChoices, modelChoiceKey,
   modelsPageEnter, modelsPageLeave, modelsLater, modelsGo, modelsTogglePause, modelChoiceItemAction, phosModelsDriveDone,
   initModelChoiceChip, refreshModelChoiceChip, modelChoiceGB, modelChoiceBytes, modelCenterPlain});
+
+function _modelsSwitchToReadyH3() {
+  try {
+    const saved = typeof H3_ENGINE_LS_KEY === 'string' ? localStorage.getItem(H3_ENGINE_LS_KEY) : null;
+    const ltxInstalled = !!modelsCard(M.plan, 'ltx')?.installed;
+    const h3Installed = !!modelsCard(M.plan, 'h3')?.installed || !!(globalThis.H3 && globalThis.H3.available);
+    if (!saved && !ltxInstalled && h3Installed && typeof setEngine === 'function'
+        && typeof currentEngine === 'function' && currentEngine() === 'ltx') {
+      if (globalThis.H3 && globalThis.H3.available) setEngine('h3', { persist: false });
+      else if (typeof poll === 'function') poll();
+    }
+  } catch (_) {}
+}
