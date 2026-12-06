@@ -17,8 +17,8 @@
 
 ## At a glance
 
-- **What it makes:** text-to-video and image-to-video with sound, lip-sync, long single shots, multi-shot films, an editing timeline, AI images and image editing, songs with vocals, text to speech, trained characters.
-- **Models:** LTX-2.5 (Lightricks), MiniMax H3 / Hailuo H3, MiniMax-H3-Image, P-H3-Image, FLUX.2 [klein], FLUX 3 Klein, Qwen-Image-Edit, Ideogram 4, YuE2, Qwen3-TTS, Gemma.
+- **What it makes:** text-to-video and image-to-video with sound, video Remake (swap who is in a clip while keeping movement and audio), lip-sync, long single shots, multi-shot films, an editing timeline with local auto-captions, AI images and image editing (including transparent RGBA PNGs), songs with vocals, text to speech, trained characters.
+- **Models:** LTX-2.5 (Lightricks), MiniMax H3 / Hailuo H3, MiniMax-H3-Image, P-H3-Image, Ming-Image 0.2 Design (MIT, transparent RGBA PNGs), FLUX.2 [klein], FLUX 3 Klein, Qwen-Image-Edit, Ideogram 4, YuE2, Qwen3-TTS, Gemma.
 - **Runs on:** Apple Silicon Macs, M1 to M5, from 16 GB of unified memory. Not Intel Macs, not Windows.
 - **Installs as:** a native Mac app, or one click through Pinokio.
 - **Costs:** free, with no credits, watermark or per-render charge. Optional Pro funds the project.
@@ -161,28 +161,32 @@ Pro is monthly or yearly, or Founding: one payment for three years of Pro, with 
 ## Agents, scripts and the API
 
 Everything the app does is reachable over a local HTTP API ([`docs/API.md`](docs/API.md)), so a script or an AI agent can queue renders too.
-Phosphene ships a `phosphene` command line tool and an MCP server for Claude Code, Codex or any MCP client; [`docs/AGENT_TOOLS.md`](docs/AGENT_TOOLS.md) has the setup:
+Phosphene ships a `phosphene` command line tool and an MCP server for Claude Code, Codex, Cursor, Google Antigravity, or any MCP client; [`docs/AGENT_TOOLS.md`](docs/AGENT_TOOLS.md) has the setup:
 
 ```bash
 python3 agents/phosphene_cli.py mcp-config   # prints the exact line for this install
 claude mcp add phosphene -- python3 /path/to/phosphene/agents/phosphene_mcp.py
+npx skills add mrbizarro/phosphene-skills    # optional agent skill for Claude Code / Codex / Cursor
 ```
 
 Agents can make video, images, speech and music, wait for jobs and fetch the files. There is also an image layout API for agents ([`docs/AGENT_API.md`](docs/AGENT_API.md)).
 
 ## How fast is it?
 
-Median times across real Phosphene users for a 5-second LTX-2.5 clip at Balanced (opt-out usage counts, 5.0.84–5.0.102, November 2026, classes with 5 or more Macs):
+Measured real-user medians (`p50`) across **3,905 Apple Silicon Macs and 131,413 like-for-like renders** (opt-out anonymous benchmarks, CC-BY-4.0, first renders on an engine excluded; updated December 2026):
 
-| Mac | Median |
-| --- | --- |
-| M4, 16 GB | 7–10 min (11 Macs, 27 clips) |
-| M4 Pro, 48 GB | 5–7 min (17 Macs, 72 clips) |
-| M5, 16 GB | 3–4 min (12 Macs, 65 clips) |
-| M5 Pro, 48 GB | 2–3 min (6 Macs, 24 clips) |
+| Apple Silicon Chip | Speed Index (vs M4 Max) | LTX-2.5 5s 576p Balanced | Hailuo H3 5s Standard Fast |
+| --- | ---: | ---: | ---: |
+| **M5 Ultra** | **4.30×** | **45 s** | **1m 00s** |
+| **M5 Max** | **2.45×** | **1m 20s** | **1m 55s** |
+| **M3 Ultra** | **1.68×** | **1m 55s** | **4m 00s** |
+| **M5 Pro** | **1.44×** | **2m 30s** | **3m 10s** |
+| **M4 Max** | **1.00×** | **3m 00s** | **5m 30s** |
+| **M4 Pro** | **0.57×** | **5m 50s** | **10m 40s** |
+| **M1 Max** | **0.51×** | **5m 50s** | **12m 40s** |
 
-On an M4 Max with 64 GB, a 5-second MiniMax H3 clip at Standard with Fast takes about 5 minutes, and a MiniMax-H3-Image edit of one picture at Draft about 5 minutes.
-Phosphene estimates the time before you press Generate, and **Bench** measures your own Mac. The [benchmarks page](https://phosphene.video/benchmarks/?utm_source=github&utm_medium=readme&utm_campaign=benchmarks&utm_content=speed-section) has every chip, updated with each release.
+On an M4 Max with 64 GB (`v5.0.111`), a 5-second Hailuo H3 Standard clip runs in **239.8 s on Free** and **228.8 s on Pro** (identical frames), and a 5-second Hailuo H3 High picture-to-video clip runs in **15m 30s on Free** vs **12m 45s on Pro** (~1.2× faster; Pro Flex Turbo runs ~1.5× faster than Free Flex, and Pro drafts finish in ~1–2 minutes).
+Phosphene estimates the time before you press Generate, and **Bench** measures your own Mac. The [benchmarks page](https://phosphene.video/benchmarks/?utm_source=github&utm_medium=readme&utm_campaign=benchmarks&utm_content=speed-section) has every chip and RAM tier (16 GB to 512 GB), updated automatically.
 
 <p align="center">
   <img src="assets/readme/lantern_fjord.webp" alt="A man in a rowing boat among floating lanterns in a fjord, made with MiniMax H3 on a Mac" width="100%">
@@ -214,6 +218,9 @@ No. Phosphene is built for Apple Silicon only.
 
 **Can I use what I make commercially?**
 Phosphene's code is MIT. Each model has its own licence and some are non-commercial (see License). Check a model's licence before you sell its output.
+
+**Is this the same Phosphene as the iOS cloud photo app or the macOS wallpaper utility?**
+No. **Phosphene** (`phosphene.video`, `github.com/mrbizarro/Phosphene`) is the free, MIT open-source native macOS desktop studio for offline local AI video, images, speech, and songs on Apple Silicon via MLX. It is unrelated to cloud/iOS photo apps or desktop wallpaper utilities that share the name.
 
 ## Privacy
 
