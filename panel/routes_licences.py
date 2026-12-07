@@ -22,6 +22,21 @@ def get_licences(h, parsed) -> None:
     h._json(model_licences.describe_all(P.STATE_DIR))
 
 
+@get("/licences/notice/h3-pro-speedup")
+def get_h3_pro_speedup_notice(h, parsed) -> None:
+    notice = P.ROOT / "LICENSES" / "NOTICE-h3-pro-speedup.md"
+    if not notice.is_file():
+        h._json({"ok": False, "error": "notice not found"}, 404)
+        return
+    body = notice.read_bytes()
+    h.send_response(200)
+    h.send_header("Content-Type", "text/plain; charset=utf-8")
+    h.send_header("Content-Length", str(len(body)))
+    h.send_header("Cache-Control", "no-store")
+    h.end_headers()
+    h.wfile.write(body)
+
+
 @post("/licences/accept")
 def post_licences_accept(h, path, qs, ctype) -> None:
     _rb = h._read_form_body()

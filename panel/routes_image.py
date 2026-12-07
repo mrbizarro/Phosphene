@@ -493,8 +493,8 @@ def post_h3_flex_install(h, path, qs, ctype) -> None:
         return
     h._json(result, 202)
 
-# ====== Hailuo H3 · H3 Flex Turbo (Pro, preview) — download its published file
-# at the pinned revision + sha256 the Pro add-on names. Pro only.
+# ====== Hailuo H3 · H3 Flex Turbo (preview) — download its published file
+# at the pinned revision + sha256 (never re-hosted).
 @post("/h3/flex-turbo/install")
 def post_h3_flex_turbo_install(h, path, qs, ctype) -> None:
     P.h3_status_invalidate()
@@ -503,14 +503,31 @@ def post_h3_flex_turbo_install(h, path, qs, ctype) -> None:
         h._json(_lic, 451); return
     result = P._h3_install_flex_turbo(P.push)
     if not result.get("ok"):
+        h._json(result, 409 if "active" in result.get("error", "") else 400)
+        return
+    h._json(result, 202)
+
+# ====== Hailuo H3 · Pro profile hp1 (behind off switch) — install optional Pro component.
+# Unknown route (404) when off.
+@post("/h3/fast-hd/install")
+def post_h3_fast_hd_install(h, path, qs, ctype) -> None:
+    if not P.h3_fast_hd_switch_on():
+        h.send_error(404)
+        return
+    P.h3_status_invalidate()
+    _lic = P.licence_refusal_for("h3")
+    if _lic:
+        h._json(_lic, 451); return
+    result = P._h3_install_fast_hd(P.push)
+    if not result.get("ok"):
         h._json(result, 402 if result.get("pro_required") else
                 503 if result.get("pro_setup") else
                 409 if "active" in result.get("error", "") else 400)
         return
     h._json(result, 202)
 
-# ====== Hailuo H3 · the two Pro drafts (Fast draft, Ultra-fast draft) - download the add-on
-# at the pinned revision + sha256 the Pro add-on names (never re-hosted). Pro only.
+# ====== Hailuo H3 · Fast draft and Ultra-fast draft (included in Free, 5.1+) - download the add-on
+# at the pinned revision + sha256 in h3_drafts.PINNED_SPEC (never re-hosted).
 @post("/h3/drafts/install")
 def post_h3_drafts_install(h, path, qs, ctype) -> None:
     P.h3_status_invalidate()
@@ -519,9 +536,7 @@ def post_h3_drafts_install(h, path, qs, ctype) -> None:
         h._json(_lic, 451); return
     result = P._h3_install_drafts(P.push)
     if not result.get("ok"):
-        h._json(result, 402 if result.get("pro_required") else
-                503 if result.get("pro_setup") else
-                409 if "active" in result.get("error", "") else 400)
+        h._json(result, 409 if "active" in result.get("error", "") else 400)
         return
     h._json(result, 202)
 
@@ -953,7 +968,7 @@ def post_image_generate(h, path, qs, ctype) -> None:
     _missing = P.image_model_refusal({**payload, "mode": "image", "engine_override": engine_override,
                                       "download_ok": bool(payload.get("download_ok"))})
     if _missing:
-        h._json(_missing, 400); return
+        h._json(_missing, 402 if _missing.get("pro_required") else 503 if _missing.get("pro_setup") else 400); return
 
     if cfg.kind == "flux3":
         try:
@@ -1005,6 +1020,13 @@ def post_image_generate(h, path, qs, ctype) -> None:
                 on_log=lambda line: P.push(f"[image] {line}"),
                 **({"install_env": P._music_install_env()} if cfg.kind == "flux3" else {}),
             )
+        except P.RenderRefused as e:
+            _code = 402 if e.reason == "pro_required" else 503 if e.reason == "pro_setup" else 400
+            h._json({"error": str(e), "code": e.reason}, _code); return
+        except PermissionError as e:
+            _pro_on = bool(P.pro_is_active())
+            h._json({"error": str(e), "code": "pro_setup" if _pro_on else "pro_required"},
+                    503 if _pro_on else 402); return
         except FileNotFoundError as e:
             h._json({"error": str(e)}, 404); return
         except RuntimeError as e:

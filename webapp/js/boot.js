@@ -79,6 +79,49 @@ function siteLink(path, campaign, content, medium, door) {
   }
   return u.toString();
 }
+// Site language paths published in phosphene-site (src/i18n/locales.mjs).
+const SITE_PRICING_LANGS = {
+  de: 'de', es: 'es', fr: 'fr', it: 'it', ja: 'ja', ko: 'ko',
+  pt: 'pt', ru: 'ru', tr: 'tr', ar: 'ar', he: 'he',
+};
+function siteLangSegment(lang) {
+  const raw = lang != null ? lang
+    : (typeof BOOT !== 'undefined' && BOOT && BOOT.i18n && BOOT.i18n.lang) || '';
+  const tag = String(raw).trim().replace('_', '-').toLowerCase();
+  if (!tag) return '';
+  const parts = tag.split('-');
+  if (parts[0] === 'zh') {
+    return parts.slice(1).some(p => ['hant', 'tw', 'hk', 'mo'].includes(p)) ? 'zh-hant' : 'zh';
+  }
+  return SITE_PRICING_LANGS[parts[0]] || '';
+}
+function sitePricingUrl(opts) {
+  const o = opts || {};
+  const plan = o.plan || '';
+  const rawPath = String(o.path || '/pricing/');
+  const u = new URL(rawPath.startsWith('http') ? rawPath : SITE_ORIGIN + rawPath);
+  const existingSeg = (/^\/(zh-hant|zh|de|es|fr|it|ja|ko|pt|ru|tr|ar|he)\/pricing(?:\/|$)/.exec(u.pathname) || [])[1] || '';
+  const appLang = (typeof BOOT !== 'undefined' && BOOT && BOOT.i18n && BOOT.i18n.lang)
+    ? String(BOOT.i18n.lang).trim() : '';
+  const hasExplicitLang = o.lang != null && String(o.lang).trim() !== '';
+  const seg = (plan === 'founding_cny' || plan === 'year_cny_wechat') ? 'zh'
+    : hasExplicitLang ? siteLangSegment(o.lang)
+    : appLang ? siteLangSegment(appLang)
+    : existingSeg;
+  const suffix = u.pathname.replace(/^(?:\/(?:zh-hant|zh|de|es|fr|it|ja|ko|pt|ru|tr|ar|he))?\/pricing\/?/, '');
+  u.pathname = (seg ? '/' + seg : '') + '/pricing/' + suffix;
+  if (plan) u.searchParams.set('plan', plan);
+  const kind = o.kind === 'info' ? 'info' : 'buy';
+  if (kind === 'info') {
+    const hash = o.hash !== undefined ? String(o.hash).replace(/^#/, '') : (u.hash ? u.hash.slice(1) : '');
+    u.hash = hash || 'plans';
+  } else {
+    u.hash = 'plans';
+  }
+  const door = o.door || null;
+  if (o.campaign === false) return u.toString();
+  return siteLink(u.toString(), o.campaign || 'get-pro', o.content || null, o.medium || null, door);
+}
 // Anchors in the markup say WHAT they are, never how they are tagged:
 //   <a href="https://phosphene.video/pricing/" data-utm-campaign="get-pro" data-utm-content="pro-modal">
 // The plain href is the fallback; this gives it its tags on load and again on
@@ -86,14 +129,36 @@ function siteLink(path, campaign, content, medium, door) {
 function siteLinkApply(a) {
   const campaign = a.dataset.utmCampaign;
   if (!campaign) return;
-  const door = a.dataset.proDoor || (a.dataset.proWhere === 'whats_new' ? 'whats_new' : null);
-  try { a.href = siteLink(a.getAttribute('href'), campaign, a.dataset.utmContent || null, a.dataset.utmMedium || null, door); } catch (_) {}
+  const raw = a.getAttribute('href') || '';
+  const isPricing = /\/pricing(?:[/?#]|$)/.test(raw);
+  const door = a.dataset.proDoor
+    || (a.dataset.proWhere === 'whats_new' ? 'whats_new' : null)
+    || (isPricing ? ((a.dataset.proWhere || a.dataset.utmContent || '').replace(/-/g, '_') || null) : null);
+  try {
+    if (isPricing) {
+      const kind = (a.dataset.proLinkKind === 'info' || a.dataset.proMemberInfo === '1') ? 'info' : 'buy';
+      const opts = {
+        path: raw,
+        kind,
+        campaign,
+        content: a.dataset.utmContent || null,
+        medium: a.dataset.utmMedium || null,
+        door,
+      };
+      if (a.dataset.plan) opts.plan = a.dataset.plan;
+      if (a.dataset.proLang) opts.lang = a.dataset.proLang;
+      a.href = sitePricingUrl(opts);
+    } else {
+      a.href = siteLink(raw, campaign, a.dataset.utmContent || null, a.dataset.utmMedium || null, door);
+    }
+  } catch (_) {}
 }
 (function wireSiteLinks() {
   const go = () => document.querySelectorAll('a[data-utm-campaign]').forEach(siteLinkApply);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   const onLink = (e) => {
     if (e.type === 'auxclick' && e.button !== 1) return;
+    if (e.type === 'click' && typeof e.button === 'number' && e.button !== 0 && e.button !== 1) return;
     const a = e.target && e.target.closest ? e.target.closest('a[data-utm-campaign]') : null;
     if (a) siteLinkApply(a);
     // Anonymous count of every Get Pro / pricing link click and which surface (owner, 8 Nov 2026;
@@ -102,8 +167,12 @@ function siteLinkApply(a) {
       const cmp = a.dataset.utmCampaign || '';
       const href = a.getAttribute('href') || '';
       const isPricingLink = SITE_PRO_CAMPAIGNS.includes(cmp) || /\/pricing(?:[/?#]|$)/.test(href);
+      const isMemberInfo = a.dataset.proMemberInfo === '1' || /#whats-in-pro(?:$|[?&])/.test(href);
+      const opensModalOnly = e.type === 'click' && !(typeof e.button === 'number' && e.button !== 0)
+        && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && a.dataset.proOpensModal === '1';
       // The Pro window's plan buttons are counted by POST /pro/checkout itself (with their plan), not here.
-      if (isPricingLink && !a.dataset.checkoutPlan) {
+      // Member-only "What's in Pro" (#whats-in-pro) and links whose left-click opens #proModal are not Free buy clicks.
+      if (isPricingLink && !a.dataset.checkoutPlan && !isMemberInfo && !opensModalOnly) {
         // data-pro-where names the surface when utm_content carries something else (What's new: the version).
         const where = (a.dataset.proWhere || a.dataset.utmContent || '').replace(/-/g, '_');
         // The Pro window's plan buttons and What's new's offer links also say which plan (monthly, yearly, founding);
@@ -1371,6 +1440,6 @@ Object.assign(globalThis, {
   outputsLoadAll, outputsCacheMutated, _updateMainFilterChips, _maybeAutoLoadAllForEmptyFilter, setMainOutputsFilter,
   updateModelCredit, toggleAvoidRow, syncAvoidRowFromValue, ingredientsServed,
   _paintControlGenNote, defaultRemixMode, setMode, _portalLoraPicker,
-  isMacApp, distText, phEdition, siteLink, siteLinkApply, modeBarBalance, modeBarBalanceInstall,
+  isMacApp, distText, phEdition, siteLink, siteLinkApply, siteLangSegment, sitePricingUrl, modeBarBalance, modeBarBalanceInstall,
   formLevel, formLevelSet, formLevelCarry, formLevelInstall,
 });

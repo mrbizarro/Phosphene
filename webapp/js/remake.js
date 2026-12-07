@@ -90,8 +90,8 @@ function rmkError(text) {
   if (option) return T('remake.needs_memory', 'needs a Mac with {n} GB of memory or more', {n: option[1]});
   if (text === 'Remake needs an engine update. Update Phosphene and try again.' || text === 'Update Phosphene before using this option.')
     return T('remake.engine_update', 'Remake needs an engine update. Update Phosphene and try again.');
-  if (text === 'Fast Remake is part of Phosphene Pro. Choose High quality to render for free.')
-    return T('remake.fast_pro_only', 'Fast Remake is part of Phosphene Pro. Choose High quality to render for free.');
+  const comp = text.match(/^Fast Remake needs the H3 Flex Turbo add-on \(([\d.]+) GB/);
+  if (comp) return T('remake.companion_missing', 'Fast Remake needs the H3 Flex Turbo add-on ({gb} GB). Click Get Fast Remake add-on to download it.', {gb: comp[1]});
   if (text === 'Phosphene Pro is still getting ready. Try again shortly.')
     return T('remake.pro_setup', 'Phosphene Pro is still getting ready. Try again shortly.');
   if (text === 'Pick the video to remake first.' || text === 'This video is no longer where it was. Pick it again.' || text === 'The first frame is missing. Pick the video again.')
@@ -263,10 +263,23 @@ function rmkPaint() {
         : T('remake.engine_h3_sub', 'best faces and lips'))
       : (hd.seconds ? _rmkAbout(hd.seconds) : T('remake.engine_h3_sub', 'best faces and lips'));
   }
+  const est0 = info.estimate || {};
   const setupBox = rmkEl('rmkH3Setup');
   if (setupBox) setupBox.hidden = !h3;
+  const curOpt = h3 ? (RMK.presetH3 || est0.default || 'high') : '';
+  const curRow = h3 ? (est0[curOpt] || {}) : {};
+  const needsViggle = h3 && h3st.reason === 'adapter_missing';
+  const needsCompanion = h3 && !needsViggle && (!!curRow.companion_missing || h3st.reason === 'companion_missing');
   const setupBtn = rmkEl('rmkSetup');
-  if (setupBtn) setupBtn.hidden = !(h3 && h3st.reason === 'adapter_missing');
+  if (setupBtn) {
+    setupBtn.hidden = !(needsViggle || needsCompanion);
+    if (needsCompanion) {
+      const gb = curRow.companion_download_gb || h3st.companion_download_gb || 0.31;
+      setupBtn.textContent = T('remake.setup_companion', 'Get Fast Remake add-on ({gb} GB)', { gb });
+    } else {
+      setupBtn.textContent = T('remake.setup_action', 'Get Remake');
+    }
+  }
   const ltxGroup = rmkEl('rmkPresets'), h3Group = rmkEl('rmkPresetsH3');
   if (ltxGroup) ltxGroup.hidden = h3;
   if (h3Group) h3Group.hidden = !h3;
@@ -274,39 +287,21 @@ function rmkPaint() {
   if (soundRow) soundRow.hidden = h3;   // Hailuo H3 Remake always keeps the video's own sound
   const ph = rmkEl('rmkPresetHint');
 
-  const est0 = info.estimate || {};
   if (h3) {
-    // High quality (Free) or Fast · exact / Fast (Pro), each with this Mac's time.
+    // High quality, Fast · exact and Fast, each with this Mac's time.
     if (!RMK.presetH3 || !(est0[RMK.presetH3] || {}).fits_mac) RMK.presetH3 = est0.default || 'high';
     document.querySelectorAll('#rmkPresetsH3 .pill-btn').forEach(b => {
       const preset = b.dataset.preset;
-      const isProOpt = preset === 'fast' || preset === 'exact';
       const row = est0[preset] || {};
       const on = preset === RMK.presetH3;
-      const isProLocked = isProOpt && !!row.locked && row.reason === 'pro_required';
-      const isProSetup = isProOpt && !!row.locked && row.reason === 'pro_setup';
-      const memDisabled = !row.fits_mac && !isProLocked && !isProSetup;
+      const memDisabled = !row.fits_mac;
       b.classList.toggle('active', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
       b.setAttribute('aria-disabled', memDisabled ? 'true' : 'false');
-      if (isProOpt) {
-        const tag = b.querySelector('.pro-tag');
-        if (tag) {
-          const proOn = !isProLocked && (!!row.pro || !!((est0.status || {}).pro_active));
-          tag.textContent = proOn ? 'Pro ✓' : 'Pro';
-          tag.classList.toggle('pro-on', proOn);
-        }
-      }
       const sub = b.querySelector('.sub');
-      if (sub) sub.textContent = isProLocked
-        ? (preset === 'exact'
-            ? T('remake.exact_pro_sub', 'faster, exact mouth and tongue')
-            : T('remake.fast_pro_sub', 'about half the time'))
-        : isProSetup
-          ? T('remake.pro_getting_ready_sub', 'getting Pro ready…')
-          : row.fits_mac
-            ? _rmkAbout(row.seconds) + ' ' + (row.on === 'this_mac_estimate' ? T('remake.estimated_here', 'estimated on this Mac') : T('remake.on_m4', 'on an M4 Max'))
-            : T('remake.needs_memory', 'needs a Mac with {n} GB of memory or more', { n: row.min_gb });
+      if (sub) sub.textContent = row.fits_mac
+        ? _rmkAbout(row.seconds) + ' ' + (row.on === 'this_mac_estimate' ? T('remake.estimated_here', 'estimated on this Mac') : T('remake.on_m4', 'on an M4 Max'))
+        : T('remake.needs_memory', 'needs a Mac with {n} GB of memory or more', { n: row.min_gb });
     });
     if (ph) ph.textContent = RMK.presetH3 === 'high'
       ? T('remake.high_hint', 'the best picture, exact mouth and expressions')
@@ -621,13 +616,6 @@ async function rmkGo() {
     d = { error: T('remake.offline_queue', 'Phosphene did not answer. Your choices are still here; try again.') };
   }
   RMK.busy = false;
-  if (d && d.pro_required) {
-    RMK.presetH3 = 'high';
-    rmkPaint();
-    _rmkOpenPro(null, 'refusal.h3-remake-fast');
-    rmkSay(d.error || T('remake.fast_pro_only', 'Fast Remake is part of Phosphene Pro. Choose High quality to render for free.'), 'warn');
-    return;
-  }
   if (!d || !d.ok) {
     rmkSay((d && d.error) || T('remake.queue_failed', 'The Remake could not start.'), 'danger');
     rmkPaint();
@@ -840,7 +828,7 @@ function rmkWire() {
   if (RMK.wired) return;
   RMK.wired = true;
   const setup = rmkEl('rmkSetup');
-  if (setup) setup.addEventListener('click', () => rmkAccess());
+  if (setup) setup.addEventListener('click', () => rmkAccess(RMK.presetH3 || '', true));
   document.querySelectorAll('#rmkEngines .pill-btn').forEach(b => b.addEventListener('click', () => {
     if (b.getAttribute('aria-disabled') === 'true') {
       const st = _rmkH3Status();
@@ -857,17 +845,7 @@ function rmkWire() {
   }));
   document.querySelectorAll('#rmkPresetsH3 .pill-btn').forEach(b => b.addEventListener('click', () => {
     const preset = b.dataset.preset;
-    const isProOpt = preset === 'fast' || preset === 'exact';
     const row = (((_rmkView() || {}).estimate || {})[preset] || {});
-    if (isProOpt && row.locked) {
-      if (row.reason === 'pro_setup') {
-        if (typeof proAddonGetReady === 'function') proAddonGetReady(T('remake.fast_name', 'Fast Remake'));
-        else rmkSay(T('remake.pro_setup', 'Phosphene Pro is still getting ready. Try again shortly.'), 'warn');
-        return;
-      }
-      _rmkOpenPro(b, 'chip.h3-remake-fast');
-      return;
-    }
     if (b.getAttribute('aria-disabled') === 'true') {
       rmkSay(T('remake.needs_memory', 'needs a Mac with {n} GB of memory or more', { n: row.min_gb }), 'warn');
       return;
@@ -942,50 +920,34 @@ Object.assign(globalThis, {
   rmkShowResult, rmkPlayBoth, rmkSay, rmkResume, rmkOpenFromParams, rmkSetEngine,
 });
 
-function _rmkOpenPro(opener, door) {
-  const tag = door || 'chip.h3-remake-fast';
-  if (typeof openProModal === 'function') {
-    openProModal(opener || null, 'feature_gate', tag);
-    // Pre-attribution Studios ignore the 3rd arg on openProModal: stamp pro_door onto the
-    // modal's pricing links (never a payment host) so the click tag still travels.
-    if (typeof proDoorSet !== 'function' && typeof document !== 'undefined' && document.querySelectorAll) {
-      document.querySelectorAll('#proModal a[href*="phosphene.video/pricing"]').forEach(a => {
-        try {
-          const raw = (a.getAttribute && a.getAttribute('href')) || a.href;
-          const u = new URL(raw);
-          u.searchParams.set('pro_door', tag);
-          if (a.setAttribute) a.setAttribute('href', u.toString());
-          a.href = u.toString();
-        } catch (_) {}
-      });
-    }
-    return;
-  }
-  // No Pro window on this page: the pricing page, tagged like every site link (siteLink).
-  if (typeof siteLink !== 'function') return;
-  const u = new URL(siteLink('/pricing/#plans', 'get-pro', 'feature-gate'));
-  u.searchParams.set('pro_door', tag);
-  if (typeof openExternal === 'function') openExternal(u.toString());
-  else if (typeof window !== 'undefined' && window.open) window.open(u.toString(), '_blank', 'noopener');
-}
-
-async function rmkAccess(option) {
+async function rmkAccess(option, startDownload) {
   const opt = typeof option === 'string' && option ? option : '';
   const url = opt ? '/remake/status?option=' + encodeURIComponent(opt) : '/remake/status';
   let state;
   try { state = await (await fetch(url)).json(); }
   catch (e) { rmkSay(T('remake.offline_queue', 'Phosphene did not answer. Your choices are still here; try again.'), 'warn'); return false; }
-  if (state.reason === 'pro_required') {
-    RMK.presetH3 = 'high';
-    rmkPaint();
-    _rmkOpenPro(null, 'refusal.h3-remake-fast');
-    rmkSay(T('remake.fast_pro_only', 'Fast Remake is part of Phosphene Pro. Choose High quality to render for free.'), 'warn');
-    return false;
-  }
   // Keep the page's copy of the H3 status current (the Get Remake button reads it).
   if (RMK.info && RMK.info.h3) { RMK.info.h3.status = Object.assign({}, RMK.info.h3.status || {}, state); }
   const setup = rmkEl('rmkSetup');
-  if (setup) setup.hidden = state.reason !== 'adapter_missing';
+  const gb = state.companion_download_gb || 0.31;
+  if (setup) {
+    setup.hidden = state.reason !== 'adapter_missing' && state.reason !== 'companion_missing';
+    setup.textContent = state.reason === 'companion_missing'
+      ? T('remake.setup_companion', 'Get Fast Remake add-on ({gb} GB)', { gb })
+      : T('remake.setup_action', 'Get Remake');
+  }
+  if (state.reason === 'companion_missing') {
+    if (!startDownload) {
+      rmkSay(T('remake.companion_missing', 'Fast Remake needs the H3 Flex Turbo add-on ({gb} GB). Click Get Fast Remake add-on to download it.', { gb }), 'warn');
+      return false;
+    }
+    const instUrl = opt ? '/h3/remake/install?option=' + encodeURIComponent(opt) : '/h3/remake/install';
+    const resp = await fetch(instUrl, {method: 'POST'});
+    const reply = await resp.json().catch(() => ({}));
+    if (resp.status === 451 && typeof openLicence === 'function') { openLicence('h3'); return false; }
+    rmkSay(reply.error || T('remake.companion_downloading', 'Downloading the H3 Flex Turbo add-on ({gb} GB). Try again when the download finishes.', { gb }), 'warn');
+    return false;
+  }
   if (state.reason === 'adapter_missing') {
     const resp = await fetch('/h3/remake/install', {method: 'POST'});
     const reply = await resp.json().catch(() => ({}));
@@ -1001,7 +963,7 @@ async function rmkAccess(option) {
       ? T('remake.memory_floor', 'H3 Remake needs a Mac with {n} GB of memory or more.', {n: state.min_gb})
       : state.reason === 'engine_update'
         ? T('remake.engine_update', 'Remake needs an engine update. Update Phosphene and try again.')
-        : T('remake.pro_setup', 'Phosphene Pro is still getting ready. Try again shortly.'), 'warn');
+        : T('remake.setup_failed', 'Remake could not finish setup. Try again.'), 'warn');
     return false;
   }
   return true;

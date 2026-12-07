@@ -121,13 +121,22 @@ def _read_cache() -> "bool | None":
 
 def _write_cache(reachable: bool) -> None:
     f = _cache_file()
+    # Include thread id so concurrent calls inside one process never race on the same temp file.
+    tmp = f.with_name(f.name + f".{os.getpid()}.{threading.get_ident()}.tmp")
+    replaced = False
     try:
         f.parent.mkdir(parents=True, exist_ok=True)
-        tmp = f.with_name(f.name + f".{os.getpid()}.tmp")
         tmp.write_text(json.dumps({"reachable": reachable, "ts": time.time()}), encoding="utf-8")
         os.replace(tmp, f)
+        replaced = True
     except OSError:
         pass
+    finally:
+        if not replaced:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
 def _probe_once(url: str, timeout: float) -> bool:
@@ -524,12 +533,21 @@ def _verified_load(rdir: Path) -> dict:
 
 
 def _verified_save(rdir: Path, record: dict) -> None:
+    # Include thread id so concurrent seeds inside one process never collide on one temp file.
+    tmp = rdir / f"{VERIFIED_FILE}.{os.getpid()}.{threading.get_ident()}.tmp"
+    replaced = False
     try:
-        tmp = rdir / f"{VERIFIED_FILE}.{os.getpid()}.tmp"
         tmp.write_text(json.dumps(record, sort_keys=True), encoding="utf-8")
         os.replace(tmp, rdir / VERIFIED_FILE)
+        replaced = True
     except OSError:
         pass
+    finally:
+        if not replaced:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
 def _blob_ok(blob: Path, size: int, sha: str, record: dict) -> bool:
@@ -771,11 +789,22 @@ def seed_hub_cache(repo_id: str, hub_root: Path, *, log=None, catalog: "dict | N
     _verified_save(rdir, record)
     refs.mkdir(parents=True, exist_ok=True)
     if current != rev:
-        # Atomic: a quit mid-write must never leave an empty or half refs/main
-        # (the snapshot would read complete while nothing can resolve "main").
-        tmp = refs / f".main.{os.getpid()}.tmp"
-        tmp.write_text(rev)
-        os.replace(tmp, refs / "main")
+        # Atomic and thread-safe: a quit mid-write must never leave an empty or half
+        # refs/main, and two threads in the same process seeding the same repo must
+        # not share one temp path (os.replace() raised FileNotFoundError when the
+        # first thread moved .main.<pid>.tmp out from under the second).
+        tmp = refs / f".main.{os.getpid()}.{threading.get_ident()}.tmp"
+        replaced = False
+        try:
+            tmp.write_text(rev)
+            os.replace(tmp, refs / "main")
+            replaced = True
+        finally:
+            if not replaced:
+                try:
+                    tmp.unlink(missing_ok=True)
+                except OSError:
+                    pass
     return True
 
 

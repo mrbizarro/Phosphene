@@ -29,16 +29,10 @@ _TAKE_JOIN_LOCK = threading.Lock()
 
 
 def _refusal_reply(h, params, refusal) -> None:
-    # Hailuo H3 Remake (mode=remake) answers its Pro refusals as 402/503 so the page opens the
-    # Pro window or waits for Pro setup; every other refusal stays a 400 with its own code.
     if (params or {}).get("mode") == "remake":
         detail = P._remake_jobs.refusal_detail(params)
         if detail and detail[1] == refusal:
-            code = detail[0]
-            if code == "pro_required":
-                h._json({"error": refusal, "code": code, "pro_required": True}, 402); return
-            if code == "pro_setup":
-                h._json({"error": refusal, "code": code, "pro_setup": True}, 503); return
+            h._json({"error": refusal, "code": detail[0]}, 400); return
     _h3_ref = P.h3_job_settings_refusal(params)
     _code = _h3_ref[0] if (_h3_ref and _h3_ref[1] == refusal) else "input_missing"
     h._json({"error": refusal, "code": _code}, 400)
@@ -671,7 +665,7 @@ def post_queue_retry(h, path, qs, ctype) -> None:
     # can offer a one-click download instead of failing after its turn.
     _base = P.base_models_refusal(new_job.get("params") or {})
     if _base:
-        h._json(_base, 400); return
+        h._json(_base, 402 if _base.get("pro_required") else 503 if _base.get("pro_setup") else 400); return
     _lic = P.job_licence_refusal(new_job["params"])
     if _lic:
         h._json(_lic, 451); return
@@ -724,7 +718,7 @@ def post_queue_batch(h, path, qs, ctype) -> None:
     for job in built[:1]:            # the form is shared; one base-model check
         _base = P.base_models_refusal(job.get("params") or {})
         if _base:
-            h._json(_base, 400); return
+            h._json(_base, 402 if _base.get("pro_required") else 503 if _base.get("pro_setup") else 400); return
     for job in built[:1]:            # the form is shared; one licence screen
         _lic = P.job_licence_refusal(job.get("params") or {})
         if _lic:
@@ -860,6 +854,12 @@ def post_h3_rewrite(h, path, qs, ctype) -> None:
     idea = (form.get("prompt", [""])[0] or "").strip()
     if not idea:
         h._json({"error": "Type an idea first."}, 400); return
+    try:
+        references = json.loads(form.get("references", ["[]"])[0])
+        if not isinstance(references, list) or any(type(n) is not int or n not in (1, 2, 3) for n in references):
+            raise ValueError("invalid pictures")
+    except (ValueError, TypeError):
+        h._json({"error": "Invalid reference picture slots."}, 400); return
     seconds = (form.get("seconds", ["5"])[0] or "5").strip()
     one_shot = (form.get("one_shot", ["0"])[0] or "0").strip().lower() in ("1", "true", "on")
     if not P.h3_rewriter.installed():
@@ -876,7 +876,7 @@ def post_h3_rewrite(h, path, qs, ctype) -> None:
         except Exception:       # noqa: BLE001
             pass
         P.push(f"[h3-writer] writing ({seconds}s{', one shot' if one_shot else ''}): {idea[:80]}")
-        res = P.h3_rewriter.rewrite(idea, seconds=seconds, one_shot=one_shot)
+        res = P.h3_rewriter.rewrite(idea, seconds=seconds, one_shot=one_shot, references=references)
     finally:
         P.gpu_gate_unmark()
         P._GPU_LOCK.release()
@@ -1089,7 +1089,7 @@ def post_run(h, path, qs, ctype) -> None:
     # for the API exactly as for the page's Generate button.
     _base = P.base_models_refusal(job.get("params") or {})
     if _base:
-        h._json(_base, 400); return
+        h._json(_base, 402 if _base.get("pro_required") else 503 if _base.get("pro_setup") else 400); return
     # 4.19.8: a model whose licence asks for an explicit "I accept" (H3, the
     # non-commercial models) is refused with 451 until it is accepted; the
     # panel's licences.js shows the screen and re-sends this request.
@@ -1677,7 +1677,7 @@ def post_queue_newtake(h, path, qs, ctype) -> None:
     # H71: refuse before queueing when the base video model is missing.
     _base = P.base_models_refusal(new_job.get("params") or {})
     if _base:
-        h._json(_base, 400); return
+        h._json(_base, 402 if _base.get("pro_required") else 503 if _base.get("pro_setup") else 400); return
     # 4.19.8: a model whose licence asks for an "I accept" (model_licences.py).
     _lic = P.job_licence_refusal(new_job.get("params") or {})
     if _lic:
@@ -1836,7 +1836,7 @@ def post_take_resume(h, path, qs, ctype) -> None:
     # H71: refuse before queueing when the base video model is missing.
     _base = P.base_models_refusal(new_job.get("params") or {})
     if _base:
-        h._json(_base, 400); return
+        h._json(_base, 402 if _base.get("pro_required") else 503 if _base.get("pro_setup") else 400); return
     # 4.19.8: a model whose licence asks for an "I accept" (model_licences.py).
     _lic = P.job_licence_refusal(new_job.get("params") or {})
     if _lic:

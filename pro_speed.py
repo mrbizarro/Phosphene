@@ -106,7 +106,10 @@ def _ver(s) -> tuple:
 
 
 def released_by(perk: dict, version: str) -> bool:
-    """Shipped in a Studio no newer than `version` (pro_perks.json `since`). since=null is not shipped yet."""
+    """Shipped as a Pro perk in a Studio no newer than `version` (pro_perks.json `since`).
+    since=null or free_since set is not a shipped Pro perk."""
+    if isinstance(perk.get("free_since"), str) and perk["free_since"].strip():
+        return False
     since = _ver(perk.get("since")) if isinstance(perk.get("since"), str) else ()
     have = _ver(version)
     return bool(since and have and since <= have)
@@ -205,9 +208,11 @@ def value_block(perks: list[dict], version: str, doc: dict | None = None, name_o
 
     out = {k: [item(by_id[i]) for i in ids if i in by_id and released_by(by_id[i], version) and measured_pair(by_id[i])]
            for k, ids in VALUE_GROUPS.items()}
-    out["h3_drafts"] = [draft_item(by_id[i], version, name(by_id[i]), doc) for i in H3_DRAFTS if i in by_id]
+    out["h3_drafts"] = [draft_item(by_id[i], version, name(by_id[i]), doc)
+                        for i in H3_DRAFTS if i in by_id and not by_id[i].get("free_since")]
     out["coming"] = [item(p) for p in perks
-                     if p.get("kind") == "speed-up" and not released_by(p, version) and not _is_picture_perk(p)
+                     if p.get("kind") == "speed-up" and not released_by(p, version)
+                     and not p.get("free_since") and not _is_picture_perk(p)
                      and p.get("id") not in H3_DRAFTS]
     return out
 

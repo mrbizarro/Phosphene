@@ -3,9 +3,9 @@
   "showcase": {
     "pro": [
       {
-        "text": "Pro makes 5-second Hailuo H3 High picture-to-video clips faster: 15:30 Free, 12:45 Pro (about 1.2x, M4 Max 64 GB). Text-to-video and longer clips run at Free speed.",
-        "media": "/assets/whats_new/speed_h3_free_vs_pro.mp4",
-        "poster": "/assets/whats_new/speed_h3_free_vs_pro.jpg",
+        "text": "Phosphene Pro makes a 5-second Hailuo H3 High clip at Speed Fast in 5:33. It took 8:25 before (M4 Max 64 GB, Macs with 48 GB or more). Your Mac will differ.",
+        "media": "/assets/whats_new/how_51_high.mp4",
+        "poster": "/assets/whats_new/how_51_high.jpg",
         "link": "https://phosphene.video/pricing/#speed-measured"
       }
     ]
@@ -6108,7 +6108,530 @@
       }
     }
   },
-  "5.0.112": {"silent": true, "date": "2026-12-05"},
-  "5.0.113": {"silent": true, "date": "2026-12-06"},
-  "5.0.114": {"silent": true, "date": "2026-12-06"}
+  "5.0.112": {
+    "silent": true,
+    "date": "2026-12-05"
+  },
+  "5.0.113": {
+    "silent": true,
+    "date": "2026-12-06"
+  },
+  "5.0.114": {
+    "silent": true,
+    "date": "2026-12-06"
+  },
+  "5.1.0": {
+    "date": "2026-12-07",
+    "headline": "Phosphene 5.1: Feeling the AGI. Faster Hailuo H3 moves to Free, and Phosphene Pro gets faster High, 720p and Ultra.",
+    "section": "Now free for everyone",
+    "free": [
+      "Hailuo H3 Ultra-fast draft (512x288) is now free: 1:21 instead of 3:13 on Free Draft (M4 Max 64 GB, 36 GB+, one-time 3.8 GB download). Rough draft to check framing and motion. Your Mac will differ.",
+      "Fast draft on Hailuo H3 (640x384) is now free: 1:58 instead of 3:13 on Free Draft (M4 Max 64 GB, 36 GB+, one-time 3.8 GB download). Rough draft before your final render. Your Mac will differ.",
+      "Hailuo H3 Flex Turbo is now free for everyone on supported Macs. Pick it from the Hailuo H3 speed menu (one-time 0.31 GB download).",
+      "Faster Hailuo H3 Remake (Fast and Fast · exact) is now free on Macs with 32 GB or more and full-quality Hailuo H3 (one-time 0.31 GB download).",
+      "Phosphene Pro members paid for this work; that is why Free got faster too."
+    ],
+    "pro": [],
+    "pro_perks": [
+      "h3-p1",
+      "h3-720p",
+      "h3-image-ultra"
+    ],
+    "hero": {
+      "kind": "media",
+      "title": "Phosphene 5.1: Feeling the AGI",
+      "caption": "Made in Phosphene with Hailuo H3, picture to video with sound.",
+      "video": "/assets/whats_new/hero_51.mp4",
+      "poster": "/assets/whats_new/hero_51.jpg"
+    },
+    "how": [
+      {
+        "id": "h3-high",
+        "title": "Hailuo H3 High in 5:33",
+        "pro": {
+          "video": "/assets/whats_new/how_51_high.mp4",
+          "poster": "/assets/whats_new/how_51_high.jpg",
+          "label": "Phosphene Pro: High, Speed Fast",
+          "caption": "The same 5-second clip from the same picture on the same Mac (M4 Max 64 GB): 8:25 before, 5:33 now. Macs with 48 GB or more. Your Mac will differ."
+        }
+      },
+      {
+        "id": "h3-720p",
+        "title": "New: High · 720p",
+        "pro": {
+          "video": "/assets/whats_new/how_51_720p.mp4",
+          "poster": "/assets/whats_new/how_51_720p.jpg",
+          "label": "Phosphene Pro: High · 720p, Speed Fast",
+          "caption": "A 5-second clip at 1280x704 in 8:58 (M4 Max 64 GB, Macs with 64 GB or more). Your Mac will differ."
+        }
+      },
+      {
+        "id": "h3-free-drafts",
+        "title": "Fast Hailuo H3 drafts are now Free",
+        "free": {
+          "video": "/assets/whats_new/how_51_free_drafts.mp4",
+          "poster": "/assets/whats_new/how_51_free_drafts.jpg",
+          "caption": "A 5-second draft with sound in 1:58 at 640x384. The regular Free Draft takes 3:13 on the same Mac (M4 Max 64 GB, Macs with 36 GB or more)."
+        }
+      }
+    ],
+    "i18n": {
+      "de": {
+        "headline": "Phosphene 5.1: Feeling the AGI. Schnelleres Hailuo H3 wird kostenlos, Phosphene Pro bekommt Hoch, 720p und Ultra.",
+        "section": "Jetzt kostenlos für alle",
+        "free": [
+          "Hailuo H3 Ultraschneller Entwurf (512x288) ist jetzt kostenlos: 1:21 statt 3:13 bei Free Entwurf (M4 Max 64 GB, ab 36 GB, einmalig 3,8 GB Download). Grober Entwurf. Dein Mac weicht ab.",
+          "Hailuo H3 Schneller Entwurf (640x384) ist jetzt kostenlos: 1:58 statt 3:13 bei Free Entwurf (M4 Max 64 GB, ab 36 GB, einmalig 3,8 GB Download). Grober Entwurf vor dem finalen Clip. Dein Mac weicht ab.",
+          "Hailuo H3 Flex Turbo ist jetzt für alle auf unterstützten Macs kostenlos. Wähle es im Hailuo-H3-Tempo-Menü (einmalig 0,31 GB Download).",
+          "Schnelleres Hailuo H3 Remake (Schnell und Schnell · exakt) ist jetzt ab 32 GB mit Hailuo H3 in voller Qualität kostenlos (einmalig 0,31 GB Download).",
+          "Mitglieder von Phosphene Pro haben diese Arbeit ermöglicht; deshalb ist auch Free schneller geworden."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.1: Feeling the AGI",
+          "caption": "Erstellt in Phosphene mit Hailuo H3, Bild zu Video mit Ton."
+        },
+        "how": {
+          "h3-high": {
+            "title": "Hailuo H3 Hoch in 5:33",
+            "pro": {
+              "label": "Phosphene Pro: Hoch, Tempo Schnell",
+              "caption": "Derselbe 5-Sekunden-Clip aus demselben Bild auf demselben Mac (M4 Max 64 GB): 8:25 vorher, 5:33 jetzt. Macs ab 48 GB. Dein Mac weicht ab."
+            }
+          },
+          "h3-720p": {
+            "title": "Neu: Hoch · 720p",
+            "pro": {
+              "label": "Phosphene Pro: Hoch · 720p, Tempo Schnell",
+              "caption": "Ein 5-Sekunden-Clip in 1280x704 in 8:58 (M4 Max 64 GB, Macs ab 64 GB). Dein Mac weicht ab."
+            }
+          },
+          "h3-free-drafts": {
+            "title": "Schnelle Hailuo-H3-Entwürfe sind jetzt Free",
+            "free": {
+              "caption": "Ein 5-Sekunden-Entwurf mit Ton in 1:58 bei 640x384. Der normale Free-Entwurf dauert 3:13 auf demselben Mac (M4 Max 64 GB, Macs ab 36 GB)."
+            }
+          }
+        }
+      },
+      "es": {
+        "headline": "Phosphene 5.1: Feeling the AGI. Hailuo H3 más rápido pasa a Free, y Phosphene Pro suma Alta, 720p y Ultra.",
+        "section": "Ahora gratis para todos",
+        "free": [
+          "Borrador ultrarrápido de Hailuo H3 (512x288) ahora es gratis: 1:21 vs 3:13 en Free (M4 Max 64 GB, 36 GB+, descarga única de 3,8 GB). Borrador para encuadre y movimiento. Tu Mac variará.",
+          "Borrador rápido de Hailuo H3 (640x384) ahora es gratis: 1:58 vs 3:13 en Free (M4 Max 64 GB, 36 GB+, descarga única de 3,8 GB). Borrador previo al render final. Tu Mac variará.",
+          "Hailuo H3 Flex Turbo ahora es gratis para todos en Macs compatibles. Elígelo en el menú de velocidad de Hailuo H3 (descarga única de 0,31 GB).",
+          "Hailuo H3 Remake más rápido (Rápido y Rápido · exacto) ahora es gratis en Macs con 32 GB o más y Hailuo H3 de calidad completa (descarga única de 0,31 GB).",
+          "Quienes usan Phosphene Pro hicieron posible este trabajo; por eso Free también es más rápido."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.1: Feeling the AGI",
+          "caption": "Hecho en Phosphene con Hailuo H3, imagen a vídeo con sonido."
+        },
+        "how": {
+          "h3-high": {
+            "title": "Hailuo H3 Alta en 5:33",
+            "pro": {
+              "label": "Phosphene Pro: Alta, Velocidad Rápida",
+              "caption": "El mismo clip de 5 segundos desde la misma imagen en el mismo Mac (M4 Max 64 GB): 8:25 antes, 5:33 ahora. Macs con 48 GB o más. Tu Mac variará."
+            }
+          },
+          "h3-720p": {
+            "title": "Nuevo: Alta · 720p",
+            "pro": {
+              "label": "Phosphene Pro: Alta · 720p, Velocidad Rápida",
+              "caption": "Un clip de 5 segundos en 1280x704 en 8:58 (M4 Max 64 GB, Macs con 64 GB o más). Tu Mac variará."
+            }
+          },
+          "h3-free-drafts": {
+            "title": "Los borradores rápidos de Hailuo H3 ahora son Free",
+            "free": {
+              "caption": "Un borrador de 5 segundos con sonido en 1:58 a 640x384. El Borrador Free normal tarda 3:13 en el mismo Mac (M4 Max 64 GB, Macs con 36 GB o más)."
+            }
+          }
+        }
+      },
+      "fr": {
+        "headline": "Phosphene 5.1: Feeling the AGI. Hailuo H3 plus rapide passe en Free, et Phosphene Pro gagne Haute, 720p et Ultra.",
+        "section": "Maintenant gratuit pour tous",
+        "free": [
+          "Brouillon ultra-rapide Hailuo H3 (512x288) est gratuit : 1:21 au lieu de 3:13 en Brouillon Free (M4 Max 64 GB, 36 GB+, téléchargement unique 3,8 GB). Brouillon de cadrage. Votre Mac peut différer.",
+          "Brouillon rapide Hailuo H3 (640x384) est gratuit : 1:58 au lieu de 3:13 en Brouillon Free (M4 Max 64 GB, 36 GB+, téléchargement unique 3,8 GB). Brouillon avant rendu final. Votre Mac peut différer.",
+          "Hailuo H3 Flex Turbo est désormais gratuit pour tous sur les Mac compatibles. Choisissez-le dans le menu vitesse Hailuo H3 (téléchargement unique de 0,31 GB).",
+          "Hailuo H3 Remake plus rapide (Rapide et Rapide · exact) est gratuit sur Mac 32 GB+ avec Hailuo H3 pleine qualité (téléchargement unique de 0,31 GB).",
+          "Les membres Phosphene Pro ont financé ce travail ; c’est pourquoi Free est aussi devenu plus rapide."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.1: Feeling the AGI",
+          "caption": "Réalisé dans Phosphene avec Hailuo H3, image vers vidéo avec son."
+        },
+        "how": {
+          "h3-high": {
+            "title": "Hailuo H3 Haute en 5:33",
+            "pro": {
+              "label": "Phosphene Pro : Haute, Vitesse Rapide",
+              "caption": "Le même clip de 5 secondes à partir de la même image sur le même Mac (M4 Max 64 Go) : 8:25 avant, 5:33 maintenant. Mac dès 48 Go. Votre Mac peut différer."
+            }
+          },
+          "h3-720p": {
+            "title": "Nouveau : Haute · 720p",
+            "pro": {
+              "label": "Phosphene Pro : Haute · 720p, Vitesse Rapide",
+              "caption": "Un clip de 5 secondes en 1280x704 en 8:58 (M4 Max 64 Go, Mac dès 64 Go). Votre Mac peut différer."
+            }
+          },
+          "h3-free-drafts": {
+            "title": "Les brouillons rapides Hailuo H3 sont désormais Free",
+            "free": {
+              "caption": "Un brouillon de 5 secondes avec son en 1:58 en 640x384. Le Brouillon Free habituel prend 3:13 sur le même Mac (M4 Max 64 Go, Mac dès 36 Go)."
+            }
+          }
+        }
+      },
+      "it": {
+        "headline": "Phosphene 5.1: Feeling the AGI. Hailuo H3 più veloce passa a Free, e Phosphene Pro aggiunge Alta, 720p e Ultra.",
+        "section": "Ora gratis per tutti",
+        "free": [
+          "Bozza ultra-veloce Hailuo H3 (512x288) è ora gratis: 1:21 invece di 3:13 su Bozza Free (M4 Max 64 GB, 36 GB+, download unico 3,8 GB). Bozza per inquadratura e movimento. Il tuo Mac può variare.",
+          "Bozza veloce Hailuo H3 (640x384) è ora gratis: 1:58 invece di 3:13 su Bozza Free (M4 Max 64 GB, 36 GB+, download unico 3,8 GB). Bozza prima del render finale. Il tuo Mac può variare.",
+          "Hailuo H3 Flex Turbo è ora gratis per tutti sui Mac compatibili. Sceglilo nel menu velocità di Hailuo H3 (download unico da 0,31 GB).",
+          "Hailuo H3 Remake più veloce (Veloce e Veloce · esatto) è ora gratis sui Mac da 32 GB+ con Hailuo H3 qualità piena (download unico da 0,31 GB).",
+          "Gli abbonati Phosphene Pro hanno reso possibile questo lavoro; per questo anche Free è diventato più veloce."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.1: Feeling the AGI",
+          "caption": "Realizzato in Phosphene con Hailuo H3, da immagine a video con audio."
+        },
+        "how": {
+          "h3-high": {
+            "title": "Hailuo H3 Alta in 5:33",
+            "pro": {
+              "label": "Phosphene Pro: Alta, Velocità Veloce",
+              "caption": "La stessa clip di 5 secondi dalla stessa immagine sullo stesso Mac (M4 Max 64 GB): 8:25 prima, 5:33 ora. Mac con 48 GB o più. Il tuo Mac può variare."
+            }
+          },
+          "h3-720p": {
+            "title": "Nuovo: Alta · 720p",
+            "pro": {
+              "label": "Phosphene Pro: Alta · 720p, Velocità Veloce",
+              "caption": "Una clip di 5 secondi a 1280x704 in 8:58 (M4 Max 64 GB, Mac con 64 GB o più). Il tuo Mac può variare."
+            }
+          },
+          "h3-free-drafts": {
+            "title": "Le bozze veloci di Hailuo H3 sono ora Free",
+            "free": {
+              "caption": "Una bozza di 5 secondi con audio in 1:58 a 640x384. La normale Bozza Free richiede 3:13 sullo stesso Mac (M4 Max 64 GB, Mac con 36 GB o più)."
+            }
+          }
+        }
+      },
+      "ja": {
+        "headline": "Phosphene 5.1: Feeling the AGI。高速 Hailuo H3 が無料に、Phosphene Pro には高速高画質・720p・Ultra を追加。",
+        "section": "全員向けに無料化",
+        "free": [
+          "Hailuo H3 超高速ドラフト（512x288）が無料に：Free ドラフト 3:13 が 1:21（M4 Max 64 GB、36 GB 以上、初回 3.8 GB ダウンロード）。構図確認用の粗いドラフトです。お使いの Mac により異なります。",
+          "Hailuo H3 高速ドラフト（640x384）が無料に：Free ドラフト 3:13 が 1:58（M4 Max 64 GB、36 GB 以上、初回 3.8 GB ダウンロード）。本番前の確認用ドラフトです。お使いの Mac により異なります。",
+          "Hailuo H3 Flex Turbo が対応 Mac でどなたでも無料に。Hailuo H3 の速度メニューから選べます（初回 0.31 GB ダウンロード）。",
+          "高速 Hailuo H3 Remake（Fast と Fast · exact）が 32 GB 以上・フル品質 Hailuo H3 の Mac で無料に（初回 0.31 GB ダウンロード）。",
+          "Phosphene Pro メンバーのご支援でこの取り組みが実現し、無料版も速くなりました。"
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.1: Feeling the AGI",
+          "caption": "Phosphene と Hailuo H3 で作成。画像から音声付き動画へ。"
+        },
+        "how": {
+          "h3-high": {
+            "title": "Hailuo H3 高画質が 5:33",
+            "pro": {
+              "label": "Phosphene Pro：高画質、Speed Fast",
+              "caption": "同じ画像・同じ Mac（M4 Max 64 GB）で同じ 5 秒クリップ：以前は 8:25、今は 5:33。48 GB 以上の Mac 対応。お使いの Mac により異なります。"
+            }
+          },
+          "h3-720p": {
+            "title": "新機能：高画質 · 720p",
+            "pro": {
+              "label": "Phosphene Pro：高画質 · 720p、Speed Fast",
+              "caption": "1280x704 の 5 秒クリップが 8:58（M4 Max 64 GB、64 GB 以上の Mac）。お使いの Mac により異なります。"
+            }
+          },
+          "h3-free-drafts": {
+            "title": "高速 Hailuo H3 ドラフトが無料に",
+            "free": {
+              "caption": "640x384・音声付きの 5 秒ドラフトが 1:58。通常の無料ドラフトは同じ Mac で 3:13（M4 Max 64 GB、36 GB 以上の Mac）。"
+            }
+          }
+        }
+      },
+      "ko": {
+        "headline": "Phosphene 5.1: Feeling the AGI. 더 빠른 Hailuo H3가 무료로, Phosphene Pro엔 고화질·720p·Ultra가 추가돼요.",
+        "section": "모두에게 무료로 제공",
+        "free": [
+          "Hailuo H3 초고속 초안(512x288)이 무료예요: Free 초안 3:13 대신 1:21(M4 Max 64 GB, 36 GB+, 최초 3.8 GB 다운로드). 구도 확인용 초안이에요. Mac에 따라 달라져요.",
+          "Hailuo H3 빠른 초안(640x384)이 무료예요: Free 초안 3:13 대신 1:58(M4 Max 64 GB, 36 GB+, 최초 3.8 GB 다운로드). 최종 렌더 전 확인용 초안이에요. Mac에 따라 달라져요.",
+          "Hailuo H3 Flex Turbo가 지원되는 모든 Mac에서 무료예요. Hailuo H3 속도 메뉴에서 고르세요(최초 0.31 GB 다운로드).",
+          "더 빠른 Hailuo H3 Remake(Fast, Fast · exact)가 32 GB 이상·전체 품질 Hailuo H3 Mac에서 무료예요(최초 0.31 GB 다운로드).",
+          "Phosphene Pro 회원들 덕분에 이 작업이 가능했고, 그래서 무료 버전도 더 빨라졌어요."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.1: Feeling the AGI",
+          "caption": "Phosphene과 Hailuo H3로 만든 소리 있는 이미지 투 비디오."
+        },
+        "how": {
+          "h3-high": {
+            "title": "Hailuo H3 고화질 5:33",
+            "pro": {
+              "label": "Phosphene Pro: 고화질, Speed Fast",
+              "caption": "같은 사진, 같은 Mac(M4 Max 64 GB)에서 같은 5초 클립: 이전 8:25, 지금 5:33. 48 GB 이상 Mac. 사용 중인 Mac에 따라 달라져요."
+            }
+          },
+          "h3-720p": {
+            "title": "새 기능: 고화질 · 720p",
+            "pro": {
+              "label": "Phosphene Pro: 고화질 · 720p, Speed Fast",
+              "caption": "1280x704 5초 클립을 8:58에(M4 Max 64 GB, 64 GB 이상 Mac). 사용 중인 Mac에 따라 달라져요."
+            }
+          },
+          "h3-free-drafts": {
+            "title": "빠른 Hailuo H3 초안이 이제 무료",
+            "free": {
+              "caption": "640x384 소리 포함 5초 초안을 1:58에. 일반 무료 초안은 같은 Mac에서 3:13 걸려요(M4 Max 64 GB, 36 GB 이상 Mac)."
+            }
+          }
+        }
+      },
+      "pt": {
+        "headline": "Phosphene 5.1: Feeling the AGI. Hailuo H3 mais rápido fica grátis, e o Phosphene Pro ganha Alta, 720p e Ultra.",
+        "section": "Agora grátis para todos",
+        "free": [
+          "Rascunho ultrarrápido Hailuo H3 (512x288) agora é grátis: 1:21 em vez de 3:13 no Rascunho Free (M4 Max 64 GB, 36 GB+, download único 3,8 GB). Rascunho para enquadramento. Seu Mac pode variar.",
+          "Rascunho rápido Hailuo H3 (640x384) agora é grátis: 1:58 em vez de 3:13 no Rascunho Free (M4 Max 64 GB, 36 GB+, download único 3,8 GB). Rascunho antes do clipe final. Seu Mac pode variar.",
+          "Hailuo H3 Flex Turbo agora é grátis para todos em Macs compatíveis. Escolha no menu de velocidade do Hailuo H3 (download único de 0,31 GB).",
+          "Hailuo H3 Remake mais rápido (Rápido e Rápido · exato) agora é grátis em Macs com 32 GB+ e Hailuo H3 qualidade completa (download único de 0,31 GB).",
+          "Quem assina o Phosphene Pro tornou este trabalho possível; por isso o Free também ficou mais rápido."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.1: Feeling the AGI",
+          "caption": "Feito no Phosphene com Hailuo H3, imagem para vídeo com som."
+        },
+        "how": {
+          "h3-high": {
+            "title": "Hailuo H3 Alta em 5:33",
+            "pro": {
+              "label": "Phosphene Pro: Alta, Velocidade Rápida",
+              "caption": "O mesmo clipe de 5 segundos da mesma imagem no mesmo Mac (M4 Max 64 GB): 8:25 antes, 5:33 agora. Macs com 48 GB ou mais. Seu Mac pode variar."
+            }
+          },
+          "h3-720p": {
+            "title": "Novo: Alta · 720p",
+            "pro": {
+              "label": "Phosphene Pro: Alta · 720p, Velocidade Rápida",
+              "caption": "Um clipe de 5 segundos em 1280x704 em 8:58 (M4 Max 64 GB, Macs com 64 GB ou mais). Seu Mac pode variar."
+            }
+          },
+          "h3-free-drafts": {
+            "title": "Rascunhos rápidos do Hailuo H3 agora são Free",
+            "free": {
+              "caption": "Um rascunho de 5 segundos com som em 1:58 a 640x384. O Rascunho Free comum leva 3:13 no mesmo Mac (M4 Max 64 GB, Macs com 36 GB ou mais)."
+            }
+          }
+        }
+      },
+      "ru": {
+        "headline": "Phosphene 5.1: Feeling the AGI. Быстрый Hailuo H3 стал бесплатным, а в Phosphene Pro вышли Высокое, 720p и Ultra.",
+        "section": "Теперь бесплатно для всех",
+        "free": [
+          "Ультрабыстрый черновик Hailuo H3 (512x288) теперь бесплатный: 1:21 вместо 3:13 (M4 Max 64 GB, от 36 GB, разовая загрузка 3,8 GB). Грубый черновик кадра и движения. На вашем Mac время отличается.",
+          "Быстрый черновик Hailuo H3 (640x384) теперь бесплатный: 1:58 вместо 3:13 (M4 Max 64 GB, от 36 GB, разовая загрузка 3,8 GB). Грубый черновик перед финалом. На вашем Mac время отличается.",
+          "Hailuo H3 Flex Turbo теперь бесплатный для всех поддерживаемых Mac. Выберите его в меню скорости Hailuo H3 (разовая загрузка 0,31 GB).",
+          "Быстрый Hailuo H3 Remake (Быстро и Быстро · точно) теперь бесплатный на Mac от 32 GB с полным качеством Hailuo H3 (разовая загрузка 0,31 GB).",
+          "Участники Phosphene Pro оплатили эту работу; поэтому бесплатная версия тоже стала быстрее."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.1: Feeling the AGI",
+          "caption": "Сделано в Phosphene с Hailuo H3: из изображения в видео со звуком."
+        },
+        "how": {
+          "h3-high": {
+            "title": "Hailuo H3 Высокое за 5:33",
+            "pro": {
+              "label": "Phosphene Pro: Высокое, Скорость Быстро",
+              "caption": "Тот же 5-секундный клип с того же фото на том же Mac (M4 Max 64 GB): было 8:25, стало 5:33. Mac от 48 GB. На вашем Mac время отличается."
+            }
+          },
+          "h3-720p": {
+            "title": "Новое: Высокое · 720p",
+            "pro": {
+              "label": "Phosphene Pro: Высокое · 720p, Скорость Быстро",
+              "caption": "5-секундный клип в 1280x704 за 8:58 (M4 Max 64 GB, Mac от 64 GB). На вашем Mac время отличается."
+            }
+          },
+          "h3-free-drafts": {
+            "title": "Быстрые черновики Hailuo H3 теперь бесплатны",
+            "free": {
+              "caption": "5-секундный черновик со звуком за 1:58 в 640x384. Обычный бесплатный черновик занимает 3:13 на том же Mac (M4 Max 64 GB, Mac от 36 GB)."
+            }
+          }
+        }
+      },
+      "zh-Hans": {
+        "headline": "Phosphene 5.1: Feeling the AGI。Hailuo H3 提速全面免费，Phosphene Pro 新增更快高画质、720p 与 Ultra。",
+        "section": "现已向所有人免费开放",
+        "free": [
+          "Hailuo H3 超快草稿（512x288）现已免费：从免费草稿的 3:13 缩至 1:21（M4 Max 64 GB，36 GB+，首次下载 3.8 GB）。用于快速检查构图与动作。不同 Mac 耗时不同。",
+          "Hailuo H3 快速草稿（640x384）现已免费：从免费草稿的 3:13 缩至 1:58（M4 Max 64 GB，36 GB+，首次下载 3.8 GB）。用于正式渲染前预览。不同 Mac 耗时不同。",
+          "Hailuo H3 Flex Turbo 现已对所有支持的 Mac 免费开放。可在 Hailuo H3 速度菜单中选择（首次下载 0.31 GB）。",
+          "更快的 Hailuo H3 Remake（快速与快速·精准）现已在 32 GB 及以上且安装完整质量 Hailuo H3 的 Mac 上免费（首次下载 0.31 GB）。",
+          "感谢 Phosphene Pro 会员支持了这项工作；免费版也因此一起变快。"
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.1: Feeling the AGI",
+          "caption": "使用 Phosphene 与 Hailuo H3 制作，图生有声视频。"
+        },
+        "how": {
+          "h3-high": {
+            "title": "Hailuo H3 高画质只需 5:33",
+            "pro": {
+              "label": "Phosphene Pro：高画质，Speed Fast",
+              "caption": "同一张图、同一台 Mac（M4 Max 64 GB）的同一段 5 秒视频：原来 8:25，现在 5:33。需 48 GB 及以上 Mac。不同 Mac 耗时不同。"
+            }
+          },
+          "h3-720p": {
+            "title": "新增：高画质 · 720p",
+            "pro": {
+              "label": "Phosphene Pro：高画质 · 720p，Speed Fast",
+              "caption": "1280x704 的 5 秒片段只需 8:58（M4 Max 64 GB，64 GB 及以上 Mac）。不同 Mac 耗时不同。"
+            }
+          },
+          "h3-free-drafts": {
+            "title": "快速 Hailuo H3 草稿现已免费",
+            "free": {
+              "caption": "640x384 有声 5 秒草稿只需 1:58。普通免费草稿在同一台 Mac 上需要 3:13（M4 Max 64 GB，36 GB 及以上 Mac）。"
+            }
+          }
+        }
+      },
+      "tr": {
+        "headline": "Phosphene 5.1: Feeling the AGI. Hızlı Hailuo H3 artık ücretsiz, Phosphene Pro’da daha hızlı Yüksek, 720p ve Ultra var.",
+        "section": "Artık herkes için ücretsiz",
+        "free": [
+          "Hailuo H3 Ultra hızlı taslak (512x288) artık ücretsiz: 3:13 yerine 1:21 (M4 Max 64 GB, 36 GB+, tek seferlik 3,8 GB indirme). Kadraj için kaba taslak. Mac’inizde değişebilir.",
+          "Hailuo H3 Hızlı taslak (640x384) artık ücretsiz: 3:13 yerine 1:58 (M4 Max 64 GB, 36 GB+, tek seferlik 3,8 GB indirme). Asıl render öncesi kaba taslak. Mac’inizde değişebilir.",
+          "Hailuo H3 Flex Turbo desteklenen tüm Mac’lerde artık ücretsiz. Hailuo H3 hız menüsünden seçin (tek seferlik 0,31 GB indirme).",
+          "Daha hızlı Hailuo H3 Remake (Hızlı ve Hızlı · birebir) 32 GB+ ve tam kaliteli Hailuo H3 kurulu Mac’lerde artık ücretsiz (tek seferlik 0,31 GB indirme).",
+          "Phosphene Pro üyeleri bu çalışmayı mümkün kıldı; bu yüzden Free de hızlandı."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.1: Feeling the AGI",
+          "caption": "Phosphene ve Hailuo H3 ile yapıldı, sesli görselden videoya."
+        },
+        "how": {
+          "h3-high": {
+            "title": "5:33’te Hailuo H3 Yüksek",
+            "pro": {
+              "label": "Phosphene Pro: Yüksek, Hız Hızlı",
+              "caption": "Aynı fotoğraftan aynı Mac’te (M4 Max 64 GB) aynı 5 saniyelik klip: önceden 8:25, şimdi 5:33. 48 GB ve üzeri Mac’ler. Mac’inizde değişebilir."
+            }
+          },
+          "h3-720p": {
+            "title": "Yeni: Yüksek · 720p",
+            "pro": {
+              "label": "Phosphene Pro: Yüksek · 720p, Hız Hızlı",
+              "caption": "1280x704 çözünürlükte 5 saniyelik klip 8:58’de (M4 Max 64 GB, 64 GB ve üzeri Mac’ler). Mac’inizde değişebilir."
+            }
+          },
+          "h3-free-drafts": {
+            "title": "Hızlı Hailuo H3 taslakları artık Free",
+            "free": {
+              "caption": "640x384 sesli 5 saniyelik taslak 1:58’de. Normal Free Taslak aynı Mac’te 3:13 sürer (M4 Max 64 GB, 36 GB ve üzeri Mac’ler)."
+            }
+          }
+        }
+      },
+      "ar": {
+        "headline": "Phosphene 5.1: Feeling the AGI. سرعة Hailuo H3 أصبحت مجانية، ويضيف Phosphene Pro جودة عالي الأسرع و720p وUltra.",
+        "section": "مجاني للجميع الآن",
+        "free": [
+          "مسودة Hailuo H3 فائقة السرعة (512x288) مجانية الآن: 1:21 بدلًا من 3:13 (M4 Max 64 GB، ذاكرة 36 GB فأكثر، تنزيل لمرة واحدة 3.8 GB). مسودة أولية لفحص الكادر والحركة. يختلف الوقت حسب جهازك.",
+          "مسودة Hailuo H3 السريعة (640x384) مجانية الآن: 1:58 بدلًا من 3:13 (M4 Max 64 GB، ذاكرة 36 GB فأكثر، تنزيل لمرة واحدة 3.8 GB). مسودة أولية قبل المعالجة النهائية. يختلف الوقت حسب جهازك.",
+          "أصبح Hailuo H3 Flex Turbo مجانيًا للجميع على أجهزة Mac المدعومة. اختره من قائمة السرعة في Hailuo H3 (تنزيل لمرة واحدة 0.31 GB).",
+          "أصبح Hailuo H3 Remake الأسرع (سريع وسريع · مطابق) مجانيًا على أجهزة Mac بذاكرة 32 GB فأكثر مع Hailuo H3 بالجودة الكاملة (تنزيل لمرة واحدة 0.31 GB).",
+          "دعم مشتركو Phosphene Pro هذا العمل؛ ولهذا أصبحت النسخة المجانية أسرع أيضًا."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.1: Feeling the AGI",
+          "caption": "صُنع في Phosphene باستخدام Hailuo H3، من صورة إلى فيديو مع صوت."
+        },
+        "how": {
+          "h3-high": {
+            "title": "Hailuo H3 عالي في 5:33",
+            "pro": {
+              "label": "Phosphene Pro: عالي، السرعة سريع",
+              "caption": "المقطع نفسه بطول 5 ثوانٍ من الصورة نفسها على جهاز Mac نفسه (M4 Max 64 GB): كان 8:25 وأصبح 5:33. لأجهزة 48 GB فأكثر. يختلف الوقت حسب جهازك."
+            }
+          },
+          "h3-720p": {
+            "title": "جديد: عالي · 720p",
+            "pro": {
+              "label": "Phosphene Pro: عالي · 720p، السرعة سريع",
+              "caption": "مقطع بطول 5 ثوانٍ بدقة 1280x704 في 8:58 (M4 Max 64 GB، لأجهزة 64 GB فأكثر). يختلف الوقت حسب جهازك."
+            }
+          },
+          "h3-free-drafts": {
+            "title": "مسودات Hailuo H3 السريعة أصبحت مجانية",
+            "free": {
+              "caption": "مسودة 5 ثوانٍ مع صوت في 1:58 بدقة 640x384. تستغرق المسودة المجانية العادية 3:13 على الجهاز نفسه (M4 Max 64 GB، لأجهزة 36 GB فأكثر)."
+            }
+          }
+        }
+      },
+      "zh-Hant": {
+        "headline": "Phosphene 5.1: Feeling the AGI。Hailuo H3 提速全面免費，Phosphene Pro 新增更快高畫質、720p 與 Ultra。",
+        "section": "現已向所有人免費開放",
+        "free": [
+          "Hailuo H3 超快草稿（512x288）現已免費：從免費草稿的 3:13 縮至 1:21（M4 Max 64 GB，36 GB+，首次下載 3.8 GB）。用於快速檢查構圖與動作。不同 Mac 耗時不同。",
+          "Hailuo H3 快速草稿（640x384）現已免費：從免費草稿的 3:13 縮至 1:58（M4 Max 64 GB，36 GB+，首次下載 3.8 GB）。用於正式算圖前預覽。不同 Mac 耗時不同。",
+          "Hailuo H3 Flex Turbo 現已對所有支援的 Mac 免費開放。可在 Hailuo H3 速度選單中選擇（首次下載 0.31 GB）。",
+          "更快的 Hailuo H3 Remake（快速與快速·精準）現已在 32 GB 以上且安裝完整品質 Hailuo H3 的 Mac 上免費（首次下載 0.31 GB）。",
+          "感謝 Phosphene Pro 會員支持了這項工作；免費版也因此一起變快。"
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.1: Feeling the AGI",
+          "caption": "使用 Phosphene 與 Hailuo H3 製作，圖生有聲影片。"
+        },
+        "how": {
+          "h3-high": {
+            "title": "Hailuo H3 高畫質只需 5:33",
+            "pro": {
+              "label": "Phosphene Pro：高畫質，Speed Fast",
+              "caption": "同一張圖、同一台 Mac（M4 Max 64 GB）的同一段 5 秒影片：原本 8:25，現在 5:33。需 48 GB 以上 Mac。不同 Mac 耗時不同。"
+            }
+          },
+          "h3-720p": {
+            "title": "新增：高畫質 · 720p",
+            "pro": {
+              "label": "Phosphene Pro：高畫質 · 720p，Speed Fast",
+              "caption": "1280x704 的 5 秒片段只需 8:58（M4 Max 64 GB，64 GB 以上 Mac）。不同 Mac 耗時不同。"
+            }
+          },
+          "h3-free-drafts": {
+            "title": "快速 Hailuo H3 草稿現已免費",
+            "free": {
+              "caption": "640x384 有聲 5 秒草稿只需 1:58。一般免費草稿在同一台 Mac 上需要 3:13（M4 Max 64 GB，36 GB 以上 Mac）。"
+            }
+          }
+        }
+      }
+    }
+  }
 }

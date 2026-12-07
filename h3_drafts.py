@@ -1,22 +1,23 @@
-"""Hailuo H3 Pro drafts: Fast draft (640x384, about 2 minutes) and Ultra-fast draft (512x288,
-about 1 minute) for a 5-second clip.
+"""Hailuo H3 fast drafts: Fast draft (640x384, about 2 minutes) and Ultra-fast draft (512x288,
+about 1 minute) for a 5-second clip. Included in Free (5.1+).
 
 Both run a published two-step add-on on the same H3 model and decode the picture with the add-on's
 own small decoder (scripts/h3_drafts_run.py runs the installed, unchanged engine with it). One add-on
 file serves both drafts; they differ only in size. A draft is a look: the take you keep is made again
 at Standard or High from the same prompt and seed.
 
-Which files, at which revision and checksum, and the step count come from the Pro add-on by name
-(`extra("h3_fast_drafts")`); Free has no add-on, so on Free the two drafts are shown with the Pro
-note and never render. Nothing is hosted by Phosphene: the add-on is fetched from its publisher at a
-pinned revision and checked, and the one small table it needs from the base model (32,800 bytes) is
-read by byte range from the base model's own published file.
+The pinned file revisions, checksums, and step count live here in `PINNED_SPEC`. Nothing is hosted
+by Phosphene: the add-on is fetched from its publisher at a pinned revision and checked, and the one
+small table it needs from the base model (32,800 bytes) is read by byte range from the base model's
+own published file. On disk, the add-on keeps its existing folder and filename (`models/h3-drafts/`)
+so existing installs download nothing again.
 
 Measured (28 Nov 2026, M4 Max 64 GB, one render each): see staging/h3-two-drafts/RESULT.md in the
 project notes; the times the Studio prints are in H3_DRAFT_MEASURED below in mlx_ltx_panel.py.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import io
 import json
@@ -41,6 +42,68 @@ MIN_RAM_GB = 36.0
 DOWNLOAD_GB_DEFAULT = 3.8
 DISK_NEED_GB = 5.0
 SPEC_KEYS = ("adapter", "time_table", "steps")
+
+# Pinned draft add-on recipe (moved from the Pro pack into public Studio in 5.1).
+# Keeps the legacy 1.0 top-level block alongside the v15 upgrade block so existing 1.0 installs
+# stay usable until v15 finishes verification, and existing v15 installs keep `ph-5c01ab04dd17.safetensors`
+# in `models/h3-drafts/` with zero re-download.
+PINNED_SPEC: dict = {
+    "adapter": {
+        "repo": "Lakonik/pi-H3",
+        "revision": "4a864589b0fac3d14768f932c930c4dcf1a17b56",
+        "file": "pi_h3_2step_dwd_adapter.safetensors",
+        "sha256": "6e973818fefcda60cf4c5950960d5182e09dfd5add4e81a361c46eaa7dff58b2",
+        "bytes": 3806541560,
+    },
+    "time_table": {
+        "repo": "multimodalart/MiniMax-H3-Pruned",
+        "revision": "1a0ef5e65b639e84af81d883817968532180e9c7",
+        "file": "transformer/diffusion_pytorch_model-00001-of-00014.safetensors",
+        "key": "time_embedder.table",
+        "sha256": "ac8727cdec52137c73878d004de5bd2a0e19227e8311e29ab3b68f328310e34e",
+        "bytes": 32800,
+    },
+    "steps": 2,
+    "min_ram_gb": 36,
+    "license": "MiniMax H3 Community License",
+    "credit": "pi-H3 two-step adapter by Lakonik (piFlow); powered by MiniMax H3",
+    "record": {
+        "adapter": "Lakonik/pi-H3 pi_h3_2step_dwd_adapter @ 4a86458",
+        "sampler": "pi-flow euler",
+        "forwards": 2,
+        "decode": "dwd",
+        "qualities": {"fast_draft": [640, 384], "ultra_draft": [512, 288]},
+    },
+    "v15": {
+        "adapter": {
+            "repo": "Lakonik/pi-H3",
+            "revision": "dc5e89e06d898f014f705e6b1108fa5b25f3b396",
+            "file": "pi_h3_1_5_2step_dwd_adapter/diffusion_pytorch_model.safetensors",
+            "local_file": "ph-5c01ab04dd17.safetensors",
+            "sha256": "5c01ab04dd17721394bd621d6b73ba247e16760800bc7b50ec8f046af5d9d9ad",
+            "bytes": 3806541560,
+        },
+        "steps": 2,
+        "max_raw_t": 1.0,
+        "final_step_size_scale": 0.5,
+        "supersedes": ["pi_h3_2step_dwd_adapter.safetensors"],
+        "credit": "pi-H3 1.5 two-step adapter by Lakonik (piFlow); powered by MiniMax H3",
+        "record": {
+            "adapter": "Lakonik/pi-H3 pi_h3_1_5_2step_dwd_adapter @ dc5e89e",
+            "sampler": "pi-flow euler (1.5)",
+            "forwards": 2,
+            "decode": "dwd",
+            "max_raw_t": 1.0,
+            "final_step_size_scale": 0.5,
+            "qualities": {"fast_draft": [640, 384], "ultra_draft": [512, 288]},
+        },
+    },
+}
+
+
+def pinned_spec() -> dict:
+    """Return a fresh copy of the pinned H3 drafts spec."""
+    return copy.deepcopy(PINNED_SPEC)
 
 _lock = threading.Lock()
 _state: dict = {"status": "idle", "mb": 0, "total_mb": 0, "error": None}
@@ -220,7 +283,7 @@ def paths(models_root, spec) -> dict:
     d = Path(models_root) / DIRNAME
     out = {"dir": d, "adapter": None, "time_table": None, "files_ok": False, "missing": []}
     if not spec_ok(spec):
-        out["missing"].append("the drafts are part of Phosphene Pro")
+        out["missing"].append("the draft add-on is not configured")
         return out
     a = d / adapter_filename(spec["adapter"])
     t = d / TABLE_NAME
@@ -365,7 +428,7 @@ def fetch_bg(models_root, spec, push_log, urlopen) -> None:
 
 def start_download(models_root, spec, push_log, urlopen, *, free_gb=None) -> dict:
     if not spec_ok(spec):
-        return {"ok": False, "pro_required": True, "error": "The H3 drafts are part of Phosphene Pro."}
+        return {"ok": False, "error": "The H3 draft add-on is not configured."}
     resolved = paths(models_root, spec)
     if resolved["files_ok"]:
         return {"ok": True, "started": False, "already_installed": True}

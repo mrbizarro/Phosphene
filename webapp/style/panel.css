@@ -13622,6 +13622,18 @@ button.primary:hover::before, #genBtn:hover::before, #genForm .batch-queue-btn:h
 .pro-entry { color: #b69cff; background: rgba(139,92,246,0.16); border: 1px solid rgba(139,92,246,0.5); font-weight: 700; letter-spacing: 0.12em; }
 .pro-entry:hover { background: rgba(139,92,246,0.26); color: #cbb8ff; }
 .pro-entry[hidden] { display: none; }
+/* Free users: the Pro door breathes softly so people notice it (owner, 16 Nov). A faint brand-gradient halo (pink one
+   side, cyan the other) on a 7 s cycle, far calmer than the update button (2.5 s, wider, brighter) so an update still wins
+   the eye. Keyed on data-pro="" (set once /pro/status answers Free); a member's door gets none.
+   Reduced motion: the same faint halo, still. */
+html[data-pro=""] #proBtn.pro-entry { animation: pro-entry-breathe 7s ease-in-out infinite; }
+@keyframes pro-entry-breathe {   /* var(--v2-chip, ...) keeps the header button's hairline ring under the halo */
+  0%,100% { box-shadow: var(--v2-chip, 0 0 0 0 transparent), 0 0 8px 0 rgba(255,46,159,0.22), 0 0 14px 0 rgba(94,234,255,0.12); }
+  50%     { box-shadow: var(--v2-chip, 0 0 0 0 transparent), 0 0 12px 1px rgba(255,46,159,0.42), 0 0 22px 2px rgba(94,234,255,0.26); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-pro=""] #proBtn.pro-entry { animation: none; box-shadow: var(--v2-chip, 0 0 0 0 transparent), 0 0 10px 0 rgba(255,46,159,0.32), 0 0 18px 1px rgba(94,234,255,0.18); }
+}
 .models-card.pro-card { width: min(860px, calc(100vw - 32px)); max-width: 860px; padding: 24px; background: var(--bg, #0a0a0b); }
 /* Version A of the pricing page: Mr Bizarro's face and signed note, then the proof row (real numbers only). */
 .pro-from { display: flex; gap: 14px; align-items: flex-start; margin: 16px 2px 0; }
@@ -13656,9 +13668,9 @@ button.primary:hover::before, #genBtn:hover::before, #genForm .batch-queue-btn:h
 .pro-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
 .pro-plan { display: flex; flex-direction: column; gap: 10px; min-width: 0; border: 1px solid var(--border); border-radius: var(--r-md); padding: 20px; }
 .pro-plan h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--text); text-transform: none; letter-spacing: 0; }
-.pro-plan h3 span { margin-left: 6px; font: 500 12px/1 var(--mono); color: var(--muted); }
+.pro-plan h3 span { margin-inline-start: 6px; font: 500 12px/1 var(--mono); color: var(--muted); }
 .pro-plan-price { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-.pro-plan-price strong { margin-right: 4px; color: var(--text); font-size: 38px; font-weight: 760; line-height: 1; letter-spacing: -.01em; }
+.pro-plan-price strong { margin-inline-end: 4px; color: var(--text); font-size: 38px; font-weight: 760; line-height: 1; letter-spacing: -.01em; }
 .pro-plan-line { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .pro-plan-saving { margin: -4px 0 0; color: #ff7ac2; font-size: 13px; }
 .pro-checks { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 7px; }
@@ -13670,7 +13682,7 @@ button.primary:hover::before, #genBtn:hover::before, #genForm .batch-queue-btn:h
 .pro-cta:hover { filter: brightness(.92); text-decoration: none; }
 .pro-cta:focus-visible { outline: 2px solid #5eeaff; outline-offset: 2px; }
 .pro-plan-founding { position: relative; padding-top: 30px; border-color: color-mix(in srgb, #ec4899 55%, var(--border)); background: linear-gradient(160deg, rgba(236,72,153,.07), rgba(94,234,255,.04) 70%); }
-.pro-plan-badge { position: absolute; top: 0; right: 12px; transform: translateY(-50%); max-width: calc(100% - 24px); box-sizing: border-box; padding: 4px 10px; border-radius: 999px; background: #ec4899; color: #160b12; font-size: 13px; font-weight: 700; line-height: 1.35; text-align: center; }
+.pro-plan-badge { position: absolute; top: 0; inset-inline-end: 12px; transform: translateY(-50%); max-width: calc(100% - 24px); box-sizing: border-box; padding: 4px 10px; border-radius: 999px; background: #ec4899; color: #160b12; font-size: 13px; font-weight: 700; line-height: 1.35; text-align: center; }
 .pro-cta-founding { background: linear-gradient(90deg, #ec4899, #8b5cf6 55%, #5eeaff); color: #0b0b10; }
 .pro-cta[hidden], .pro-plan[hidden], .pro-plan-price[hidden], .pro-plan-line[hidden], .pro-plan-saving[hidden] { display: none; }
 .pro-cta[data-busy="1"] { opacity: .7; cursor: progress; }
@@ -13715,12 +13727,12 @@ html[data-theme="light"] .pro-plan-ring { border-color: #0b6e85; box-shadow: 0 0
 #proModal p.pro-top.pro-member-only { margin-bottom: 16px; color: var(--text); font: 700 20px/1.2 var(--sans); }
 #proModal .pro-member-only { display: none; }
 html[data-pro]:not([data-pro=""]) #proModal .pro-member-only { display: block; }
-#proModal .pro-plans { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
-#proModal .pro-plans.pro-plans-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+#proModal .pro-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+#proModal .pro-plans.pro-plans-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 #proModal .pro-plan { gap: 6px; padding: 16px; }
 #proModal .pro-plan-founding { padding-top: 22px; }
 #proModal .pro-plan-price strong { font-size: 32px; }
-#proModal .pro-plans-4 .pro-plan-price strong { font-size: 28px; }
+#proModal .pro-plans-3 .pro-plan-price strong { font-size: 28px; }
 #proModal .pro-plan-ctas { padding-top: 6px; }
 #proModal > .models-card .pro-plan-facts, #proModal .dlg-body > .pro-plan-facts { margin: 10px 0 0; }
 .pro-value { display: grid; gap: 14px; margin-top: 24px; }
@@ -13762,9 +13774,9 @@ html[data-pro]:not([data-pro=""]) #proModal .pro-member-only { display: block; }
 #proModal .pro-face { flex-basis: 48px; width: 48px; height: 48px; }
 #proModal .pro-note { font-size: 13px; color: var(--muted); }
 #proModal .pro-proof { margin-left: 64px; }
-@media (max-width: 960px) { #proModal .pro-plans.pro-plans-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 960px) { #proModal .pro-plans.pro-plans-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) {
-  #proModal .pro-plans, #proModal .pro-plans.pro-plans-4, .pro-vcard-h3, .pro-next-list, .pro-only-list { grid-template-columns: 1fr; }
+  #proModal .pro-plans, #proModal .pro-plans.pro-plans-3, .pro-vcard-h3, .pro-next-list, .pro-only-list { grid-template-columns: 1fr; }
 }
 @media (max-width: 960px) { .pro-plans-3 { grid-template-columns: 1fr; } }
 @media (max-width: 720px) {
@@ -13784,7 +13796,7 @@ html[data-pro]:not([data-pro=""]) #proModal .pro-member-only { display: block; }
 #proModal .pro-plan h3 { font-size: 15px; color: var(--muted); font-weight: 650; }
 #proModal .pro-plan-price { font-size: 14px; }
 #proModal .pro-plan-price strong { font: 760 44px/1 var(--sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-#proModal .pro-plans-4 .pro-plan-price strong { font-size: 34px; }
+#proModal .pro-plans-3 .pro-plan-price strong { font-size: 36px; }
 #proModal .pro-cta { min-height: 46px; font-size: 15px; border-radius: 11px; }
 #proModal .pro-plan-founding { padding-top: 26px; }
 #proModal .dlg-body > .pro-plan-facts { margin-top: 12px; font-size: 13px; }
@@ -15307,6 +15319,11 @@ body > header .star-link.is-calling svg { animation: star-twinkle 14s ease-in-ou
 .pro-note { margin: 6px 0 0; color: var(--muted); font-size: var(--fs-xs); line-height: 1.45; }
 .pro-note[hidden] { display: none; }
 .pro-lead { color: var(--pro-ink); font-weight: 600; }
+/* A Pro version inside a native <select> (MiniMax-H3-Image Ultra, L30): Pro violet for members only;
+   on Free the option stays disabled/greyed out in normal colours with "(Pro only)". */
+select option.pro-option { background-color: #4a2275; color: #f3e8ff; font-weight: 600; }
+select option.pro-option:checked { background-color: #6a2fa8; color: #fff; }
+html[data-theme="light"] select option.pro-option { background-color: #e7d2ff; color: #4a1585; }
 /* Pro speed-up beside Quality: one quiet row, the Pro tag and line styles above, nothing one-off. */
 .pro-speed-row { margin: 8px 0 0; }
 .pro-speed-row[hidden], .pro-speed-switch[hidden] { display: none; }
@@ -15596,7 +15613,8 @@ html[data-pro]:not([data-pro=""]) #proModal .lights-on-header,
 html[data-pro]:not([data-pro=""]) #proModal .pro-prices,
 html[data-pro]:not([data-pro=""]) #proModal .pro-compare,
 html[data-pro]:not([data-pro=""]) #proModal .pro-benefits,
-html[data-pro]:not([data-pro=""]) #proModal .pro-free-only { display: none; }
+html[data-pro]:not([data-pro=""]) #proModal .pro-free-only,
+html[data-pro]:not([data-pro=""]) #starCard .pro-free-only { display: none; }
 
 /* ---- THE VIEWER'S OWN PLAY BAR (queue.js buildViewerBar) --------------------
    Owner, 6 Nov: the volume slider sat in the video's top-right corner. The
@@ -17740,6 +17758,20 @@ html[data-theme="light"] .tool-rail .rail-foot .models-rail-btn.active { backgro
 .mdl-h3pack-nums dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 14px; color: var(--text); white-space: nowrap; }
 .mdl-h3pack-nums dd small { display: block; font-size: 13px; color: var(--v2-dim); white-space: normal; }
 .mdl-h3pack-sub, .mdl-h3pack .mdl-quick { margin: 0; padding: 0; border: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+/* Quick first, Hailuo H3 next (owner, 6 Dec 2026): under 48 GB with both video models ticked, the pack row says the
+   download order. Two numbered steps in the logo gradient; the numbers in the same mono as the number grid. */
+.mdl-plan { list-style: none; counter-reset: mdlplan; display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; }
+.mdl-plan-step { counter-increment: mdlplan; position: relative; display: flex; flex-direction: column; gap: 2px; padding-inline-start: 34px; min-width: 0; }
+.mdl-plan-step::before { content: counter(mdlplan); position: absolute; inset-inline-start: 0; top: 0; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-family: var(--mono); font-size: 13px; font-weight: 650; color: var(--text);
+  background: linear-gradient(var(--v3-chosen), var(--v3-chosen)) padding-box, var(--v3-ring) border-box; border: 1px solid transparent; }
+.mdl-plan-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.mdl-plan-head strong { font-size: 13.5px; font-weight: 650; color: var(--text); }
+.mdl-plan-nums { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; color: var(--v2-dim); }
+.mdl-plan-sub { font-size: 13px; line-height: 1.4; color: var(--muted); }
+.mdl-h3pack.is-plan .mdl-h3pack-what { color: var(--muted); }
+.mdl-ff-line .mdl-link { font-size: 13px; }
+.mdl-badge.is-first { color: var(--text); border: 1px solid var(--v3-line-soft); background: color-mix(in srgb, var(--text) 5%, transparent); box-shadow: none; }
 
 @container (max-width: 880px) {
   .mdl-sections.mdl-first { --mdl-cols: 2; }
@@ -18271,10 +18303,21 @@ html[data-topbar] body > header #bugBtn.tb-btn:hover { color: var(--text); backg
   animation: none; background: conic-gradient(from .1turn, var(--tb-c3), var(--tb-c2), var(--tb-c1), var(--tb-c2), var(--tb-c3)); opacity: .8;
 }
 .tb-pro-tick { width: 6px; height: 6px; border-radius: 50%; background: var(--site-brand, linear-gradient(90deg, #ff2e9f, #b14aff 52%, #5eeaff)); }
+/* Free users: soft breathing brand halo on the One-line topbar Pro button (L77, ported from feat/pro-chip-glow 8ada50af).
+   Keyed on data-pro="" and :not(.is-member) so Pro members never see a glow and startup never flashes before /pro/status answers. */
+html[data-pro=""] .tb-pro:not(.is-member) { animation: tb-pro-breathe 7s ease-in-out infinite; }
+@keyframes tb-pro-breathe {
+  0%,100% { box-shadow: 0 0 8px 0 rgba(255,46,159,0.22), 0 0 14px 0 rgba(94,234,255,0.12); }
+  50%     { box-shadow: 0 0 12px 1px rgba(255,46,159,0.42), 0 0 22px 2px rgba(94,234,255,0.26); }
+}
 @media (prefers-reduced-motion: reduce) {
   .tb-pro-spin {
     animation: none !important;
     background: conic-gradient(from .1turn, var(--tb-c3), var(--tb-c2), var(--tb-c1), var(--tb-c2), var(--tb-c3)) !important; opacity: .7;
+  }
+  html[data-pro=""] .tb-pro:not(.is-member) {
+    animation: none;
+    box-shadow: 0 0 10px 0 rgba(255,46,159,0.32), 0 0 18px 1px rgba(94,234,255,0.18);
   }
 }
 /* ---- tight windows: topbar.js steps these on until the bar fits (Pro never goes) ---- */
@@ -18432,6 +18475,32 @@ html[data-pro]:not([data-pro=""]) #proModal .dlg-body > .pro-licence { margin-to
 #proModal .pro-strip { margin: 0; height: 24px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   font: 500 13px/24px var(--sans); color: var(--muted); letter-spacing: .01em; }
 #proModal .pro-strip + .pro-plans { margin-top: 8px; }
+/* Two-card pricing layout (site A7, Order 43): Yearly/Monthly segmented switch on the left card, Founding on the right. */
+#proModal .pro-top-lit .pro-from { margin-top: 14px; }
+#proModal .pro-plan { gap: 6px; padding: 14px 18px 14px; }
+#proModal .pro-plan-founding { padding-top: 22px; }
+#proModal .pro-plan-price strong { font-size: 40px; }
+#proModal .pro-plan-line { line-height: 1.38; }
+#proModal .pro-cta { min-height: 42px; }
+#proModal .pro-plan-sub { padding-top: 12px; gap: 4px; }
+#proModal .pro-plan-pane { display: flex; flex-direction: column; flex: 1; gap: 4px; min-width: 0; }
+#proModal .pro-plan-pane[hidden] { display: none; }
+#proModal .pro-plan-sub .pro-plan-line { min-height: 2.76em; }
+#proModal .pro-seg {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 3px; padding: 3px; margin: 0 0 2px;
+  border-radius: 10px; background: color-mix(in srgb, var(--text) 5%, transparent); box-shadow: inset 0 0 0 1px var(--border);
+}
+#proModal .pro-seg[hidden] { display: none; }
+#proModal .pro-seg-btn {
+  appearance: none; border: 0; border-radius: 7px; padding: 5px 10px; min-width: 0; background: transparent; color: var(--muted);
+  font: 600 13px/1.2 var(--sans); cursor: pointer; text-align: center; text-wrap: balance;
+  transition: background-color .18s ease, color .18s ease;
+}
+#proModal .pro-seg-btn[hidden] { display: none; }
+#proModal .pro-seg-btn:hover { color: var(--text); }
+#proModal .pro-seg-btn[aria-pressed="true"] { background: var(--text); color: var(--bg, #0a0a0b); font-weight: 700; }
+#proModal .pro-seg-btn:focus-visible { outline: 2px solid #5eeaff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { #proModal .pro-seg-btn { transition: none; } }
 @media (max-width: 900px) { #proModal .pro-strip { display: none; } #proModal .pro-top-lit { margin-bottom: 18px; } }
 /* ---- New in Pro strip + "See what Pro adds" cards (5.0.102 showcase, PREVIEW until the owner's yes) ----------------
    The strip shares the "See everything Pro does" line, so the window is no taller when it opens. Black/neutral plus
@@ -18689,3 +18758,6 @@ html[dir="rtl"] #remakeSection .rmk-arrow { transform: scaleX(-1); }
    never struck through like a cell this Mac cannot render. */
 #h3QualityGroup .q-chip.pro-locked { text-decoration-line: none; }
 #h3QualityGroup .q-chip.pro-locked .ql-tier { font-style: normal; }
+
+#genBtn.refs-prompt-held { opacity: .42; background-image: none; cursor: not-allowed; }
+#h3RefsStarter[hidden] { display: none !important; }

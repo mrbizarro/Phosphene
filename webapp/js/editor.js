@@ -16085,7 +16085,23 @@ async function sbeCaptionMake() {
     SBE_CAP.editKey = sbeCaptionEditKey();
     const edit = sbeCaptionEdit();
     const body = { mode: sbeEl('sbeCaptionMode').value, cut: SBE_CAP.cut, id: SBE.id, edit, clip: SBE_CAP.clip };
-    const r = await (await fetch('/captions/make', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+    const smartOpt = sbeEl('sbeCaptionMode') && sbeEl('sbeCaptionMode').querySelector && sbeEl('sbeCaptionMode').querySelector('[value="smart"]');
+    const smartLabel = ((smartOpt && smartOpt.textContent) || '').replace(/\s*\(Pro\)\s*$/i, '').trim();
+    const resp = await fetch('/captions/make', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await resp.json();
+    if (resp.status === 402) {
+      if (typeof proIsOn === 'function' && proIsOn()) {
+        if (typeof proAddonGetReady === 'function') {
+          proAddonGetReady(smartLabel, sbeEl('sbeCaptionMake'), null, 'smart-captions');
+          return;
+        }
+      } else if (typeof openProModal === 'function') {
+        const dlg = sbeEl('sbeCaptionsDialog');
+        if (dlg && dlg.open && typeof dlg.close === 'function') dlg.close();
+        openProModal(sbeEl('sbeCaptionMake'), 'feature_gate', null, 'chip.smart-captions', smartLabel);
+        return;
+      }
+    }
     if (!r.ok) throw new Error(r.error);
     const done = await sbeCaptionPoll(r.job);
     done.document.client_edit_key = SBE_CAP.editKey;

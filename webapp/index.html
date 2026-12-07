@@ -184,7 +184,7 @@
     <img class="brand-word" src="/assets/phosphene_wordtext.png" alt="Phosphene">
     <span id="proMark" class="pro-mark" hidden role="button" tabindex="0" title="Your Pro: what your licence turns on" onclick="openYourPro(event)" onkeydown="if(event.key==='Enter'||event.key===' ')openYourPro(event)" data-i18n-title="proMark.title.your_pro_what_your">Pro</span>
   </a>
-  <a id="proRenewBanner" class="pro-renew-banner" href="https://phosphene.video/zh/pricing/#plans" data-utm-campaign="upgrade" data-utm-content="china-renew" target="_blank" rel="noopener" hidden></a>
+  <a id="proRenewBanner" class="pro-renew-banner" href="https://phosphene.video/zh/pricing/?plan=year_cny_wechat#plans" data-plan="year_cny_wechat" data-pro-lang="zh" data-utm-campaign="upgrade" data-utm-content="china-renew" data-pro-door="renew.china" target="_blank" rel="noopener" hidden></a>
   <!-- The standalone version badge is gone: #versionPill already carries the
        version in EVERY state it can be in — "Up to date · 4.2.0",
        "Update to 4.3.0", "Checking · 4.2.0", "4.2.0 · dev · <sha>",
@@ -439,7 +439,7 @@
           </ul>
           <p class="rm-pro-note" data-i18n="rmPro.pro_supports_the_open">Pro supports the open-source project.</p>
           <div class="rm-pro-actions">
-            <a class="rm-btn primary" href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="remote-panel" target="_blank" rel="noopener" data-i18n="rmPro.see_phosphene_pro">See Phosphene Pro</a>
+            <a class="rm-btn primary" href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="remote-panel" data-pro-door="remote_panel" target="_blank" rel="noopener" data-i18n="rmPro.see_phosphene_pro">See Phosphene Pro</a>
             <a class="rm-btn" href="https://apps.apple.com/app/id6827562294" target="_blank" rel="noopener" data-i18n="rmPro.get_the_iphone_app">Get the iPhone app</a>
             <a class="rm-btn" href="https://phosphene.video/remote/" data-utm-campaign="remote" data-utm-content="remote-panel" target="_blank" rel="noopener" data-i18n="rmPro.how_remote_control_works">How Remote Control works</a>
           </div>
@@ -1558,8 +1558,8 @@
               </div>
               <div class="pill-group rmk-presets rmk-presets-h3" id="rmkPresetsH3" role="radiogroup" aria-labelledby="rmkPresetQ" hidden>
                 <button type="button" class="pill-btn active" role="radio" aria-checked="true" data-preset="high"><span data-i18n="remakeSection.preset_high">High quality</span><span class="sub" id="rmkPresetHighSub"></span></button>
-                <button type="button" class="pill-btn" role="radio" aria-checked="false" data-preset="exact" data-pro-door="chip.h3-remake-fast"><span class="rmk-preset-name"><span data-i18n="remakeSection.preset_exact">Fast · exact</span><span class="pro-tag" id="rmkExactProTag" data-pro-feature="h3-remake-fast">Pro</span></span><span class="sub" id="rmkPresetExactSub"></span></button>
-                <button type="button" class="pill-btn" role="radio" aria-checked="false" data-preset="fast" data-pro-door="chip.h3-remake-fast"><span class="rmk-preset-name"><span data-i18n="remakeSection.preset_fast">Fast</span><span class="pro-tag" id="rmkFastProTag" data-pro-feature="h3-remake-fast">Pro</span></span><span class="sub" id="rmkPresetFastSub"></span></button>
+                <button type="button" class="pill-btn" role="radio" aria-checked="false" data-preset="exact"><span class="rmk-preset-name"><span data-i18n="remakeSection.preset_exact">Fast · exact</span></span><span class="sub" id="rmkPresetExactSub"></span></button>
+                <button type="button" class="pill-btn" role="radio" aria-checked="false" data-preset="fast"><span class="rmk-preset-name"><span data-i18n="remakeSection.preset_fast">Fast</span></span><span class="sub" id="rmkPresetFastSub"></span></button>
               </div>
               <div class="hint rmk-preset-hint" id="rmkPresetHint"></div>
 
@@ -1599,7 +1599,7 @@
         </div>
         <div class="help-pop" id="promptHelp" hidden></div>
         <textarea name="prompt" id="prompt" class="composer-prompt"
-                  oninput="updateLangHint()" aria-label="Describe your shot"
+                  oninput="updateLangHint(); h3RefsPromptUpdate()" aria-label="Describe your shot"
                   placeholder="Describe the shot: action, camera, sound" data-i18n-placeholder="prompt.placeholder.describe_the_shot" data-i18n-aria-label="prompt.aria-label.describe_your_shot"></textarea>
 
         <!-- VC-13: a language hint — LTX itself was trained on English
@@ -1683,6 +1683,7 @@
                word inside <d>…</d>). Opt-in per click, result shown for review
                in the same panel as Enhance. Free. Text-to-video only for now:
                the build we ship cannot look at a start frame. -->
+          <button type="button" class="ghost-btn" id="h3RefsStarter" hidden onclick="h3RefsUseStarter()" data-i18n="refs.use_starter">Use a starter</button>
           <button type="button" class="ghost-btn" id="h3WriteBtn" data-h3-only onclick="h3WritePrompt()" title="Turn a short idea into the full prompt Hailuo H3 was trained on: shots, camera, light, sound and music, with any spoken line kept word for word. About 10 seconds; you review it before anything renders." data-i18n-title="h3WriteBtn.title.turn_a_short_idea" data-i18n="h3WriteBtn.write_it_for_me"><svg class="ph" aria-hidden="true" style="margin-right:6px"><use href="#ph-sparkle-fill"/></svg>Write it for me</button>
           <label class="check h3-write-oneshot" id="h3WriteOneShotRow" data-h3-only title="Ask for one continuous take. Without it the writer usually plans two shots with a cut, even for a 5 second clip." data-i18n-title="h3WriteOneShotRow.title.ask_for_one_continuous" data-i18n="h3WriteOneShotRow.one_shot">
             <input type="checkbox" id="h3WriteOneShot"> One shot
@@ -2029,6 +2030,13 @@
               <div class="h3-turbo-note h3-v13-note" id="h3V13Note" hidden>
                 <span id="h3V13NoteText"></span>
                 <button type="button" class="ghost-btn h3-v13-get" id="h3V13Get" hidden></button>
+              </div>
+              <!-- Pro faster High add-on: offers one-time 2.48 GB install before render
+                   when not yet installed; skipping runs today's High (_h3RenderProProfileNote). -->
+              <div class="h3-turbo-note h3-pro-profile-note" id="h3ProProfileNote" hidden>
+                <span id="h3ProProfileNoteText"></span>
+                <a class="h3-pro-profile-notice" id="h3ProProfileNotice" href="/licences/notice/h3-pro-speedup" target="_blank" rel="noopener" data-i18n="engines.pro_high_notice" hidden>Notice</a>
+                <button type="button" class="ghost-btn h3-pro-profile-get" id="h3ProProfileGet" hidden></button>
               </div>
               <!-- Clean up sound: only with Fast, only where the runner has it
                    and the store fits this Mac at this Quality. -->
@@ -3378,6 +3386,7 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
               <option value="h3image_draft_inline" data-i18n="imgStudioEngine.minimax_h3_image_draft">MiniMax-H3-Image &mdash; Draft (4 MP)</option>
               <option value="h3image_standard_inline" data-i18n="imgStudioEngine.minimax_h3_image_standard">MiniMax-H3-Image &mdash; Standard (8 MP)</option>
               <option value="h3image_high_inline" data-i18n="imgStudioEngine.minimax_h3_image_high">MiniMax-H3-Image &mdash; High (16 MP)</option>
+              <option value="h3image_ultra_inline" data-i18n="imgStudioEngine.minimax_h3_image_ultra">MiniMax-H3-Image &mdash; Ultra (24 MP)</option>
               <!-- Restyle a picture on Hailuo H3 (R&D L55): one picture in, the same scene back in the style the
                    prompt names. Free (owner, card 788). The time in the label is replaced at load by
                    /image/engine_status `version_label` (H3RESTYLE_MEASURED_ETA in mlx_ltx_panel.py). -->
@@ -3396,6 +3405,8 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
         </div>
 
         <p class="pro-note pro-spot" data-pro-feature="ph3-image-fast-pro" data-pro-when="imgStudioEngine=ph3image_fast_inline" hidden></p>
+        <p class="pro-note pro-spot" data-pro-feature="h3-image-ultra" data-pro-when="imgStudioEngine=h3image_high_inline,h3image_ultra_inline" hidden></p>
+        <p class="pro-note" id="h3ImageUltraNote" hidden></p>
         <!-- Feedback 3: the FLUX 3 paragraph folds into "More info" (stage.js still shows/hides #flux3Notice). -->
         <details id="flux3Notice" class="more-info img-flux3-info" hidden><summary data-i18n="flux3Notice.about_flux_3_klein">About FLUX 3 Klein</summary>
         <p data-i18n="flux3Notice.flux_3_klein_by">FLUX 3 Klein by Black Forest Labs. Free. Standard: 16 steps. Base Quality: 50 steps, separate download. Q8 recommended; Q6 uses less memory. 32 GB Mac recommended; 24 GB with small Q4 images and one reference. <button type="button" class="ghost-btn" onclick="openLicence('flux3', {readOnly:true})" data-i18n="flux3Notice.flux_kommunity_licence">FLUX Kommunity licence</button></p></details>
@@ -3414,7 +3425,7 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
             <span data-i18n="mingSpeedPill.faster">Faster</span>
             <span class="pro-tag" id="mingSpeedTag" data-pro-feature="ming-design-faster" style="margin-left:4px">Pro</span>
           </label>
-          <a id="mingSpeedPricingLink" class="pro-note" href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="ming-speed" data-pro-where="ming_speed" target="_blank" rel="noopener" style="margin:0;font-size:12px;" data-i18n="mingSpeedRow.pro_faster_link">Pro: over 2x faster at 1 MP</a>
+          <a id="mingSpeedPricingLink" class="pro-note" href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="ming-speed" data-pro-where="ming_speed" data-pro-door="chip.ming-design-faster" target="_blank" rel="noopener" style="margin:0;font-size:12px;" data-i18n="mingSpeedRow.pro_faster_link">Pro: over 2x faster at 1 MP</a>
         </div>
 
         <div>
@@ -5727,7 +5738,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
     <div class="feature-hint" id="verticalHint" hidden>
       <span class="feature-hint-text" id="verticalHintText"></span>
       <button type="button" class="ghost-btn" onclick="openHowClip('make-vertical')" data-i18n="verticalHint.see_how">See how</button>
-      <a class="ghost-btn" id="verticalHintPro" href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="vertical-hint" target="_blank" rel="noopener" data-i18n="verticalHintPro.see_pro">See Pro <span aria-hidden="true">↗</span></a>
+      <a class="ghost-btn" id="verticalHintPro" href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="vertical-hint" data-pro-door="vertical_hint" target="_blank" rel="noopener" data-i18n="verticalHintPro.see_pro">See Pro <span aria-hidden="true">↗</span></a>
       <button type="button" class="dlg-x" aria-label="Do not show this again" title="Do not show this again" onclick="verticalHintDismiss()" data-i18n-title="verticalHint.title.do_not_show_this" data-i18n-aria-label="verticalHint.aria-label.do_not_show_this"><svg class="ph" aria-hidden="true"><use href="#ph-x"/></svg></button>
     </div>
     <!-- Hidden compatibility slot. selectOutput() writes #playerName here
@@ -7783,7 +7794,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
          site's own list) when the window opens; POST /pro/checkout adds the checkout note and opens it. The pricing
          page opens only from "See all plans". -->
     <!-- Rider (30 Nov 2026): what Pro adds, in one line right above the plans (each item is a released Pro perk in
-         CAPABILITIES.md: Quicker Hailuo H3 clips / Faster Flex Turbo + Faster LTX clips, References on Hailuo H3, Re-voice,
+         CAPABILITIES.md: Quicker Hailuo H3 clips + Faster LTX clips, References on Hailuo H3, Re-voice,
          iPhone Remote, Priority support). Hidden on narrow windows, where it would only add scrolling. -->
     <p class="pro-strip pro-free-only" id="proStrip" data-i18n="proModal.strip_perks">Faster Hailuo H3 &amp; LTX renders · References &amp; Re-voice · iPhone Remote · Priority support</p>
     <div class="pro-plans pro-free-only" id="proPlans" aria-label="Plans" data-i18n-aria-label="proModal.aria-label.plans">
@@ -7796,20 +7807,26 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
           <a class="pro-cta" href="#" data-checkout-plan="year_cny_wechat" target="_blank" rel="noopener" data-i18n="proModal.v2_cta_wechat">Pay with WeChat</a>
         </div>
       </section>
-      <section class="pro-plan" id="proPlanMonthly">
-        <h3 data-i18n="proModal.v2_monthly">Monthly</h3>
-        <p class="pro-plan-price" data-i18n="proModal.a_month"><strong>$15</strong> a month</p>
-        <p class="pro-plan-line" data-i18n="proModal.v2_monthly_line">Cancel anytime.</p>
-        <div class="pro-plan-ctas">
-          <a class="pro-cta" href="#" data-checkout-plan="monthly" target="_blank" rel="noopener" data-i18n="proModal.v2_cta_monthly">Get Pro monthly</a>
+      <section class="pro-plan pro-plan-sub" id="proPlanSub" data-bill="yearly">
+        <div class="pro-seg" id="proBillingSeg" role="group" aria-label="Billing period" data-i18n-aria-label="proModal.aria-label.billing_period">
+          <button type="button" class="pro-seg-btn" data-pro-bill="yearly" aria-pressed="true" onclick="proBillingSelect('yearly')" data-i18n="proModal.seg_yearly">Yearly · $120/yr</button>
+          <button type="button" class="pro-seg-btn" data-pro-bill="monthly" aria-pressed="false" onclick="proBillingSelect('monthly')" data-i18n="proModal.seg_monthly">Monthly · $15/mo</button>
         </div>
-      </section>
-      <section class="pro-plan" id="proPlanYearly">
-        <h3 data-i18n="proModal.v2_yearly">Yearly</h3>
-        <p class="pro-plan-price" data-i18n="proModal.v2_a_year"><strong>$120</strong> a year</p>
-        <p class="pro-plan-line" data-i18n="proModal.v2_yearly_line">About $10 a month (save $60).</p>
-        <div class="pro-plan-ctas">
-          <a class="pro-cta" href="#" data-checkout-plan="yearly" target="_blank" rel="noopener" data-i18n="proModal.v2_cta_yearly">Get Pro yearly</a>
+        <div class="pro-plan-pane" id="proPlanYearly" data-pro-pane="yearly">
+          <h3 data-i18n="proModal.v2_yearly">Yearly</h3>
+          <p class="pro-plan-price" data-i18n="proModal.v2_a_year"><strong>$120</strong> a year</p>
+          <p class="pro-plan-line" data-i18n="proModal.v2_yearly_line">About $10 a month, $60 less than paying monthly. Renews yearly, cancel anytime.</p>
+          <div class="pro-plan-ctas">
+            <a class="pro-cta" href="#" data-checkout-plan="yearly" target="_blank" rel="noopener" data-i18n="proModal.v2_cta_yearly">Get Pro yearly · $120</a>
+          </div>
+        </div>
+        <div class="pro-plan-pane" id="proPlanMonthly" data-pro-pane="monthly" hidden>
+          <h3 data-i18n="proModal.v2_monthly">Monthly</h3>
+          <p class="pro-plan-price" data-i18n="proModal.a_month"><strong>$15</strong> a month</p>
+          <p class="pro-plan-line" data-i18n="proModal.v2_monthly_line">Cancel anytime.</p>
+          <div class="pro-plan-ctas">
+            <a class="pro-cta" href="#" data-checkout-plan="monthly" target="_blank" rel="noopener" data-i18n="proModal.v2_cta_monthly">Get Pro monthly · $15</a>
+          </div>
         </div>
       </section>
       <section class="pro-plan pro-plan-founding" id="proPlanFounding">
@@ -7856,10 +7873,10 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
          PRO_SHOWCASE_POSE in settings.js (data-pose-showcase). Media names = showcase final/MANIFEST.json.
          Words: pro.showcase.* placeholders, filled by the owner's writer (COPY_SLOTS.md). -->
     <div class="pro-more-open pro-new-row pro-free-only">
-      <div class="pro-new-strip" id="proNew" role="group" aria-label="New in Pro in this release" data-i18n-aria-label="pro.showcase.strip_label">
-        <button type="button" class="pro-new-tile" data-new="remake" onclick="proShowNew('remake')"><span class="pro-new-media pro-new-thumb" data-file="remake_grid.mp4"><video data-src="/assets/pro/window/new/remake_grid.mp4" data-poster="/assets/pro/window/new/remake_grid.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></span><span class="pro-new-txt"><span class="pro-new-name" data-i18n="pro.showcase.tile_remake">H3 Remake Fast</span><span class="pro-new-ed" data-ed="pro"></span></span></button>
+      <div class="pro-new-strip" id="proNew" role="group" aria-label="New in this release" data-i18n-aria-label="pro.showcase.strip_label">
+        <button type="button" class="pro-new-tile" data-new="remake" onclick="proShowNew('remake')"><span class="pro-new-media pro-new-thumb" data-file="remake_grid.mp4"><video data-src="/assets/pro/window/new/remake_grid.mp4" data-poster="/assets/pro/window/new/remake_grid.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></span><span class="pro-new-txt"><span class="pro-new-name" data-i18n="pro.showcase.tile_remake">H3 Remake Fast</span><span class="pro-new-ed" data-ed="free"></span></span></button>
         <button type="button" class="pro-new-tile" data-new="captions" onclick="proShowNew('captions')"><span class="pro-new-media pro-new-thumb" data-file="captions_dialogue.mp4"><video data-src="/assets/pro/window/new/captions_dialogue.mp4" data-poster="/assets/pro/window/new/captions_dialogue.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></span><span class="pro-new-txt"><span class="pro-new-name" data-i18n="pro.showcase.tile_captions">Smart captions</span><span class="pro-new-ed" data-ed="pro"></span></span></button>
-        <button type="button" class="pro-new-tile" data-new="drafts" onclick="proShowNew('drafts')"><span class="pro-new-media pro-new-thumb" data-file="drafts_compare.mp4"><video data-src="/assets/pro/window/new/drafts_compare.mp4" data-poster="/assets/pro/window/new/drafts_compare.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></span><span class="pro-new-txt"><span class="pro-new-name" data-i18n="pro.showcase.tile_drafts">Fast H3 drafts</span><span class="pro-new-ed" data-ed="pro"></span></span></button>
+        <button type="button" class="pro-new-tile" data-new="drafts" onclick="proShowNew('drafts')"><span class="pro-new-media pro-new-thumb" data-file="drafts_compare.mp4"><video data-src="/assets/pro/window/new/drafts_compare.mp4" data-poster="/assets/pro/window/new/drafts_compare.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></span><span class="pro-new-txt"><span class="pro-new-name" data-i18n="pro.showcase.tile_drafts">Fast H3 drafts</span><span class="pro-new-ed" data-ed="free"></span></span></button>
         <button type="button" class="pro-new-tile" data-new="pose" data-pose-showcase hidden onclick="proShowNew('pose')"><span class="pro-new-media pro-new-thumb" data-file="pose_clip.mp4"><video data-src="/assets/pro/window/new/pose_clip.mp4" data-poster="/assets/pro/window/new/pose_result.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></span><span class="pro-new-txt"><span class="pro-new-name" data-i18n="pro.showcase.tile_pose">[[WRITER: tile name for Pose Transfer, ≤16 chars]]</span><span class="pro-new-ed" data-ed="free"></span></span></button>
       </div>
       <button type="button" class="pro-more-btn pro-more-lead" id="proMoreBtn" aria-expanded="false" aria-controls="proMore" onclick="proExpand()"><span class="pro-more-ink"><span data-i18n="proModal.see_everything_pro_does">See everything Pro does</span> <span aria-hidden="true">↓</span></span></button>
@@ -7873,10 +7890,10 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
       <article class="pro-new-card pro-new-lead" id="proNewCard-remake" data-new="remake">
         <div class="pro-new-figs"><figure class="pro-new-media pro-new-fig" data-file="remake_grid.mp4"><video data-src="/assets/pro/window/new/remake_grid.mp4" data-poster="/assets/pro/window/new/remake_grid.jpg" muted loop playsinline preload="none" aria-label="Remake dance grid: Bizarro, Bigfoot, a knight and an alien" data-i18n-aria-label="pro.showcase.remake_media"></video></figure></div>
         <div class="pro-new-body">
-          <span class="pro-new-ed" data-ed="pro"></span>
+          <span class="pro-new-ed" data-ed="free"></span>
           <h4 data-i18n="pro.showcase.remake_title">Faster Hailuo H3 Remake</h4>
           <p class="pro-new-line" data-i18n="pro.showcase.remake_line">Bring a short video and one picture of someone new. Remake puts them in the same take: same moves, same camera, same sound.</p>
-          <p class="pro-new-free" data-i18n="pro.showcase.remake_free_note">Free: LTX-2.5 (32 GB+) and Hailuo H3 High quality (24 GB+). Pro: H3 Fast and Fast · exact (32 GB+), quicker than High quality.</p>
+          <p class="pro-new-free" data-i18n="pro.showcase.remake_free_note">Included in Free: LTX-2.5 (32 GB+), Hailuo H3 High quality (24 GB+), and H3 Fast and Fast · exact (32 GB+).</p>
         </div>
       </article>
 
@@ -7892,10 +7909,10 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
       <article class="pro-new-card " id="proNewCard-drafts" data-new="drafts">
         <div class="pro-new-figs"><figure class="pro-new-media pro-new-fig" data-file="drafts_compare.mp4"><video data-src="/assets/pro/window/new/drafts_compare.mp4" data-poster="/assets/pro/window/new/drafts_compare.jpg" muted loop playsinline preload="none" aria-label="Flying letters clip comparing Ultra-fast draft, Fast draft and Final" data-i18n-aria-label="pro.showcase.drafts_media"></video></figure></div>
         <div class="pro-new-body">
-          <span class="pro-new-ed" data-ed="pro"></span>
+          <span class="pro-new-ed" data-ed="free"></span>
           <h4 data-i18n="pro.showcase.drafts_title">Two fast Hailuo H3 drafts</h4>
           <p class="pro-new-line" data-i18n="pro.showcase.drafts_line">Test framing, motion and timing on a 5-second Hailuo H3 shot with Fast draft or Ultra-fast draft before waiting on the final render.</p>
-          <p class="pro-new-free" data-i18n="pro.showcase.drafts_note">Pro adds Fast draft and Ultra-fast draft for 5-second takes on Macs with 36 GB or more. Free keeps Draft.</p>
+          <p class="pro-new-free" data-i18n="pro.showcase.drafts_note">Included in Free for 5-second takes on Macs with 36 GB or more.</p>
         </div>
       </article>
 
@@ -7906,7 +7923,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
           <h4 data-i18n="pro.showcase.free_title">Also new in Free</h4>
           <ul class="pro-new-list">
             <li data-i18n="pro.showcase.free_pose" data-pose-showcase hidden>[[WRITER: Pose Transfer in one line, ≤12 words]]</li>
-            <li data-i18n="pro.showcase.free_remake">Remake on LTX-2.5 (32 GB+) and Hailuo H3 High quality (24 GB+)</li>
+            <li data-i18n="pro.showcase.free_remake">Remake on LTX-2.5 (32 GB+) and Hailuo H3 (High quality 24 GB+, Fast and Fast · exact 32 GB+)</li>
             <li data-i18n="pro.showcase.free_languages">Traditional Chinese, Turkish and Arabic in the Studio and Mac app</li>
             <li data-i18n="pro.showcase.free_first_video">One click makes your first 5-second video with sound</li>
           </ul>
@@ -7935,7 +7952,6 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
           <ul class="pro-draft-list" id="proH3DraftList"></ul>
           <p class="pro-vnote" id="proH3DraftNote" hidden></p>
         </div>
-        <p class="pro-vnote" data-i18n="proModal.v2_flex_turbo">In Pinokio: Faster Flex Turbo, about 1.5× faster than Flex on Free, on Macs with 36 GB or more.</p>
       </section>
       <section class="pro-vcard" id="proValueLtx" hidden aria-labelledby="proValueLtxTitle">
         <div class="pro-sec-head"><span class="pro-num" aria-hidden="true">02</span><h3 id="proValueLtxTitle" data-i18n="proModal.v2_ltx_title">LTX clips, faster</h3></div>
@@ -7977,13 +7993,13 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
       <li><b data-i18n="proModal.your_key_arrives_in">Your key arrives in about a minute</b><span data-i18n="proModal.by_email_after_whop_box">By email, after you pay on Whop by card, Apple Pay or Google Pay; Whop handles any tax at checkout. Paste it in the licence box under the plans and Pro turns on.</span></li>
       <li><b data-i18n="proModal.no_surprises_later">No surprises later</b><span data-i18n="proModal.cancel_monthly_or_yearly">Cancel monthly or yearly anytime. Founding is one payment and never renews.</span></li>
     </ul>
-    <p class="pro-all-plans pro-free-only"><a href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="pro-modal" target="_blank" rel="noopener" data-i18n="proModal.see_all_plans">See all plans and compare <span aria-hidden="true">↗</span></a></p>
+    <p class="pro-all-plans pro-free-only"><a href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="pro-modal" data-pro-door="pro_modal" target="_blank" rel="noopener" data-i18n="proModal.see_all_plans">See all plans and compare <span aria-hidden="true">↗</span></a></p>
     <p class="pro-more-back"><button type="button" class="pro-more-btn" onclick="proBackToPlans()"><span data-i18n="proModal.back_to_plans">Back to plans</span> <span aria-hidden="true">↑</span></button></p>
     </div>
     </div>
     <footer class="dlg-foot"><div class="dlg-foot-r">
       <button type="button" class="ghost-btn" onclick="closeProModal()" data-i18n="proModal.close">Close</button>
-      <a class="pro-foot-plans pro-free-only" href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="pro-modal" target="_blank" rel="noopener" data-i18n="proModal.see_all_plans_short">See all plans <span aria-hidden="true">↗</span></a>
+      <a class="pro-foot-plans pro-free-only" href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="pro-modal" data-pro-door="pro_modal" target="_blank" rel="noopener" data-i18n="proModal.see_all_plans_short">See all plans <span aria-hidden="true">↗</span></a>
     </div></footer>
   </div>
 </div>
@@ -8003,7 +8019,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
       <button type="button" class="ghost-btn" onclick="closeYourPro();openProModal(null, 'your_pro')" data-i18n="yourProModal.your_licence">Your licence</button>
       <div class="dlg-foot-r">
         <button type="button" class="ghost-btn" onclick="closeYourPro()" data-i18n="yourProModal.close">Close</button>
-        <a class="primary" id="yourProBuy" href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="your-pro" target="_blank" rel="noopener" hidden data-i18n="yourProBuy.see_pro">See Pro <span aria-hidden="true">↗</span></a>
+        <a class="primary" id="yourProBuy" href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="your-pro" data-pro-door="your_pro" target="_blank" rel="noopener" hidden data-i18n="yourProBuy.see_pro">See Pro <span aria-hidden="true">↗</span></a>
       </div>
     </footer>
   </div>
@@ -8055,7 +8071,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
   <div class="star-card-actions">
     <button type="button" id="starCardStar" class="star-card-primary" onclick="starCardStar()"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 1.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7L8 12l-4.2 2.2.8-4.7L1.2 6.2l4.7-.7z" fill="currentColor"/></svg><span class="star-card-label" data-i18n="starCardStar.star_on_github">Star on GitHub</span><span class="star-card-count" id="starCardCount" hidden></span></button>
   </div>
-  <a class="star-card-quiet" href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="star-card" onclick="starCardAnswer('waitlist'); return false;" data-i18n="starCard.support_with_pro">Support Phosphene with Pro <span aria-hidden="true">↗</span></a>
+  <a class="star-card-quiet pro-free-only" href="https://phosphene.video/pricing/#plans" target="_blank" rel="noopener" data-utm-campaign="get-pro" data-utm-content="star-card" data-pro-door="star_card" data-pro-opens-modal="1" onclick="if (typeof event !== 'undefined' && event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (typeof event.button === 'number' && event.button !== 0))) return true; starCardAnswer('waitlist'); return false;" data-i18n="starCard.support_with_pro">Support Phosphene with Pro <span aria-hidden="true">↗</span></a>
   <!-- The review nudge (owner, 12 Nov 2026): on a Mac with a paired Phosphene
        Remote the same card, at the same moment, is only this one quiet line. -->
   <p class="star-card-review" id="starCardReview" hidden data-i18n="starCardReview.enjoying_phosphene_a_review">Enjoying Phosphene? A review of Phosphene Remote on the App Store helps a solo open-source project. <span class="star-card-review-actions"><a href="https://apps.apple.com/app/id6827562294?action=write-review" onclick="starCardAnswer('review'); return false;" data-i18n="starCardReview.write_a_review">Write a review <span aria-hidden="true">↗</span></a></span></p>

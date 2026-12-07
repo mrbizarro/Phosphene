@@ -109,6 +109,19 @@ def valid(table, base: dict | None = None) -> bool:
         if not (isinstance(classes, list) and classes and all(isinstance(c, int) and not isinstance(c, bool)
                                                                and 1 <= c <= 1024 for c in classes)):
             return False
+        ff = table.get("fast_first")
+        if ff is not None:
+            if not (isinstance(ff, dict) and _num(ff.get("below_ram_gb", 0))
+                    and ff.get("first") in QUEUE_IDS and ff.get("first") in known
+                    and ff.get("then") in QUEUE_IDS and ff.get("then") in known
+                    and ff.get("first") != ff.get("then")):
+                return False
+            for s in ff.get("sets") or []:
+                if not (isinstance(s, dict) and _num(s.get("min_ram_gb")) and _num(s.get("max_ram_gb"))):
+                    return False
+                for option in s.get("options") or []:
+                    if not (isinstance(option, list) and option and all(i in QUEUE_IDS and i in known for i in option)):
+                        return False
         big = table.get("large_mac", {})
         if not (isinstance(big, dict) and all(_num(big.get(k, 0)) for k in ("min_ram_gb", "min_free_after_gb"))):
             return False
@@ -310,7 +323,10 @@ def recommend(t: dict, cards: list, parts: dict, ram_gb: float, free: int | None
                 large=False, lines={}, short_bytes=0)
     if ram_gb + 0.5 < floor:
         return dict(base, kind="below", floor_gb=int(floor))
-    options = next((s.get("options") or [] for s in t.get("sets") or []
+    # Quick first (owner, 6 Dec 2026): its own sets for the Macs it covers. They live inside "fast_first" so a
+    # Studio that does not download LTX-2.5 first (older releases reading a refreshed table) keeps the plain "sets".
+    ff_sets = (t.get("fast_first") or {}).get("sets") if fast_first(t, ram_gb) else None
+    options = next((s.get("options") or [] for s in (ff_sets or []) + (t.get("sets") or [])
                     if s["min_ram_gb"] <= ram_gb + 0.5 < s["max_ram_gb"]), [])
 
     def usable(rid, seen=()):
@@ -333,10 +349,21 @@ def recommend(t: dict, cards: list, parts: dict, ram_gb: float, free: int | None
                 seen.add(part)
                 disk += int((parts.get(part) or {}).get("disk", 0))
                 dl += int((parts.get(part) or {}).get("bytes", 0))
+        # Hailuo H3's Smallest pack shares LTX-2.5's text reader: downloaded together it comes
+        # once (with LTX-2.5), the same way quote() and the page count it.
+        h3p = parts.get("h3") or {}
+        if h3p.get("small") and not h3p.get("shared_applied") and "ltx" in seen and "h3" in seen:
+            sh = int(h3p.get("shared_bytes") or 0)
+            disk, dl = max(0, disk - sh), max(0, dl - sh)
         return todo, dl, disk + (runtime if todo else 0) + reserve
 
     # Nothing fits the free space: point at the set closest to fitting (the smallest
     # shortfall), so the screen says the least that needs freeing, not the most.
+    # Quick first (fast_first): its quick model rides beside the big one only while neither is here.
+    # A Mac that already has Hailuo H3 is not asked to download LTX-2.5 to make its first video.
+    ff = fast_first(t, ram_gb)
+    if ff and (by_id.get(ff["then"]) or {}).get("installed") and not (by_id.get(ff["first"]) or {}).get("installed"):
+        options = [o for o in ([i for i in opt if i != ff["first"]] if ff["then"] in opt else opt for opt in options) if o]
     fallback = None
     for option in options:
         if not all(usable(i) for i in option):
@@ -366,6 +393,21 @@ def recommend(t: dict, cards: list, parts: dict, ram_gb: float, free: int | None
             if usable(rid):
                 out["lines"][key] = dict(id=rid, time=time_for(t, rid, chip, ram_gb))
     return out
+
+
+def fast_first(t: dict, ram_gb: float) -> dict | None:
+    """The quick-first download order for this Mac (owner, 6 Dec 2026): below `below_ram_gb`,
+    when `first` (LTX-2.5) and `then` (Hailuo H3) are both chosen, `first` downloads first so the
+    first video can start while `then` keeps downloading. None on bigger Macs or without the rule."""
+    ff = t.get("fast_first") or {}
+    try:
+        if not ff or ram_gb + 0.5 >= float(ff.get("below_ram_gb", 0)):
+            return None
+    except (TypeError, ValueError):
+        return None
+    if not ff.get("first") or not ff.get("then"):
+        return None
+    return dict(first=ff["first"], then=ff["then"])
 
 
 def presets(t: dict, cards: list, parts: dict, ram_gb: float, free: int | None, *, reserve: int,

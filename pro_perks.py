@@ -13,6 +13,7 @@ Studio imports it at start, the tests and the release gate read it without the e
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 PATH = Path(__file__).resolve().with_name("pro_perks.json")
@@ -45,10 +46,27 @@ def perk(pid: str, path: Path | None = None) -> dict | None:
     return next((p for p in perks(path) if p.get("id") == pid), None)
 
 
+def _vkey(v: str | None) -> tuple[int, ...]:
+    return tuple(int(x) for x in re.findall(r"\d+", str(v or ""))[:4])
+
+
+def in_free(p: dict | None) -> bool:
+    """Moved from Pro into Free (free_since is the Studio version it became Free in)."""
+    return bool(p and isinstance(p.get("free_since"), str) and p["free_since"].strip())
+
+
+def historical_pro(p: dict | None, version: str | None) -> bool:
+    """True when a perk moved to Free in `free_since` but was still Pro in the earlier `version`."""
+    if not (in_free(p) and version):
+        return False
+    cur, free_v = _vkey(version), _vkey(p.get("free_since"))
+    return bool(cur and free_v and cur < free_v)
+
+
 def released(p: dict | None) -> bool:
-    """Shipped in a Studio version. A perk still waiting to be released has since=null and is never
-    advertised as new."""
-    return bool(p and isinstance(p.get("since"), str) and p["since"].strip())
+    """Shipped as a Pro perk in a Studio version. Unreleased perks (since=null) and perks that
+    moved to Free (free_since set) are never advertised as Pro."""
+    return bool(p and not in_free(p) and isinstance(p.get("since"), str) and p["since"].strip())
 
 
 def _tr(p: dict, lang: str | None) -> dict:
@@ -83,9 +101,9 @@ def _word(p: dict, key: str, lang: str | None) -> str:
 
 
 def teaser(p: dict | None, lang: str | None = None) -> str:
-    """The perk's 'next' line: the one public sentence about what is coming ('' when it has none, or when the
-    perk is already released: a released perk is news, not a tease)."""
-    if not p or released(p):
+    """The perk's 'next' line: the one public sentence about what is coming ('' when it has none, when the
+    perk is already released, or when it moved to Free)."""
+    if not p or released(p) or in_free(p):
         return ""
     if not (isinstance(p.get("next"), str) and p["next"].strip()):
         return ""
@@ -171,6 +189,13 @@ def problems(path: Path | None = None) -> list[str]:
         tr = p.get("i18n")
         if tr is not None and not isinstance(tr, dict):
             out.append(f"{pid}: i18n must be {{lang: {{name, now, next, gain}}}}")
+        fs = p.get("free_since")
+        if fs is not None and not (isinstance(fs, str) and fs.strip()):
+            out.append(f"{pid}: free_since must be a non-empty version string")
+        if in_free(p) and isinstance(p.get("since"), str) and p["since"].strip():
+            out.append(f"{pid}: moved to Free in {fs} so 'since' must be null (not {p['since']!r})")
+        if in_free(p) and isinstance(nx, str) and nx.strip():
+            out.append(f"{pid}: moved to Free in {fs} so it must not carry a 'next' tease")
         if released(p) and isinstance(nx, str) and nx.strip():
             out.append(f"{pid}: released in {p['since']} but still carries a 'next' tease: remove it")
     return out

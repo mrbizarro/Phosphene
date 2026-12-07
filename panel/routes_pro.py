@@ -158,7 +158,8 @@ def get_pro_compare(h, parsed) -> None:
 def post_pro_addon_get_ready(h, path, qs, ctype) -> None:
     """A Pro member pressed an option that waits for the Pro add-on: on Pinokio, fetch it now.
     Free gets 402 (the page shows what Pro is); a member always gets the add-on's state."""
-    st = P.pro_addon_get_ready()
+    need = (qs.get("need") or [""])[0] or None
+    st = P.pro_addon_get_ready(need) if need else P.pro_addon_get_ready()
     h._json(st, 402 if st.get("state") == "free" else 200)
 
 

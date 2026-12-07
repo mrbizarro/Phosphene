@@ -137,7 +137,7 @@ function wnShowcase(items) {
   return items.map(it => `<figure class="wn-measured">`
     + (it.media ? wnMedia(it, it.text) : '')
     + `<figcaption><span class="wn-measured-k">${T('whatsnew.measured_on_one_mac', 'Measured on one Mac')}</span><span>${wnEsc(it.text)}`
-    + (it.link ? ` <a class="dlg-link" href="${wnEsc(it.link)}" data-utm-campaign="get-pro" data-utm-content="whats-new-speed" target="_blank" rel="noopener">${T('whatsnew.how_it_was_measured', 'How it was measured')} <span aria-hidden="true">↗</span></a>` : '')
+    + (it.link ? ` <a class="dlg-link" href="${wnEsc(wnPricingUrl(it.link, 'info'))}" data-utm-campaign="get-pro" data-utm-content="whats-new-speed" data-pro-door="whats_new_speed" data-pro-link-kind="info" target="_blank" rel="noopener">${T('whatsnew.how_it_was_measured', 'How it was measured')} <span aria-hidden="true">↗</span></a>` : '')
     + '</span></figcaption></figure>').join('');
 }
 
@@ -159,7 +159,7 @@ function wnProSec(r, proUser, opts) {
   if (full && !proUser) {
     body += wnShowcase(r.showcase)
       + `<div class="wn-ask"><p>${wnEsc(WN_ASK)}</p>`
-      + `<a class="wn-ask-link" href="${wnEsc(wnPricingUrl(r.pricing_url || 'https://phosphene.video/pricing/').replace(/#.*$/, '') + '#plans')}" data-utm-campaign="get-pro" data-utm-content="whats-new" target="_blank" rel="noopener">${T('whatsnew.support_phosphene', 'Support Phosphene')} <span aria-hidden="true">↗</span></a></div>`;
+      + `<a class="wn-ask-link" href="${wnEsc(wnPricingUrl(r.pricing_url || 'https://phosphene.video/pricing/', 'buy'))}" data-utm-campaign="get-pro" data-utm-content="whats-new" data-pro-door="whats_new" target="_blank" rel="noopener">${T('whatsnew.support_phosphene', 'Support Phosphene')} <span aria-hidden="true">↗</span></a></div>`;
   }
   return `<section class="wn-sec wn-sec-pro">${wnSecHead(T('whatsnew.new_in_pro', 'New in Pro'), 'is-pro', (r.pro || []).length)}${body}</section>`;
 }
@@ -185,17 +185,30 @@ function wnSiteLang() {
   return WN_SITE_LANG[parts[0]];
 }
 
-function wnPricingUrl(url) {
+function wnPricingUrl(url, kind) {
+  const linkKind = kind === 'info' ? 'info' : 'buy';
+  if (typeof sitePricingUrl === 'function') {
+    try {
+      const u = new URL(url || 'https://phosphene.video/pricing/');
+      if (u.hostname === 'phosphene.video' && /\/pricing(?:\/|$)/.test(u.pathname)) {
+        return sitePricingUrl({ path: u.href, lang: wnLang(), kind: linkKind, campaign: false });
+      }
+    } catch (e) { /* fall through */ }
+  }
   const seg = wnSiteLang();
   try {
     const u = new URL(url || 'https://phosphene.video/pricing/');
-    if (seg && u.hostname === 'phosphene.video' && u.pathname.startsWith('/pricing')) u.pathname = '/' + seg + u.pathname;
+    if (u.hostname === 'phosphene.video' && /^(?:\/(?:zh-hant|zh|de|es|fr|it|ja|ko|pt|ru|tr|ar|he))?\/pricing(?:\/|$)/.test(u.pathname)) {
+      const suffix = u.pathname.replace(/^(?:\/(?:zh-hant|zh|de|es|fr|it|ja|ko|pt|ru|tr|ar|he))?\/pricing\/?/, '');
+      u.pathname = (seg ? '/' + seg : '') + '/pricing/' + suffix;
+      if (linkKind !== 'info' || !u.hash) u.hash = 'plans';
+    }
     return u.href;
   } catch (e) { return url; }
 }
 
 function wnPlanPricingHref(url, plan) {
-  const base = wnPricingUrl(url || 'https://phosphene.video/pricing/');
+  const base = wnPricingUrl(url || 'https://phosphene.video/pricing/', 'buy');
   try {
     const u = new URL(base);
     u.searchParams.set('plan', plan);
@@ -252,7 +265,7 @@ function wnNowPro(d) {
   const tag = ` data-utm-medium="whats-new" data-utm-content="${wnEsc(d.version || '')}" data-pro-where="whats_new" target="_blank" rel="noopener"`;
   const cta = !proUser && n.cta ? wnOffer(proUrl, tag) : '';
   const memberLink = proUser
-    ? `<p class="wn-np-member"><a class="dlg-link wn-np-what" href="${proPage}" data-utm-campaign="pricing"${tag}>`
+    ? `<p class="wn-np-member"><a class="dlg-link wn-np-what" href="${proPage}" data-utm-campaign="pricing" data-pro-member-info="1" data-pro-link-kind="info"${tag}>`
       + `${T('whatsnew.what_s_in_pro', "What's in Pro")} <span aria-hidden="true">↗</span></a></p>` : '';
   return `<section class="wn-np${proUser ? ' is-member' : ''}${teasing ? ' is-teasing' : ''}" aria-label="${wnEsc(title)}">`
     + `<div class="wn-np-h"><span class="pro-tag is-lead${proUser ? ' pro-on' : ''}">${proUser ? 'Pro ✓' : 'Pro'}</span><h3>${wnEsc(title)}</h3></div>`
@@ -284,7 +297,7 @@ function wnTake(c, pro, title, proUser, heading) {
   if (!c) return '';
   const label = String(c.label || (pro ? 'Pro' : '')).replace(/^Pro:\s*/, '').replace(/^Pro$/, T('whatsnew.with_pro', 'With Pro'));
   const link = pro && !proUser
-    ? ` <a class="dlg-link" href="${wnEsc(wnPricingUrl('https://phosphene.video/pricing/#plans'))}" data-utm-campaign="get-pro" data-utm-content="how-take" target="_blank" rel="noopener">${T('whatsnew.about_pro', 'About Pro')} <span aria-hidden="true">↗</span></a>` : '';
+    ? ` <a class="dlg-link" href="${wnEsc(wnPricingUrl('https://phosphene.video/pricing/#plans', 'buy'))}" data-utm-campaign="get-pro" data-utm-content="how-take" data-pro-door="how_take" target="_blank" rel="noopener">${T('whatsnew.about_pro', 'About Pro')} <span aria-hidden="true">↗</span></a>` : '';
   return `<figure class="wn-take${pro ? ' is-pro' : ''}" style="--ar:${wnShape(c).ar.toFixed(4)}">${wnMedia(c, c.label || title)}`
     + '<figcaption>' + (heading ? `<h4 class="wn-feat-t">${wnEsc(heading)}</h4>` : '')
     + (heading && !pro ? '' : `<strong class="wn-take-l">${pro ? '<span class="pro-tag is-lead">Pro</span>' : ''}${wnEsc(label)}</strong>`)

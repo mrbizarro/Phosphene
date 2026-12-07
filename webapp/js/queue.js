@@ -174,7 +174,7 @@ function h3FinishFieldsFromSidecar(p, tierKey) {
     // The Speed switch value the clip was made with (Fast = 3-step, or the
     // retired Turbo; Best = the shape's full sampler). setH3Speed re-checks
     // availability: a Fast clip on an install without the adapter lands on Best.
-    h3_speed: (p.h3_tristep || p.h3_turbo) ? 'fast' : (p.h3_flex ? 'flex' : (p.h3_flex_turbo ? 'flex_turbo' : 'best')),
+    h3_speed: ((p.h3_profile === 'hp1' || p.h3_profile === 'hp2' || p.h3_profile === 'hp3') || p.h3_fast_hd === true || p.h3_tristep || p.h3_turbo) ? 'fast' : (p.h3_flex ? 'flex' : (p.h3_flex_turbo ? 'flex_turbo' : 'best')),
     // Clean up sound rides with Fast: a clip made with it is remade with it.
     // Absent on sidecars before 4.20 (= leave the current preference alone).
     h3_clean_sound: (p.h3_clean_sound === true || p.h3_clean_sound === false) ? p.h3_clean_sound : null,
@@ -1457,9 +1457,52 @@ async function h3WriteSetup(st) {
   if (res.error) { phosToast(res.error, { kind: 'danger', duration: 10000 }); return; }
   _h3WriteWatchSetup();
 }
+function h3RefsPromptMissing(text) {
+  const head = String(text || '').split(/^\s*(?:overall_soundscape|non_diegetic_music)\s*:/im)[0];
+  const description = head.trim().replace(/\.$/, '').toLowerCase();
+  return !description || description === 'a cinematic atmospheric scene';
+}
+function h3RefsPromptReason() {
+  return T('refs.prompt_required', 'Describe what the pictures do together before generating.');
+}
+function h3RefsPictureNumbers() {
+  return ['h3_reference', 'h3_reference2', 'h3_reference3']
+    .flatMap((key, i) => ((document.getElementById(key) || {}).value || '').trim() ? [i + 1] : []);
+}
+function h3RefsStarterLine(numbers) {
+  // Picture N is the reference model's literal identifier in every language.
+  const p = numbers.map(n => T('refs.picture_token', 'Picture {n}', {n}));
+  if (p.length === 3) return T('refs.starter_three', '{a} walks through {c}, holding {b}, then looks at the camera.', {a:p[0], b:p[1], c:p[2]});
+  if (p.length === 2) return T('refs.starter_two', '{a} moves beside {b} in one continuous shot.', {a:p[0], b:p[1]});
+  if (p.length === 1) return T('refs.starter_one', 'The camera slowly moves around {a}, revealing its details.', {a:p[0]});
+  return '';
+}
+function h3RefsUseStarter() {
+  const ta = document.getElementById('prompt');
+  if (!ta || !h3RefsPromptMissing(ta.value)) return;
+  ta.value = h3RefsStarterLine(h3RefsPictureNumbers());
+  ta.dispatchEvent(new Event('input', {bubbles:true}));
+  ta.focus();
+}
+function h3RefsPromptUpdate() {
+  const ta = document.getElementById('prompt');
+  const held = _h3RefsOn() && h3RefsPromptMissing(ta && ta.value);
+  const btn = document.getElementById('genBtn');
+  if (btn) {
+    btn.classList.toggle('refs-prompt-held', held);
+    if (held) { btn.setAttribute('aria-disabled', 'true'); btn.title = h3RefsPromptReason(); }
+    else if (btn.getAttribute('aria-disabled') === 'true') { btn.removeAttribute('aria-disabled'); btn.removeAttribute('title'); }
+  }
+  const starter = document.getElementById('h3RefsStarter');
+  if (starter) {
+    starter.hidden = !(held && h3RefsPictureNumbers().length);
+    starter.title = h3RefsStarterLine(h3RefsPictureNumbers()) + ' ' + T('refs.starter_tip', 'Edit this starter to fit your pictures, or use Write it for me.');
+  }
+}
 async function h3WritePrompt() {
   const ta = document.getElementById('prompt');
-  const idea = (ta && ta.value || '').trim();
+  const refs = _h3RefsOn() ? h3RefsPictureNumbers() : [];
+  const idea = refs.length && h3RefsPromptMissing(ta && ta.value) ? h3RefsStarterLine(refs) : (ta && ta.value || '').trim();
   if (currentMode !== 't2v') {
     phosToast(T('queue.write_it_for_me_works', 'Write it for me works on text-to-video clips for now.'), { icon: 'ph-info', duration: 5000 });
     return;
@@ -1491,7 +1534,7 @@ async function h3WritePrompt() {
   try {
     const one = document.getElementById('h3WriteOneShot');
     const fd = new URLSearchParams({ prompt: idea, seconds: String(h3WriteSeconds()),
-                                     one_shot: (one && one.checked) ? '1' : '0' });
+                                     one_shot: (one && one.checked) ? '1' : '0', references: JSON.stringify(refs) });
     res = await (await fetch('/h3/rewrite', { method: 'POST', body: fd })).json();
   } catch (e) {
     res = { error: T('queue.write_it_for_me_failed', 'Write it for me failed: {v}', {v: e.message || e}) };
@@ -3888,7 +3931,7 @@ function picturesSync() {
     const parts = slots.map((s, i) => T('pictures.picture_n', 'Picture {n}', { n: i + 1 }) + ' = '
       + (s.kind === 'char' ? s.item.name : s.kind === 'where' ? T('pictures.the_place', 'the place') : T('pictures.a_person', 'a person')));
     lab.textContent = T('pictures.three_total', 'A shot takes {cap} pictures in total. Each character and the place get one; free ones go to characters with more pictures of their own. Click a small picture under a character to swap which one it uses.', { cap })
-      + (refs ? ' ' + T('pictures.labels', 'Your prompt can name them: {list}. These pictures are not the first frame; clips of 5 seconds.', { list: parts.join(', ') }) : '');
+      + (refs ? ' ' + T('pictures.labels', 'Your prompt can name them: {list}. These pictures are not the first frame; clips of 3 or 5 seconds.', { list: parts.join(', ') }) : '');
   }
   // References renders 5 s clips: keep Length synced so chips & footer never contradict "clips of 5 seconds".
   if (typeof _h3RefsOn === 'function' && _h3RefsOn() && typeof h3CurrentCell === 'function') {
@@ -3899,6 +3942,7 @@ function picturesSync() {
       renderH3Axes();
     }
   }
+  h3RefsPromptUpdate();
   _pxRenderChars();
   _pxRenderLibrary();
   const libWrap = document.getElementById('pxLibraryWrap');
@@ -5622,6 +5666,8 @@ async function poll() {
     genBtn.textContent = T('queue.generate', 'Generate');
   }
 
+  h3RefsPromptUpdate();
+
   // Now card
   // Y1.039 — bar + meta line driven by server-computed progress (phase-aware,
   // config-bucketed ETA, denoise per-step extrapolation). Falls back to the
@@ -6216,10 +6262,11 @@ async function poll() {
 // or on manual dismiss. Re-checked every poll, same pattern as
 // applyPackIncompleteGate/trainApplyRamGate above.
 function applyFirstRunCard(s) {
+  _maybeH3ReadyNudge(s);
   const card = document.getElementById('firstRunCard');
   if (!card || !BOOT.first_run) { if (card) card.style.display = 'none'; return; }
   // The first video finished in this session: the "it's ready" moment.
-  if (_firstClipReady(s)) { card.style.display = ''; return; }
+  if (_firstClipReady(s)) { card.style.display = ''; _renderH3Next(card, s); return; }
   // The Mac app dismisses this card while its own card shows the model download
   // (hideStudioFirstRunCard). When that download FAILED and the Studio took it
   // over (app_models_rescue), the app's card is a dead end, so its dismissal is
@@ -6323,6 +6370,77 @@ function _firstClipReady(s) {
     </div>`;
   return true;
 }
+// Hailuo H3 next (owner, 6 Dec 2026: "push people to use more H3"). A Mac under 48 GB downloads LTX-2.5 first
+// and Hailuo H3 after it (model_fit.json fast_first), so the first video is usually an LTX-2.5 clip. The ready
+// card then points at Hailuo H3: one button when it is ready, one line while it is still downloading. Redrawn
+// each poll (only this part), so "still downloading" turns into the button the moment it lands.
+function _renderH3Next(card, s) {
+  if (!card || !card.classList.contains('is-ready')) return;
+  const h3 = (s && s.h3) || (typeof H3 !== 'undefined' ? H3 : {}) || {};
+  let box = card.querySelector('.first-run-h3next');
+  const onLtx = typeof currentEngine === 'function' && currentEngine() === 'ltx';
+  const ready = !!h3.available && h3.capable !== false && onLtx;
+  const coming = !h3.available && !!h3.installing;
+  const key = ready ? 'ready' : coming ? 'coming' : '';
+  if (!key) { if (box) box.remove(); return; }
+  if (box && box.dataset.state === key) return;
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'first-run-h3next';
+    const actions = card.querySelector('.first-run-ready-actions');
+    card.insertBefore(box, actions || null);
+  }
+  box.dataset.state = key;
+  box.replaceChildren();
+  const line = document.createElement('div');
+  line.className = 'sub';
+  line.textContent = ready
+    ? T('queue.h3_next_ready', 'Next, try Hailuo H3: it is ready on this Mac. Speech, sound and full scenes in one pass.')
+    : T('queue.h3_next_coming', 'Hailuo H3 is still downloading. When it is ready, this card and the Video tab let you switch to it.');
+  box.append(line);
+  if (ready) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'first-run-go first-run-h3go';
+    b.textContent = T('queue.try_hailuo_h3', 'Try Hailuo H3');
+    b.addEventListener('click', _tryH3Next);
+    box.append(b);
+  }
+}
+function _tryH3Next() {
+  try { _uiEvent('feature_used', {feature: 'first_clip', detail: 'h3_next'}); } catch (e) {}
+  try { setEngine('h3', {persist: true}); } catch (e) {}
+  closeFirstClipReady(true);
+}
+// Once per install: Hailuo H3 finishes downloading during this session while the Studio is on LTX-2.5 (the
+// quick-first order, or any Mac that has both). A one-line toast with the switch; never on page load.
+let _h3SeenUnavailable = false;
+function _maybeH3ReadyNudge(s) {
+  const h3 = s && s.h3;
+  if (!h3) return;
+  if (!h3.available) { if (h3.installing) _h3SeenUnavailable = true; return; }
+  if (!_h3SeenUnavailable) return;
+  _h3SeenUnavailable = false;
+  if (h3.capable === false || !s.base_available) return;
+  if (typeof currentEngine !== 'function' || currentEngine() !== 'ltx') return;
+  try { if (localStorage.getItem('phos.h3ReadyNudged')) return; localStorage.setItem('phos.h3ReadyNudged', '1'); } catch (e) { return; }
+  // The ready card is on screen: its own button says it; no second voice.
+  const card = document.getElementById('firstRunCard');
+  if (card && card.classList.contains('is-ready') && card.style.display !== 'none') return;
+  const el = phosToast(T('queue.h3_ready_toast', 'Hailuo H3 is ready on this Mac.'), {icon: 'ph-info', duration: 12000});
+  if (!el) return;
+  const a = document.createElement('a');
+  a.href = '#';
+  a.className = 'phos-toast-action';
+  a.textContent = T('queue.try_it', 'Try it');
+  a.onclick = (ev) => {
+    ev.preventDefault(); el.remove();
+    try { _uiEvent('feature_used', {feature: 'first_clip', detail: 'h3_toast'}); } catch (e) {}
+    try { setEngine('h3', {persist: true}); } catch (e) {}
+  };
+  el.appendChild(a);
+}
+
 function closeFirstClipReady(focusPrompt) {
   _firstClipJobId = '';
   const card = document.getElementById('firstRunCard');
@@ -10277,10 +10395,11 @@ async function loadParams(recipe) {
       // Params reproduces the same sampler instead of quietly switching it.
       // A References clip ran its own short sampler: never pin that count onto Best.
       const _refsClip = p.h3_refs === true;
-      const _fullBestOnV13Cell = !_refsClip && !p.h3_v13 && h3SpeedOfParams(p) === 'best'
+      const _isHp = (p.h3_profile === 'hp1' || p.h3_profile === 'hp2' || p.h3_profile === 'hp3');
+      const _fullBestOnV13Cell = !_refsClip && !p.h3_v13 && !_isHp && p.h3_fast_hd !== true && h3SpeedOfParams(p) === 'best'
         && p.h3_quality === 'high' && (p.mode === 't2v' || p.mode === 'i2v')
         && Number(p.steps || 0) > 0 && typeof h3V13State === 'function' && h3V13State().available;
-      const _pin = _refsClip ? 'auto' : Number(p.h3_steps || 0) > 0 ? String(p.h3_steps)
+      const _pin = _refsClip ? 'auto' : (_isHp || p.h3_fast_hd === true) ? 'auto' : Number(p.h3_steps || 0) > 0 ? String(p.h3_steps)
         : (_fullBestOnV13Cell ? String(p.steps) : 'auto');
       try { setH3Steps(_pin); } catch (e) {}
     }
@@ -11238,6 +11357,12 @@ function _duplicateOfLoadedRecipe() {
   const form = document.getElementById('genForm');
   if (!btn || !form) return;
   btn.addEventListener('click', (ev) => {
+    if (_h3RefsOn() && h3RefsPromptMissing((document.getElementById('prompt') || {}).value)) {
+      ev.preventDefault();
+      h3RefsPromptUpdate();
+      phosToast(h3RefsPromptReason(), {kind: 'warn'});
+      return;
+    }
     const dup = _duplicateOfLoadedRecipe();
     if (!dup || typeof _phModalShow !== 'function') return;
     ev.preventDefault();
@@ -11373,6 +11498,7 @@ function _prepareAndValidateVideoForm(fd, opts) {
   // H3 References incompatible-settings validation before queueing (H68).
   const _refsActiveNow = eng === 'h3' && (String(fd.get('h3_refs') || '') === 'on' || (typeof _h3RefsOn === 'function' && _h3RefsOn()));
   if (_refsActiveNow) {
+    if (h3RefsPromptMissing(fd.get('prompt'))) { sayWarn(h3RefsPromptReason()); return false; }
     let parsedLoras = [];
     try { parsedLoras = JSON.parse(String(fd.get('loras') || '[]')); } catch (_) { parsedLoras = []; }
     if (Array.isArray(parsedLoras) && parsedLoras.length > 0) {
@@ -11385,7 +11511,7 @@ function _prepareAndValidateVideoForm(fd, opts) {
       return false;
     }
     const h3Len = String(fd.get('h3_length') || '5s');
-    if (h3Len && h3Len !== '5s') {
+    if (!['3s', '5s'].includes(h3Len)) {
       sayWarn(T('queue.h3_refs_length_conflict', 'References makes clips of up to 5 seconds for now — pick 5 s, or switch References off.'));
       return false;
     }
@@ -11917,6 +12043,7 @@ Object.assign(globalThis, {
   plainAuthoringPrompt: _plainAuthoringPrompt,
   showEnhancePanel, acceptEnhance, undoEnhance, keepMineEnhance,
   h3WritePrompt, h3WriteSetup, h3WriteSeconds,
+  h3RefsPromptMissing, h3RefsStarterLine, h3RefsUseStarter, h3RefsPromptUpdate,
   updateLangHint, promptLooksNonLatin,
   newTakeFromPath, newTakeActive, requestStop, requestClearQueue, toggleHiddenFilter,
   _syncSeedLockChip, clearSeedLock,
@@ -12067,8 +12194,11 @@ function proHintRow(j) {
   if (!h || !h.text) return '';
   if (!_proHintShown.has(j.id)) { _proHintShown.add(j.id); proHintPost(j.id, 'shown'); }
   const id = escapeHtml(JSON.stringify(j.id));
+  const href = typeof sitePricingUrl === 'function'
+    ? sitePricingUrl({ kind: 'buy', campaign: 'get-pro', content: 'fast-draft-line', door: 'fast_draft_line' })
+    : (typeof siteLink === 'function' ? siteLink('/pricing/#plans', 'get-pro', 'fast-draft-line', null, 'fast_draft_line') : '/pricing/#plans');
   return `<li class="pro-hint-row" data-pro-hint="${escapeHtml(j.id)}"><span class="pro-tag is-lead">Pro</span><span class="pro-hint-text">${escapeHtml(h.text)}</span>`
-    + `<a class="pro-hint-see" href="https://phosphene.video/pricing/#plans" data-utm-campaign="get-pro" data-utm-content="fast-draft-line" target="_blank" rel="noopener" onclick='proHintSee(${id})'>${T('queue.see_pro', 'See Pro')}</a>`
+    + `<a class="pro-hint-see" href="${escapeHtml(href)}" data-utm-campaign="get-pro" data-utm-content="fast-draft-line" data-pro-door="fast_draft_line" target="_blank" rel="noopener" onclick='proHintSee(${id})'>${T('queue.see_pro', 'See Pro')}</a>`
     + `<button type="button" class="pro-hint-x" aria-label="${TA('queue.hide_this', 'Hide this')}" title="${TA('queue.hide_this', 'Hide this')}" onclick='proHintDismiss(${id})'>×</button></li>`;
 }
 function proHintPost(job, action) {

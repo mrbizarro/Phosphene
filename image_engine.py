@@ -672,6 +672,9 @@ class ImageEngineConfig:
     # interpreter and every MiniMax-H3-Image runner above, so the small pack's text encoder reads
     # the prompt instead of the 28.2 GB one. Empty = the runners as they always ran.
     h3image_small_prefix: tuple = ()
+    # Ultra (24 MP, Pro): runs ONLY through the Pro pack's sealed picture worker (pro_h3_ultra).
+    h3image_pro_profile: bool = False
+    h3image_pro_script_path: str = ""
 
     # Restyle a picture on Hailuo H3 (R&D L55): the Studio's own scripts/h3_restyle.py in the H3 pack's
     # interpreter against the installed engine checkout. One content picture in, the same scene back in
@@ -951,6 +954,8 @@ def health_check(config: ImageEngineConfig) -> tuple[bool, str]:
         missing = h3image_missing(config)
         if missing:
             return False, "MiniMax-H3-Image is not installed: " + "; ".join(missing)
+        if config.h3image_pro_profile:
+            return True, f"MiniMax-H3-Image ready ({config.h3image_mp:g} MP, Pro)"
         return True, f"MiniMax-H3-Image ready ({config.h3image_mp:g} MP, 6 steps)"
     if config.kind == "h3restyle":
         missing = h3restyle_missing(config)
@@ -2928,6 +2933,33 @@ def ming_pro_active():
         return False
 
 
+_h3image_pro_status = lambda: {"active": False}
+# Exit code returned by the Ultra bootstrap when pro_h3_ultra fails to import or is invalid.
+_H3IMAGE_ULTRA_REFUSED_RC = 78
+# Starts the sealed MiniMax-H3-Image Ultra Pro worker (pro_h3_ultra, compiled, from the Pro pack)
+# with the H3 Python: argv = [python, "-c", _H3IMAGE_ULTRA_BOOT, <folder holding pro_h3_ultra>, <args...>].
+_H3IMAGE_ULTRA_BOOT = (
+    "import sys; sys.path.insert(0, sys.argv.pop(1));\n"
+    "try:\n"
+    "    import pro_h3_ultra\n"
+    "except Exception as exc:\n"
+    "    print(f'PRO_ULTRA_REFUSED: {exc}', file=sys.stderr, flush=True)\n"
+    "    raise SystemExit(78)\n"
+    "main_fn = getattr(pro_h3_ultra, 'main', None)\n"
+    "if not callable(main_fn):\n"
+    "    print('PRO_ULTRA_REFUSED: invalid Ultra worker module', file=sys.stderr, flush=True)\n"
+    "    raise SystemExit(78)\n"
+    "raise SystemExit(main_fn(sys.argv[1:]))"
+)
+
+
+def h3image_pro_active():
+    try:
+        return bool(_h3image_pro_status().get("active"))
+    except Exception:
+        return False
+
+
 def _generate_ph3image(prompt: str, n: int, aspect: str, output_dir: Path, base_seed: int | None,
                        config: ImageEngineConfig, refs: list[str] | None = None,
                        on_log: "callable | None" = None) -> list[dict]:
@@ -3094,6 +3126,8 @@ H3IMAGE_RATIOS = {"1:1": "1:1", "4:3": "4:3", "3:4": "3:4", "3:2": "3:2", "2:3":
                   "16:9s": "16:9", "1:1s": "1:1", "9:16s": "9:16"}
 # Megapixel tiers: Draft (4, the model's floor), Standard (8), High (16).
 H3IMAGE_TIERS = (4.0, 8.0, 16.0)
+# Studio Free tier ceiling (L30): Studio Free tiers are 4 / 8 / 16 MP; Ultra (24 MP) runs only via pro_h3_ultra.
+H3IMAGE_FREE_MAX_MP = 16.0
 # Edit: the engine takes 16 reference pictures (the release's limit); Picture 1 is the one edited.
 H3IMAGE_MAX_REFERENCES = 16
 # The Studio aspect key for "the shape of Picture 1" (edit only; the runner's --match-reference).
@@ -3119,6 +3153,12 @@ def h3image_missing(config: ImageEngineConfig) -> list[str]:
         out.append("the H3 text encoder is missing")
     if not config.h3image_text_config or not Path(config.h3image_text_config).is_file():
         out.append("the H3 text encoder config is missing")
+    if config.h3image_pro_profile:
+        pro_script = Path(config.h3image_pro_script_path) if config.h3image_pro_script_path else None
+        if pro_script is None or pro_script.is_symlink() or not pro_script.is_file():
+            out.append("the Phosphene Pro Ultra picture worker is not installed")
+        if not config.h3image_engine_root or not Path(config.h3image_engine_root).is_dir():
+            out.append("the H3 engine folder is missing")
     return out
 
 
@@ -3210,12 +3250,20 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
     import os
     import random
 
+    if config.h3image_pro_profile:
+        if not h3image_pro_active():
+            raise PermissionError(
+                "MiniMax-H3-Image Ultra (24 MP) is part of Phosphene Pro. Turn on Pro to render Ultra pictures."
+            )
     missing = h3image_missing(config)
     if missing:
         raise FileNotFoundError("MiniMax-H3-Image is not ready: " + "; ".join(missing))
     refs = list(refs or [])
     match = bool(refs) and aspect == H3IMAGE_MATCH_ASPECT
     mp = float(config.h3image_mp or 8.0)
+    if not config.h3image_pro_profile:
+        # Free path ceiling (L30): never ask the open runner for > 16 MP.
+        mp = min(mp, H3IMAGE_FREE_MAX_MP)
     ratio = _h3image_aspect(aspect)
     if refs and on_log:
         on_log(f"[h3-image] editing with {len(refs)} reference picture{'s' if len(refs) != 1 else ''}"
@@ -3234,6 +3282,53 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
                 "references": len(refs), "refs_ignored": False,
                 "width": int(info.get("width") or 0), "height": int(info.get("height") or 0),
                 "seconds": float(info.get("request_seconds") or info.get("total_seconds") or 0.0)}
+
+    if config.h3image_pro_profile:
+        pro_script = Path(config.h3image_pro_script_path)
+        for job in jobs:
+            if not h3image_pro_active():
+                raise PermissionError(
+                    "MiniMax-H3-Image Ultra (24 MP) is part of Phosphene Pro. Turn on Pro to render Ultra pictures."
+                )
+            worker_args = [
+                prompt, "-o", str(job["png"]),
+                "--engine-root", config.h3image_engine_root,
+                "--root", config.h3image_root,
+                "--text-dir", config.h3image_text_dir,
+                "--text-config", config.h3image_text_config,
+                "--aspect", ratio,
+                "--seed", str(job["seed"]),
+                "--metrics", str(job["metrics"]),
+            ]
+            for ref in refs:
+                worker_args += ["--ref", str(ref)]
+            if match:
+                worker_args.append("--match-ref")
+            worker_args += ["--memory", config.h3image_memory or "auto"]
+            if config.h3image_budget_gb > 0:
+                worker_args += ["--budget-gb", f"{config.h3image_budget_gb:.1f}"]
+            if config.h3image_small_prefix:
+                cmd = [config.h3image_python_path, *config.h3image_small_prefix,
+                       "--boot-module", str(pro_script.parent), "pro_h3_ultra", *worker_args]
+            else:
+                cmd = [config.h3image_python_path, "-c", _H3IMAGE_ULTRA_BOOT,
+                       str(pro_script.parent), *worker_args]
+            if on_log:
+                on_log(f"[h3-image] image {job['i'] + 1}/{n}: {shape} at {mp:g} MP (Pro Ultra), seed {job['seed']}")
+            rc = _run_h3image_cli(cmd, on_log, config=config, allow_rc={_H3IMAGE_ULTRA_REFUSED_RC})
+            if rc == _H3IMAGE_ULTRA_REFUSED_RC:
+                raise PermissionError(
+                    "MiniMax-H3-Image Ultra (24 MP) could not start its Pro worker. Update Pro to turn on Ultra."
+                )
+            if not job["png"].exists():
+                raise RuntimeError(f"MiniMax-H3-Image Ultra finished but no PNG at {job['png']}")
+            info = {}
+            try:
+                info = _json.loads(job["metrics"].read_text())
+            except Exception:
+                pass
+            results.append(_row(job, info))
+        return results
 
     # The batch runner loads whole stages and does not implement the engine's
     # streamed memory policy. Preserve that policy via the engine's own CLI.

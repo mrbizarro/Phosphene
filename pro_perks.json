@@ -82,7 +82,8 @@
       "gain": "about 2x faster",
       "where": "Video, Remix, Remake: Hailuo H3, Fast · exact or Fast",
       "min_ram_gb": 32,
-      "since": "5.0.104",
+      "since": null,
+      "free_since": "5.1",
       "measured": {
         "machine": "M4 Max 64 GB",
         "clip": "5 s vertical Remake, 480x832, same clip, start picture and seed",
@@ -163,7 +164,8 @@
       "gain": "under 2 minutes for 5 seconds",
       "where": "Hailuo H3, Fast draft",
       "min_ram_gb": 36,
-      "since": "5.0.104",
+      "since": null,
+      "free_since": "5.1",
       "measured": {
         "machine": "M4 Max 64 GB",
         "clip": "5 s picture to video, 640x384, kitchen scene, same picture, prompt and seed",
@@ -241,10 +243,10 @@
       "name": "Hailuo H3 Ultra-fast draft",
       "now": "Hailuo H3 drafts in about 1 minute instead of 3 (1 min 10 s vs 3 min 02 s on M4 Max 64 GB lab): a rough 5 seconds to check the framing, the motion and the spoken line before the real take.",
       "gain": "about 2.6x faster",
-      "moment": "Pro drafts take 1 minute.",
       "where": "Hailuo H3, Ultra-fast draft",
       "min_ram_gb": 36,
-      "since": "5.0.104",
+      "since": null,
+      "free_since": "5.1",
       "measured": {
         "machine": "M4 Max 64 GB",
         "clip": "5 s picture to video, same still and seed",
@@ -736,7 +738,8 @@
       "gain": "about 1.5x faster",
       "where": "Model menu, Faster Flex Turbo",
       "min_ram_gb": 36,
-      "since": "5.0.0",
+      "since": null,
+      "free_since": "5.1",
       "measured": {
         "machine": "M4 Max 64 GB",
         "clip": "Hailuo H3, 5 s",
@@ -893,91 +896,79 @@
       "id": "h3-image-ultra",
       "kind": "feature",
       "name": "Ultra pictures",
-      "now": "Ultra pictures: 24 MP from MiniMax-H3-Image, past the model's 16 MP, in about 15 minutes.",
-      "next": "Ultra pictures: 24 MP from MiniMax-H3-Image, past the model's own 16 MP, in about 15 minutes.",
-      "gain": "24 MP",
+      "now": "Ultra pictures on MiniMax-H3-Image: 6144x4096 (24 MP) in 15:48 on Phosphene Pro (M4 Max 64 GB, Macs with 24 GB or more). Your Mac will differ.",
+      "gain": "24 MP (6144x4096)",
       "where": "Images, MiniMax-H3-Image, Ultra",
-      "since": null,
+      "min_ram_gb": 24,
+      "since": "5.1.0",
       "measured": {
         "machine": "M4 Max 64 GB",
-        "clip": "one 24 MP picture",
+        "clip": "one 6144x4096 (24 MP) MiniMax-H3-Image Ultra picture",
         "rows": {
-          "pro_s": 900
+          "pro_s": 948.0
         },
-        "source": "one 24 MP picture, about 15 minutes, M4 Max 64 GB"
+        "source": "FACTS_51.md (7 Dec 2026), M4 Max 64 GB: 15:48 (1 run) on Phosphene Pro"
       },
       "i18n": {
         "de": {
           "name": "Ultra-Bilder",
-          "now": "Ultra-Bilder: 24 MP aus MiniMax-H3-Image, über die 16 MP des Modells hinaus, in etwa 15 Minuten.",
-          "next": "Ultra-Bilder: 24 MP aus MiniMax-H3-Image, mehr als die eigenen 16 MP des Modells, in etwa 15 Minuten.",
-          "gain": "24 MP"
+          "now": "Ultra-Bilder in MiniMax-H3-Image: 6144x4096 (24 MP) in 15:48 mit Phosphene Pro (M4 Max 64 GB, Macs ab 24 GB). Dein Mac weicht ab.",
+          "gain": "24 MP (6144x4096)"
         },
         "es": {
           "name": "Imágenes Ultra",
-          "now": "Imágenes Ultra: 24 MP con MiniMax-H3-Image, más allá de los 16 MP del modelo, en unos 15 minutos.",
-          "next": "Imágenes Ultra: 24 MP con MiniMax-H3-Image, por encima de los 16 MP propios del modelo, en unos 15 minutos.",
-          "gain": "24 MP"
+          "now": "Imágenes Ultra en MiniMax-H3-Image: 6144x4096 (24 MP) en 15:48 con Phosphene Pro (M4 Max 64 GB, Macs con 24 GB o más). Tu Mac variará.",
+          "gain": "24 MP (6144x4096)"
         },
         "fr": {
           "name": "Images Ultra",
-          "now": "Images Ultra : 24 MP avec MiniMax-H3-Image, au-delà des 16 MP du modèle, en 15 minutes environ.",
-          "next": "Images Ultra : 24 MP avec MiniMax-H3-Image, au-delà des 16 MP natifs du modèle, en 15 minutes environ.",
-          "gain": "24 MP"
+          "now": "Images Ultra sur MiniMax-H3-Image : 6144x4096 (24 MP) en 15:48 avec Phosphene Pro (M4 Max 64 GB, Mac dès 24 GB). Votre Mac peut différer.",
+          "gain": "24 MP (6144x4096)"
         },
         "it": {
           "name": "Immagini Ultra",
-          "now": "Immagini Ultra: 24 MP da MiniMax-H3-Image, oltre i 16 MP del modello, in circa 15 minuti.",
-          "next": "Immagini Ultra: 24 MP da MiniMax-H3-Image, oltre i 16 MP nativi del modello, in circa 15 minuti.",
-          "gain": "24 MP"
+          "now": "Immagini Ultra su MiniMax-H3-Image: 6144x4096 (24 MP) in 15:48 con Phosphene Pro (M4 Max 64 GB, Mac con 24 GB o più). Il tuo Mac può variare.",
+          "gain": "24 MP (6144x4096)"
         },
         "ja": {
-          "name": "Ultra画像",
-          "now": "Ultra画像：MiniMax-H3-Imageで、モデルの16 MPを超える24 MPを約15分で。",
-          "next": "Ultra画像：MiniMax-H3-Image本来の16 MPを超える24 MPを、約15分で。",
-          "gain": "24 MP"
+          "name": "Ultra 画像",
+          "now": "MiniMax-H3-Image の Ultra 画像：6144x4096（24 MP）を 15:48（Phosphene Pro、M4 Max 64 GB、24 GB 以上の Mac）。お使いの Mac により異なります。",
+          "gain": "24 MP（6144x4096）"
         },
         "ko": {
           "name": "Ultra 이미지",
-          "now": "Ultra 이미지: MiniMax-H3-Image로 모델의 16 MP를 넘어선 24 MP를 약 15분 만에.",
-          "next": "Ultra 이미지: MiniMax-H3-Image 자체 한계인 16 MP를 넘어선 24 MP를 약 15분 만에.",
-          "gain": "24 MP"
+          "now": "MiniMax-H3-Image Ultra 이미지: 6144x4096(24 MP)을 15:48에 생성해요(Phosphene Pro, M4 Max 64 GB, 24 GB 이상 Mac). Mac에 따라 달라져요.",
+          "gain": "24 MP (6144x4096)"
         },
         "pt": {
           "name": "Imagens Ultra",
-          "now": "Imagens Ultra: 24 MP com o MiniMax-H3-Image, além dos 16 MP do modelo, em cerca de 15 minutos.",
-          "next": "Imagens Ultra: 24 MP com o MiniMax-H3-Image, além dos 16 MP nativos do modelo, em cerca de 15 minutos.",
-          "gain": "24 MP"
+          "now": "Imagens Ultra no MiniMax-H3-Image: 6144x4096 (24 MP) em 15:48 no Phosphene Pro (M4 Max 64 GB, Macs com 24 GB ou mais). Seu Mac pode variar.",
+          "gain": "24 MP (6144x4096)"
         },
         "ru": {
-          "name": "Изображения Ultra",
-          "now": "Изображения Ultra: 24 MP из MiniMax-H3-Image, больше 16 MP модели, примерно за 15 минут.",
-          "next": "Изображения Ultra: 24 MP из MiniMax-H3-Image, больше собственных 16 MP модели, примерно за 15 минут.",
-          "gain": "24 MP"
+          "name": "Картинки Ultra",
+          "now": "Картинки Ultra в MiniMax-H3-Image: 6144x4096 (24 Мп) за 15:48 в Phosphene Pro (M4 Max 64 GB, Mac от 24 GB). На вашем Mac время отличается.",
+          "gain": "24 Мп (6144x4096)"
         },
         "zh-Hans": {
-          "name": "Ultra 图片",
-          "now": "Ultra 图片：用 MiniMax-H3-Image 生成 24 MP，超出模型的 16 MP，约 15 分钟。",
-          "next": "Ultra 图片：用 MiniMax-H3-Image 生成 24 MP，超出模型自身的 16 MP 上限，约 15 分钟。",
-          "gain": "24 MP"
+          "name": "Ultra 超清图片",
+          "now": "MiniMax-H3-Image Ultra 图片：6144x4096（2400 万像素），耗时 15:48（Phosphene Pro，M4 Max 64 GB，24 GB 及以上 Mac）。不同 Mac 耗时不同。",
+          "gain": "2400 万像素（6144x4096）"
         },
         "tr": {
           "name": "Ultra görseller",
-          "now": "Ultra görseller: MiniMax-H3-Image’dan 24 MP, modelin 16 MP’sinin ötesinde, yaklaşık 15 dakikada.",
-          "next": "Ultra görseller: MiniMax-H3-Image’dan 24 MP, modelin kendi 16 MP sınırının ötesinde, yaklaşık 15 dakikada.",
-          "gain": "24 MP"
+          "now": "MiniMax-H3-Image Ultra görselleri: Phosphene Pro ile 15:48’de 6144x4096 (24 MP) (M4 Max 64 GB, 24 GB ve üzeri Mac). Mac’inizde değişebilir.",
+          "gain": "24 MP (6144x4096)"
         },
         "ar": {
           "name": "صور Ultra",
-          "now": "صور Ultra: دقة 24 MP من MiniMax-H3-Image، تتجاوز 16 MP التي يبلغها النموذج، في نحو 15 دقيقة.",
-          "next": "صور Ultra: دقة 24 MP من MiniMax-H3-Image، تتجاوز حد النموذج نفسه البالغ 16 MP، في نحو 15 دقيقة.",
-          "gain": "24 MP"
+          "now": "صور Ultra على MiniMax-H3-Image: دقة 6144x4096 (24 MP) في 15:48 على Phosphene Pro (M4 Max 64 GB، لأجهزة Mac بذاكرة 24 GB فأكثر). يختلف الوقت حسب جهازك.",
+          "gain": "24 MP (6144x4096)"
         },
         "zh-Hant": {
-          "name": "Ultra 圖片",
-          "now": "Ultra 圖片：用 MiniMax-H3-Image 產生 24 MP，超出模型的 16 MP，約 15 分鐘。",
-          "next": "Ultra 圖片：用 MiniMax-H3-Image 產生 24 MP，超出模型本身的 16 MP 上限，約 15 分鐘。",
-          "gain": "24 MP"
+          "name": "Ultra 超高畫質圖片",
+          "now": "MiniMax-H3-Image Ultra 圖片：6144x4096（2400 萬像素），耗時 15:48（Phosphene Pro，M4 Max 64 GB，24 GB 以上 Mac）。不同 Mac 耗時不同。",
+          "gain": "2400 萬像素（6144x4096）"
         }
       }
     },
@@ -1598,6 +1589,167 @@
           "name": "「高」模式（4 MP）更快的 Ming-Image 0.2 Design",
           "now": "Pro 版中，Ming-Image 0.2 Design「高」模式（4 MP）快約 1.3 倍：文字密集的版面從 5 分 45 秒降到約 4 分 30 秒（M4 Max 64 GB），Free 版能產生的每個字都會保留。",
           "gain": "4 MP 約快 1.3 倍"
+        }
+      }
+    },
+    {
+      "id": "h3-p1",
+      "kind": "speed-up",
+      "name": "Faster Hailuo H3 High",
+      "now": "Hailuo H3 High (Speed Fast, 5 s) in 5:33 instead of 8:25 on Phosphene Pro (M4 Max 64 GB, Macs with 48 GB or more). Your Mac will differ.",
+      "gain": "5:33 instead of 8:25",
+      "where": "Video, Hailuo H3, High, Speed Fast, 5 s",
+      "min_ram_gb": 48,
+      "since": "5.1.0",
+      "measured": {
+        "machine": "M4 Max 64 GB",
+        "clip": "5 s Hailuo H3 High (renders at 1024x576), Speed Fast, picture to video with sound",
+        "rows": {
+          "free_s": 505.0,
+          "pro_s": 333.4
+        },
+        "source": "FACTS_51.md (7 Dec 2026), M4 Max 64 GB: 8:25 before vs 5:33 (333.36 s and 328.98 s, slower published) on Phosphene Pro"
+      },
+      "i18n": {
+        "de": {
+          "name": "Schnelleres Hailuo H3 Hoch",
+          "now": "Hailuo H3 Hoch (Geschwindigkeit Schnell, 5 s) in 5:33 statt 8:25 mit Phosphene Pro (M4 Max 64 GB, Macs ab 48 GB). Dein Mac weicht ab.",
+          "gain": "5:33 statt 8:25"
+        },
+        "es": {
+          "name": "Hailuo H3 Alta más rápido",
+          "now": "Hailuo H3 Alta (Velocidad Rápida, 5 s) en 5:33 en lugar de 8:25 con Phosphene Pro (M4 Max 64 GB, Macs con 48 GB o más). Tu Mac variará.",
+          "gain": "5:33 en lugar de 8:25"
+        },
+        "fr": {
+          "name": "Hailuo H3 Haute plus rapide",
+          "now": "Hailuo H3 Haute (Vitesse Rapide, 5 s) en 5:33 au lieu de 8:25 avec Phosphene Pro (M4 Max 64 GB, Mac dès 48 GB). Votre Mac peut différer.",
+          "gain": "5:33 au lieu de 8:25"
+        },
+        "it": {
+          "name": "Hailuo H3 Alta più veloce",
+          "now": "Hailuo H3 Alta (Velocità Veloce, 5 s) in 5:33 invece di 8:25 con Phosphene Pro (M4 Max 64 GB, Mac con 48 GB o più). Il tuo Mac può variare.",
+          "gain": "5:33 invece di 8:25"
+        },
+        "ja": {
+          "name": "Hailuo H3 高画質を高速化",
+          "now": "Phosphene Pro で Hailuo H3 高画質（Speed Fast、5 秒）が 8:25 から 5:33 に（M4 Max 64 GB、48 GB 以上の Mac）。お使いの Mac により異なります。",
+          "gain": "8:25 から 5:33"
+        },
+        "ko": {
+          "name": "더 빠른 Hailuo H3 고화질",
+          "now": "Phosphene Pro에서 Hailuo H3 고화질(Speed Fast, 5초)이 8:25 대신 5:33에 완성돼요(M4 Max 64 GB, 48 GB 이상 Mac). 사용 중인 Mac에 따라 달라져요.",
+          "gain": "8:25 대신 5:33"
+        },
+        "pt": {
+          "name": "Hailuo H3 Alta mais rápido",
+          "now": "Hailuo H3 Alta (Velocidade Rápida, 5 s) em 5:33 em vez de 8:25 no Phosphene Pro (M4 Max 64 GB, Macs com 48 GB ou mais). Seu Mac pode variar.",
+          "gain": "5:33 em vez de 8:25"
+        },
+        "ru": {
+          "name": "Ускоренный Hailuo H3 Высокое",
+          "now": "Hailuo H3 Высокое (Скорость Быстро, 5 с) за 5:33 вместо 8:25 в Phosphene Pro (M4 Max 64 GB, Mac от 48 GB). На вашем Mac время отличается.",
+          "gain": "5:33 вместо 8:25"
+        },
+        "zh-Hans": {
+          "name": "更快的 Hailuo H3 高画质",
+          "now": "在 Phosphene Pro 中，Hailuo H3 高画质（Speed Fast，5 秒）从 8:25 缩至 5:33（M4 Max 64 GB，48 GB 及以上 Mac）。不同 Mac 耗时不同。",
+          "gain": "5:33 对比 8:25"
+        },
+        "tr": {
+          "name": "Daha hızlı Hailuo H3 Yüksek",
+          "now": "Phosphene Pro ile Hailuo H3 Yüksek (Hız Hızlı, 5 sn) 8:25 yerine 5:33 sürer (M4 Max 64 GB, 48 GB ve üzeri Mac). Mac’inizde süre değişebilir.",
+          "gain": "8:25 yerine 5:33"
+        },
+        "ar": {
+          "name": "Hailuo H3 عالي أسرع",
+          "now": "ينجز Phosphene Pro جودة Hailuo H3 عالي (السرعة سريع، 5 ثوانٍ) في 5:33 بدلًا من 8:25 (M4 Max بذاكرة 64 GB، لأجهزة Mac بذاكرة 48 GB فأكثر). يختلف الوقت حسب جهازك.",
+          "gain": "5:33 بدلًا من 8:25"
+        },
+        "zh-Hant": {
+          "name": "更快的 Hailuo H3 高畫質",
+          "now": "在 Phosphene Pro 中，Hailuo H3 高畫質（Speed Fast，5 秒）從 8:25 縮短至 5:33（M4 Max 64 GB，48 GB 以上 Mac）。不同 Mac 耗時不同。",
+          "gain": "5:33 對比 8:25"
+        }
+      }
+    },
+    {
+      "id": "h3-720p",
+      "kind": "feature",
+      "name": "Hailuo H3 High · 720p",
+      "now": "New High · 720p on Hailuo H3: renders 5 s clips at 1280x704 (real 720p detail, not scaled up) in 8:58 on Phosphene Pro (Speed Fast, M4 Max 64 GB, 64 GB+). Your Mac will differ.",
+      "gain": "real 720p (1280x704)",
+      "where": "Video, Hailuo H3, High · 720p, Speed Fast, 5 s",
+      "min_ram_gb": 64,
+      "since": "5.1.0",
+      "measured": {
+        "machine": "M4 Max 64 GB",
+        "clip": "5 s Hailuo H3 High · 720p (1280x704), Speed Fast, picture to video with sound",
+        "rows": {
+          "pro_s": 538.0
+        },
+        "source": "FACTS_51.md (7 Dec 2026), M4 Max 64 GB: 8:58 (1 app run) on Phosphene Pro"
+      },
+      "i18n": {
+        "de": {
+          "name": "Hailuo H3 Hoch · 720p",
+          "now": "Neu: Hoch · 720p in Hailuo H3 rendert 5-s-Clips in 1280x704 (echtes 720p, nicht hochskaliert) in 8:58 mit Phosphene Pro (Schnell, M4 Max 64 GB, ab 64 GB). Dein Mac weicht ab.",
+          "gain": "echtes 720p (1280x704)"
+        },
+        "es": {
+          "name": "Hailuo H3 Alta · 720p",
+          "now": "Nuevo Alta · 720p en Hailuo H3: renderiza clips de 5 s en 1280x704 (720p real, sin reescalar) en 8:58 con Phosphene Pro (Rápida, M4 Max 64 GB, 64 GB+). Tu Mac variará.",
+          "gain": "720p real (1280x704)"
+        },
+        "fr": {
+          "name": "Hailuo H3 Haute · 720p",
+          "now": "Nouveau Haute · 720p sur Hailuo H3 : rend des clips de 5 s en 1280x704 (vrai 720p, non agrandi) en 8:58 avec Phosphene Pro (Rapide, M4 Max 64 GB, 64 GB+). Votre Mac peut différer.",
+          "gain": "vrai 720p (1280x704)"
+        },
+        "it": {
+          "name": "Hailuo H3 Alta · 720p",
+          "now": "Nuovo Alta · 720p su Hailuo H3: renderizza clip di 5 s a 1280x704 (vero 720p, non ingrandito) in 8:58 con Phosphene Pro (Veloce, M4 Max 64 GB, 64 GB+). Il tuo Mac può variare.",
+          "gain": "vero 720p (1280x704)"
+        },
+        "ja": {
+          "name": "Hailuo H3 高画質 · 720p",
+          "now": "新機能 Hailuo H3 高画質 · 720p：5 秒クリップを 1280x704（拡大ではない本来の 720p）で 8:58（Phosphene Pro、Speed Fast、M4 Max 64 GB、64 GB 以上）。お使いの Mac により異なります。",
+          "gain": "本来の 720p（1280x704）"
+        },
+        "ko": {
+          "name": "Hailuo H3 고화질 · 720p",
+          "now": "새 기능 Hailuo H3 고화질 · 720p: 5초 클립을 1280x704(확대 없는 실제 720p)로 8:58에 완성해요(Phosphene Pro, Speed Fast, M4 Max 64 GB, 64 GB+). Mac에 따라 달라져요.",
+          "gain": "실제 720p (1280x704)"
+        },
+        "pt": {
+          "name": "Hailuo H3 Alta · 720p",
+          "now": "Novo Alta · 720p no Hailuo H3: renderiza clipes de 5 s em 1280x704 (720p real, sem ampliação) em 8:58 no Phosphene Pro (Rápida, M4 Max 64 GB, 64 GB+). Seu Mac pode variar.",
+          "gain": "720p real (1280x704)"
+        },
+        "ru": {
+          "name": "Hailuo H3 Высокое · 720p",
+          "now": "Новое Высокое · 720p в Hailuo H3: клипы 5 с в 1280x704 (настоящее 720p без увеличения) за 8:58 в Phosphene Pro (Быстро, M4 Max 64 GB, от 64 GB). На вашем Mac время отличается.",
+          "gain": "настоящее 720p (1280x704)"
+        },
+        "zh-Hans": {
+          "name": "Hailuo H3 高画质 · 720p",
+          "now": "新增 Hailuo H3 高画质 · 720p：直接渲染 1280x704（真实 720p 细节，非放大），5 秒约 8:58（Phosphene Pro，Speed Fast，M4 Max 64 GB，64 GB+）。不同 Mac 耗时不同。",
+          "gain": "真实 720p（1280x704）"
+        },
+        "tr": {
+          "name": "Hailuo H3 Yüksek · 720p",
+          "now": "Yeni Hailuo H3 Yüksek · 720p: 5 sn klipleri 1280x704 (gerçek 720p, büyütülmemiş) olarak 8:58’de oluşturur (Phosphene Pro, Hızlı, M4 Max 64 GB, 64 GB+). Mac’inizde değişebilir.",
+          "gain": "gerçek 720p (1280x704)"
+        },
+        "ar": {
+          "name": "Hailuo H3 عالي · 720p",
+          "now": "جديد في Hailuo H3: جودة عالي · 720p بدقة 1280x704 (تفاصيل 720p حقيقية دون تكبير) لمقاطع 5 ثوانٍ في 8:58 على Phosphene Pro (سريع، M4 Max 64 GB، 64 GB فأكثر). يختلف الوقت حسب جهازك.",
+          "gain": "720p حقيقي (1280x704)"
+        },
+        "zh-Hant": {
+          "name": "Hailuo H3 高畫質 · 720p",
+          "now": "新增 Hailuo H3 高畫質 · 720p：直接算圖 1280x704（真實 720p 細節，非放大），5 秒約 8:58（Phosphene Pro，Speed Fast，M4 Max 64 GB，64 GB+）。不同 Mac 耗時不同。",
+          "gain": "真實 720p（1280x704）"
         }
       }
     }

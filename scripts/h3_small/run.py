@@ -404,6 +404,24 @@ def install(opts):
 
 
 def run_script(script: str, args: list[str], small) -> int:
+    if script == "--boot-module":
+        import importlib as _imp
+        import re as _re
+        if len(args) < 2 or not _re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", args[1]):
+            raise SystemExit("run.py: --boot-module requires <dir> <module>")
+        boot_dir, mod_name = args[0], args[1]
+        if boot_dir not in sys.path:
+            sys.path.insert(0, boot_dir)
+        try:
+            mod = _imp.import_module(mod_name)
+        except Exception as exc:
+            print(f"PRO_ULTRA_REFUSED: {exc}", file=sys.stderr, flush=True)
+            return 78
+        main_fn = getattr(mod, "main", None)
+        if not callable(main_fn):
+            print("PRO_ULTRA_REFUSED: invalid Ultra worker module", file=sys.stderr, flush=True)
+            return 78
+        return int(main_fn(args[2:]) or 0)
     path = Path(script).resolve()
     if path.name == "generate_staged.py" and path.parent.name == "scripts":
         spec = importlib.util.spec_from_file_location("generate_staged", path)

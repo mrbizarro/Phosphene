@@ -244,11 +244,12 @@ def snap_duration(seconds: Any) -> int:
     return min(DURATIONS, key=lambda d: abs(d - s))
 
 
-def request(prompt: str, duration: int, one_shot: bool) -> dict:
+def request(prompt: str, duration: int, one_shot: bool, references=()) -> dict:
     """The job the worker runs. Kept here (stdlib) so it is unit-tested
     without mlx; the worker turns it into chat messages."""
     return {"prompt": prompt.strip()[:MAX_PROMPT_CHARS], "duration": int(duration),
-            "one_shot": bool(one_shot), "task": "T2VA"}
+            "one_shot": bool(one_shot), "task": "T2VA",
+            "references": sorted({n for n in references if type(n) is int and 1 <= n <= 3})}
 
 
 def looks_like_h3_prompt(text: str) -> bool:
@@ -256,7 +257,7 @@ def looks_like_h3_prompt(text: str) -> bool:
             and "overall_soundscape:" in text)
 
 
-def rewrite(prompt: str, seconds: Any = 5, one_shot: bool = False,
+def rewrite(prompt: str, seconds: Any = 5, one_shot: bool = False, references=(),
             path: Optional[Path] = None, timeout: Optional[int] = None,
             runner: Optional[Callable[[list, str, int], "tuple[int, str, str]"]] = None) -> dict:
     """Run one rewrite in a fresh child process. Never raises for a model
@@ -267,7 +268,7 @@ def rewrite(prompt: str, seconds: Any = 5, one_shot: bool = False,
     if not installed(p):
         return {"ok": False, "error": "The prompt writer is not set up yet.",
                 "needs_install": True}
-    job = request(prompt, snap_duration(seconds), one_shot)
+    job = request(prompt, snap_duration(seconds), one_shot, references)
     cmd = [str(_resolve_worker_python()), str(WORKER), "--model", str(p)]
     t0 = time.time()
     run = runner or _run_child

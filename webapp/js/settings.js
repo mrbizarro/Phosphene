@@ -1548,10 +1548,14 @@ async function renderSettingsPro() {
 }
 function settingsProOpen(btn) {
   if (isMacApp()) {
-    try { window.webkit.messageHandlers.phosphene.postMessage({ type: 'openPro' }); return; }
+    try {
+      window.webkit.messageHandlers.phosphene.postMessage({ type: 'openPro', source: 'settings', door: 'settings' });
+      proUiEvent({ where: 'settings', action: 'open' });
+      return;
+    }
     catch (_) { phosToast('Choose Phosphene > Phosphene Pro\u2026 in the menu bar.', 'info'); return; }
   }
-  openProModal(btn);
+  openProModal(btn, 'settings', null, 'settings');
 }
 
 // ---- Mac app: one analytics switch ---------------------------------------------
@@ -2220,20 +2224,40 @@ const PRO_OPEN_WHERE = ['topbar', 'remote_hint', 'your_pro', 'feature_gate', 'mi
 // door also names it in the window's head: "References is part of Pro".
 const PRO_DOOR_RE = /^[a-z0-9]+(?:[._-][a-z0-9]+){0,7}$/;
 let proDoor = 'topbar';
+function _proCatalogText(key) {
+  const s = typeof BOOT !== 'undefined' && BOOT && BOOT.i18n && BOOT.i18n.strings;
+  if (s && typeof s[key] === 'string' && s[key]) return s[key];
+  const el = typeof document !== 'undefined' && document.querySelector && document.querySelector(`[data-i18n="${key}"]`);
+  return (el && el.textContent && el.textContent.trim()) || '';
+}
+function _proKickerNamed(name) {
+  const part = T('models.off_pro_short', 'Part of Pro');
+  return name ? `${name} · ${part}` : part;
+}
 // perk id (pro_perks.json, the PRO chips' data-pro-feature) -> the kicker; only perks that really lock a control.
 const PRO_KICKERS = {
   'h3-references': () => T('proModal.kicker_references', 'References is part of Pro'),
   'revoice': () => T('proModal.kicker_revoice', 'Re-voice is part of Pro'),
   'ltx-crisper-detail': () => T('proModal.kicker_crisper', 'Crisper detail is part of Pro'),
-  'h3-flex-turbo': () => T('proModal.kicker_flex_turbo', 'Faster Flex Turbo is part of Pro'),
   'vertical-ai-fill': () => T('proModal.kicker_ai_fill', 'Make it vertical (AI fill) is part of Pro'),
+  'h3-image-ultra': () => T('proModal.kicker_h3_image_ultra', 'Ultra pictures (24 MP) is part of Pro'),
+  'smart-captions': () => {
+    const label = _proCatalogText('pro.showcase.captions_title') || _proCatalogText('captions.smart');
+    return label ? _proKickerNamed(label) : '';
+  },
+  'ming-design-faster': () => _proKickerNamed(T('settings.faster_ming_image', 'Faster Ming-Image 0.2 Design')),
+  'addon': () => _proKickerNamed(T('settings.pro_this_option', 'This Pro option')),
 };
-function proKickerApply(door) {
+function proKickerApply(door, featureLabel = '') {
   const k = document.getElementById('proKicker'), eb = document.getElementById('proEyebrow');
   if (!k) return;
   const m = /^(?:chip|refusal)\.([a-z0-9-]+)$/.exec(door || '');
-  const f = m && PRO_KICKERS[m[1]];
-  const text = f ? f() : '';
+  const perk = m && m[1];
+  const f = perk && PRO_KICKERS[perk];
+  let text = '';
+  if (perk === 'addon' && featureLabel) text = _proKickerNamed(featureLabel);
+  else if (f) text = f() || (featureLabel ? _proKickerNamed(featureLabel) : '');
+  else if (perk && featureLabel) text = _proKickerNamed(featureLabel);
   k.textContent = text;
   k.hidden = !text;
   if (eb) eb.hidden = !!text;
@@ -2269,7 +2293,7 @@ function proMediaWatch() {
   }), { root: modal.querySelector('.dlg-body'), rootMargin: '120px 0px' });
   modal.querySelectorAll('video').forEach(v => proMediaObserver.observe(v));
 }
-function openProModal(opener = null, where = null, plan = null, door = null) {
+function openProModal(opener = null, where = null, plan = null, door = null, featureLabel = '') {
   const modal = document.getElementById('proModal');
   if (modal.style.display !== 'none') return;
   proReturnFocus = opener || document.activeElement;
@@ -2278,11 +2302,13 @@ function openProModal(opener = null, where = null, plan = null, door = null) {
   proDoor = typeof door === 'string' && door.length <= 64 && PRO_DOOR_RE.test(door) ? door
     : where === 'feature_gate' ? 'unknown' : where;
   proUiEvent({where, action: 'open'});
-  proKickerApply(proDoor);
+  proKickerApply(proDoor, featureLabel);
   modal.style.display = 'flex';
   proFoldReset();
   proLicenceFrom = 'row';
-  proFoundingRing(plan === 'founding' || plan === 'founding_cny' || (opener && opener.dataset && opener.dataset.proPlan === 'founding'));
+  const openerPlan = opener && opener.dataset ? opener.dataset.proPlan : '';
+  proFoundingRing(plan === 'founding' || plan === 'founding_cny' || openerPlan === 'founding');
+  proBillingSelect(plan === 'monthly' || openerPlan === 'monthly' ? 'monthly' : 'yearly');
   proCheckoutHrefs();
   proCnyApply();
   proWindowLoad();
@@ -2313,31 +2339,55 @@ function proExpand() {
   // behavior 'auto' follows the CSS: the window's body scrolls smoothly, and not at all with reduced motion.
   more.scrollIntoView({behavior: 'auto', block: 'start'});
 }
-// A door that names a feature (the Models page's Pro tags, 30 Nov 2026): open the long part and bring that feature into
-// view: its own tile in "What only Pro can do", else the speed-up card it belongs to. Not counted as `expand` (that one
-// answers "does anyone press See everything Pro does"); the door's own `open` already says where it came from.
-function proShowPerk(perk) {
+// Keep #proPlans in view at the top: name the feature in #proKicker instead of scrolling past the plans.
+function proShowPerk(perk, featureLabel = '') {
   const modal = document.getElementById('proModal');
   if (!modal || modal.style.display === 'none' || !perk) return;
-  const more = document.getElementById('proMore'), btn = document.getElementById('proMoreBtn');
-  if (more && more.hidden) {
-    more.hidden = false;
-    if (btn) { btn.setAttribute('aria-expanded', 'true'); btn.closest('.pro-more-open').hidden = true; }
+  proKickerApply('chip.' + perk, featureLabel);
+  const body = modal.querySelector('.dlg-body');
+  if (body) body.scrollTop = 0;
+}
+// Two-card layout (site A7, Order 43): Yearly is selected by default on the left card; the segmented switch flips
+// between Yearly and Monthly in place. Regional/plan availability is respected: a plan absent from /pro/window.plans
+// gets no switch position.
+let proBillingChoice = 'yearly';
+function proBillingAvailable() {
+  const plans = (typeof proWindowDoc !== 'undefined' && proWindowDoc && Array.isArray(proWindowDoc.plans))
+    ? proWindowDoc.plans : null;
+  if (!plans) return { yearly: true, monthly: true };
+  return { yearly: plans.includes('yearly'), monthly: plans.includes('monthly') };
+}
+function proBillingApply(want) {
+  const card = document.getElementById('proPlanSub');
+  if (!card) return;
+  const avail = proBillingAvailable();
+  const seg = document.getElementById('proBillingSeg');
+  const hasBoth = avail.yearly && avail.monthly;
+  const hasAny = avail.yearly || avail.monthly;
+  card.hidden = !hasAny;
+  if (!hasAny) return;
+  if (want === 'monthly' || want === 'yearly') proBillingChoice = want;
+  let active = proBillingChoice;
+  if (active === 'monthly' && !avail.monthly) active = 'yearly';
+  else if (active === 'yearly' && !avail.yearly) active = 'monthly';
+  if (seg) {
+    seg.hidden = !hasBoth;
+    seg.querySelectorAll('[data-pro-bill]').forEach(btn => {
+      const opt = btn.dataset.proBill;
+      btn.hidden = opt === 'monthly' ? !avail.monthly : !avail.yearly;
+      btn.setAttribute('aria-pressed', String(opt === active));
+    });
   }
-  const sel = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(perk) : perk;
-  const card = /^h3-/.test(perk) ? 'proValueH3' : /^ltx-/.test(perk) ? 'proValueLtx' : 'proValueOnly';
-  const pick = () => {
-    const tile = modal.querySelector(`[data-perk="${sel}"]`);
-    const sec = document.getElementById(card);
-    const target = tile || (sec && !sec.hidden ? sec : document.getElementById('proValueOnly'));
-    if (!target) return;
-    target.scrollIntoView({behavior: 'auto', block: 'start'});
-    target.classList.add('pro-perk-here');
-    setTimeout(() => target.classList.remove('pro-perk-here'), 2400);
-  };
-  // The gallery and the speed cards fill in from /pro/window; look again once they have.
-  requestAnimationFrame(pick);
-  setTimeout(pick, 450);
+  card.querySelectorAll('[data-pro-pane]').forEach(pane => {
+    pane.hidden = pane.dataset.proPane !== active;
+  });
+  // The monthly pane ships hidden in the markup: set it by name too, so it can always be shown.
+  const monthlyPane = document.getElementById('proPlanMonthly');
+  if (monthlyPane) monthlyPane.hidden = active !== 'monthly';
+  card.dataset.bill = active;
+}
+function proBillingSelect(plan) {
+  proBillingApply(plan === 'monthly' ? 'monthly' : 'yearly');
 }
 // ---- New in Pro strip + "See what Pro adds" cards (5.0.102 showcase, PREVIEW until the owner's yes) -------------------
 // One obvious switch for Pose Transfer (deferred from 5.0.102 to 5.0.103): flip to true to restore its tile, card photo
@@ -2458,16 +2508,21 @@ async function proStatusRefresh() {
 }
 
 function _safeRenewUrl(url) {
-  const fallback = typeof siteLink === 'function' ? siteLink('/zh/pricing/#plans', 'upgrade', 'china-renew') : '/zh/pricing/#plans';
+  const pricing = () => (typeof sitePricingUrl === 'function'
+    ? sitePricingUrl({ kind: 'buy', plan: 'year_cny_wechat', lang: 'zh', campaign: 'upgrade', content: 'china-renew', door: 'renew.china' })
+    : (typeof siteLink === 'function'
+      ? siteLink('/zh/pricing/?plan=year_cny_wechat#plans', 'upgrade', 'china-renew', null, 'renew.china')
+      : '/zh/pricing/?plan=year_cny_wechat#plans'));
   const s = String(url || '').trim();
-  if (s.startsWith('https://whop.com/checkout/')) return s;
+  if (!s || s.startsWith('https://whop.com/checkout/')) return pricing();
   try {
     const u = new URL(s);
     if (u.protocol === 'https:' && u.hostname === 'phosphene.video') {
-      return typeof siteLink === 'function' ? siteLink(u.pathname + u.search + u.hash, 'upgrade', 'china-renew') : s;
+      if (/\/pricing(?:[/?#]|$)/.test(u.pathname)) return pricing();
+      return typeof siteLink === 'function' ? siteLink(u.pathname + u.search + u.hash, 'upgrade', 'china-renew', null, 'renew.china') : s;
     }
   } catch (_) {}
-  return fallback;
+  return pricing();
 }
 
 function proRenewalNoticeRender(notice) {
@@ -2492,7 +2547,7 @@ function proRenewalNoticeRender(notice) {
     banner.textContent = `${lead} · ${cta}`;
     banner.hidden = false;
   }
-  const html = `${escapeHtml(lead)} · <a href="${escapeHtml(url)}" data-utm-campaign="upgrade" data-utm-content="china-renew" target="_blank" rel="noopener">${escapeHtml(cta)}</a>`;
+  const html = `${escapeHtml(lead)} · <a href="${escapeHtml(url)}" data-plan="year_cny_wechat" data-pro-lang="zh" data-utm-campaign="upgrade" data-utm-content="china-renew" data-pro-door="renew.china" target="_blank" rel="noopener">${escapeHtml(cta)}</a>`;
   if (licBox) { licBox.innerHTML = html; licBox.hidden = false; }
   if (yourBox) { yourBox.innerHTML = html; yourBox.hidden = false; }
 }
@@ -2581,10 +2636,14 @@ function mingSpeedChanged() {
   if (!box) return;
   if (!proIsOn()) {
     box.checked = false;
+    if (typeof openProModal === 'function' && document.getElementById('proModal')) {
+      openProModal(document.getElementById('mingSpeedPill'), 'ming_speed', null, 'chip.ming-design-faster');
+      return;
+    }
     proUiEvent({where: 'ming_speed', action: 'get'});
-    const url = typeof siteLink === 'function'
-      ? siteLink('/pricing/#plans', 'get-pro', 'ming-speed')
-      : 'https://phosphene.video/pricing/?utm_source=phosphene&utm_medium=app&utm_campaign=get-pro&utm_content=ming-speed#plans';
+    const url = typeof sitePricingUrl === 'function'
+      ? sitePricingUrl({ kind: 'buy', campaign: 'get-pro', content: 'ming-speed', door: 'chip.ming-design-faster' })
+      : siteLink('/pricing/#plans', 'get-pro', 'ming-speed', null, 'chip.ming-design-faster');
     window.open(url, '_blank', 'noopener');
     return;
   }
@@ -2716,14 +2775,14 @@ const PRO_FEATURES = [
     line: T('settings.pick_fast_draft_on_the_speed_row', 'Pick Fast draft on the Speed row and an LTX-2.5 Balanced clip comes back in about half the time of a usual clip: a different take of the same scene, for trying ideas. Lab measurement on an M4 Max 64 GB for a 5-second clip: 76 s instead of 150 s. Works on Macs with 16 GB or more.'),
     short: T('settings.fast_draft_in_about_half_the_time', 'Fast draft in about half the time of a usual LTX clip, on Macs with 16 GB or more.'),
     where: T('settings.speed_row_fast_draft_on_ltx', 'Speed row, Fast draft, on LTX-2.5 Balanced') },
-  { id: 'h3-flex-turbo', name: T('settings.faster_flex_turbo', 'Faster Flex Turbo'),
-    line: T('settings.flex_turbo_renders_about_1', 'Flex Turbo renders about 1.5× faster than Flex on Free (M4 Max 64 GB; Macs with 36 GB or more). A little softer; for drafts.'),
-    short: 'about 1.5× faster than Flex on Free. A little softer; for drafts.',
-    where: T('settings.model_menu_faster_flex_turbo', 'Model menu, Faster Flex Turbo (needs Hailuo H3)') },
   { id: 'ph3-image-fast-pro', name: T('settings.faster_fast_mode_in_images', 'Faster Fast mode in Images'),
     line: T('settings.a_quicker_fast_mode_for', 'A quicker Fast mode for P-H3-Image: about 22 s for the next picture on a 64 GB M4 Max, at a smaller size. Free keeps its own 56 s default.'),
     short: T('settings.fast_makes_the_next_picture', 'Fast makes the next picture in about 22 s on a 64 GB M4 Max, at a smaller size. Free keeps its own 56 s default.'),
     where: T('settings.images_p_h3_image_version', 'Images, P-H3-Image, Version Fast') },
+  { id: 'h3-image-ultra', name: T('settings.ultra_pictures_24_mp', 'Ultra pictures (24 MP)'),
+    line: T('settings.ultra_pictures_24_mp_line', 'MiniMax-H3-Image Ultra: 24 MP pictures on Macs with 24 GB or more, in about 15 minutes (M4 Max 64 GB). Free keeps Draft, Standard and High.'),
+    short: T('settings.ultra_pictures_24_mp_short', 'Ultra makes 24 MP pictures with MiniMax-H3-Image on Macs with 24 GB or more.'),
+    where: T('settings.images_minimax_h3_image_ultra', 'Images, MiniMax-H3-Image, Version Ultra') },
   { id: 'ming-design-faster', name: T('settings.faster_ming_image', 'Faster Ming-Image 0.2 Design'),
     line: T('settings.faster_ming_image_line', 'Ming-Image 0.2 Design renders faster on Pro with the same text accuracy: over twice as fast at Standard (1 MP), about 43 s instead of 96 s, and about 1.3x faster at High (4 MP), about 4 min 30 s instead of 5 min 45 s, on dense layouts on an M4 Max 64 GB. Macs with 24 GB or more.'),
     short: T('settings.faster_ming_image_short', 'over twice as fast at Standard (1 MP) and about 1.3x faster at High (4 MP), with the same text accuracy, on Macs with 24 GB or more.'),
@@ -2766,14 +2825,20 @@ function proAddonText(state, feature, reason) {
     }
     return T('settings.pro_addon_waiting', '{feature}: getting Pro ready on this Studio. The download server asked to wait, so the Studio tries again by itself in about 15 minutes.', {feature: f});
   }
+  if (state === 'update') return T('settings.pro_addon_update', '{feature}: update Phosphene to get the latest Pro pack.', {feature: f});
   if (state === 'retry') return T('settings.pro_addon_retry', '{feature}: getting Pro ready did not finish. Click again to try again.', {feature: f});
   return T('settings.pro_addon_getting_ready', '{feature}: getting Pro ready on this Studio (a one-time download). It switches on by itself in a minute or two.', {feature: f});
 }
-async function proAddonGetReady(feature, opener = null) {
+async function proAddonGetReady(feature, opener = null, need = null, perk = null) {
   let st = null;
   try {
-    const r = await fetch('/pro/addon/get-ready', { method: 'POST', cache: 'no-store' });
-    if (r.status === 402) { openProModal(opener, 'feature_gate', null, 'refusal.addon'); return null; }   // really Free: show what Pro is
+    const url = need ? '/pro/addon/get-ready?need=' + encodeURIComponent(need) : '/pro/addon/get-ready';
+    const r = await fetch(url, { method: 'POST', cache: 'no-store' });
+    if (r.status === 402) {
+      const resolvedPerk = perk || (need === 'h3_ultra' ? 'h3-image-ultra' : 'addon');
+      openProModal(opener, 'feature_gate', null, 'refusal.' + resolvedPerk, feature || '');
+      return null;
+    }   // really Free: show what Pro is
     st = await r.json().catch(() => null);
   } catch (_) { st = null; }
   const state = (st && st.state) || 'getting_ready';
@@ -2815,10 +2880,19 @@ function proMarksApply(root = document) {
     if (!f) return;
     const text = proSpotText(f.id, on);
     if (el.classList.contains('pro-spot')) {
-      el.innerHTML = proNoteHtml(text);
+      const doorBtn = (!on && PRO_KICKERS[f.id])
+        ? ` <button type="button" class="ghost-btn pro-spot-btn" style="margin-left:8px" data-pro-door="chip.${escapeHtml(f.id)}" onclick="openProModal(this, 'feature_gate', null, 'chip.${escapeHtml(f.id)}')">${escapeHtml(T('topbar.get_pro', 'Get Pro'))}</button>`
+        : '';
+      el.innerHTML = proNoteHtml(text) + doorBtn;
       const w = (el.dataset.proWhen || '').split('=');
       const sel = w[0] ? document.getElementById(w[0]) : null;
-      el.hidden = !!(sel && sel.value !== w[1]);
+      const vals = (w[1] || '').split(',').filter(Boolean);
+      let hide = !!(sel && vals.length && !vals.includes(sel.value));
+      if (!hide && f.id === 'h3-image-ultra' && typeof imgStudioEngineStatus === 'function') {
+        const u = (imgStudioEngineStatus() || {}).h3image_ultra_inline;
+        if (u && (u.fits_mac === false || (u.pro_locked && u.pro_reason === 'not_in_this_install'))) hide = true;
+      }
+      el.hidden = hide;
     } else {
       const rn = !on && globalThis.proRenewalNotice && globalThis.proRenewalNotice.state === 'expired' ? globalThis.proRenewalNotice : null;
       if (rn) {
@@ -2828,12 +2902,16 @@ function proMarksApply(root = document) {
           el.innerHTML = `<span class="pro-renew-inline" role="link" tabindex="0">${escapeHtml(cta)}</span>`;
           const sp = el.querySelector('.pro-renew-inline');
           if (sp) {
-            const openRenew = ev => { ev.preventDefault(); ev.stopPropagation(); window.open(url, '_blank', 'noopener,noreferrer'); };
+            const openRenew = ev => {
+              ev.preventDefault(); ev.stopPropagation();
+              proUiEvent({ where: 'china_renew', action: 'get' });
+              window.open(url, '_blank', 'noopener,noreferrer');
+            };
             sp.addEventListener('click', openRenew);
             sp.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') openRenew(ev); });
           }
         } else {
-          el.innerHTML = `<a class="pro-renew-inline" href="${escapeHtml(url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${escapeHtml(cta)}</a>`;
+          el.innerHTML = `<a class="pro-renew-inline" href="${escapeHtml(url)}" data-plan="year_cny_wechat" data-pro-lang="zh" data-utm-campaign="upgrade" data-utm-content="china-renew" data-pro-door="renew.china" target="_blank" rel="noopener" onclick="event.stopPropagation()">${escapeHtml(cta)}</a>`;
         }
         el.classList.remove('pro-on');
         el.classList.add('pro-renew-tag');
@@ -2857,7 +2935,7 @@ function proFeatureListHtml() {
     if (rn) {
       const url = _safeRenewUrl(rn.renew_url);
       const cta = T('settings.renew_with_wechat', 'Renew with WeChat');
-      return `<span class="pro-tag pro-renew-tag"><a class="pro-renew-inline" href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(cta)}</a></span>`;
+      return `<span class="pro-tag pro-renew-tag"><a class="pro-renew-inline" href="${escapeHtml(url)}" data-plan="year_cny_wechat" data-pro-lang="zh" data-utm-campaign="upgrade" data-utm-content="china-renew" data-pro-door="renew.china" target="_blank" rel="noopener">${escapeHtml(cta)}</a></span>`;
     }
     return `<span class="pro-tag${on ? ' pro-on' : ''}">${on ? 'Pro ✓' : 'Pro'}</span>`;
   };
@@ -2907,7 +2985,7 @@ function proFeatureListRender() {
 // website's list and the iPhone app has its own card, so none of them repeats here. A released perk from
 // pro_perks.json that no list carries yet is still added (as text) with its conditions.
 // 5.0.96: Faster Ming-Image (both sizes) is a speed-up of a model Free has, so it stays out of 'What only Pro can do' (v5 as approved).
-const PRO_WINDOW_SKIP = new Set(['ltx-faster', 'ltx-fast-draft', 'h3-faster', 'h3-flex-turbo', 'ph3-image-fast-pro', 'ai-fill', 'remote', 'ming-design-faster', 'ming-design-faster-high']);
+const PRO_WINDOW_SKIP = new Set(['ltx-faster', 'ltx-fast-draft', 'h3-faster', 'ph3-image-fast-pro', 'ai-fill', 'remote', 'ming-design-faster', 'ming-design-faster-high']);
 const PRO_WINDOW_FIRST = { name: T('settings.new_features_first', 'New features first'), line: T('settings.new_features_first_line', 'New Pro features arrive in your updates as they are finished, at no extra cost.') };
 // Our own renders only (assets/pro/window and the What's new clips already in the Studio): small, lazy, muted.
 const PRO_WINDOW_MEDIA = {
@@ -3236,7 +3314,8 @@ function proCnyApply() {
   document.querySelectorAll('#proModal .pro-cny-only').forEach(el => { el.hidden = !cny; });
   document.querySelectorAll('#proModal .pro-usd-only').forEach(el => { el.hidden = cny; });
   const plans = document.getElementById('proPlans');
-  if (plans) plans.classList.toggle('pro-plans-4', cny);
+  if (plans) plans.classList.toggle('pro-plans-3', cny);
+  proBillingApply();
 }
 async function proWindowLoad() {
   const lang = (typeof BOOT !== 'undefined' && BOOT.i18n && BOOT.i18n.lang) || '';
@@ -3263,6 +3342,18 @@ function proCheckoutUrl(plan, opts) {
   const urls = (typeof BOOT !== 'undefined' && BOOT.pro_checkout) || {};
   const u = urls[plan];
   if (typeof u !== 'string' || !u.startsWith('https://whop.com/checkout/')) return '';
+  const o = opts || {};
+  const door = (typeof o.door === 'string' && o.door) ? o.door : (typeof proDoor === 'string' ? proDoor : '');
+  if (typeof sitePricingUrl === 'function') {
+    return sitePricingUrl({
+      kind: 'buy',
+      plan,
+      campaign: 'get-pro',
+      content: o.utmContent || 'pro-modal',
+      medium: o.utmMedium || null,
+      door: door || null,
+    });
+  }
   let seg = '';
   if (plan === 'founding_cny' || plan === 'year_cny_wechat') {
     seg = 'zh';
@@ -3280,13 +3371,12 @@ function proCheckoutUrl(plan, opts) {
   if (typeof _settingsCache !== 'undefined' && _settingsCache && _settingsCache.settings
       && _settingsCache.settings.analytics_enabled === false) return out.toString();
   const base = (typeof BOOT !== 'undefined' && BOOT.site_utm) || {};
-  const o = opts || {};
   if (base.source && base.medium) {
     out.searchParams.set('utm_source', base.source);
     out.searchParams.set('utm_medium', o.utmMedium || base.medium);
     out.searchParams.set('utm_campaign', 'get-pro');
     out.searchParams.set('utm_content', o.utmContent || 'pro-modal');
-    if (typeof proDoor === 'string' && proDoor) out.searchParams.set('pro_door', proDoor);
+    if (door) out.searchParams.set('pro_door', door);
     const inst = (typeof BOOT !== 'undefined' && BOOT.install) || {};
     if (inst.is && inst.iv && /^[a-z0-9_.~-]{1,40}$/.test(inst.is) && ['site-match', 'pinokio-list', 'no-match', 'before-tracking'].includes(inst.iv)) {
       out.searchParams.set('is', inst.is);
@@ -3299,6 +3389,11 @@ function proCheckoutHrefs() {
   document.querySelectorAll('#proModal a[data-checkout-plan]').forEach(a => {
     const u = proCheckoutUrl(a.dataset.checkoutPlan);
     if (u) a.setAttribute('href', u);
+  });
+  document.querySelectorAll('#proModal a[data-utm-campaign]').forEach(a => {
+    if (!a.dataset || a.dataset.checkoutPlan) return;
+    a.dataset.proDoor = proDoor;
+    if (typeof siteLinkApply === 'function') siteLinkApply(a);
   });
 }
 // A plan button: the Studio opens /pricing/?plan=<plan>#plans immediately via POST /pro/checkout (so macOS `open` works
@@ -3317,7 +3412,7 @@ async function onProCheckoutPress(e) {
   const utmMedium = a.dataset.utmMedium || '';
   const utmContent = a.dataset.utmContent || '';
   const door = where === 'whats_new' ? 'whats_new' : proDoor;
-  const targetUrl = proCheckoutUrl(plan, { utmMedium, utmContent });
+  const targetUrl = proCheckoutUrl(plan, { utmMedium, utmContent, door });
   if (e.type === 'auxclick' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
     if (targetUrl) a.setAttribute('href', targetUrl);
     else if (a.dataset.fallbackHref) a.setAttribute('href', a.dataset.fallbackHref);
@@ -3530,9 +3625,9 @@ Object.assign(globalThis, {
   refreshOutputsFolder, setOutputsFolder, pickOutputsFolder, resetOutputsFolder, outputsFolderSentence, proSpeedChanged, proDraftRender,
   crisperRender, crisperChanged, crisperPrepare, mingSpeedRender, mingSpeedChanged,
   downloadFirstVideo,
-  openProModal, closeProModal, proCheckoutUrl, proStatusRefresh, proAddonText, proAddonGetReady,
+  openProModal, closeProModal, proCheckoutUrl, proStatusRefresh, proAddonText, proAddonGetReady, proIsOn,
   openYourPro, closeYourPro, proMarksApply, proSpotText, proNoteHtml,
-  proLicenceActivate, proLicenceRefresh, proLicenceDeactivate, proExpand, proShowPerk, proShowNew, proBackToPlans, proGoLicence,
+  proLicenceActivate, proLicenceRefresh, proLicenceDeactivate, proExpand, proShowPerk, proShowNew, proBackToPlans, proGoLicence, proBillingSelect,
   pushSubscription, pushToggle, pushTest,
   appearanceGet, applyAppearance, setAppearance,
   renderNotifyState, toggleNotify, askNotifyPermission,

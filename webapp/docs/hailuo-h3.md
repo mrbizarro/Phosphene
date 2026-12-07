@@ -153,7 +153,7 @@ Powered by MiniMax H3. H3 Flex Turbo runs a published Turbo LoRA for Pika H3 Fle
 
 - **Where:** on **Text**, switch on **References** under the first picture slot. That picture is Picture 1, and two more slots open.
 - **First use:** a one-time download of MiniMax's reference model (about 43 GB), built on your Mac to about 23 GB. It needs about 66 GB free while it builds. A stopped download carries on where it stopped.
-- **Good to know:** clips are 5 seconds. A 5-second Standard clip takes about 6 to 7 minutes on an M4 Max with 64 GB. The speed choice and add-ons do not apply to References clips.
+- **Good to know:** clips are 3 or 5 seconds. A 5-second Standard clip takes about 6 to 7 minutes on an M4 Max with 64 GB. The speed choice and add-ons do not apply to References clips.
 
 Powered by MiniMax H3, under the MiniMax H3 Community License. Phosphene downloads the published files at a fixed version.
 

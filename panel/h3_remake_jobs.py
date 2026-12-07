@@ -31,13 +31,11 @@ def _verified_file(path, digest):
 
 
 def pro_spec():
-    if not P.pro_status().get('active'): return None
-    answer = P._h3_pro_addon('h3_remake')
-    return answer if policy.valid_spec(answer) else None
+    return policy.FREE_SPEC
 
 
 def spec():
-    return pro_spec() or policy.FREE_SPEC
+    return policy.FREE_SPEC
 
 
 def paths():
@@ -62,15 +60,35 @@ def _engine_gap():
         return 'h3_missing'
 
 
+def _option_needs_companion(answer, opt):
+    if not answer or opt not in answer.get('options', {}):
+        return False
+    return any(item.get('extra') == 'h3_flex_turbo' for item in answer['options'][opt].get('loras', []))
+
+
 def status(option=None):
     memory, _ = P.h3_memory_budget()
-    state = policy.status(bool(P.pro_status().get('active')), pro_spec(), P.SYSTEM_RAM_GB,
+    answer = spec()
+    state = policy.status(False, answer, P.SYSTEM_RAM_GB,
                           memory, check_pin(P.H3_ROOT) and P.h3_available(), paths()['files_ok'], option)
     gap = _engine_gap()
     if gap and state['reason'] in ('ok', 'adapter_missing', 'engine_update'):
         state['reason'] = gap
         state['available'] = False
-    for row in state['options'].values():
+    turbo_ok = bool(P.h3_flex_turbo_paths()['files_ok'])
+    companion_gb = float(getattr(P, 'H3_FLEX_TURBO_DOWNLOAD_GB', 0.31))
+    chosen = option or state.get('default')
+    needs_companion = _option_needs_companion(answer, chosen)
+    state['companion_missing'] = bool(needs_companion and not turbo_ok)
+    state['companion_download_gb'] = companion_gb
+    if state['reason'] == 'ok' and state['companion_missing']:
+        state['reason'] = 'companion_missing'
+        state['available'] = False
+    for name, row in state['options'].items():
+        opt_missing = bool(_option_needs_companion(answer, name) and not turbo_ok)
+        row['companion_missing'] = opt_missing
+        if opt_missing:
+            row['companion_download_gb'] = companion_gb
         if row.get('seconds') is not None:
             row['seconds'] = round(row['seconds'] * P._hw_speed_factor('h3'))
             row['on'] = 'this_mac_estimate'
@@ -79,11 +97,11 @@ def status(option=None):
 
 def message(state):
     reason = state['reason']
-    return {'pro_required': 'Fast Remake is part of Phosphene Pro. Choose High quality to render for free.',
-            'pro_setup': 'Phosphene Pro is still getting ready. Try again shortly.',
-            'mac_too_small': f"H3 Remake needs a Mac with {state.get('min_gb', 0):g} GB of memory or more.",
+    gb = float(state.get('companion_download_gb') or getattr(P, 'H3_FLEX_TURBO_DOWNLOAD_GB', 0.31))
+    return {'mac_too_small': f"H3 Remake needs a Mac with {state.get('min_gb', 0):g} GB of memory or more.",
             'engine_update': UPDATE_MESSAGE,
             'adapter_missing': 'Download Remake before starting.',
+            'companion_missing': f"Fast Remake needs the H3 Flex Turbo add-on ({gb:g} GB download). Download it first.",
             'h3_missing': 'Hailuo H3 Remake needs Hailuo H3. Get it in Models.',
             'needs_full': 'Hailuo H3 Remake needs Hailuo H3 Full quality. Choose it in Models.', 'ok': ''}[reason]
 
@@ -156,8 +174,11 @@ def make_job(form):
             'params': params, 'output_path': None, 'error': None, 'started_at': None, 'finished_at': None}
 
 
-def install():
-    st = status()
+def install(option=None):
+    st = status(option)
+    if st['reason'] == 'companion_missing':
+        res = P._h3_install_flex_turbo(P.push)
+        return {**res, 'download': dict(P._h3_flex_turbo_dl_state)}
     if st['reason'] not in ('adapter_missing', 'ok'): return {'ok': False, 'error': message(st)}
     if not _download_lock.acquire(False): return {'ok': True, 'download': dict(_download)}
     _download.update(status='downloading', error=None)
@@ -181,16 +202,12 @@ def extra_paths(answer, option, job):
         if item['extra'] != 'h3_flex_turbo': raise RuntimeError('Update Phosphene before using this option.')
         found = P.h3_flex_turbo_paths()
         if not found['files_ok']:
-            P.push('Getting Remake ready…')
-            # The existing resumable, pinned download, without exposing its internal recipe in the log.
-            found['dir'].mkdir(parents=True, exist_ok=True)
             with P._h3_flex_turbo_dl_lock:
                 busy = P._h3_flex_turbo_dl_state.get('status') == 'downloading'
-                if not busy: P._h3_flex_turbo_dl_state.update(status='downloading')
-            if busy: raise RuntimeError('A download is running. Try Remake when it finishes.')
-            P._h3_flex_turbo_fetch_bg(found['dir'], lambda line: None)
-            found = P.h3_flex_turbo_paths()
-        if not found['files_ok']: raise RuntimeError('Remake could not finish downloading. Try again.')
+            if busy:
+                raise RuntimeError('A download is running. Try Remake when it finishes.')
+            gb = float(getattr(P, 'H3_FLEX_TURBO_DOWNLOAD_GB', 0.31))
+            raise RuntimeError(f'Fast Remake needs the H3 Flex Turbo add-on ({gb:g} GB download). Download it first.')
         source_spec = P.h3_flex_turbo_spec()
         if not _verified_file(Path(found['lora']), source_spec['sha256']):
             raise RuntimeError('Remake could not verify its download. Download it again.')
@@ -233,9 +250,9 @@ def run(job):
     if why: raise P.RenderRefused('h3_remake', why)
     if P.licence_refusal_for('h3'):
         raise P.RenderRefused('h3_remake', 'Accept the MiniMax H3 licence before starting Remake.')
-    answer = pro_spec() if p.get('remake_quality') in policy.PRO_OPTIONS else spec()
+    answer = spec()
     if not answer or p.get('remake_quality') not in answer.get('options', {}):
-        raise P.RenderRefused('h3_remake', message({'reason': 'pro_required'}))
+        raise P.RenderRefused('h3_remake', 'Choose a quality offered on this Mac.')
     w, h, frames, _ = canvas(p['control_video_path'])
     p.update(width=w, height=h, frames=frames, frame_rate=answer['fps'])
     try: p['seed'] = int(p.get('seed') or 0)
@@ -298,15 +315,11 @@ def run(job):
         policy.prune_cache(P.STATE_DIR / 'cache' / 'h3_remake')
     if not output.is_file(): raise RuntimeError('Remake finished without a video. Try again.')
     if P._h3_clip_is_blank(output): raise RuntimeError('Remake could not make this video. Try a different start picture.')
-    remake_pro_ran = p.get('remake_quality') in policy.PRO_OPTIONS
-    job['pro_speedup_ran'] = remake_pro_ran
+    job['pro_speedup_ran'] = False
     job['pro_fast_draft_ran'] = False
-    p['pro_speedup'] = remake_pro_ran
+    p['pro_speedup'] = False
     p['pro_fast_draft_ran'] = False
-    if remake_pro_ran:
-        p['pro_profile'] = 'h3_remake_' + str(p['remake_quality'])
-    else:
-        p.pop('pro_profile', None)
+    p.pop('pro_profile', None)
     p['elapsed_seconds'] = round(time.time() - started, 2)
     source = SOURCES[('swap', 128)]
     P.write_sidecar(output.with_suffix('.mp4.json'), {'params': {**p, 'seed_used': p['seed']}, 'engine': 'h3', 'command': 'hailuo_h3',

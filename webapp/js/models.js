@@ -259,8 +259,11 @@ function modelsH3OptionWhat(opt) {
 // The numbers of one Hailuo H3 option as the person has ticked things: the small pack shares
 // LTX-2.5's text reader, so with LTX-2.5 ticked too it downloads once (opt.shared, from the
 // server; never computed here).
-function modelsH3Nums(opt) {
-  if (opt && opt.shared && M.sel.has('ltx') && !(modelsCard(M.plan, 'ltx') || {}).installed) return {...opt, ...opt.shared};
+// `ids`: the set being sized (default: what is ticked). The shared numbers apply only when that set has both
+// LTX-2.5 and Hailuo H3 (6 Dec 2026 review: an unticked Hailuo H3 showed "needs 41 GB" beside a 46 GB disk).
+function modelsH3Nums(opt, ids) {
+  const has = id => (ids ? ids.includes(id) : M.sel.has(id));
+  if (opt && opt.shared && has('ltx') && has('h3') && !(modelsCard(M.plan, 'ltx') || {}).installed) return {...opt, ...opt.shared};
   return opt || {};
 }
 // Smallest without LTX-2.5 on the Mac (CTO 30 Nov 2026): beside its 29.7 GB, what it is when LTX-2.5 is already
@@ -340,15 +343,22 @@ function modelsH3OptionPicker(plan) {
     const free = modelsFree(plan), nums = modelsH3Nums(opt);
     const bestDl = modelsH3Nums(opts.find(x => x.id === o.best) || {}).download_bytes;
     const room = free == null || !nums.need_free_bytes || nums.need_free_bytes <= free || o.installed;
+    // Quick-first Mac with LTX-2.5 ticked too (6 Dec 2026): a ready-made pack that fits alone but not beside it says so,
+    // instead of the page only turning Download off after the click.
+    // Sized the way modelsNeed sizes it (each option's disk_bytes already holds its text reader or encoder).
+    const nb = modelsH3Nums(opt, ['ltx', 'h3']);
+    const besideLtx = room && opt.runs && free != null && modelsFastFirst(plan) && M.sel.has('ltx') && !o.installed
+      && nb.disk_bytes != null && modelsNeed(plan, ['ltx']) + Number(nb.disk_bytes || 0) > free;
     const sub = !opt.runs
       ? T('models.h3_opt_needs', 'Needs {n} GB of memory', {n: modelChoiceNum(opt.min_ram_gb || 0, 0)})
       : !room ? T('models.h3_opt_needs_free', 'Needs {size} free', {size: modelChoiceBytes(nums.need_free_bytes)})
+      : besideLtx ? T('models.h3_opt_no_room_ltx', 'No room beside LTX-2.5')
       : opt.id === o.best ? T('models.best_for_mac', 'Best for this Mac')
       : nums.download_bytes && nums.download_bytes !== bestDl ? T('models.h3_opt_download', '{size} download', {size: modelChoiceBytes(nums.download_bytes)})
       : nums.kept_bytes ? T('models.h3_opt_keeps', '{size} stays on disk', {size: modelChoiceBytes(nums.kept_bytes)}) : '';
     if (sub) b.append(modelsEl('span', 'mdl-opt-sub', sub));
-    b.title = modelsH3OptionWhat(opt);
-    b.disabled = !opt.runs || !room;
+    b.title = besideLtx ? T('models.h3_opt_no_room_ltx_title', 'Untick LTX-2.5 to pick this one, or pick a smaller Hailuo H3 download.') : modelsH3OptionWhat(opt);
+    b.disabled = !opt.runs || !room || besideLtx;
     b.addEventListener('click', ev => {
       ev.stopPropagation();
       M.h3opt = opt.id;
@@ -403,6 +413,8 @@ function modelsH3OptionSelect(plan) {
 function modelsQuickTest(plan, pick) {
   const o = modelsH3Offer(plan);
   if (!o.first || o.installed || Number(plan.ram_gb || 0) > 24.5) return null;
+  // Quick-first Macs get both models in order instead of a swap (modelsFastFirstLine).
+  if (modelsFastFirst(plan)) return null;
   const ltx = modelsCard(plan, 'ltx');
   if (!ltx || ltx.installed || ['no', 'off', 'disk'].includes(modelsRowStatus(ltx))) return null;
   const tc = modelsTimeCell((ltx.fit_row || {}).time);
@@ -418,6 +430,100 @@ function modelsQuickTest(plan, pick) {
     p.append(b);
   }
   return p;
+}
+
+// ------------------------------------------------ quick first, Hailuo H3 next (owner, 6 Dec 2026)
+// "We really want to push people to use more H3 and know that they can use H3 on different computers.
+// Maybe for the low-RAM users the layout can be a little different and push both LTX and H3." Under 48 GB
+// (plan.fast_first, from the fit table) both video models are pre-ticked when both fit, and the server
+// downloads LTX-2.5 first, so the first video can start while Hailuo H3 keeps downloading. The pack row
+// says that order with the server's sizes and times; nothing here is computed or typed.
+function modelsFastFirst(plan = M.plan) {
+  const rule = plan && plan.fast_first;
+  if (!rule || !modelsH3Offer(plan).first) return null;
+  const a = modelsCard(plan, rule.first), b = modelsCard(plan, rule.then);
+  if (!a || !b || a.installed || b.installed) return null;
+  if (['no', 'off'].includes(modelsRowStatus(a)) || ['no', 'off'].includes(modelsRowStatus(b))) return null;
+  return rule;
+}
+// Room for LTX-2.5 and Hailuo H3 together? While the person has not picked a Hailuo H3 download by hand, the server
+// re-picks the pack that fits beside LTX-2.5 once LTX-2.5 is ticked (catalog selected=), so any runnable pack that
+// fits counts; a hand-picked pack counts alone. Without this, unticking LTX-2.5 (Hailuo H3 back to Compact) left
+// LTX-2.5 greyed "No room" on a disk that has room beside Smallest (6 Dec 2026 click-through).
+function modelsBothNeed(plan) {
+  const base = modelsNeed(plan, ['ltx']);
+  const opts = M.h3opt ? [modelsH3Chosen(plan)] : modelsH3Options(plan).filter(o => o.runs);
+  const needs = opts.map(o => modelsH3Nums(o, ['ltx', 'h3'])).filter(n => n.disk_bytes != null).map(n => base + Number(n.disk_bytes || 0));
+  return needs.length ? Math.min(...needs) : modelsNeed(plan, ['ltx', 'h3']);
+}
+function modelsRoomForBoth(plan, free = modelsFree(plan)) {
+  return free == null || modelsBothNeed(plan) <= free;
+}
+// Both ticked: the two downloads in their real order, each with its size and time at 100 Mbps.
+function modelsFastFirstSteps(plan) {
+  const ltx = modelsCard(plan, 'ltx'), o = modelsH3Offer(plan);
+  const opt = modelsH3Chosen(plan), n = modelsH3Nums(opt);
+  const list = modelsEl('ol', 'mdl-plan');
+  const step = (name, size, secs, sub) => {
+    const li = modelsEl('li', 'mdl-plan-step');
+    const head = modelsEl('span', 'mdl-plan-head');
+    head.append(modelsEl('strong', '', name));
+    const bits = [size, secs ? modelsDownloadTime(secs, o.mbps) : ''].filter(Boolean).join(' · ');
+    if (bits) head.append(modelsEl('span', 'mdl-plan-nums', bits));
+    li.append(head);
+    if (sub) li.append(modelsEl('span', 'mdl-plan-sub', sub));
+    list.append(li);
+  };
+  const ltc = modelsTimeCell((ltx.fit_row || {}).time);
+  step(T('models.ff_first', 'First: LTX-2.5'), modelChoiceBytes(ltx.bytes), ltx.download_s,
+    ltc ? T('models.ff_first_sub_time', 'Your first video can start as soon as it is ready. A 5-second clip takes about {time} here{note}.', {time: ltc.span, note: modelsTimeNote(ltc) ? ' (' + modelsTimeNote(ltc) + ')' : ''})
+      : T('models.ff_first_sub', 'Your first video can start as soon as it is ready.'));
+  const htc = opt.same_speed === false ? null : modelsTimeCell(o.time);
+  const dl = n.download_s != null ? n.download_s : o.download_s;
+  step(T('models.ff_then', 'Then: Hailuo H3 {pack}', {pack: modelsH3OptionName(opt.id)}), n.download_bytes ? modelChoiceBytes(n.download_bytes) : '', dl,
+    htc ? T('models.ff_then_sub_time', 'Keeps downloading while you make. It runs on this Mac: a 5-second clip takes about {time}{note}.', {time: htc.span, note: modelsTimeNote(htc) ? ' (' + modelsTimeNote(htc) + ')' : ''})
+      : T('models.ff_then_sub', 'Keeps downloading while you make. It runs on this Mac.'));
+  return list;
+}
+// One line for the other states of a quick-first Mac: Hailuo H3 left out, Hailuo H3 too big for the disk,
+// or LTX-2.5 left out. Each says what fits in plain words and offers the one click that puts both back.
+function modelsFastFirstLine(plan) {
+  if (!modelsFastFirst(plan) || plan.running) return null;
+  const ltx = modelsCard(plan, 'ltx'), h3 = modelsCard(plan, 'h3');
+  const hasL = M.sel.has('ltx'), hasH = M.sel.has('h3');
+  if (hasL && hasH) return null;
+  const free = modelsFree(plan);
+  const p = modelsEl('p', 'mdl-ff-line');
+  const add = (label, id) => {
+    const b = modelsEl('button', 'mdl-link', label);
+    b.type = 'button';
+    b.addEventListener('click', ev => { ev.stopPropagation(); M.touched = true; M.sel.add(id); modelsRefresh(); });
+    p.append(b);
+  };
+  const h3St = modelsRowStatus(h3);
+  const bothNeed = modelsBothNeed(plan);   // the smallest pair: the pack the server would pick beside LTX-2.5
+  const roomBoth = free == null || bothNeed <= free;
+  if (hasL && !hasH) {
+    if (h3St === 'disk' || !roomBoth) {
+      // Alone: the server's own "Free space needed" for the pack picked (the number its card shows).
+      const need = h3St === 'disk' ? (modelsH3Nums(modelsH3Chosen(plan), ['h3']).need_free_bytes || modelsNeed(plan, ['h3'])) : bothNeed;
+      p.textContent = free == null ? '' : (h3St === 'disk'
+        ? T('models.ff_h3_disk', 'Hailuo H3 runs on this Mac too, but it needs {need} free and this disk has {free}. Start with LTX-2.5 now; add Hailuo H3 from Models when there is room.', {need: modelChoiceBytes(need), free: modelChoiceBytes(free)})
+        : T('models.ff_both_disk', 'Hailuo H3 runs on this Mac too, but both together need {need} free and this disk has {free}. Start with LTX-2.5 now; add Hailuo H3 from Models when there is room.', {need: modelChoiceBytes(need), free: modelChoiceBytes(free)}));
+      return p.textContent ? p : null;
+    }
+    if (!modelsTickable(h3)) return null;
+    p.append(document.createTextNode(T('models.ff_add_h3', 'Hailuo H3 runs on this Mac too. Tick it and it downloads after LTX-2.5, while you make your first video.') + ' '));
+    add(T('models.ff_add_h3_btn', 'Add Hailuo H3'), 'h3');
+    return p;
+  }
+  if (hasH && !hasL) {
+    if (!modelsTickable(ltx) || !roomBoth) return null;
+    p.append(document.createTextNode(T('models.ff_add_ltx', 'Want your first video sooner? LTX-2.5 ({size}) downloads first, then Hailuo H3 carries on.', {size: modelChoiceBytes(ltx.bytes)}) + ' '));
+    add(T('models.ff_add_ltx_btn', 'Add LTX-2.5'), 'ltx');
+    return p;
+  }
+  return null;
 }
 
 // Hailuo H3's pack row on the first run (owner, 30 Nov 2026: "The Hailuo part is huge, and the others are not so
@@ -440,6 +546,13 @@ function modelsH3PackRow(plan) {
   const info = modelsEl('div', 'mdl-h3pack-info');
   const what = modelsH3OptionWhat(opt);
   if (what) info.append(modelsEl('p', 'mdl-h3pack-what', what));
+  // Quick-first Mac with both ticked: the order and each download's numbers replace the number grid.
+  if (modelsFastFirst(plan) && M.sel.has('ltx') && M.sel.has('h3')) {
+    row.classList.add('is-plan');
+    info.append(modelsFastFirstSteps(plan));
+    row.append(head, info);
+    return row;
+  }
   // One line of numbers: download, free space it needs, what stays, download time.
   const nums = modelsEl('dl', 'mdl-h3pack-nums');
   const num = (label, value, sub) => {
@@ -462,6 +575,8 @@ function modelsH3PackRow(plan) {
   if (extra) info.append(modelsEl('p', 'mdl-h3pack-sub', extra));
   const q = modelsQuickTest(plan, true);
   if (q) { q.classList.add('mdl-h3pack-sub'); info.append(q); }
+  const ff = modelsFastFirstLine(plan);
+  if (ff) { ff.classList.add('mdl-h3pack-sub'); info.append(ff); }
   row.append(head, info);
   return row;
 }
@@ -694,7 +809,7 @@ function modelsNeed(plan, ids) {
     const c = modelsCard(plan, id);
     if (!c || c.installed) continue;
     // Hailuo H3's disk follows the option picked (small pack, Compact, Full quality).
-    const h3o = id === 'h3' && modelsH3Options(plan).length ? modelsH3Nums(modelsH3Chosen(plan)) : null;
+    const h3o = id === 'h3' && modelsH3Options(plan).length ? modelsH3Nums(modelsH3Chosen(plan), ids) : null;
     if (h3o && h3o.disk_bytes != null) {
       total += Number(h3o.disk_bytes || 0);
       any = any || Number(h3o.download_bytes || 0) > 0;
@@ -756,7 +871,7 @@ function modelsStatusText(row, st) {
 // The "Pro" tag is a door to the short Pro window, opened at that feature, wearing a slow, faint copy of the
 // Get Pro button's travelling ring (still under reduced motion). Counted as pro_click with fixed words:
 // where models_tag (the tag) or models_row (the row's "See what Pro adds"), action open.
-const MODELS_PRO_PERK = {'feature:h3_flex_turbo': 'h3-flex-turbo', 'feature:h3_refs': 'h3-references'};
+const MODELS_PRO_PERK = {'feature:h3_refs': 'h3-references'};
 function modelsProPerk(row) { return MODELS_PRO_PERK[row && row.id] || String((row && row.id) || '').replace(/^feature:/, '').replace(/_/g, '-'); }
 function modelsOpenPro(opener, row, where) {
   if (document.documentElement.dataset.pro && typeof openYourPro === 'function') {
@@ -764,8 +879,10 @@ function modelsOpenPro(opener, row, where) {
     return;
   }
   if (typeof openProModal !== 'function') return;
-  openProModal(opener, where);
-  if (typeof proShowPerk === 'function') proShowPerk(modelsProPerk(row));
+  const perk = modelsProPerk(row);
+  const door = perk ? 'chip.' + perk : where;
+  const label = (row && (row.displayName || row.name)) || '';
+  openProModal(opener, where, null, door, label);
 }
 function modelsProTag(row) {
   const b = modelsEl('button', 'mdl-pro is-door');
@@ -823,6 +940,8 @@ function modelsRenderGuided(plan, below) {
   lead.hidden = false;
   lead.textContent = below
     ? T('models.below_lead', 'This Mac has {gb} GB of memory. Phosphene’s models need {floor} GB or more, so there is nothing this Mac can download.', {gb: modelChoiceNum(plan.machine?.ram_gb || 0, 0), floor: modelChoiceNum(plan.recommendation?.floor_gb || 16, 0)})
+    : modelsFastFirst(plan) && M.sel.has('ltx') && M.sel.has('h3')
+      ? T('models.ff_lead', 'Both video models run on this Mac. LTX-2.5 downloads first, so your first video can start while Hailuo H3 keeps downloading.')
     : T('models.guided_lead', 'Tick what you want. Each one is already set to the version that runs best on this Mac.');
   document.getElementById('mdlStorage').hidden = true;
   document.getElementById('mdlNotice').hidden = true;
@@ -851,8 +970,10 @@ function modelsRenderGuided(plan, below) {
       const on = M.sel.has(c.id);
       // A model that alone fits, but not beside what is ticked: say so instead of letting a
       // tick turn Download off.
-      const noRoom = !on && st !== 'no' && st !== 'disk' && st !== 'installed' && free != null
+      let noRoom = !on && st !== 'no' && st !== 'disk' && st !== 'installed' && free != null
         && modelsNeed(plan, [...M.sel, c.id]) > free && needSel <= free;
+      // Quick first: LTX-2.5 beside a ticked Hailuo H3 whose pack the server can still shrink to fit.
+      if (noRoom && c.id === 'ltx' && M.sel.has('h3') && M.sel.size === 1 && modelsFastFirst(plan) && modelsRoomForBoth(plan, free)) noRoom = false;
       grid.append(modelsTile(c, plan, {pick: true, st, on, noRoom}));
     }
     sec.append(h, grid);
@@ -962,7 +1083,10 @@ function modelsTile(c, plan, opts = {}) {
   const packRow = !!(opts.pick && h3many);
   if (packRow) title.append(modelsEl('span', 'mdl-ver', modelsH3OptionName(h3opt.id)));
   else if (version && !h3many) title.append(modelsEl('span', 'mdl-ver', version));
-  if (h3.first && h3.recommended) title.append(modelsEl('span', 'mdl-badge is-best', T('models.best_for_mac', 'Best for this Mac')));
+  // Quick-first Macs keep Hailuo H3's badge even when only LTX-2.5 fits the disk today (it is still the hero).
+  if (h3.first && (h3.recommended || (opts.pick && modelsFastFirst(plan)))) title.append(modelsEl('span', 'mdl-badge is-best', T('models.best_for_mac', 'Best for this Mac')));
+  // Quick-first Mac, both ticked: LTX-2.5 says it comes first (the first video starts on it).
+  if (opts.pick && c.id === 'ltx' && on && M.sel.has('h3') && modelsFastFirst(plan)) title.append(modelsEl('span', 'mdl-badge is-first', T('models.ff_badge', 'Downloads first')));
   body.append(title, modelsEl('p', 'mdl-what', w[1]));
   if (h3many && !packRow) { const picker = modelsH3OptionPicker(plan); if (picker) body.append(picker); }
   if (packRow) { /* the pack lines live in the row under the grid */ }
@@ -1039,7 +1163,7 @@ function modelsTile(c, plan, opts = {}) {
     if (st === 'installed') note.textContent = T('center.installed', 'Installed');
     else if (noRoom) note.textContent = T('models.no_room', 'No room beside what you ticked');
     else note.textContent = modelsStatusText(c, st);
-    if (h3.slow_chip && !['no', 'disk', 'installed'].includes(st)) { note.textContent = modelsH3SlowLine(); note.classList.add('is-plain'); }
+    if (h3.slow_chip && !noRoom && !['no', 'disk', 'installed'].includes(st)) { note.textContent = modelsH3SlowLine(); note.classList.add('is-plain'); }
     body.append(note);
     if (c.id === 'h3' && !packRow) { const q = modelsQuickTest(plan, true); if (q) body.append(q); }
   } else {
@@ -1250,11 +1374,15 @@ function modelsRenderProgress(plan) {
   document.getElementById('mdlTitle').textContent = allDone ? T('choose.ready_title', 'Your models are ready') : T('choose.dl_title', 'Downloading your models');
   const first = items.find(i => i.state !== 'done');
   const firstName = first ? modelsLabel(first.id, plan) : '';
+  // Quick first (6 Dec 2026): LTX-2.5 is ready while Hailuo H3 carries on, so the first video can start now.
+  const quickReady = !allDone && plan.fast_first && items.some(i => i.id === 'ltx' && i.state === 'done')
+    && items.some(i => i.id === 'h3' && i.state !== 'done');
   const lead = document.getElementById('mdlLead');
   lead.hidden = false;
   lead.textContent = allDone ? T('choose.ready_lead', 'Everything you chose is downloaded. Start making.')
     : st === 'paused' ? T('choose.paused_lead', 'Paused. Finished files are kept; Resume carries on from them.')
     : st === 'failed' ? T('choose.failed_lead', 'A download stopped. Your files are kept. Try again to carry on.')
+    : quickReady ? T('models.ff_ready_lead', 'LTX-2.5 is ready: make your first video now. Hailuo H3 keeps downloading, and the Video tab tells you when it is ready.')
     : firstName ? T('models.first_lead', 'You can start making as soon as {what} is ready. Look around meanwhile; the downloads carry on.', {what: firstName}) : '';
   document.getElementById('mdlStorage').hidden = true;
   document.getElementById('mdlNotice').hidden = true;
@@ -1265,7 +1393,10 @@ function modelsRenderProgress(plan) {
     li.style.setProperty('--hue', MODELS_HUE[item.id] || 'var(--site-violet)');
     const card = modelsCard(plan, item.id) || {};
     const name = modelsEl('span', 'mdl-name');
-    name.append(modelsEl('strong', '', modelsNameOf(card.id ? card : {id: item.id})[0]), modelsEl('span', 'mdl-model', modelsNameOf(card.id ? card : {id: item.id})[1]));
+    // The version is Hailuo H3's real pack (Compact / Smallest / Full quality), not the table's name; a space keeps
+    // "LTX-2.5 4-bit" two words for screen readers and copy (6 Dec 2026 review read "LTX-2.54-bit").
+    const ver = item.id === 'h3' && modelsH3Options(plan).length ? modelsH3VersionLabel(plan) : modelsNameOf(card.id ? card : {id: item.id})[1];
+    name.append(modelsEl('strong', '', modelsNameOf(card.id ? card : {id: item.id})[0]), ' ', modelsEl('span', 'mdl-model', ver));
     const pct = item.total ? Math.min(1, item.done / item.total) : (item.state === 'done' ? 1 : 0);
     const bar = modelsEl('span', 'mdl-prog');
     bar.style.setProperty('--p', pct);
@@ -1303,7 +1434,7 @@ function modelsRenderProgress(plan) {
   document.getElementById('mdlLater').hidden = true;
   const go = document.getElementById('mdlGo');
   go.hidden = false; go.disabled = false;
-  go.textContent = allDone ? T('choose.start_making', 'Start making') : T('choose.keep_working', 'Keep working');
+  go.textContent = allDone || quickReady ? T('choose.start_making', 'Start making') : T('choose.keep_working', 'Keep working');
   if (allDone) refreshModelChoiceChip(plan);
 }
 function modelsItemLine(item) {
@@ -2646,7 +2777,14 @@ async function submitModelChoices(skip = false) {
 function modelsOrdered() {
   const order = (M.plan?.makes || []).map(m => m.id);
   const rank = id => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
-  return [...M.sel].sort((a, b) => rank(a) - rank(b));
+  const ids = [...M.sel].sort((a, b) => rank(a) - rank(b));
+  // Quick-first Mac: LTX-2.5 before Hailuo H3 (the server orders it the same way on submit).
+  const rule = M.plan?.fast_first;
+  if (rule && ids.includes(rule.first) && ids.includes(rule.then) && ids.indexOf(rule.first) > ids.indexOf(rule.then)) {
+    ids.splice(ids.indexOf(rule.first), 1);
+    ids.splice(ids.indexOf(rule.then), 0, rule.first);
+  }
+  return ids;
 }
 // "Not now" on a first run records the decision (nothing downloads); afterwards it closes.
 function modelsLater() {

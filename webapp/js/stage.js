@@ -51,6 +51,12 @@ function imgStudioUpdateValidity() {
     : (eng.value.startsWith('ming_') && engInfo) ? mingNotReady(engInfo) : '';
   if (ph3Why) {
     invalidReason = ph3Why;
+  } else if (eng.value === 'h3image_ultra_inline' && engInfo && engInfo.fits_mac === false) {
+    invalidReason = T('stage.ultra_needs_24gb', 'Ultra needs a Mac with 24 GB or more for now');
+  } else if (eng.value === 'h3image_ultra_inline' && engInfo && engInfo.pro_locked && engInfo.pro_reason === 'not_in_this_install') {
+    invalidReason = T('stage.pro_update_ultra', 'Update Pro to turn on Ultra');
+  } else if (eng.value === 'h3image_ultra_inline' && engInfo && engInfo.pro_locked) {
+    invalidReason = T('stage.pro_only_reason', 'Part of Phosphene Pro');
   } else if (engInfo && engInfo.family_installed === false) {
     // The install-gate is generic across mflux engines; the human-readable
     // add-on name differs per family. Ideogram 4 ships as part of mflux
@@ -153,6 +159,50 @@ function imgStudioUpdateValidity() {
       }
     }
   }
+  try { h3UltraSyncNote(); } catch (_) {}
+}
+
+// Ultra (24 MP, L30): offer the existing Pro pack update flow (Mac app updater or Pinokio pro_parts).
+function h3UltraUpdateProOffer(opener = null) {
+  if (typeof isMacApp === 'function' && isMacApp()) {
+    try {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.phosphene) {
+        window.webkit.messageHandlers.phosphene.postMessage({ type: 'checkUpdate' });
+        if (typeof phosToast === 'function') phosToast(T('health.checking_for_updates', 'Checking for updates\u2026'), { kind: 'info', slot: 'app-update' });
+        return;
+      }
+    } catch (_) {}
+  }
+  if (typeof proAddonGetReady === 'function') {
+    proAddonGetReady(T('stage.ultra_pictures_name', 'Ultra pictures (24 MP)'), opener, 'h3_ultra');
+  }
+}
+
+function h3UltraSyncNote() {
+  const note = document.getElementById('h3ImageUltraNote');
+  const sel = document.getElementById('imgStudioEngine');
+  if (!note || !sel) return;
+  const u = (_IMG_ENGINE_STATUS || {}).h3image_ultra_inline;
+  const val = sel.value || '';
+  if (val.startsWith('h3image') && u && u.fits_mac === false) {
+    note.hidden = false;
+    note.textContent = T('stage.ultra_needs_24gb', 'Ultra needs a Mac with 24 GB or more for now');
+    return;
+  }
+  if (val === 'h3image_ultra_inline' && u && u.pro_locked && u.pro_reason === 'not_in_this_install') {
+    const ps = u.pro_setup || {};
+    const detail = (ps.state && ps.state !== 'ready' && ps.state !== 'free' && typeof proAddonText === 'function')
+      ? proAddonText(ps.state, T('stage.ultra_pictures_name', 'Ultra pictures (24 MP)'), ps.reason)
+      : '';
+    note.hidden = false;
+    note.innerHTML = '<span class="pro-lead">' + escapeHtml(T('stage.pro_update_ultra', 'Update Pro to turn on Ultra')) + '</span>'
+      + (detail ? ' ' + escapeHtml(detail) : '')
+      + (ps.state === 'restart' ? '' : ' <button type="button" class="ghost-btn" style="margin-left:8px" onclick="h3UltraUpdateProOffer(this)">'
+        + escapeHtml(T('stage.pro_update_btn', 'Update Pro')) + '</button>');
+    return;
+  }
+  note.hidden = true;
+  note.textContent = '';
 }
 
 // Reveal the mock-engine option only when the URL has ?debug=1.
@@ -526,11 +576,65 @@ function imgStudioApplyMemoryFit() {
   const sel = document.getElementById('imgStudioEngine');
   if (!sel) return;
   let moved = false;
+  let proMoved = '';
   Array.from(sel.options).forEach(opt => {
     const info = _IMG_ENGINE_STATUS[opt.value];
     if (info && info.version_label) {
       opt.textContent = info.version_label;
       delete opt.dataset.ramTagged;
+    }
+    if (opt.classList) opt.classList.remove('pro-option');
+    opt.dataset.proLocked = '';
+    if (info && info.pro) {
+      // Ultra (24 MP, L30): check the 24 GB floor first so smaller Macs always see the plain 24 GB line.
+      if (info.fits_mac === false) {
+        const ramMsg = T('stage.ultra_needs_24gb', 'Ultra needs a Mac with 24 GB or more for now');
+        opt.textContent = opt.textContent + ' — ' + ramMsg;
+        opt.title = ramMsg;
+        opt.disabled = true;
+        opt.dataset.ramTagged = '1';
+        if (opt.selected) {
+          const fitOpt = Array.from(sel.options).reverse().find(o => o !== opt
+            && o.value.split('_')[0] === opt.value.split('_')[0]
+            && !o.disabled && !(_IMG_ENGINE_STATUS[o.value] || {}).pro_locked
+            && (_IMG_ENGINE_STATUS[o.value] || {}).fits_mac !== false
+            && o.dataset.alwaysHidden !== '1');
+          sel.value = fitOpt ? fitOpt.value : 'auto';
+          moved = true;
+        }
+        return;
+      }
+      // Paying Pro member whose Pro pack is older: keep Ultra selected and offer the Pro pack update;
+      // never switch to High or say "is part of Pro".
+      if (info.pro_locked && info.pro_reason === 'not_in_this_install') {
+        opt.textContent = opt.textContent + T('stage.pro_update_suffix', ' (Update Pro to turn on)');
+        opt.title = T('stage.pro_update_ultra', 'Update Pro to turn on Ultra');
+        opt.disabled = false;
+        opt.dataset.proLocked = 'update';
+        return;
+      }
+      // On Free / expired, greyed out with a plain "(Pro only)" suffix.
+      if (info.pro_locked) {
+        opt.textContent = opt.textContent + T('stage.pro_only_suffix', ' (Pro only)');
+        opt.title = T('stage.pro_only_reason', 'Part of Phosphene Pro');
+        opt.disabled = true;
+        opt.dataset.proLocked = '1';
+        if (opt.selected) {
+          const free = Array.from(sel.options).reverse().find(o => o !== opt
+            && o.value.split('_')[0] === opt.value.split('_')[0]
+            && !o.disabled && !(_IMG_ENGINE_STATUS[o.value] || {}).pro_locked
+            && o.dataset.alwaysHidden !== '1');
+          sel.value = free ? free.value : 'auto';
+          proMoved = info.version_label || opt.textContent;
+        }
+        return;
+      }
+      opt.textContent = opt.textContent + ' · Pro ✓';
+      opt.title = T('stage.on_with_pro', 'On with your Pro');
+      opt.disabled = false;
+      if (opt.classList) opt.classList.add('pro-option');
+    } else if (info && info.fits_mac !== false) {
+      opt.disabled = false;
     }
     if (!info || info.fits_mac !== false) return;
     if (!opt.dataset.ramTagged) {
@@ -540,12 +644,20 @@ function imgStudioApplyMemoryFit() {
     opt.disabled = true;
     if (opt.selected) { sel.value = 'auto'; moved = true; }
   });
+  if (proMoved && !moved) {
+    try { phosToast && phosToast(T('stage.moved_to_free_size', '{name} is part of Pro. Switched to the largest Free size.', {name: proMoved})); } catch (_) {}
+    try { if (typeof syncImageVersions === 'function') syncImageVersions(); } catch (_) {}
+    try { imgStudioRenderEnginePill(); } catch (_) {}
+    try { imgStudioUpdateEstimate(); } catch (_) {}
+  }
   if (moved) {
     try { phosToast && phosToast(T('stage.that_image_engine_needs_more', 'That image engine needs more memory than this Mac has — switched to Auto, which fits here.')); } catch (_) {}
     try { imgStudioRenderEnginePill(); } catch (_) {}
     try { imgStudioUpdateEstimate(); } catch (_) {}
     try { ideoSyncVisibility && ideoSyncVisibility(); } catch (_) {}
   }
+  try { h3UltraSyncNote(); } catch (_) {}
+  try { if (typeof proMarksApply === 'function') proMarksApply(); } catch (_) {}
 }
 
 // The last /image/engine_status answer, for the modules that decide an
@@ -658,6 +770,13 @@ function imgStudioRenderEnginePill() {
   }
   if (v.startsWith('ph3image') && info.ph3image_reason) {
     if (ph3imageRenderPill(pill, info)) return;
+  }
+  if (v === 'h3image_ultra_inline' && info.pro_locked && info.pro_reason === 'not_in_this_install' && info.fits_mac !== false) {
+    pill.dataset.state = 'missing-engine';
+    pill.dataset.h3i = 'pro-update';
+    pill.innerHTML = '<svg class="ph" aria-hidden="true" style="margin-right:4px;vertical-align:-2px"><use href="#ph-warning-bold"/></svg>' + escapeHtml(T('stage.pro_update_btn', 'Update Pro'));
+    pill.title = T('stage.pro_update_ultra', 'Update Pro to turn on Ultra');
+    return;
   }
   if (v.startsWith('h3image') && info.h3image_reason) {
     if (h3imageRenderPill(pill, info)) return;
@@ -1283,6 +1402,7 @@ function imgStudioOnPillClick() {
     if (st) st.textContent = T('stage.restyle_is_still_downloading', 'Restyle is still downloading its adapter (about 300 MB, once). Generate unlocks when it is done.');
     return;
   }
+  if (pill && pill.dataset.h3i === 'pro-update') { h3UltraUpdateProOffer(pill); return; }
   if (pill && pill.dataset.h3i === 'h3-setup') { openH3InstallCard('image'); return; }
   if (pill && pill.dataset.h3i === 'download') { h3imageInstall(); return; }
   if (pill && pill.dataset.h3i === 'downloading') {
@@ -2607,6 +2727,16 @@ async function imgStudioGenerate() {
       let why = `HTTP ${r.status}`;
       let j = null;
       try { j = await r.json(); if (j && j.error) why = j.error; } catch (_) {}
+      if (r.status === 503 && j && j.pro_setup) {
+        if (typeof proAddonGetReady === 'function') proAddonGetReady(T('stage.ultra_pictures_name', 'Ultra pictures (24 MP)'), null, 'h3_ultra');
+        document.getElementById('imgStudioStatus').textContent = why;
+        return;
+      }
+      if (r.status === 402 && j && j.pro_required) {
+        if (typeof openProModal === 'function') openProModal(null, 'feature_gate', null, 'refusal.h3-image-ultra');
+        document.getElementById('imgStudioStatus').textContent = why;
+        return;
+      }
       // The picture model is not on this Mac: not an error, an offer with its size.
       if (j && j.code === 'pack_missing' && j.what === 'image_model'
           && typeof _imageModelOfferDownloadModal === 'function' && _imageModelOfferDownloadModal(why, j, async () => {
@@ -2727,5 +2857,5 @@ Object.assign(globalThis, {
   // global scope (the v4.9.0 regression, PR #69)
   imgStudioClearRef, openExternal,
   imgStudioEditPicture, imgStudioSyncAspect,
-  mingDesignEnhance, mingDesignUndo, h3FullInstallFromImage,
+  mingDesignEnhance, mingDesignUndo, h3FullInstallFromImage, h3UltraUpdateProOffer, h3UltraSyncNote,
 });

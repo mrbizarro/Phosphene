@@ -65,7 +65,7 @@ function openPro(btn, source) {
   // 5.0.96 (Pro window v5, owner approved 29 Nov 2026): a Free person gets the Studio's Pro window in the Mac app
   // too (its Mac app look: plans that open Whop, this Mac's times), the same window the Studio's other Pro doors
   // already open there. Members still go to the app's own window above (the licence lives in the app).
-  if (typeof openProModal === 'function') return openProModal(btn, source, 'topbar');
+  if (typeof openProModal === 'function') return openProModal(btn, source, null, 'topbar');
   if (nativeCorner() && nativePost({type: 'openPro', source, door: 'topbar', bar: BAR_TAG})) proClickEvent(source);
 }
 

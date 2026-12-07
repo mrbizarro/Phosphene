@@ -2,7 +2,7 @@
 
 **Phosphene is a free, open-source Mac app that makes AI video with sound, pictures, songs and speech on your own Apple Silicon Mac.** It runs LTX-2.5, MiniMax H3 (Hailuo H3) and MiniMax-H3-Image locally with MLX: offline, no cloud, no API key, no account, no NVIDIA GPU.
 
-**Current release: v5.0.114.** Mac app or Pinokio · M1 to M5 · from 16 GB of memory · MIT licence · made by Mr Bizarro
+**Current release: v5.1.0.** Mac app or Pinokio · M1 to M5 · from 16 GB of memory · MIT licence · made by Mr Bizarro
 
 <p align="center">
   <a href="https://phosphene.video/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=home&amp;utm_content=hero"><img src="assets/readme/app_video.webp" alt="The Phosphene Mac app: the Video tab with LTX-2.5 selected, a prompt box, the player and a gallery of AI video clips made locally on a Mac" width="100%"></a>
@@ -150,7 +150,6 @@ Phosphene is open source under MIT and stays free. Every engine and feature avai
 | --- | --- |
 | Faster LTX clips | About a quarter less waiting on a 5-second LTX-2.5 clip (152 s on Free, 113 s on Pro, same clip and seed, M4 Max 64 GB). Every Mac from 16 GB |
 | Faster H3 picture-to-video | 5-second High picture-to-video clips: 15:30 on Free, 12:45 on Pro (about 1.2x faster, M4 Max 64 GB). Macs with 36 GB or more |
-| Faster Flex Turbo | Quicker H3 drafts, about 1.5x faster than Flex on Free. Macs with 36 GB or more |
 | AI fill for Make it vertical | Paints real picture above and below instead of a blur. Macs with 48 GB or more |
 | iPhone Remote | Drive the studio from your iPhone with the Phosphene Remote app |
 | Priority support | Your bug reports and feature requests come first |
@@ -185,7 +184,7 @@ Measured real-user medians (`p50`) across **3,905 Apple Silicon Macs and 131,413
 | **M4 Pro** | **0.57×** | **5m 50s** | **10m 40s** |
 | **M1 Max** | **0.51×** | **5m 50s** | **12m 40s** |
 
-On an M4 Max with 64 GB (`v5.0.111`), a 5-second Hailuo H3 Standard clip runs in **239.8 s on Free** and **228.8 s on Pro** (identical frames), and a 5-second Hailuo H3 High picture-to-video clip runs in **15m 30s on Free** vs **12m 45s on Pro** (~1.2× faster; Pro Flex Turbo runs ~1.5× faster than Free Flex, and Pro drafts finish in ~1–2 minutes).
+On an M4 Max with 64 GB (`v5.0.111`), a 5-second Hailuo H3 Standard clip runs in **239.8 s on Free** and **228.8 s on Pro** (identical frames), and a 5-second Hailuo H3 High picture-to-video clip runs in **15m 30s on Free** vs **12m 45s on Pro** (~1.2× faster).
 Phosphene estimates the time before you press Generate, and **Bench** measures your own Mac. The [benchmarks page](https://phosphene.video/benchmarks/?utm_source=github&utm_medium=readme&utm_campaign=benchmarks&utm_content=speed-section) has every chip and RAM tier (16 GB to 512 GB), updated automatically.
 
 <p align="center">

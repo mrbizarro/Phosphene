@@ -1,14 +1,15 @@
-"""Remake policy plumbing. High quality (the model as released) is Free; Fast is supplied by Pro."""
+"""Remake policy plumbing. High quality, Fast · exact and Fast are Free for everyone."""
 from pathlib import Path
 import hashlib
 import json
 
 # The one extension point for adding the independent LTX implementation later.
 REMAKE_ENGINES = ('h3',)
-PRO_OPTIONS = ('exact', 'fast')
+PRO_OPTIONS = ()
 
-# Normal-speed Remake (Viggle Remake swap r128 as released, 6 forwards, float32 encode, no companion
-# speed-up adapter). Free for everyone on Macs with 24 GB of memory or more; faster modes live in Pro only.
+# Hailuo H3 Remake (Viggle Remake swap r128, plus the 4-forward companion options Fast · exact
+# and Fast on Macs with 32 GB of memory or more). High quality runs from 24 GB; Fast and
+# Fast · exact run from 32 GB.
 FREE_SPEC = {
     'options': {
         'high': {
@@ -16,10 +17,51 @@ FREE_SPEC = {
             'argv': [],
             'encode': 'float32',
             'loras': [],
-            'measured': {'seconds': 1635, 'peak_gib': 15.84},
+            'measured': {
+                'seconds': 1635,
+                'repeat_seconds': None,
+                'peak_gib': 15.84,
+                'where': 'M4 Max 64 GB, 480x832, 124 frames, 26 Nov 2026',
+            },
+        },
+        'exact': {
+            'forwards': 4,
+            'argv': ['--vae-encode-chunk', '0', '--encode-cache-gb', '6',
+                     '--sigma-knots', '1000,750,500,200,0'],
+            'encode': 'float16-mixed',
+            'loras': [{'extra': 'h3_flex_turbo',
+                       'layout': 'runner',
+                       'sha256': '59312a81f016a971c72704268ff865f4bcf0ca01b12b84931029ef79f8672313',
+                       'scale': 1.0}],
+            'measured': {
+                'seconds': 1025,
+                'repeat_seconds': 919,
+                'peak_gib': 18.55,
+                'where': 'M4 Max 64 GB, 480x832, 124 frames, 27 Nov 2026',
+            },
+        },
+        'fast': {
+            'forwards': 4,
+            'argv': ['--sol-attn', '--vae-encode-chunk', '0', '--encode-cache-gb', '6',
+                     '--sigma-knots', '1000,750,500,200,0'],
+            'encode': 'float16-mixed',
+            'loras': [{'extra': 'h3_flex_turbo',
+                       'layout': 'runner',
+                       'sha256': '59312a81f016a971c72704268ff865f4bcf0ca01b12b84931029ef79f8672313',
+                       'scale': 1.0}],
+            'measured': {
+                'seconds': 919,
+                'repeat_seconds': None,
+                'peak_gib': 18.55,
+                'where': 'M4 Max 64 GB, 480x832, 124 frames, 26 Nov 2026',
+            },
         },
     },
-    'tiers': [{'min_gb': 24, 'offer': ['high'], 'default': 'high'}],
+    'tiers': [
+        {'min_gb': 24, 'offer': ['high'], 'default': 'high'},
+        {'min_gb': 32, 'offer': ['fast', 'exact', 'high'], 'default': 'exact'},
+        {'min_gb': 64, 'offer': ['fast', 'exact', 'high'], 'default': 'exact'},
+    ],
     'canvases': [[480, 832], [832, 480]],
     'frames': 124,
     'fps': 24,
@@ -57,12 +99,10 @@ def tier_for(spec, memory):
 
 def status(active, spec, memory, budget, engine_ok, adapter_ok, option=None):
     """All admission reasons, including restored and hand-written jobs, in one place.
-    High quality is Free (FREE_SPEC); Fast and Fast · exact are Pro-only and come from the Pro pack spec."""
-    pro_active = bool(active)
-    has_pro_spec = pro_active and valid_spec(spec)
-    effective = spec if has_pro_spec else FREE_SPEC
+    High quality (24 GB+), Fast · exact (32 GB+) and Fast (32 GB+) are all Free."""
+    effective = spec if valid_spec(spec) else FREE_SPEC
     tier = tier_for(effective, memory)
-    result = {'available': False, 'reason': 'mac_too_small', 'pro_active': pro_active,
+    result = {'available': False, 'reason': 'mac_too_small',
               'default': tier['default'] if tier else None,
               'offer': list(tier['offer']) if tier else [],
               'min_gb': min(t['min_gb'] for t in effective['tiers']),
@@ -73,20 +113,7 @@ def status(active, spec, memory, budget, engine_ok, adapter_ok, option=None):
         fits = bool(tier and name in tier['offer'] and need <= budget)
         result['options'][name] = {'seconds': row['measured']['seconds'], 'on': 'M4 Max',
             'min_gb': minimum, 'need_gb': need, 'fits_mac': fits,
-            'pro': name in PRO_OPTIONS, 'locked': False, 'reason': 'ok' if fits else 'mac_too_small'}
-    for name in PRO_OPTIONS:
-        if name not in result['options']:
-            pro_reason = 'pro_setup' if pro_active else 'pro_required'
-            result['options'][name] = {'seconds': None, 'on': 'M4 Max',
-                'min_gb': None, 'need_gb': None, 'fits_mac': False,
-                'pro': True, 'locked': True, 'reason': pro_reason}
-    if option in PRO_OPTIONS:
-        if not pro_active:
-            result['reason'] = 'pro_required'
-            return result
-        if not has_pro_spec or option not in effective['options']:
-            result['reason'] = 'pro_setup'
-            return result
+            'pro': False, 'locked': False, 'reason': 'ok' if fits else 'mac_too_small'}
     if not tier: return result
     chosen = option or tier['default']
     if chosen not in tier['offer'] or not result['options'][chosen]['fits_mac']: return result

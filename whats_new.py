@@ -391,12 +391,16 @@ def _perk_ids(ent: dict) -> list[str]:
     return [str(i) for i in ids if isinstance(i, str) and i.strip()] if isinstance(ids, list) else []
 
 
-def _perk_lines(ent: dict, perks_path: Path | None = None, lang: str | None = None) -> list[dict]:
-    """The released perks one version names, as What's new lines (text + gain)."""
+def _perk_lines(ent: dict, perks_path: Path | None = None, lang: str | None = None,
+                version: str | None = None) -> list[dict]:
+    """The released perks one version names, as What's new lines (text + gain).
+
+    Current summaries pass version=None and never include perks with free_since set.
+    Dated earlier release entries pass their own version so moved perks stay as history."""
     out = []
     for pid in _perk_ids(ent):
         p = pro_perks.perk(pid, perks_path)
-        if pro_perks.released(p):
+        if pro_perks.released(p) or (version is not None and pro_perks.historical_pro(p, version)):
             out.append(pro_perks.line(p, lang))
     return out
 
@@ -407,7 +411,7 @@ def now_in_pro(picked: list[tuple[str, dict]], pro_lines: list[dict], pro_active
     is being teased (no heading over an empty box). items: the named perks first (newest release first), then the
     plain pro[] lines that are not already a perk's line. coming: the unreleased perks with a 'next' line, teased
     under the items; with no items the block is titled "Coming next in Pro" and the tease is the whole block.
-    also: the other released perks' names, for Free users."""
+    also: the other released perks' names, for Free users. Perks with free_since set are never included here."""
     items, seen = [], set()
     for _, ent in sorted(picked, key=lambda e: vkey(e[0]), reverse=True):
         for ln in _perk_lines(ent, perks_path, lang):
@@ -446,7 +450,7 @@ def card(root: Path, state_dir: Path, version: str, pro_active: bool, force: boo
     free = _merge(picked, "free", extra, pro_active)
     pro = _merge(picked, "pro", extra, pro_active)
     # A tease alone never opens the window: it rides along with a release that has something to say.
-    nip = now_in_pro(picked, pro, pro_active, perks_path, lang) if (free or pro or any(_perk_ids(e) for _, e in picked)) else None
+    nip = now_in_pro(picked, pro, pro_active, perks_path, lang) if (free or pro or any(_perk_lines(e, perks_path, lang) for _, e in picked)) else None
     seen_now = bool(last) and vkey(last) >= cur
     newest = sorted(picked, key=lambda e: vkey(e[0]), reverse=True)
     hero = next((h for h in (_hero(e.get("hero")) for _, e in newest) if h), None)
@@ -471,7 +475,7 @@ def card(root: Path, state_dir: Path, version: str, pro_active: bool, force: boo
             continue
         ent = {"version": v, "date": e.get("date") if isinstance(e.get("date"), str) else None,
                "headline": _headline(e), "free": _lines(e.get("free")),
-               "pro": dedupe([{"text": ln["text"]} for ln in _perk_lines(e, perks_path, lang)] + _lines(e.get("pro"))),
+               "pro": dedupe([{"text": ln["text"]} for ln in _perk_lines(e, perks_path, lang, version=v)] + _lines(e.get("pro"))),
                "how": [h for h in _hows(e) if how_home.get(h["id"]) == v]}
         h = _hero(e.get("hero"))
         if h and h.get("still"):

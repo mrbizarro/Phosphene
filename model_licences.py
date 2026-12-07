@@ -92,6 +92,8 @@ LICENCES: dict[str, dict] = {
         "licensor": "MiniMax (Nanonoble Pte. Ltd.)",
         "version": "2026-08-02",
         "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE",
+        "notice_url": "/licences/notice/h3-pro-speedup",
+        "notice_label": "Optional Pro component notice",
         "non_commercial": False,
         "covers": "the Hailuo H3 engine and its Turbo / Fast speed adapters",
         "report_url": REPORT_MISUSE_URL,

@@ -845,7 +845,7 @@ def card_fit(card, parts, ram_gb: float, free_bytes: int | None) -> dict:
     return out
 
 
-def catalog(p, free_bytes: int | None = None, h3_option: str | None = None):
+def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, selected: list | None = None):
     ram = _ram_gb(p)
     repos = p.video_set_repos()
     ltx_left = sum(p.install_plan.remaining_bytes(p.ROOT, p._plan_repo(r), p._MIN_FILE_BYTES) for r in repos)
@@ -955,7 +955,16 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None):
     # the roomiest drive the page could offer: an external SSD with space does not make Compact
     # fit on an internal disk that is nearly full.
     h3_free = _h3_drive_free(p, free_bytes) if packs else free_bytes
-    pick = _h3_pick(p, h3_option, packs=packs, ram=ram, free=h3_free, over=over0, today_need=today_need)
+    # Quick-first Macs (under 48 GB, owner 6 Dec 2026): LTX-2.5 downloads first in the same go,
+    # so the Hailuo H3 download pre-selected is the one that fits BESIDE it (Compact with room to
+    # spare, else Smallest, which shares LTX-2.5's text reader). Only while LTX-2.5 is not here.
+    # `selected` None or empty = the page's first quote, before any tick: the quick-first set is what it will tick.
+    # Once ticks exist, only a selection that has LTX-2.5 counts it (unticked: Hailuo H3's own best pack again).
+    beside = int(parts["ltx"]["disk"]) if _sized_beside_ltx(_fast_first_rule(p), bool(packs), ltx_fits, selected,
+                                                            _action_usable(p, "ltx")) else 0
+    h3_needs = _h3_needs(packs, over0, today_need, beside=beside, free=h3_free)
+    pick = _h3_pick(p, h3_option, packs=packs, ram=ram, free=h3_free, over=over0, today_need=today_need,
+                    needs=h3_needs)
     compact_h3 = None
     if pick in packs:
         sel = packs[pick]
@@ -997,6 +1006,8 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None):
                     min_ram_gb=min_ram[key], tight=False,
                     bytes=sum(parts[x]["bytes"] for x in dependencies),
                     own_bytes=int(parts[key]["bytes"]))
+        # What the download takes at the speed every estimate quotes (the real speed shows once it runs).
+        card["download_s"] = int(card["bytes"] * 8 / (QUOTE_MBPS * 1e6)) if card["bytes"] else 0
         # What stays on disk once setup is done, when it is well under the
         # download: H3 video builds its compact engine and frees the 41 GB
         # source; the picture pack is converted shard by shard (manifest).
@@ -1026,8 +1037,7 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None):
                                          text_reader=(dict(bytes=v["reader_bytes"], here=v["shared_here"])
                                                       if k == "small" else None))
                                  for k, v in packs.items()}
-            card["h3_default"] = h3_default_pack(ram, h3_free, {
-                **{k: over0 + int(v["peak_disk_bytes"]) for k, v in packs.items()}, "compact": today_need})
+            card["h3_default"] = h3_default_pack(ram, h3_free, h3_needs)
             if "small" in card["pack_opts"]:
                 card["small_opt"] = card["pack_opts"]["small"]
         cards.append(card)
@@ -1114,7 +1124,32 @@ def _h3_drive_free(p, fallback=None):
         return fallback
 
 
-def _h3_pick(p, h3_option=None, packs=None, ram=None, free=None, over=0, today_need=0) -> str:
+def _sized_beside_ltx(rule, has_packs, ltx_fits, selected, ltx_installed) -> bool:
+    """Is Hailuo H3's pack picked to fit beside LTX-2.5 (quick first)? Only on a quick-first Mac with ready-made
+    packs, LTX-2.5 runnable and not yet here, and LTX-2.5 in the selection; no selection yet (the page's first
+    quote, before its ticks) counts as the quick-first set the page is about to tick."""
+    return bool(rule and rule.get("first") == "ltx" and has_packs and ltx_fits and not ltx_installed
+                and (not selected or "ltx" in selected))
+
+
+def _h3_needs(packs, over, today_need, beside=0, free=None) -> dict:
+    """Free space each Hailuo H3 download needs ({option id: bytes}). With `beside` (LTX-2.5's own
+    disk, when the quick-first rule downloads it in the same go) each need includes it, and
+    Smallest counts its text reader once (it shares LTX-2.5's). When no option fits beside it,
+    the needs alone are returned, so a Mac with room only for Hailuo H3 still gets its best pack."""
+    alone = {k: over + int(v["peak_disk_bytes"]) for k, v in (packs or {}).items()}
+    alone["compact"] = today_need or None
+    if not beside:
+        return alone
+    both = {k: over + beside + int(((v.get("shared") or {}).get("peak_disk_bytes")) or v["peak_disk_bytes"])
+            for k, v in (packs or {}).items()}
+    both["compact"] = (today_need + beside) if today_need else None
+    if free is not None and not any(n is not None and free >= n for n in both.values()):
+        return alone
+    return both
+
+
+def _h3_pick(p, h3_option=None, packs=None, ram=None, free=None, over=0, today_need=0, needs=None) -> str:
     """Which Hailuo H3 download the sizes follow: the option posted with this request, else the
     h3_pack setting ("full" = today's download), else the pre-selection for this Mac
     (h3_default_pack: memory and free space). Returns "q4", "small" or "compact"."""
@@ -1133,8 +1168,8 @@ def _h3_pick(p, h3_option=None, packs=None, ram=None, free=None, over=0, today_n
     if not packs:
         return "compact"
     ram = _ram_gb(p) if ram is None else ram
-    needs = {k: over + int(v["peak_disk_bytes"]) for k, v in packs.items()}
-    needs["compact"] = today_need or None
+    if needs is None:
+        needs = _h3_needs(packs, over, today_need)
     return h3_default_pack(ram, free, needs)
 
 
@@ -1420,22 +1455,46 @@ def progress_items(p, state, parts):
     return items
 
 
+def _fast_first_rule(p):
+    """The fit table's quick-first order for this Mac (model_fit.fast_first), or None."""
+    try:
+        return model_fit.fast_first(model_fit.table(getattr(p, "STATE_DIR", None)), _ram_gb(p))
+    except Exception:                                              # noqa: BLE001
+        return None
+
+
+def fast_first_order(ids, rule):
+    """`ids` with the rule's quick model moved in front of the big one when both are chosen
+    (owner, 6 Dec 2026: on a Mac under 48 GB LTX-2.5 downloads first, so the first video can
+    start while Hailuo H3 keeps downloading). Any other order is kept as given."""
+    ids = list(ids)
+    if not rule or rule["first"] not in ids or rule["then"] not in ids:
+        return ids
+    if ids.index(rule["first"]) < ids.index(rule["then"]):
+        return ids
+    ids.remove(rule["first"])
+    ids.insert(ids.index(rule["then"]), rule["first"])
+    return ids
+
+
 def quote(p, ids, h3_option=None):
     ids = validate(ids)
+    rule = _fast_first_rule(p)
+    ids = fast_first_order(ids, rule)
     host = "mac" if _is_mac_app(p) else "pinokio"
     try:
         probe_drives = drives(p, RESERVE)
     except Exception:                                              # noqa: BLE001
         probe_drives = []
     free_for_rec = _best_free_bytes(probe_drives, host)
-    cards, parts = catalog(p, free_bytes=free_for_rec, h3_option=h3_option)
+    cards, parts = catalog(p, free_bytes=free_for_rec, h3_option=h3_option, selected=ids)
     by_id = {c["id"]: c for c in cards}
     actions = list(dict.fromkeys(x for cid in ids if cid in by_id for x in by_id[cid]["parts"]))
     # The small pack shares LTX-2.5's text reader: ticked together it downloads once (with LTX).
     if parts.get("h3", {}).get("small") and "ltx" in actions and "h3" in actions:
         sh = int(parts["h3"].get("shared_bytes") or 0)
         parts["h3"] = dict(parts["h3"], bytes=max(0, parts["h3"]["bytes"] - sh),
-                           disk=max(0, parts["h3"]["disk"] - sh))
+                           disk=max(0, parts["h3"]["disk"] - sh), shared_applied=True)
     volumes = {}
     # Show the models destination even with nothing selected.
     names = list(actions)
@@ -1493,6 +1552,8 @@ def quote(p, ids, h3_option=None):
                 machine=fit["machine"], recommendation=fit["recommendation"], presets=fit["presets"],
                 fit_version=fit["version"], makes=fit.get("makes", []),
                 h3_offer=fit.get("h3_offer") or dict(first=False, recommended=False),
+                # Under 48 GB with both video models chosen: the quick one downloads first.
+                fast_first=rule,
                 # A Hailuo H3 install that can move to Compact or Smallest: the Models page offers it.
                 h3_switch=_safe_switch_plan(p),
                 # What each download takes on the disk, so the screen can say which picks
@@ -1861,7 +1922,10 @@ def submit(p, ids, skip=False, append=False, h3_option=None):
         p._analytics_capture("model_choices", {"choice_schema": 1, "choice_action": "skip" if skip else "continue",
                                               **{"choice_" + key: key in ids for key in IDS},
                                               "h3_offered": offer["h3_offered"],
-                                              "h3_recommended": offer["h3_recommended"]})
+                                              "h3_recommended": offer["h3_recommended"],
+                                              "choice_fast_first": bool(plan.get("fast_first")) and len(plan["actions"]) > 1
+                                              and "ltx" in plan["actions"] and "h3" in plan["actions"]
+                                              and plan["actions"].index("ltx") < plan["actions"].index("h3")})
         if ids:
             if not _start(p, state):
                 state["state"] = "failed"

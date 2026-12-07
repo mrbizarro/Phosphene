@@ -70,6 +70,14 @@ DOWNLOAD_GB_DEFAULT = 42.8
 KEEP_GB_DEFAULT = 22.5
 SPEC_KEYS = ("source", "adapter", "adapter_file", "scale", "argv", "steps")
 MODES = ("t2v",)
+PROMPT_REQUIRED = "Describe what the pictures do together before generating."
+
+
+def prompt_missing(text: str) -> bool:
+    # Sound-only constraints and the old filler do not describe a reference shot.
+    head = re.split(r"(?im)^\s*(?:overall_soundscape|non_diegetic_music)\s*:", text or "")[0]
+    return head.strip().rstrip(".").lower() in ("", "a cinematic atmospheric scene")
+
 
 _BF16 = 2
 _lock = threading.Lock()

@@ -180,32 +180,53 @@ VARIANTS: dict[str, dict] = {
         "engine": "h3", "label": "H3 Flex", "pick": {"speed": "flex"}, "rank": 2,
         "status": "preview",
         "modes": ["t2v", "i2v"],
-        "cells": {"exclude_flags": ["dense", "fast_hd", "pro_draft"]},
+        "cells": {"exclude_flags": ["dense", "fast_hd", "pro_draft", "high_720p"]},
         "inputs": ["first_frame", "loras"],
         "options": ["upscale", "window_prompts"],
         "steps": 6,
         "fallback": "h3.best",
         "reasons": {
             "modes": "H3 Flex makes videos from text or an image. Switch to H3 for this.",
-            "cells": "H3 Flex runs on 5-second windows, not on the Pro drafts. Switch to H3 for this.",
+            "cells": "H3 Flex runs on 5-second windows, not on Fast draft or Ultra-fast draft. Switch to H3 for this.",
             "options": "H3 Flex runs its own steps. " + _H3_SAMPLER_TIP,
             "inputs": "H3 Flex takes text or a first frame. Switch to H3 for this.",
         },
     },
     "h3.flex_turbo": {
-        # H3 Flex Turbo: the faster Flex draft. Pro.
+        # H3 Flex Turbo: the faster Flex draft.
         "engine": "h3", "label": "H3 Flex Turbo", "pick": {"speed": "flex_turbo"}, "rank": 2,
         "inherits": "h3.flex",
         "status": "preview",
-        "pro": True, "ledger": "h3-flex-turbo",
-        "steps": None,                 # its own, from the Pro add-on with the option
+        "steps": 4,
         "fallback": "h3.flex",
         "reasons": {
             "modes": "H3 Flex Turbo makes videos from text or an image. Switch to H3 for this.",
             "cells": "H3 Flex Turbo runs on 5-second windows. Switch to H3 for this.",
             "options": "H3 Flex Turbo runs its own steps. " + _H3_SAMPLER_TIP,
             "inputs": "H3 Flex Turbo takes text or a first frame. Switch to H3 for this.",
-            "pro": "H3 Flex Turbo is part of Phosphene Pro. H3 Flex renders this for free.",
+        },
+    },
+    "h3.hp1": {
+        # Hailuo H3 Pro profile hp1 (behind off switch; lab status omits it from payload()).
+        "engine": "h3", "label": "Hailuo H3 Pro (hp1)", "pick": {}, "rank": 2,
+        "status": "lab",
+        "pro": True, "ledger": "h3-p1",
+        "modes": ["t2v", "i2v"],
+        "qualities": ["high", "high_720p"],
+        "lengths": ["5s"],
+        "cells": {"exclude_flags": ["dense", "fast_hd", "pro_draft"]},
+        "inputs": ["first_frame", "loras"],
+        "options": ["upscale"],
+        "steps": None,                 # managed inside the Pro pack
+        "fallback": "h3.fast",
+        "reasons": {
+            "modes": "This Pro profile renders Text and Image clips. Using today's H3 path for this mode.",
+            "qualities": "This Pro profile renders High and 720p clips. Using today's H3 path for this canvas.",
+            "lengths": "This Pro profile renders 5-second clips. Using today's H3 path for this length.",
+            "cells": "This Pro profile renders 5-second High and 720p clips. Using today's H3 path for this shape.",
+            "inputs": "This Pro profile takes text or a first frame. Using today's H3 path for this input.",
+            "options": "This Pro profile uses its own settings.",
+            "pro": "This profile is part of Phosphene Pro. Using today's Free H3 path instead.",
         },
     },
     # ---- Images ---------------------------------------------------------------

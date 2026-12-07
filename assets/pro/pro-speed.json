@@ -1,13 +1,13 @@
 {
  "v": 1,
- "generated": "2026-12-04T12:30:00Z",
+ "generated": "2026-12-06T12:41:34Z",
  "release": "5.0.111",
  "rows": [
   {
    "chip": "M4 Max",
    "ram": 64,
    "perk": "h3-faster",
-   "setting": "Hailuo H3 High, picture to video, 5 s, 1024×576, best",
+   "setting": "Hailuo H3 High, 5 s, 1024×576, best",
    "free_s": 930.2,
    "pro_s": 764.9,
    "kind": "measured",
@@ -27,6 +27,21 @@
   }
  ],
  "conditions": {
+  "smart-captions": {
+   "min_ram_gb": null,
+   "mac_app_only": false,
+   "applies_when": ""
+  },
+  "h3-remake-fast": {
+   "min_ram_gb": 32,
+   "mac_app_only": false,
+   "applies_when": ""
+  },
+  "h3-fast-draft": {
+   "min_ram_gb": 36,
+   "mac_app_only": false,
+   "applies_when": ""
+  },
   "h3-quick-draft": {
    "min_ram_gb": 36,
    "mac_app_only": false,
@@ -47,15 +62,20 @@
    "mac_app_only": true,
    "applies_when": "Balanced clips up to 10 s at 1024×576, not with characters or styles."
   },
+  "ltx-crisper-detail": {
+   "min_ram_gb": null,
+   "mac_app_only": false,
+   "applies_when": ""
+  },
   "h3-faster": {
    "min_ram_gb": 36,
    "mac_app_only": true,
-   "applies_when": "High picture to video, 5 seconds. Text to video and longer Hailuo H3 clips run at Free speed for now."
+   "applies_when": "High (1024×576) picture to video, 5 seconds. Text to video and longer Hailuo H3 clips run at Free speed for now."
   },
   "h3-flex-turbo": {
    "min_ram_gb": 36,
    "mac_app_only": false,
-   "applies_when": ""
+   "applies_when": "Than Flex on Free; a little softer, for drafts."
   },
   "ph3-image-fast-pro": {
    "min_ram_gb": null,
@@ -85,7 +105,7 @@
   "h3-references": {
    "min_ram_gb": 32,
    "mac_app_only": false,
-   "applies_when": ""
+   "applies_when": "5-second clips. The first use downloads about 43 GB once."
   },
   "h3-reference-voices": {
    "min_ram_gb": 32,
@@ -95,16 +115,21 @@
   "revoice": {
    "min_ram_gb": null,
    "mac_app_only": false,
-   "applies_when": ""
+   "applies_when": "Uses a saved voice; saving a voice needs a Mac with 24 GB or more."
   },
   "ming-design-faster": {
    "min_ram_gb": 24,
    "mac_app_only": false,
-   "applies_when": ""
+   "applies_when": "Text to image only; edits run at normal speed. Starts only when enough memory is free. Not timed on 24, 32 or 48 GB Macs."
+  },
+  "ming-design-faster-high": {
+   "min_ram_gb": 24,
+   "mac_app_only": false,
+   "applies_when": "Text to image only; edits run at normal speed. Starts only when enough memory is free. Not timed on 24, 32 or 48 GB Macs."
   }
  },
  "totals": {
-  "macs": 3228
+  "macs": 3923
  },
  "sample": false
 }

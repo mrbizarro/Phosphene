@@ -530,7 +530,7 @@ def _safe_renew_url(url) -> str:
     s = str(url or "").strip()
     if s.startswith("https://whop.com/checkout/") or s.startswith("https://phosphene.video/"):
         return s
-    return "https://phosphene.video/zh/pricing/"
+    return "https://phosphene.video/zh/pricing/?plan=year_cny_wechat#plans"
 
 
 def _nonneg_int(val) -> int:

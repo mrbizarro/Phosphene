@@ -134,12 +134,9 @@ function h3TierByKey(key) {
 function h3CellFor(quality, length) {
   return (H3.tiers || []).find(t => t.quality === quality && t.length === length) || null;
 }
-// A Pro draft (Fast draft, Ultra-fast draft) on Free. The server's pro_required alone decides it,
-// never `available` or what was clicked before (owner, 4 Dec 2026: on Free they lit up after a
-// click on High). Locked means greyed with the Pro tag and its time; a click opens the Pro window
-// and never selects it.
+// Fast draft and Ultra-fast draft moved to Free in 5.1; never Pro-locked.
 function h3CellProLocked(cell) {
-  return !!(cell && cell.pro_draft && cell.pro_required);
+  return false;
 }
 globalThis.h3CellProLocked = h3CellProLocked;
 function h3CurrentQuality() {
@@ -416,6 +413,9 @@ function h3TriStepState() {
 function h3V13State() {
   return (H3 && H3.v13) || { available: false, supported: false, downloaded: false };
 }
+function h3ProProfileState() {
+  return (H3 && H3.pro_profile) || { enabled: false, available: false, installed: false, install_available: false };
+}
 function _h3V13Mode() {
   const m = (document.getElementById('mode') || {}).value || 't2v';
   return m === 't2v' || m === 'i2v';
@@ -426,10 +426,10 @@ function _h3V13Mode() {
 function h3FlexState() {
   return (H3 && H3.flex) || { available: false, supported: false, downloaded: false };
 }
-// H3 Flex Turbo (5.0, Pro, preview): the faster Flex draft. Same cells as
+// H3 Flex Turbo (5.0, preview): the faster Flex draft. Same cells as
 // Flex (cell.flex_turbo_min).
 function h3FlexTurboState() {
-  return (H3 && H3.flex_turbo) || { available: false, supported: false, downloaded: false, pro: true, pro_active: false };
+  return (H3 && H3.flex_turbo) || { available: false, supported: false, downloaded: false };
 }
 function h3FlexTurboOn(cell) {
   cell = cell || h3CurrentCell();
@@ -955,7 +955,7 @@ function renderH3Turbo() {
   }
   if (speedName) {
     speedName.textContent = !flexPicked ? T('engines.speed', 'Speed')
-      : (h3SpeedPref() === 'flex_turbo' ? T('engines.h3_flex_turbo_faster_draft', 'H3 Flex Turbo (faster draft, Pro)') : T('engines.h3_flex_preview', 'H3 Flex (preview)'));
+      : (h3SpeedPref() === 'flex_turbo' ? T('engines.h3_flex_turbo_faster_draft', 'H3 Flex Turbo (faster draft)') : T('engines.h3_flex_preview', 'H3 Flex (preview)'));
     if (speedDot) speedName.appendChild(speedDot);
   }
   _h3SyncSamplerTitles();
@@ -963,6 +963,7 @@ function renderH3Turbo() {
   _h3RenderFlexNote();
   _h3FlexPickerSync();
   _h3RenderV13Note();
+  _h3RenderProProfileNote();
   _h3SyncFaceFixEta();
   // The mode chips grey / un-grey with the Flex pick, whatever changed it
   // (the picker, Load Params, a status tick).
@@ -1105,6 +1106,83 @@ async function h3V13Install() {
   if (_v13Btn) _v13Btn.onclick = (ev) => { ev.preventDefault(); h3V13Install(); };
 }
 
+function _h3RenderProProfileNote() {
+  const box = document.getElementById('h3ProProfileNote');
+  if (!box) return;
+  const cell = h3CurrentCell();
+  const p = h3ProProfileState();
+  const text = document.getElementById('h3ProProfileNoteText');
+  const notice = document.getElementById('h3ProProfileNotice');
+  const btn = document.getElementById('h3ProProfileGet');
+  const q = cell ? cell.quality : '';
+  const len = cell ? cell.length : '';
+  const qualities = Array.isArray(p.qualities) && p.qualities.length ? p.qualities : ['high', 'high_720p'];
+  const lengths = Array.isArray(p.lengths) && p.lengths.length ? p.lengths : ['5s'];
+  const notFlex = !(typeof h3FlexOn === 'function' && h3FlexOn(cell))
+    && h3SpeedPref() !== 'flex' && h3SpeedPref() !== 'flex_turbo';
+  const ramOk = q === 'high_720p' ? (p.ram_ok_720p !== false) : (p.ram_ok !== false);
+  const proActive = (p.pro_active !== false) && (p.supported !== false);
+  const eligible = !!(
+    cell
+    && qualities.includes(q)
+    && lengths.includes(len)
+    && _h3V13Mode()
+    && h3SpeedPref() === 'fast'
+    && notFlex
+    && ramOk
+    && proActive
+  );
+  const show = !!(eligible && p.enabled && !p.installed && (p.installing || p.install_available));
+  box.hidden = !show;
+  if (!show || !text) return;
+  const gb = Number(p.download_gb || 2.48).toFixed(2);
+  let msg = '';
+  let canGet = false;
+  if (p.installing) {
+    const d = p.download || {};
+    msg = d.status === 'preparing'
+      ? T('engines.preparing_pro_high', 'Preparing faster Hailuo H3 High (Phosphene Pro) on your Mac…')
+      : T('engines.downloading_pro_high', 'Downloading faster Hailuo H3 High (Phosphene Pro): ') + (d.mb || 0) + ' / ' + (d.total_mb || 2480) + ' MB';
+  } else {
+    msg = T('engines.pro_high_needs_download', 'Faster Hailuo H3 High (Phosphene Pro) needs a one-time ')
+      + gb + T('engines.gb_download_skip_runs_today', ' GB download (MiniMax H3 licence). Skip it to run today\u2019s High.');
+    canGet = true;
+  }
+  text.textContent = msg;
+  if (notice) {
+    notice.href = p.notices_url || '/licences/notice/h3-pro-speedup';
+    notice.hidden = false;
+  }
+  if (btn) {
+    btn.hidden = !canGet;
+    btn.textContent = T('engines.get_it', 'Get it · ') + gb + ' GB';
+  }
+}
+async function h3ProProfileInstall() {
+  const toast = (m, kind) => { if (typeof phosToast === 'function') phosToast(m, { kind }); };
+  const btn = document.getElementById('h3ProProfileGet');
+  const p = h3ProProfileState();
+  const gb = Number(p.download_gb || 2.48).toFixed(2);
+  if (btn) btn.disabled = true;
+  try {
+    const r = await fetch('/h3/fast-hd/install', { method: 'POST' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    toast(j.already_installed
+      ? T('engines.pro_high_already_installed', 'Faster Hailuo H3 High (Phosphene Pro) is already installed.')
+      : T('engines.downloading_pro_high_toast', 'Downloading faster Hailuo H3 High (Phosphene Pro, ') + gb
+        + T('engines.gb_preparing_on_mac', ' GB), then preparing it on your Mac. It switches on automatically when ready.'), 'ok');
+  } catch (e) {
+    toast(T('engines.pro_high_install_err', 'Faster Hailuo H3 High: ') + (e.message || 'failed'), 'danger');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+{
+  const _proProfileBtn = document.getElementById('h3ProProfileGet');
+  if (_proProfileBtn) _proProfileBtn.onclick = (ev) => { ev.preventDefault(); h3ProProfileInstall(); };
+}
+
 // ONE writer for what this render does: both hidden inputs, the lit half, the
 // Steps row, the note. Guarded: setH3Steps re-enters through renderH3Turbo.
 let _h3SpeedBusy = false;
@@ -1240,7 +1318,7 @@ function setH3TriStep(on) { setH3Speed(on ? 'fast' : 'best'); }
 // What a saved clip was made with, as this switch's value.
 function h3SpeedOfParams(p) {
   p = p || {};
-  return (p.h3_tristep || p.h3_turbo) ? 'fast' : (p.h3_flex ? 'flex' : (p.h3_flex_turbo ? 'flex_turbo' : 'best'));
+  return (p.h3_profile === 'hp1' || p.h3_profile === 'hp2' || p.h3_profile === 'hp3' || p.h3_fast_hd === true || p.h3_tristep || p.h3_turbo) ? 'fast' : (p.h3_flex ? 'flex' : (p.h3_flex_turbo ? 'flex_turbo' : 'best'));
 }
 // H3-04: "Fast" / "Best", for any place that shows a submitted or running
 // H3 job's params — the Now card, a queue row, the info modal. One
@@ -1748,8 +1826,8 @@ function h3FlexPickerClick() {
   renderEngineSwitch();
 }
 
-// ---- H3 Flex Turbo: its own picker entry (5.0, Pro, preview) --------------
-// Not a server engine either: engine=h3, h3_flex_turbo=1. A Pro option.
+// ---- H3 Flex Turbo: its own picker entry (preview) -------------------------
+// Not a server engine either: engine=h3, h3_flex_turbo=1.
 const H3FLEXTURBO_ID = 'h3flexturbo';
 function h3FlexTurboPicked() {
   return currentEngine() === 'h3' && h3SpeedPref() === 'flex_turbo';
@@ -1759,16 +1837,11 @@ function h3FlexTurboPickerEntry() {
   if (!h3e || !engineRenderable(h3e)) return null;
   const ft = h3FlexTurboState();
   const h3st = engineStatus(h3e);
-  // A Pro member whose H3 runner cannot do it yet has nothing to pick; a Free user always sees
-  // it, marked Pro (owner, 6 Nov: the option was silently missing for Free, so nobody knew it
-  // existed). Clicking it as Free opens the Pro panel.
-  if (ft.pro_active && h3st.available && !ft.supported && !ft.downloaded) return null;
+  if (h3st.available && !ft.supported && !ft.downloaded) return null;
   return Object.assign({}, h3e, {
-    id: H3FLEXTURBO_ID, label: T('engines.faster_flex_turbo', 'Faster Flex Turbo'), generation: '', preview: true, pro: true, virtual: true,
-    sublabel: T('engines.faster_flex_turbo_quick_drafts', 'Faster Flex Turbo · quick drafts · Pro'),
-    // In the Pro ledger's words, for who is looking (proSpotText, settings.js).
-    tagline: (typeof proSpotText === 'function' && proSpotText('h3-flex-turbo', !!ft.pro_active))
-      || 'Quick drafts: try ideas fast, then render the keeper. Part of Phosphene Pro.',
+    id: H3FLEXTURBO_ID, label: T('engines.faster_flex_turbo', 'Faster Flex Turbo'), generation: '', preview: true, virtual: true,
+    sublabel: T('engines.faster_flex_turbo_quick_drafts', 'Faster Flex Turbo · quick drafts'),
+    tagline: T('engines.faster_flex_turbo_tagline', 'Quick drafts: try ideas fast, then render the keeper.'),
   });
 }
 function h3FlexTurboPickerStatus() {
@@ -1778,10 +1851,6 @@ function h3FlexTurboPickerStatus() {
   return {
     capable: !!h3st.capable,
     h3_ready: !!h3st.available,
-    pro_active: !!ft.pro_active,
-    // A member whose Pro add-on is not here yet (Pinokio fetching it, or a key to paste): never the buy window.
-    pro_setup: !!(ft.pro_active && ft.addon === false),
-    setup_state: (ft.pro_setup && ft.pro_setup.state) || 'getting_ready',
     available: !!(h3st.available && ft.available),
     installing: !!ft.installing,
     progress: ft.installing ? Math.min(99, Math.round(100 * (d.mb || 0) / (d.total_mb || 295))) + '%' : '',
@@ -1791,20 +1860,15 @@ function h3FlexTurboPickerStatus() {
   };
 }
 function _h3FlexTurboTooltip(st) {
-  // The adapter's author line comes from the Pro add-on with the option (credit_by), never from this file.
   const credit = T('engines.flex_turbo_credit', ' Pika H3 Flex by Pika Labs + LightX2V Turbo, running on your Mac. Powered by MiniMax H3.')
     + (st.credit_by ? ' ' + st.credit_by : '');
-  if (!st.pro_active) return T('engines.faster_flex_turbo_pro_adds', 'Faster Flex Turbo. Pro adds: about 1.5× faster than Flex on Free. A little softer; for drafts. Click to see Pro.');
-  if (st.pro_setup) return proAddonText(st.setup_state, T('engines.faster_flex_turbo', 'Faster Flex Turbo'));
   if (!st.h3_ready) return T('engines.h3_flex_turbo_needs_hailuo', 'H3 Flex Turbo needs Hailuo H3 first. Click to get it.') + credit;
   if (st.installing) return T('engines.h3_flex_turbo_downloading', 'H3 Flex Turbo: downloading (') + st.progress + ').' + credit;
   if (!st.available) return T('engines.h3_flex_turbo_click_to', 'H3 Flex Turbo: click to download it (') + st.download_gb + ' GB).' + credit;
-  return T('engines.faster_flex_turbo_on_with', 'Faster Flex Turbo. On with your Pro: about 1.5× faster than Flex on Free. A little softer; for drafts. Try ideas fast, then render the keeper on Flex or Best.') + credit;
+  return T('engines.faster_flex_turbo_on', 'H3 Flex Turbo: a faster Flex. A little softer; for drafts. Try ideas fast, then render the keeper on Flex or Best.') + credit;
 }
 function _h3FlexTurboNote(cell) {
   const ft = h3FlexTurboState();
-  if (!ft.pro_active) return T('engines.h3_flex_turbo_is_part', 'H3 Flex Turbo is part of Phosphene Pro. This render uses H3 Flex.');
-  if (ft.addon === false) return proAddonText((ft.pro_setup && ft.pro_setup.state) || 'getting_ready', T('engines.faster_flex_turbo', 'Faster Flex Turbo'));
   if (!ft.supported) return distText(T('engines.flex_turbo_needs_update_pinokio', 'Flex Turbo needs a Hailuo H3 update. Click "Update Hailuo H3 runner" in the Pinokio sidebar.'),
                                      T('engines.flex_turbo_needs_update_app', 'Flex Turbo needs a Hailuo H3 update. Phosphene installs it by itself; if this stays, quit and reopen Phosphene.'));
   if (ft.installing) { const d = ft.download || {}; return T('engines.downloading_h3_flex_turbo', 'Downloading H3 Flex Turbo: ') + (d.mb || 0) + ' / ' + (d.total_mb || 295) + ' MB.'; }
@@ -1814,11 +1878,10 @@ function _h3FlexTurboNote(cell) {
 }
 function _h3FlexTurboMenuRow(e, active, surfaceMode) {
   const st = h3FlexTurboPickerStatus();
-  const badge = !st.pro_active ? '' : st.pro_setup ? T('engines.pro_getting_ready_badge', 'getting ready')
-    : !st.h3_ready ? (engineById('h3').install_size || '').replace(/^~/, '')
+  const badge = !st.h3_ready ? (engineById('h3').install_size || '').replace(/^~/, '')
     : st.installing ? st.progress : !st.available ? st.download_gb + ' GB' : '';
   const ok = engineServesMode(e, surfaceMode);
-  const cls = 'eng-opt eng-opt-flex eng-opt-pro' + (e.id === active ? ' active' : '')
+  const cls = 'eng-opt eng-opt-flex' + (e.id === active ? ' active' : '')
     + (!st.available ? ' needs-install' : '') + (st.available && !ok ? ' inert' : '');
   return `<button type="button" class="${cls}" data-engine="${H3FLEXTURBO_ID}"
       role="option" aria-selected="${e.id === active ? 'true' : 'false'}"
@@ -1827,10 +1890,10 @@ function _h3FlexTurboMenuRow(e, active, surfaceMode) {
     <span class="eng-mark"><svg class="ph" aria-hidden="true"><use href="#${escapeHtml(e.mark)}"/></svg></span>
     <span class="eng-opt-body">
       <span class="eng-opt-top">
-        <span class="eng-seg-name">${escapeHtml(e.label)}</span><span class="eng-badge eng-preview">preview</span><span class="pro-tag${st.pro_active ? ' pro-on' : ''}">${st.pro_active ? 'Pro ✓' : 'Pro'}</span>${
+        <span class="eng-seg-name">${escapeHtml(e.label)}</span><span class="eng-badge eng-preview">preview</span>${
         badge ? `<span class="eng-badge offer">${escapeHtml(badge)}</span>` : ''}
       </span>
-      <span class="eng-opt-sub">${typeof proNoteHtml === 'function' ? proNoteHtml(e.tagline) : escapeHtml(e.tagline)}</span>
+      <span class="eng-opt-sub">${escapeHtml(e.tagline)}</span>
     </span>${
     e.id === active ? '<svg class="ph eng-tick" aria-hidden="true"><use href="#ph-check-bold"/></svg>' : ''}
   </button>`;
@@ -1840,8 +1903,7 @@ async function h3FlexTurboInstall() {
   try {
     const r = await fetch('/h3/flex-turbo/install', { method: 'POST' });
     const j = await r.json().catch(() => ({}));
-    if (r.status === 402) { if (typeof openProModal === 'function') openProModal(null, 'feature_gate', null, 'refusal.h3-flex-turbo'); return; }
-    if (r.status === 503 && j.pro_setup) { proAddonGetReady(T('engines.faster_flex_turbo', 'Faster Flex Turbo')); return; }
+    if (r.status === 451 && typeof openLicence === 'function') { openLicence('h3'); return; }
     if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
     toast(j.already_installed ? T('engines.h3_flex_turbo_is_already', 'H3 Flex Turbo is already installed.')
       : T('engines.downloading_h3_flex_turbo_0', 'Downloading H3 Flex Turbo (0.3 GB). It switches on by itself when ready.'), 'ok');
@@ -1849,17 +1911,10 @@ async function h3FlexTurboInstall() {
     toast(T('engines.h3_flex_turbo_2', 'H3 Flex Turbo: ') + (e.message || 'failed'), 'danger');
   }
 }
-// Picking it: Pro opens the Pro panel when Pro is off; otherwise H3 with the
-// Turbo sampler, downloading the 0.3 GB LoRA on the same click.
+// Picking it: H3 with the Turbo sampler, downloading the 0.3 GB LoRA on the same click.
 function h3FlexTurboPickerClick() {
   const st = h3FlexTurboPickerStatus();
   if (!st.capable) return;
-  if (!st.pro_active) {
-    if (typeof openProModal === 'function') openProModal(null, 'feature_gate', null, 'chip.h3-flex-turbo');
-    else if (typeof phosToast === 'function') phosToast(T('engines.h3_flex_turbo_is_part_2', 'H3 Flex Turbo is part of Phosphene Pro.'), { kind: 'info' });
-    return;
-  }
-  if (st.pro_setup) { proAddonGetReady(T('engines.faster_flex_turbo', 'Faster Flex Turbo')); return; }
   _h3SetSpeedPref('flex_turbo');
   if (!st.h3_ready) { engineSegClick('h3'); return; }
   const h3e = engineById('h3');
@@ -1885,7 +1940,7 @@ function _h3FlexPickerSync() {
   }
   const ft = (typeof h3FlexTurboState === 'function') ? h3FlexTurboPickerStatus() : {};
   const sig = [st.h3_ready, st.available, st.installing, st.progress, h3SpeedPref(),
-               ft.available, ft.installing, ft.progress, ft.pro_active].join('|');
+               ft.available, ft.installing, ft.progress].join('|');
   if (sig !== _h3FlexPickerSig) {
     _h3FlexPickerSig = sig;
     if (typeof renderEngineSwitch === 'function') { try { renderEngineSwitch(); } catch (e) {} }
@@ -2031,8 +2086,7 @@ function renderEngineSwitch() {
       <span class="eng-mark"><svg class="ph" aria-hidden="true"><use href="#${escapeHtml(act.mark)}"/></svg></span>
       <span class="eng-seg-name">${escapeHtml(act.label)}</span>${
       act.generation ? `<span class="eng-seg-gen">${escapeHtml(act.generation)}</span>` : ''}${
-      act.preview ? '<span class="eng-badge eng-preview">preview</span>' : ''}${
-      act.pro ? (h3FlexTurboPickerStatus().pro_active ? '<span class="pro-tag pro-on">Pro ✓</span>' : '<span class="pro-tag">Pro</span>') : ''}
+      act.preview ? '<span class="eng-badge eng-preview">preview</span>' : ''}
       <svg class="ph eng-caret" aria-hidden="true"><use href="#ph-caret-down-bold"/></svg>
     </button>`;
     const t = box.querySelector('.eng-trigger');
@@ -2424,8 +2478,6 @@ function h3DraftsInstall() {
   fetch('/h3/drafts/install', { method: 'POST' })
     .then(r => r.json().catch(() => ({})).then(j => ({ status: r.status, j })))
     .then(({ status, j }) => {
-      if (status === 402 && typeof openProModal === 'function') { openProModal(null, 'feature_gate', null, 'chip.h3-drafts'); return; }
-      if (status === 503 && j && j.pro_setup && typeof proAddonGetReady === 'function') { proAddonGetReady(T('engines.pro_drafts_name', 'Pro drafts')); return; }
       if (status >= 400 && j && j.error && typeof phosToast === 'function') phosToast(j.error, { kind: 'error' });
     })
     .catch(() => {});
@@ -2454,7 +2506,7 @@ function _renderH3DraftsUpgradeRow(qStrip) {
   }
   const installing = !!d.installing;
   const label = h3DraftsInstallLabel(null);
-  const name = T('engines.pro_drafts_name', 'Pro drafts');
+  const name = T('engines.h3_drafts_name', 'Fast drafts');
   row.innerHTML = `<button type="button" class="pill-btn h3-drafts-upgrade-btn${installing ? ' is-busy' : ''}" data-h3-drafts-upgrade="1"${installing ? ' disabled' : ''}>`
     + `<span class="h3-du-name">${escapeHtml(name)}</span>`
     + `<span class="h3-du-cta">${escapeHtml(label)}</span>`
@@ -2482,7 +2534,7 @@ function _tierChipHtml(engine, kind, item, cell, active) {
   // The two Pro drafts on Free: greyed, and they say Pro rather than "unavailable" (the
   // server's pro_required; paid only, no Free quota). A click opens the Pro window. A Pro draft
   // is locked on pro_required alone (h3CellProLocked), whatever `available` says.
-  const proLocked = !!cell && !!cell.pro_required && (cell.available === false || !!cell.pro_draft);
+  const proLocked = !!cell && !!cell.pro_required && cell.available === false && !cell.pro_draft;
   // A Pro member whose add-on is still updating or waiting for a restart: plain, actionable
   // copy (never "unavailable" with no way forward).
   const proSetup = !!cell && cell.available === false && !proLocked && cell.unavailable_code === 'pro_setup';
@@ -2499,7 +2551,7 @@ function _tierChipHtml(engine, kind, item, cell, active) {
   const foot = flexLocked ? T('engines.h3_only', 'H3 only')
              : proLocked ? ((cell.pro_draft && String(E.eta(cell) || '').split(' · ')[0]) || T('engines.pro_draft_locked', 'Pro'))
              : proSetup ? h3DraftsSetupFoot(proSetupState)
-             : refsLocked ? T('engines.refs_5s_only', '5 s with Refs')
+             : refsLocked ? T('engines.refs_5s_only', '3–5 s with Refs')
              : !ok ? 'unavailable'
              : needsInstall ? E.installLabel(cell)
              : E.eta(cell);
@@ -2511,7 +2563,7 @@ function _tierChipHtml(engine, kind, item, cell, active) {
     ? (engine === 'h3' ? h3CellEtaBasis : ltxCellEtaBasis) : null;
   const basis = (ok && basisFn) ? basisFn(cell) : '';
   const title = flexLocked ? H3_FLEX_CELL_TIP
-    : refsLocked ? T('engines.refs_length_tip', 'References makes 5-second clips. Remove extra pictures or the place for 10 s or 15 s.')
+    : refsLocked ? T('engines.refs_length_tip', 'References makes 3- or 5-second clips. Remove extra pictures or the place for longer clips.')
     : proSetup && typeof proAddonText === 'function' ? proAddonText(proSetupState, item.label, h3DraftsSetupReason(cell))
     : ok
     ? basis
@@ -2533,8 +2585,7 @@ function _tierChipHtml(engine, kind, item, cell, active) {
   return `
     <button type="button" class="${cls}" data-${attr}="${escapeHtml(item.key)}"
             ${ok ? '' : 'aria-disabled="true"'} title="${escapeHtml(fullTitle)}">
-      <span class="ql-name">${escapeHtml(String(item.label || '').replace(' · ', ' '))}${
-        (engine === 'h3' && kind === 'quality' && item.pro_draft) ? ' <span class="pro-tag' + (cell && cell.available !== false && !proLocked ? ' pro-on' : '') + '">Pro</span>' : ''}</span>
+      <span class="ql-name">${escapeHtml(String(item.label || '').replace(' · ', ' '))}</span>
       <span class="ql-tier">${escapeHtml(footShort)}</span>
     </button>`;
 }
@@ -2600,7 +2651,7 @@ function renderTierAxes(engine) {
       }
       if (b.classList.contains('pro-setup')) {
         const qItem = (qualities || []).find(x => x.key === b.getAttribute(`data-${qAttr}`));
-        if (typeof proAddonGetReady === 'function') proAddonGetReady((qItem && qItem.label) || T('engines.pro_drafts_name', 'Pro drafts'), b);
+        if (typeof proAddonGetReady === 'function') proAddonGetReady((qItem && qItem.label) || T('engines.h3_drafts_name', 'Fast drafts'), b);
         return;
       }
       if (b.classList.contains('needs-install')) {
@@ -2978,7 +3029,7 @@ function _h3ApplyShape(qualityKey, lengthKey, opts) {
   }
   if (!opts.fallback && typeof globalThis._h3RefsOn === 'function' && globalThis._h3RefsOn() && Number(cell.seconds || 0) > 5) {
     if (typeof phosToast === 'function') {
-      phosToast(T('engines.refs_length_tip', 'References makes 5-second clips. Remove extra pictures or the place for 10 s or 15 s.'), { kind: 'info' });
+      phosToast(T('engines.refs_length_tip', 'References makes 3- or 5-second clips. Remove extra pictures or the place for longer clips.'), { kind: 'info' });
     }
     renderH3Axes();
     return;

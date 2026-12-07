@@ -6330,6 +6330,17 @@ def other_image_model_refusal(cfg, p: dict) -> dict | None:
     inside the render: the person sees the size and says yes first (download_ok=1 on the
     re-submit, then the render fetches it as before). Never blocks on a failed check."""
     if getattr(cfg, "kind", "") == "h3image":
+        if getattr(cfg, "h3image_pro_profile", False) or str(p.get("engine_override") or "").strip().lower() == "h3image_ultra_inline":
+            if not bool(pro_status().get("active")):
+                return {"error": ("MiniMax-H3-Image Ultra (24 MP) is part of Phosphene Pro. "
+                                  "Pick High (16 MP), the largest size on Free, or turn on Pro to make Ultra pictures."),
+                        "code": "pro_required", "pro_required": True}
+            if _h3image_ultra_script() is None:
+                return {"error": "Update Pro to turn on Ultra (24 MP).",
+                        "code": "pro_setup", "pro_setup": pro_addon_get_ready("h3_ultra")}
+            if float(SYSTEM_RAM_GB or 0) > 0 and float(SYSTEM_RAM_GB or 0) < float(H3IMAGE_ULTRA_MIN_RAM_GB):
+                return {"error": "Ultra needs a Mac with 24 GB or more for now.",
+                        "code": "image_ram"}
         return h3image_small_edit_refusal(cfg, p)
     if getattr(cfg, "kind", "") not in ("mflux", "flux3"):
         return None
@@ -8948,8 +8959,9 @@ def first_clip_settings() -> dict:
     return {"engine": "ltx", "quality": "quick" if small else "balanced", "fast": small}
 
 
-#: What the page may report about the starter card (feature_used first_clip).
-FIRST_CLIP_PAGE_EVENTS = ("shown", "pressed", "dismissed")
+#: What the page may report about the starter card (feature_used first_clip). h3_next / h3_toast
+#: (6 Dec 2026): the person switched to Hailuo H3 from the ready card or the one-time ready toast.
+FIRST_CLIP_PAGE_EVENTS = ("shown", "pressed", "dismissed", "h3_next", "h3_toast")
 _FIRST_CLIP_LOCK = threading.Lock()
 
 
@@ -10577,11 +10589,13 @@ H3_FLEX_MODES = ("t2v", "i2v")
 
 
 def h3_cell_takes_flex(cell: dict) -> bool:
-    """Every chained/single 5 s-window cell. The dense single pass and Fast HD
-    keep their own recipes (never rendered on Flex). Defined here, before
-    _build_h3_tiers, because every cell carries the answer as `takes_flex`."""
+    """Every chained/single 5 s-window cell. The dense single pass, Fast HD,
+    Pro drafts and High · 720p keep their own recipes (never rendered on Flex).
+    Defined here, before _build_h3_tiers, because every cell carries the answer
+    as `takes_flex`."""
     return (not bool(cell.get("dense")) and not bool(cell.get("fast_hd"))
-            and not bool(cell.get("pro_draft")))
+            and not bool(cell.get("pro_draft"))
+            and cell.get("quality") != "high_720p")
 
 
 H3_FLEX_DOWNLOAD_GB = 2.8
@@ -10606,21 +10620,45 @@ H3_FLEX_MEASURED_ETA: dict[tuple[str, str, str], tuple[float, str]] = {
     ("high", "5s", "t2v"): (16.3, "~16 min"),
 }
 
-# ---- H3 Flex Turbo (Pro, preview) ---------------------------------------------
-# A Pro option. This file knows its name, its credit line, what the picker shows
-# and how long a render is expected to take. How it renders is answered by the
-# Pro add-on (h3_flex_turbo_spec); without the add-on, or without an active
-# licence, there is no answer and the option stays a locked row in the picker.
-# The adapter's own credit line comes with that answer (spec["credit"]) and is
-# shown wherever the option is offered and in every sidecar it renders; weights
-# under the MiniMax H3 Community License.
+# ---- H3 Flex Turbo (preview) --------------------------------------------------
+# Faster Flex draft (Free for everyone). Downloads the published file as is at
+# its pinned revision and sha256 (never re-hosted), re-ordered by the runner at
+# load. Credit is shown wherever the option is offered and in every sidecar it
+# renders; weights under the MiniMax H3 Community License.
 H3_FLEX_TURBO_DOWNLOAD_GB = 0.31
 H3_FLEX_TURBO_DISK_NEED_GB = 1.5
 H3_FLEX_TURBO_NAME = "H3 Flex Turbo"
-H3_FLEX_TURBO_LABEL = "H3 Flex Turbo (preview, Pro) · faster"
-H3_FLEX_TURBO_CREDIT = ("H3 Flex Turbo: Pika H3 Flex (Pika Labs) with LightX2V's MiniMax-H3 Turbo "
-                        "distill, running natively on Apple Silicon (MLX) in Phosphene. Powered by "
-                        "MiniMax H3. Weights: MiniMax H3 Community License.")
+H3_FLEX_TURBO_LABEL = "H3 Flex Turbo (preview) · faster"
+H3_FLEX_TURBO_CREDIT = ("H3 Flex Turbo: Pika H3 Flex Turbo LoRA by akhaliq, fusing Pika H3 Flex (Pika Labs) "
+                        "with LightX2V's MiniMax-H3 Turbo distill, running natively on Apple Silicon (MLX) "
+                        "in Phosphene. Powered by MiniMax H3. Weights: MiniMax H3 Community License.")
+H3_FLEX_TURBO_SPEC: dict = {
+    "repo": "akhaliq/Pika-H3-Flex-Turbo-LoRA",
+    "revision": "dcacd93a50f714ba1cd61c7ca2cc5f65e9a1ec60",
+    "source_file": "pika_h3_flex_turbo_4step_fl2va_lite_r32.safetensors",
+    "url": ("https://huggingface.co/akhaliq/Pika-H3-Flex-Turbo-LoRA/resolve/"
+            "dcacd93a50f714ba1cd61c7ca2cc5f65e9a1ec60/"
+            "pika_h3_flex_turbo_4step_fl2va_lite_r32.safetensors"),
+    "sha256": "7c60a2ff31f7f56c1f59020c2441fa0532c7b3fd8a510fbd0f806327021f5367",
+    "bytes": 310189392,
+    "file": "pika_h3_flex_turbo4_fl2va_lite_r32.safetensors",
+    "steps": 5,
+    "needs": ["--sigma-knots", "--audio-shift", "--lora-qkv-permute", "--lora-fc1-swap"],
+    "forwards": 4,
+    "credit": H3_FLEX_TURBO_CREDIT,
+    "credit_by": "Turbo LoRA by akhaliq.",
+    "record": {
+        "repo": "akhaliq/Pika-H3-Flex-Turbo-LoRA",
+        "revision": "dcacd93a50f714ba1cd61c7ca2cc5f65e9a1ec60",
+        "source_file": "pika_h3_flex_turbo_4step_fl2va_lite_r32.safetensors",
+        "sha256": "7c60a2ff31f7f56c1f59020c2441fa0532c7b3fd8a510fbd0f806327021f5367",
+        "sampler": "euler",
+        "knots": [1000, 750, 500, 250, 0],
+        "video_shift": 6.0,
+        "audio_shift": 3.0,
+        "lora_load": ["qkv-permute", "fc1-swap"],
+    },
+}
 H3_FLEX_TURBO_MEASURED_ETA: dict[tuple[str, str, str], tuple[float, str]] = {
     ("draft", "5s", "t2v"): (3.6, "~3.5 min"),
     ("high", "5s", "t2v"): (11.0, "~11 min"),
@@ -10628,16 +10666,38 @@ H3_FLEX_TURBO_MEASURED_ETA: dict[tuple[str, str, str], tuple[float, str]] = {
 
 
 def h3_flex_turbo_credit(spec: dict | None = None) -> str:
-    """The credit line for H3 Flex Turbo: the adapter's own, from the Pro add-on, when it answers."""
+    """The credit line for H3 Flex Turbo."""
     spec = spec if spec is not None else h3_flex_turbo_spec()
     return str((spec or {}).get("credit") or H3_FLEX_TURBO_CREDIT)
 
 
 def _h3_flex_turbo_priced_forwards() -> int:
-    """What an unmeasured cell's Flex Turbo estimate is priced on: Flex's forwards scaled by the
-    measured High 5 s Turbo/Flex wall-time ratio (the add-on's own schedule is not in this file)."""
+    """What an unmeasured cell's Flex Turbo estimate is priced on."""
     hi = ("high", "5s", "t2v")
     return max(1, round(H3_FLEX_FORWARDS * H3_FLEX_TURBO_MEASURED_ETA[hi][0] / H3_FLEX_MEASURED_ETA[hi][0]))
+
+
+# ---- H3 Pro profile hp1 (behind off switch) ----------------------------------
+# Opaque versioned profile ID; eligibility, asset verification, and execution
+# expansion live in the compiled Pro pack (_ps + pro_h3_p1).
+# Off by default behind PHOSPHENE_H3_FAST_HD=1 (or setting h3_fast_hd_enabled).
+H3_PRO_PROFILE_ID = "hp1"
+H3_PRO_PROFILE_IDS = frozenset({"hp1", "hp2", "hp3"})
+H3_FAST_HD_MODES = ("t2v", "i2v")
+H3_FAST_HD_QUALITIES = ("high", "high_720p")
+H3_FAST_HD_LENGTHS = ("5s",)
+H3_FAST_HD_MIN_RAM_GB = 48.0
+H3_FAST_HD_720_MIN_RAM_GB = 64.0
+H3_FAST_HD_NAME = "Faster Hailuo H3 High"
+
+
+def h3_cell_takes_fast_hd(cell: dict) -> bool:
+    """High and 720p 5 s single-window cells only."""
+    return (cell.get("quality") in H3_FAST_HD_QUALITIES
+            and cell.get("length") in H3_FAST_HD_LENGTHS
+            and not bool(cell.get("dense"))
+            and not bool(cell.get("fast_hd"))
+            and not bool(cell.get("pro_draft")))
 # Upscale & Face Fix (1 refine step from the clip, ×2) after a 5 s render, by
 # source canvas. 640×384 → 1280×768 measured 2.5–2.8 min; 1024×576 measured
 # 8.2–9.9 min (panel history, 2026-09-16/17); 768×448 is interpolated between
@@ -10956,15 +11016,15 @@ H3_TIER_WIDE_DRAFT_NOTE = (
     "Experimental: 0.15 MP is below anything H3 has been measured at here. "
     "Framing previews the 16:9 delivery exactly (2× to High); expect mush "
     "everywhere else.")
-# The two Pro drafts (h3_drafts.py). Plain words, no method names (plain-words rule).
+# The two H3 drafts (h3_drafts.py). Plain words, no method names (plain-words rule).
 H3_PRO_DRAFT_NOTE = ("A draft is a quick look at the shot: faces and fine detail are soft. "
                      "Make the take you keep at Standard or High.")
-# End-to-end wall clocks of the two Pro drafts, keyed (quality, length): minutes, the chip
+# End-to-end wall clocks of the two H3 drafts, keyed (quality, length): minutes, the chip
 # string. One render each through scripts/h3_drafts_run.py on the pinned engine, text to
 # video, 124 frames, M4 Max 64 GB, nothing else on the GPU (28 Nov 2026; staging/
 # h3-two-drafts/RESULT.md in the project notes). Other Macs scale by _h3_speed_factor like
 # every other receipt; 3 s is priced from the 5 s receipt by frames (not measured).
-# End-to-end wall clocks of the two Pro drafts (M4 Max 64 GB, Q8 DiT, MLX 0.32.5):
+# End-to-end wall clocks of the two H3 drafts (M4 Max 64 GB, Q8 DiT, MLX 0.32.5):
 #   Ultra-fast 5s (512x288): 67.5 s T2V (1.13 m), 73.5 s I2V (1.23 m)
 #   Fast draft 5s (640x384): 103.4 s T2V (1.72 m), 111.1 s I2V (1.85 m)
 # Fixed non-denoise load/TE/audio/DWD cost is ~25 s (0.42 min), so 3 s scales only the denoise portion.
@@ -11848,12 +11908,13 @@ _CRASH_LINE_CLASSES = (
     ("assertion", ("assertion failed",)),
 )
 CRASH_LINES = tuple(c for c, _ in _CRASH_LINE_CLASSES) + ("none",)
-#: 5.0.56 - render_*.mem_mode: which memory path a Hailuo H3 clip or a MiniMax-H3-Image picture
-#: ran on. "resident" = the whole model in memory (no plan asked, or the plan kept it resident);
-#: "lowmem" = the streamed low-memory path; "lowmem_min" / "lowmem_lightref" = the picture
-#: runner's lighter rungs (lightref copies edit references smaller, its one lossy setting);
-#: "unknown" = a plan was asked for but the runner left no record (killed before it wrote one).
+#: 5.0.56 - render_*.mem_mode: closed analytics values for a Hailuo H3 clip or a MiniMax-H3-Image picture.
 MEM_MODES = ("resident", "lowmem", "lowmem_min", "lowmem_lightref", "unknown")
+_H3IMAGE_MEM_CODES = {
+    "m1": "lowmem",
+    "m2": "lowmem_min",
+    "m3": "lowmem_lightref",
+}
 
 
 def _h3_mem_mode_from_metrics(metrics_path, asked: bool) -> str:
@@ -11871,8 +11932,10 @@ def _h3_mem_mode_from_metrics(metrics_path, asked: bool) -> str:
 
 
 def _h3image_mem_mode(setting: str, asked: bool) -> str:
-    """The picture runner's printed memory setting ("memory setting: lowmem-min") as a mem_mode."""
+    """Decode the picture runner's printed memory setting to a mem_mode analytics value."""
     s = str(setting or "").strip().lower().replace("-", "_")
+    if s in _H3IMAGE_MEM_CODES:
+        return _H3IMAGE_MEM_CODES[s]
     if s in MEM_MODES:
         return s
     if s.startswith("lowmem"):
@@ -12062,9 +12125,12 @@ def h3_metal_oom_message(frames: int | None = None) -> str:
 
 
 _H3_CRASH_PHASE_MAP = {
+    "text_encode": "encode",
     "text_encode_q8": "encode",
     "text_cache_load": "encode",
+    "prepare": "encode",
     "keyframe_encode": "encode",
+    "model_load": "load",
     "dit_load_bf16": "load",
     "dit_load_q8": "load",
     "dit_load_q4": "load",
@@ -12816,6 +12882,18 @@ def _h3_qualities() -> dict[str, dict]:
             "steps": H3_HIGH_STEPS,
             "offered": True,
         },
+        # Native 720p (1280×704) for H3: NOT offered today; appears only when the
+        # profile switch is on (64 GB+ Macs, 5 s Text/Image). Kept in the table
+        # with offered=False so switch-off leaves the customer-visible list untouched
+        # while a sidecar written when the switch was on still resolves.
+        "high_720p": {
+            "key": "high_720p", "label": "High · 720p", "order": 2.5,
+            "width": 1280, "height": 704,
+            "blurb": "Native 720p canvas (1280×704).",
+            "steps": H3_HIGH_STEPS,
+            "high_720p": True,
+            "offered": False,
+        },
         # H3's OWN canvas — what `resolve_canvas_size` picks for itself at the
         # model's 1.03 MP clamp, and the ceiling of these open weights (they are
         # 768p-class; nothing above this is a resolution the model has seen).
@@ -13099,7 +13177,8 @@ def _build_h3_tiers() -> dict[str, dict]:
             # cannot render while Flex is the pick (never a JS copy of it).
             takes_flex = h3_cell_takes_flex({"dense": ln["dense"],
                                              "fast_hd": q.get("fast_hd"),
-                                             "pro_draft": q.get("pro_draft")})
+                                             "pro_draft": q.get("pro_draft"),
+                                             "quality": q["key"]})
             flex = {"takes_flex": takes_flex}
             if takes_flex:
                 f_min = h3_estimate_minutes(
@@ -13201,6 +13280,7 @@ def _build_h3_tiers() -> dict[str, dict]:
                 "draft": bool(q["draft"]),
                 "pro_draft": bool(q.get("pro_draft")),
                 "fast_hd": bool(q.get("fast_hd")),
+                **({"high_720p": True} if q.get("high_720p") else {}),
                 "final_width": int(q.get("final_width") or w),
                 "final_height": int(q.get("final_height") or h),
                 "dense": bool(ln["dense"]),
@@ -13490,6 +13570,14 @@ def h3_cell_gate(cell: dict) -> tuple[bool, str]:
         ok, reason, _code = h3_drafts_gate(cell)
         if not ok:
             return (False, reason)
+    if cell.get("quality") == "high_720p":
+        if not h3_fast_hd_switch_on():
+            return (False, "Hailuo H3 720p (1280×704) is off by default.")
+        if cell.get("length") not in H3_FAST_HD_LENGTHS:
+            return (False, "Hailuo H3 720p (1280×704) currently renders 5 s clips.")
+        _ok720, _why720 = h3_fast_hd_fits_ram(quality="high_720p")
+        if not _ok720:
+            return (False, _why720)
     if cell.get("quality") == "native" and not h3_native_fits_ram():
         return (False, h3_native_ram_reason())
     _windows = int(cell.get("chain_windows") or 1)
@@ -15211,7 +15299,7 @@ def h3_default_upscale_for_tier(tier_or_quality) -> str:
     if cell.get("fast_hd"):
         return "ltx_x2"
     qkey = str(cell.get("quality") or cell.get("key") or "").strip().lower()
-    if cell.get("draft") or cell.get("pro_draft") or qkey == "native":
+    if cell.get("draft") or cell.get("pro_draft") or qkey in ("native", "high_720p"):
         return "off"
     return H3_UPSCALE_DEFAULT
 # ORIENTATION — H3's canvases are all landscape, which left vertical social
@@ -18269,26 +18357,15 @@ def _h3_pro_addon(name: str) -> dict | None:
     return doc
 
 
-def h3_flex_turbo_spec() -> dict | None:
-    """What H3 Flex Turbo needs and runs, from the Pro add-on. None on Free."""
-    if not bool(pro_status().get("active")):
-        return None
-    try:
-        import _ps
-        if not callable(getattr(_ps, "h3_flex_turbo_argv", None)):
-            return None
-    except ImportError:
-        return None
-    return _h3_pro_addon("h3_flex_turbo")
+def h3_flex_turbo_spec() -> dict:
+    """What H3 Flex Turbo needs and runs (a fresh copy of the pinned public spec)."""
+    return json.loads(json.dumps(H3_FLEX_TURBO_SPEC))
 
 
 def h3_flex_turbo_paths() -> dict:
     """The Turbo file at its exact size, beside the Flex adapter."""
     directory = _h3_flex_dir()
     spec = h3_flex_turbo_spec()
-    if not spec:
-        return {"dir": directory, "lora": None, "files_ok": False,
-                "missing": ["H3 Flex Turbo is part of Phosphene Pro"]}
     candidate = directory / str(spec["file"])
     try:
         ok = candidate.is_file() and candidate.stat().st_size == int(spec["bytes"])
@@ -18305,56 +18382,80 @@ def h3_supports_flex_turbo() -> bool:
     spec = h3_flex_turbo_spec()
     if not h3_supports_lora_stack():
         return False
-    return all(_h3_runner_has_flag(str(flag)) for flag in (spec or {}).get("needs", ()))
+    return all(_h3_runner_has_flag(str(flag)) for flag in spec.get("needs", ()))
 
 
 def h3_flex_turbo_allowed() -> bool:
-    """THE Pro gate for H3 Flex Turbo (Pro ledger row h3-flex-turbo): an active
-    licence AND the Pro add-on answering for it."""
-    return h3_flex_turbo_spec() is not None
+    """H3 Flex Turbo is Free for everyone."""
+    return True
 
 
-def h3_flex_turbo_argv(paths: dict | None = None) -> list[str] | None:
-    """The runner argv fragment, from the Pro add-on. None when it is not on offer."""
+_h3_flex_turbo_verified: dict = {}
+
+
+def h3_flex_turbo_argv(paths: dict | None = None) -> list[str]:
+    """Build the runner argv fragment after verifying the pinned adapter on disk."""
+    import hashlib
+    import stat
     spec = h3_flex_turbo_spec()
-    if not spec:
-        return None
     resolved = paths or h3_flex_turbo_paths()
     if not resolved.get("files_ok") or resolved.get("lora") is None:
         raise RuntimeError("the H3 Flex Turbo LoRA is not available")
-    # A metadata dictionary must not double as an executable recipe. The pack
-    # owns argument construction and checks its licence again at execution time.
-    import _ps
-    return _ps.h3_flex_turbo_argv(str(resolved["lora"]))
+    try:
+        path = Path(resolved["lora"]).resolve(strict=True)
+        if any(c in str(path) for c in ("\n", "\r", "\x00")) or not path.is_file():
+            raise ValueError("invalid adapter path")
+        current = path.stat()
+        if not stat.S_ISREG(current.st_mode) or current.st_size != int(spec["bytes"]):
+            raise ValueError("wrong adapter size")
+        fp = (str(path), current.st_dev, current.st_ino, current.st_size,
+              current.st_mtime_ns, current.st_ctime_ns, spec["sha256"])
+        if _h3_flex_turbo_verified.get(fp) is not True:
+            with path.open("rb") as handle:
+                before = os.fstat(handle.fileno())
+                if not stat.S_ISREG(before.st_mode) or before.st_size != int(spec["bytes"]):
+                    raise ValueError("wrong adapter size")
+                h = hashlib.sha256()
+                for chunk in iter(lambda: handle.read(1 << 22), b""):
+                    h.update(chunk)
+                digest = h.hexdigest()
+                after = os.fstat(handle.fileno())
+            now_st = path.stat()
+            sig = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+            if digest != spec["sha256"] or sig(before) != sig(after) or sig(after) != sig(now_st):
+                raise ValueError("adapter verification failed")
+            _h3_flex_turbo_verified[fp] = True
+    except (OSError, ValueError, TypeError) as error:
+        raise RuntimeError("the H3 Flex Turbo adapter is missing or invalid") from error
+    return [
+        "--sampler", "euler",
+        "--sigma-knots", "1000,750,500,250,0",
+        "--steps", "5",
+        "--video-shift", "6",
+        "--audio-shift", "3",
+        "--lora", f"{path}:1.0",
+        "--lora-qkv-permute",
+        "--lora-fc1-swap",
+    ]
 
 
 _h3_flex_turbo_dl_lock = threading.Lock()
 _h3_flex_turbo_dl_state: dict = {"status": "idle", "mb": 0, "total_mb": 0, "error": None}
 
 
-# ---- Hailuo H3 Pro drafts: Fast draft and Ultra-fast draft (h3_drafts.py) ----------------
-# Pro ledger row h3-two-drafts. The plan (files, revision, checksums, step count) is the Pro
-# add-on's answer `h3_fast_drafts`; without it the two drafts are shown with the Pro note and
-# never render. Paid only: no Free quota, no trial.
-H3_PRO_DRAFT_PRO_REASON = ("Fast draft and Ultra-fast draft are part of Phosphene Pro. "
-                           "Draft renders on Free.")
-H3_PRO_DRAFT_SETUP_REASON = ("Getting Pro ready on this Studio. The Pro drafts switch on "
-                             "when it is done.")
-H3_PRO_DRAFT_RESTART_REASON = "Restart Phosphene to finish setting up Pro."
-H3_PRO_DRAFT_LENGTH_REASON = "The Pro drafts make clips up to 5 seconds. Pick 3s or 5s."
+# ---- Hailuo H3 fast drafts: Fast draft and Ultra-fast draft (h3_drafts.py) ---------------
+# Moved from Pro to Free in 5.1. The pinned recipe (files, revision, checksums, step count)
+# lives in h3_drafts.PINNED_SPEC; both Free and Pro run them on Macs with 36 GB or more.
+H3_PRO_DRAFT_LENGTH_REASON = "Fast draft and Ultra-fast draft make clips up to 5 seconds. Pick 3s or 5s."
 
 
 def _h3_drafts_raw_spec() -> dict | None:
-    """Raw Pro add-on answer for `h3_fast_drafts`, or None when Pro is inactive."""
-    _status = globals().get("pro_status")
-    if _status is None or not bool(_status().get("active")):
-        return None
-    doc = _h3_pro_addon("h3_fast_drafts")
-    return doc if isinstance(doc, dict) else None
+    """Pinned spec for Hailuo H3 Fast draft and Ultra-fast draft (included in Free)."""
+    return h3_drafts.pinned_spec()
 
 
 def h3_drafts_download_spec() -> dict | None:
-    """The offered download spec from the Pro add-on (prefers complete v15, else legacy 1.0)."""
+    """The offered download spec (prefers complete v15, else legacy 1.0)."""
     return h3_drafts.download_spec(_h3_drafts_raw_spec())
 
 
@@ -18364,31 +18465,27 @@ def h3_drafts_active() -> tuple[dict | None, dict]:
 
 
 def h3_drafts_spec() -> dict | None:
-    """The active render plan from the Pro add-on, or None (Free, no add-on, or a malformed answer)."""
+    """The active render plan for Fast draft and Ultra-fast draft."""
     return h3_drafts_active()[0]
 
 
 def h3_drafts_allowed() -> bool:
-    """THE Pro gate for the two drafts: an active licence AND the Pro add-on answering."""
+    """Whether the pinned draft spec is valid and available (Free and Pro)."""
     return h3_drafts_spec() is not None
 
 
 def h3_drafts_ram_reason(floor: float) -> str:
-    return (f"The Pro drafts keep the whole model in memory, so they need a Mac with "
+    return (f"Fast draft and Ultra-fast draft keep the whole model in memory, so they need a Mac with "
             f"{int(floor)} GB of memory or more. Draft works on this Mac.")
 
 
 def h3_drafts_gate(cell: dict) -> tuple[bool, str, str]:
-    """(ok, reason, code) for a Pro draft cell. code: length | pro_required | pro_setup | ram."""
+    """(ok, reason, code) for an H3 fast draft cell. code: length | ram."""
     if str(cell.get("length") or "") not in H3_PRO_DRAFT_LENGTHS or cell.get("dense"):
         return (False, H3_PRO_DRAFT_LENGTH_REASON, "length")
-    if not pro_is_active():
-        return (False, H3_PRO_DRAFT_PRO_REASON, "pro_required")
     spec = h3_drafts_spec()
     if spec is None:
-        st = pro_addon_state()
-        reason = H3_PRO_DRAFT_RESTART_REASON if st.get("state") == "restart" else H3_PRO_DRAFT_SETUP_REASON
-        return (False, reason, "pro_setup")
+        return (False, "Fast draft and Ultra-fast draft are not configured.", "config")
     floor = h3_drafts.min_ram_gb(spec)
     if 0 < float(SYSTEM_RAM_GB or 0) and float(SYSTEM_RAM_GB) + 0.5 < floor:
         return (False, h3_drafts_ram_reason(floor), "ram")
@@ -18396,7 +18493,6 @@ def h3_drafts_gate(cell: dict) -> tuple[bool, str, str]:
 
 
 def h3_drafts_status() -> dict:
-    pro = pro_is_active()
     raw = _h3_drafts_raw_spec()
     spec, resolved = h3_drafts.resolve_active(H3_MODELS, raw)
     dl_spec = h3_drafts.download_spec(raw)
@@ -18408,9 +18504,9 @@ def h3_drafts_status() -> dict:
         and not h3_drafts.paths(H3_MODELS, dl_spec)["files_ok"]
     )
     return {
-        "pro_active": pro,
+        "pro_active": pro_is_active(),
         "addon": addon,
-        "pro_setup": (pro_addon_state() if pro and not addon else None),
+        "pro_setup": None,
         "downloaded": bool(resolved["files_ok"]),
         "available": bool(addon and resolved["files_ok"]),
         "upgrade_available": upgrade_available,
@@ -18425,18 +18521,14 @@ def h3_drafts_status() -> dict:
 
 
 def _h3_install_drafts(push_log) -> dict:
-    """On-demand download of the drafts' add-on (Pro, one at a time, resumable)."""
-    if not pro_is_active():
-        return {"ok": False, "pro_required": True, "error": H3_PRO_DRAFT_PRO_REASON}
+    """On-demand download of the drafts' add-on (Free and Pro, one at a time, resumable)."""
     spec = h3_drafts_download_spec()
     if spec is None:
-        st = pro_addon_get_ready()
-        err = H3_PRO_DRAFT_RESTART_REASON if st.get("state") == "restart" else H3_PRO_DRAFT_SETUP_REASON
-        return {"ok": False, "pro_setup": st, "error": err}
+        return {"ok": False, "error": "Fast draft and Ultra-fast draft are not configured."}
     paths = h3_paths()
     if paths["missing"]:
         return {"ok": False,
-                "error": "The Pro drafts are an add-on to the Hailuo H3 pack, and H3 isn't "
+                "error": "Fast draft and Ultra-fast draft are an add-on to the Hailuo H3 pack, and H3 isn't "
                          "fully installed yet: " + "; ".join(paths["missing"])}
     try:
         H3_MODELS.mkdir(parents=True, exist_ok=True)
@@ -18451,36 +18543,27 @@ def h3_flex_turbo_status() -> dict:
     supported = h3_supports_flex_turbo()
     paths = h3_flex_turbo_paths()
     downloaded = bool(paths["files_ok"])
-    # `pro_active` is the licence (pro_is_active, the same answer as Settings > Pro); `addon` is whether
-    # the Pro add-on answers for the option. They used to be one field fed by the add-on alone, so a Pinokio
-    # member without the add-on read as Free and every click opened the buy window.
-    pro = pro_is_active()
-    addon = spec is not None
     return {
-        "available": bool(supported and downloaded and addon),
+        "available": bool(supported and downloaded),
         "supported": supported,
         "downloaded": downloaded,
-        "pro": True,
-        "pro_active": pro,
-        "addon": addon,
-        "pro_setup": (pro_addon_state() if pro and not addon else None),
-        "reason": ("pro_required" if not pro else "pro_setup" if not addon
-                   else "runner_too_old" if not supported
+        "pro": False,
+        "reason": ("runner_too_old" if not supported
                    else "not_downloaded" if not downloaded else "ok"),
-        "steps": (spec or {}).get("steps"),
-        "forwards": (spec or {}).get("forwards"),
+        "steps": spec.get("steps"),
+        "forwards": spec.get("forwards"),
         "modes": list(H3_FLEX_MODES),
         "download_gb": H3_FLEX_TURBO_DOWNLOAD_GB,
         "disk_need_gb": H3_FLEX_TURBO_DISK_NEED_GB,
-        "repo": (spec or {}).get("repo"),
+        "repo": spec.get("repo"),
         "license": H3_FLEX_LICENSE,
         "name": H3_FLEX_TURBO_NAME,
         "label": H3_FLEX_TURBO_LABEL,
         "credit": h3_flex_turbo_credit(spec),
-        "credit_by": (spec or {}).get("credit_by"),
+        "credit_by": spec.get("credit_by"),
         "notice": H3_FLEX_NOTICE,
         "adapter": str(paths["lora"]) if paths["lora"] else None,
-        "install_available": bool(supported and pro),
+        "install_available": bool(supported),
         "installing": _h3_flex_turbo_dl_state.get("status") == "downloading",
         "download": dict(_h3_flex_turbo_dl_state),
     }
@@ -18488,18 +18571,11 @@ def h3_flex_turbo_status() -> dict:
 
 def _h3_flex_turbo_fetch_bg(target_dir, push_log, opener=None) -> None:
     """Download the published file at the pinned revision (resumable .part),
-    verify size + sha256, then rename into place. Never re-hosted, never rebuilt.
-    Which file, from where and its checksum come from the Pro add-on."""
+    verify size + sha256, then rename into place. Never re-hosted, never rebuilt."""
     import hashlib
     import urllib.request
     target_dir = Path(target_dir)
     spec = h3_flex_turbo_spec()
-    if not spec:
-        with _h3_flex_turbo_dl_lock:
-            _h3_flex_turbo_dl_state.clear()
-            _h3_flex_turbo_dl_state.update(status="error", mb=0, total_mb=0,
-                                           error="H3 Flex Turbo is part of Phosphene Pro.")
-        return
     want_bytes = int(spec["bytes"])
     file_name, want_sha, url = str(spec["file"]), str(spec["sha256"]), str(spec["url"])
     part = target_dir / (file_name + ".part")
@@ -18548,14 +18624,7 @@ def _h3_flex_turbo_fetch_bg(target_dir, push_log, opener=None) -> None:
 
 
 def _h3_install_flex_turbo(push_log, fetch_fn=None) -> dict:
-    """On-demand download of the H3 Flex Turbo LoRA (Pro, one at a time)."""
-    if not pro_is_active():
-        return {"ok": False, "pro_required": True,
-                "error": "H3 Flex Turbo is part of Phosphene Pro."}
-    if not h3_flex_turbo_allowed():
-        # A member whose Pro add-on is not here yet: get it, never the buy window.
-        return {"ok": False, "pro_setup": pro_addon_get_ready(),
-                "error": "Getting Pro ready on this Studio. Faster Flex Turbo switches on when it is done."}
+    """On-demand download of the H3 Flex Turbo LoRA (one at a time)."""
     paths = h3_paths()
     if paths["missing"]:
         return {"ok": False,
@@ -18717,6 +18786,421 @@ def _h3_install_flex(push_log, fetch_fn=None) -> dict:
             "source": H3_FLEX_SOURCE_URL, "sha256": H3_FLEX_SOURCE_SHA256,
             "bytes": H3_FLEX_SOURCE_BYTES, "license": H3_FLEX_LICENSE,
             "credit": H3_FLEX_CREDIT}
+
+
+# ---- H3 Pro profile hp1 (behind off switch) — neutral pack hook & allowlisted API --
+_H3_PROFILE_REFUSED_RC = 78
+_H3_PROFILE_VERIFY_FAILED_RC = 79
+_H3_PROFILE_BOOT = (
+    "import sys\n"
+    "sys.path.insert(0, sys.argv.pop(1))\n"
+    "try:\n"
+    "    import pro_h3_p1\n"
+    "except ImportError:\n"
+    "    print('H3_P1_ERR pro_required', file=sys.stderr, flush=True)\n"
+    "    raise SystemExit(78)\n"
+    "main_fn = getattr(pro_h3_p1, 'main', None)\n"
+    "if not callable(main_fn):\n"
+    "    print('H3_P1_ERR pro_required', file=sys.stderr, flush=True)\n"
+    "    raise SystemExit(78)\n"
+    "raise SystemExit(main_fn(sys.argv[1:]))"
+)
+
+
+def _h3_profile_worker() -> Path | None:
+    """Presence check for the sealed Pro H3 profile worker (or None on Free): beside the Studio
+    (Mac app) or in the verified Pro parts folder (Pinokio). Rejects symlinks."""
+    name = "pro_h3_p1" + ".cpython-311-darwin.so"
+    dirs = [Path(__file__).resolve().parent]
+    try:
+        import pro_parts as _parts  # noqa: PLC0415
+        found = _parts.installed()
+        if found:
+            dirs.append(Path(found))
+    except Exception:  # noqa: BLE001
+        pass
+    for d in dirs:
+        cand = d / name
+        if cand.is_file() and not cand.is_symlink():
+            return cand
+    return None
+
+
+def _h3_profile_models_root() -> Path:
+    """Active H3 models root directory (where model components live)."""
+    for root in _h3_model_roots():
+        if _h3_holds_dit(root):
+            return root
+    return H3_MODELS
+
+
+def h3_fast_hd_switch_on() -> bool:
+    """Master switch for H3 Pro profile hp1 (ON by default for Phosphene 5.1).
+    PHOSPHENE_H3_FAST_HD=1|0 overrides; otherwise settings['h3_fast_hd_enabled'] (default True)."""
+    raw = (os.environ.get("PHOSPHENE_H3_FAST_HD") or "").strip().lower()
+    if raw in ("1", "true", "on", "yes"):
+        return True
+    if raw in ("0", "false", "off", "no"):
+        return False
+    try:
+        return bool(get_settings().get("h3_fast_hd_enabled", True))
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def h3_fast_hd_fits_ram(ram_gb: float | None = None, *, quality: str = "high") -> tuple[bool, str]:
+    """Memory floor check: 48 GB+ for High, strictly 64.0 GB+ for 720p. Unknown RAM fails closed."""
+    qkey = str(quality or "high").strip().lower()
+    min_ram = H3_FAST_HD_720_MIN_RAM_GB if qkey == "high_720p" else H3_FAST_HD_MIN_RAM_GB
+    raw = SYSTEM_RAM_GB if ram_gb is None else ram_gb
+    try:
+        ram = float(raw) if raw is not None else 0.0
+    except (TypeError, ValueError):
+        ram = 0.0
+    if not (math.isfinite(ram) and ram > 0.0):
+        return (False,
+                f"{H3_FAST_HD_NAME} needs known system memory of {int(min_ram)} GB or more.")
+    _too_small = (ram < min_ram) if qkey == "high_720p" else (ram + 0.5 < min_ram)
+    if _too_small:
+        return (False,
+                f"{H3_FAST_HD_NAME} needs a Mac with {int(min_ram)} GB of memory or more; "
+                f"this Mac has {ram:.0f} GB.")
+    return (True, "")
+
+
+_H3_PROFILE_NOTICE_URL = "/licences/notice/h3-pro-speedup"
+
+
+def _h3_profile_ps():
+    """Return the sealed _ps module when switch is on, Pro is active, and profile APIs exist."""
+    if not h3_fast_hd_switch_on():
+        return None
+    if not pro_is_active():
+        return None
+    try:
+        import _ps
+        if (callable(getattr(_ps, "h3_profile_status", None))
+                and callable(getattr(_ps, "h3_profile_admit", None))
+                and callable(getattr(_ps, "h3_profile_run", None))):
+            return _ps
+    except ImportError:
+        pass
+    return None
+
+
+def h3_fast_hd_allowed() -> bool:
+    """THE Pro gate for profile hp1: switch on, active Pro, and compiled Pro pack."""
+    return _h3_profile_ps() is not None
+
+
+def resolve_h3_fast_hd(
+    *,
+    mode: str,
+    tier: dict,
+    width: int,
+    height: int,
+    frames: int,
+    chain_windows: int = 1,
+    window_frames: int | None = None,
+    refs_on: bool = False,
+    h3_reference: str = "",
+    h3_reference2: str = "",
+    h3_reference3: str = "",
+    tristep: bool = False,
+    tristep_want: bool | None = None,
+    turbo: bool = False,
+    v13: bool = False,
+    v13_want: bool = False,
+    flex: bool = False,
+    flex_turbo: bool = False,
+    h3_steps: int = 0,
+    fast_hd_want: bool | None = None,
+    fast_hd_queued: bool | None = None,
+    at_queue: bool = False,
+    fresh: bool | None = None,
+    ram_gb: float | None = None,
+) -> tuple[bool, str, dict]:
+    """Ask the sealed Pro pack whether this job may use opaque profile hp1 (yes/no + neutral code).
+    Returns immediately with zero probes when switch is off."""
+    if not h3_fast_hd_switch_on():
+        return (False, "switch_off", {})
+    if fast_hd_want is False or fast_hd_queued is False:
+        return (False, "opted_out", {})
+    if not pro_is_active():
+        return (False, "pro_required", {})
+    ps = _h3_profile_ps()
+    if ps is None:
+        return (False, "pro_setup", {})
+    if not isinstance(tier, dict):
+        return (False, "cell", {})
+    paths = h3_paths()
+    models_root = _h3_profile_models_root()
+    _tri_paths = h3_tristep_paths()
+    use_fresh = (not at_queue) if fresh is None else bool(fresh)
+    job_desc = {
+        "mode": str(mode or "").strip().lower(),
+        "quality": str(tier.get("quality") or "").strip().lower(),
+        "length": str(tier.get("length") or "").strip().lower(),
+        "dense": bool(tier.get("dense")),
+        "fast_hd_cell": bool(tier.get("fast_hd")),
+        "pro_draft": bool(tier.get("pro_draft")),
+        "width": int(width or 0),
+        "height": int(height or 0),
+        "frames": int(frames or 0),
+        "chain_windows": int(chain_windows or 1),
+        "window_frames": int(window_frames if window_frames is not None else (frames or 0)),
+        "refs_on": bool(refs_on),
+        "h3_reference": str(h3_reference or ""),
+        "h3_reference2": str(h3_reference2 or ""),
+        "h3_reference3": str(h3_reference3 or ""),
+        "tristep": bool(tristep),
+        "tristep_want": tristep_want,
+        "tristep_adapter": str(_tri_paths["lora"]) if (_tri_paths.get("files_ok") and _tri_paths.get("lora")) else "",
+        "turbo": bool(turbo),
+        "v13": bool(v13),
+        "v13_want": bool(v13_want),
+        "flex": bool(flex),
+        "flex_turbo": bool(flex_turbo),
+        "h3_steps": int(h3_steps or 0),
+        "profile_want": fast_hd_want,
+        "profile_queued": fast_hd_queued,
+        "at_queue": bool(at_queue),
+        "ram_gb": SYSTEM_RAM_GB if ram_gb is None else ram_gb,
+    }
+    try:
+        res = ps.h3_profile_admit(
+            "auto",
+            job_desc,
+            models_root=str(models_root),
+            fresh=use_fresh,
+        )
+        if res is None:
+            res = ps.h3_profile_admit(
+                H3_PRO_PROFILE_ID,
+                job_desc,
+                models_root=str(models_root),
+                fresh=use_fresh,
+            )
+    except Exception:  # noqa: BLE001
+        res = None
+    if not isinstance(res, dict):
+        return (False, "pro_setup", {})
+    if res.get("ok") and (not use_fresh or res.get("cached") is False):
+        return (True, "ok", {
+            "profile": str(res.get("profile") or H3_PRO_PROFILE_ID),
+            "fresh": bool(use_fresh),
+            "cached": bool(res.get("cached")),
+        })
+    code = str(res.get("code") or ("stale_cache" if use_fresh and res.get("cached") else "verify_failed"))
+    info: dict = {}
+    if res.get("min_ram_gb") is not None:
+        info["min_ram_gb"] = int(res["min_ram_gb"])
+    if res.get("detail"):
+        info["ram_reason"] = str(res["detail"])
+    return (False, code, info)
+
+
+_h3_fast_hd_dl_lock = threading.Lock()
+_h3_fast_hd_dl_state: dict = {"status": "idle", "mb": 0, "total_mb": 0, "error_code": None}
+
+
+def _set_h3_fast_hd_dl(**kw) -> None:
+    with _h3_fast_hd_dl_lock:
+        _h3_fast_hd_dl_state.clear()
+        _h3_fast_hd_dl_state.update(kw)
+
+
+def h3_fast_hd_status() -> dict:
+    """Allowlisted /status block for profile hp1 (only called when switch is on).
+    Exposes availability, install progress, disk space needed, neutral code, and notices link only."""
+    if not h3_fast_hd_switch_on():
+        return {}
+    pro = pro_is_active()
+    ps = _h3_profile_ps() if pro else None
+    worker = _h3_profile_worker() if pro else None
+    ram_ok, _ = h3_fast_hd_fits_ram(quality="high")
+    ram_ok_720, _ = h3_fast_hd_fits_ram(quality="high_720p")
+    pst = None
+    if ps is not None:
+        try:
+            pst = ps.h3_profile_status(
+                H3_PRO_PROFILE_ID,
+                str(_h3_profile_models_root()),
+                ram_gb=SYSTEM_RAM_GB,
+            )
+        except Exception:  # noqa: BLE001
+            pst = None
+    if isinstance(pst, dict):
+        installed = bool(pst.get("installed"))
+        supported = bool(pst.get("supported"))
+        available = bool(pro and worker and pst.get("available"))
+        available_720 = bool(pro and worker and pst.get("available_720p"))
+        dl_gb = pst.get("download_gb")
+        disk_gb = pst.get("disk_need_gb")
+        notices_url = str(pst.get("notices_url") or _H3_PROFILE_NOTICE_URL)
+        code = ("pro_setup" if not worker else str(pst.get("code") or "not_installed"))
+        pack_install_ok = bool(pst.get("install_available", True))
+    else:
+        installed = False
+        supported = False
+        available = False
+        available_720 = False
+        dl_gb = None
+        disk_gb = None
+        notices_url = _H3_PROFILE_NOTICE_URL
+        code = ("pro_required" if not pro else "pro_setup")
+        pack_install_ok = False
+    with _h3_fast_hd_dl_lock:
+        dl_snap = {
+            "status": str(_h3_fast_hd_dl_state.get("status") or "idle"),
+            "mb": int(_h3_fast_hd_dl_state.get("mb") or 0),
+            "total_mb": int(_h3_fast_hd_dl_state.get("total_mb") or 0),
+            "error_code": _h3_fast_hd_dl_state.get("error_code"),
+        }
+    return {
+        "enabled": True,
+        "pro_active": bool(pro),
+        "supported": bool(supported),
+        "profile": H3_PRO_PROFILE_ID,
+        "qualities": list((pst or {}).get("qualities") or H3_FAST_HD_QUALITIES),
+        "lengths": list((pst or {}).get("lengths") or H3_FAST_HD_LENGTHS),
+        "available": available,
+        "available_720p": available_720,
+        "installed": installed,
+        "ram_ok": ram_ok,
+        "ram_ok_720p": ram_ok_720,
+        "min_ram_gb": H3_FAST_HD_MIN_RAM_GB,
+        "min_ram_gb_720p": H3_FAST_HD_720_MIN_RAM_GB,
+        "download_gb": dl_gb,
+        "disk_need_gb": disk_gb,
+        "code": code,
+        "notices_url": notices_url,
+        "install_available": bool(pro and ps is not None and worker is not None and ram_ok and supported and pack_install_ok),
+        "installing": dl_snap["status"] in ("downloading", "preparing"),
+        "download": dl_snap,
+    }
+
+
+def _h3_fast_hd_fetch_bg(models_root, push_log, runner=None, *, total_mb: int = 0) -> None:
+    """Run the sealed Pro component worker (pro_h3_p1 install) with neutral logs and error codes."""
+    worker = _h3_profile_worker()
+    if not h3_fast_hd_allowed() or worker is None:
+        _set_h3_fast_hd_dl(status="error", mb=0, total_mb=total_mb, error_code="pro_setup")
+        push_log(f"[h3:{H3_PRO_PROFILE_ID}] setup unavailable (code=pro_setup)")
+        return
+    cmd = [
+        sys.executable, "-c", _H3_PROFILE_BOOT,
+        str(worker.parent),
+        "install",
+        "--profile", H3_PRO_PROFILE_ID,
+        "--models-root", str(models_root),
+        "--licence-state", str(STATE_DIR),
+        "--studio-root", str(ROOT),
+    ]
+    env = _h3_v13_fetch_env()
+    existing_pp = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(ROOT) + (os.pathsep + existing_pp if existing_pp else "")
+    err_code = "install_failed"
+    try:
+        push_log(f"[h3:{H3_PRO_PROFILE_ID}] starting component setup")
+        proc = (runner or subprocess.Popen)(
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            errors="replace", env=env)
+        for line in proc.stdout:
+            line = line.rstrip()
+            if line.startswith("PROGRESS "):
+                parts = line.split()
+                try:
+                    done = int(parts[1])
+                    tot = int(parts[2]) if len(parts) > 2 else total_mb * (1 << 20)
+                except (IndexError, ValueError):
+                    continue
+                _set_h3_fast_hd_dl(status="downloading", mb=done // (1 << 20),
+                                   total_mb=max(total_mb, tot // (1 << 20)), error_code=None)
+            elif line == "STAGE preparing":
+                _set_h3_fast_hd_dl(status="preparing", mb=total_mb, total_mb=total_mb, error_code=None)
+                push_log(f"[h3:{H3_PRO_PROFILE_ID}] preparing component")
+            elif line == "STAGE ready":
+                push_log(f"[h3:{H3_PRO_PROFILE_ID}] component ready")
+            elif line.startswith("H3_P1_ERR "):
+                parts = line.split()
+                err_code = parts[1] if len(parts) > 1 else "install_failed"
+        rc = proc.wait()
+        if rc != 0:
+            if rc == _H3_PROFILE_REFUSED_RC:
+                err_code = "pro_required"
+            elif rc == 2:
+                err_code = "licence_required"
+            _set_h3_fast_hd_dl(status="error", mb=0, total_mb=total_mb, error_code=err_code)
+            push_log(f"[h3:{H3_PRO_PROFILE_ID}] setup failed (code={err_code})")
+            return
+        _set_h3_fast_hd_dl(status="done", mb=total_mb, total_mb=total_mb, error_code=None)
+    except Exception:  # noqa: BLE001
+        _set_h3_fast_hd_dl(status="error", mb=0, total_mb=total_mb, error_code=err_code)
+        push_log(f"[h3:{H3_PRO_PROFILE_ID}] setup failed (code={err_code})")
+
+
+def _h3_install_fast_hd(push_log, fetch_fn=None) -> dict:
+    """Allowlisted install endpoint for profile hp1: neutral codes and repair advice only."""
+    if not h3_fast_hd_switch_on():
+        return {"ok": False, "switch_off": True, "code": "switch_off",
+                "error": "This option is currently turned off.", "notices_url": _H3_PROFILE_NOTICE_URL}
+    if not pro_is_active():
+        return {"ok": False, "pro_required": True, "code": "pro_required",
+                "error": f"{H3_FAST_HD_NAME} is part of Phosphene Pro.", "notices_url": _H3_PROFILE_NOTICE_URL}
+    ps = _h3_profile_ps()
+    worker = _h3_profile_worker()
+    if ps is None or worker is None:
+        return {"ok": False, "pro_setup": pro_addon_get_ready(), "code": "pro_setup",
+                "error": "Getting Pro ready on this Studio. Try again once setup finishes.",
+                "notices_url": _H3_PROFILE_NOTICE_URL}
+    ram_ok, ram_reason = h3_fast_hd_fits_ram()
+    if not ram_ok:
+        return {"ok": False, "code": "ram", "error": ram_reason, "notices_url": _H3_PROFILE_NOTICE_URL}
+    paths = h3_paths()
+    if paths["missing"]:
+        return {"ok": False, "code": "h3_missing",
+                "error": "Install Hailuo H3 first, then try again.", "notices_url": _H3_PROFILE_NOTICE_URL}
+    st = h3_fast_hd_status()
+    if st.get("installed"):
+        return {"ok": True, "started": False, "already_installed": True,
+                "profile": H3_PRO_PROFILE_ID, "code": "ok", "notices_url": _H3_PROFILE_NOTICE_URL}
+    if not st.get("install_available"):
+        st_code = str(st.get("code") or "engine_outdated")
+        if st_code in ("runner_incompatible", "engine_outdated"):
+            return {"ok": False, "code": "engine_outdated",
+                    "error": _dist.say(
+                        "The Hailuo H3 engine is out of date for this Pro pack. Update Phosphene, then try again.",
+                        H3_MAC_RUNNER_BEHIND),
+                    "notices_url": _H3_PROFILE_NOTICE_URL}
+        return {"ok": False, "code": st_code,
+                "error": "This Pro component cannot be installed on this setup.",
+                "notices_url": _H3_PROFILE_NOTICE_URL}
+    models_root = _h3_profile_models_root()
+    disk_need = float(st.get("disk_need_gb") or 4.0)
+    dl_gb = float(st.get("download_gb") or 2.48)
+    try:
+        models_root.mkdir(parents=True, exist_ok=True)
+        free_gb = shutil.disk_usage(models_root).free / 1e9
+    except OSError:
+        free_gb = None
+    if free_gb is not None and free_gb < disk_need:
+        return {"ok": False, "code": "disk_full", "disk_need_gb": disk_need,
+                "error": f"Needs about {disk_need:g} GB of free disk space to prepare "
+                         f"(this disk has {free_gb:.1f} GB free).",
+                "notices_url": _H3_PROFILE_NOTICE_URL}
+    total_mb = int(round(dl_gb * 1024))
+    with _h3_fast_hd_dl_lock:
+        if _h3_fast_hd_dl_state.get("status") in ("downloading", "preparing"):
+            return {"ok": False, "code": "busy",
+                    "error": "Component setup is already active.", "notices_url": _H3_PROFILE_NOTICE_URL}
+        _h3_fast_hd_dl_state.clear()
+        _h3_fast_hd_dl_state.update(status="downloading", mb=0, total_mb=total_mb, error_code=None)
+    fn = fetch_fn or _h3_fast_hd_fetch_bg
+    threading.Thread(target=fn, args=(models_root, push_log), kwargs={"total_mb": total_mb}, daemon=True,
+                     name="h3-profile-setup").start()
+    return {"ok": True, "started": True, "profile": H3_PRO_PROFILE_ID, "code": "started",
+            "disk_need_gb": disk_need, "notices_url": _H3_PROFILE_NOTICE_URL}
 
 
 # ---- P-H3-Image (Pruna, on MiniMax H3) - Images lane -------------------------
@@ -19157,16 +19641,50 @@ H3IMAGE_MEASURED_ETA = {"draft": 120, "standard": 230, "high": 515}
 #   8 MP  resident 227   s (port bench) streamed 213.2 s / 6.16 GB
 #  16 MP  resident 527.9 s / 27.99 GB   streamed 525.4 s / 8.15 GB
 #   edit, 1 picture, 4 MP: resident 160.9 s / 30.56 GB, streamed 154.9 s / 5.25 GB
-# The runner streams on every Mac and drops to its lightest setting when the pre-flight's free
-# memory is tight. Peak footprint per tier, rounded up:
-H3IMAGE_LOWMEM_PEAK_GB = {"draft": 5.5, "standard": 6.5, "high": 9.0}
+# Peak memory budget per tier (Free tiers measured on M4 Max 64 GB: 4 MP 4.83 GB, 8 MP 6.16 GB, 16 MP 8.15 GB).
+H3IMAGE_LOWMEM_PEAK_GB = {"draft": 5.5, "standard": 6.5, "high": 9.0, "ultra": 10.5}
 # Each edit reference adds rows to every forward. The runner prices the real pictures and, when
 # nothing exact fits, copies them at the release's 1024 px lower bound (its one lossy setting).
 # What one reference adds at that lightest setting, rounded up: a six-picture 4 MP edit measured
 # 14.08 GB at full size and estimates 9.4 GB light (13 Nov 2026).
 H3IMAGE_LOWMEM_PER_REF_GB = 0.75
-# Whole-image wall seconds, streamed (same Mac as H3IMAGE_MEASURED_ETA).
-H3IMAGE_LOWMEM_ETA = {"draft": 100, "standard": 215, "high": 525}
+# Whole-image time estimates per tier (seconds).
+H3IMAGE_LOWMEM_ETA = {"draft": 100, "standard": 215, "high": 525, "ultra": 885}
+# Ultra (24 MP, Pro): offered on 24 GB+ Macs through the Pro pack worker (pro_h3_ultra.<abi>.so).
+H3IMAGE_ULTRA_MP = 24
+H3IMAGE_ULTRA_MIN_RAM_GB = 24
+H3IMAGE_PRO_TIERS = ("ultra",)
+
+
+def _h3image_ultra_script() -> Path | None:
+    """Presence check for the Ultra picture worker from the Pro pack (or None on Free): beside the
+    Studio (Mac app) or in the verified Pro parts folder (Pinokio). Rejects symlinks; the compiled
+    module's own seal enforces licence verification on import."""
+    name = "pro_h3_ultra" + ".cpython-311-darwin.so"
+    dirs = [Path(__file__).resolve().parent]
+    try:
+        import pro_parts as _parts  # noqa: PLC0415
+        found = _parts.installed()
+        if found:
+            dirs.append(Path(found))
+    except Exception:                                               # noqa: BLE001
+        pass
+    for d in dirs:
+        cand = d / name
+        if cand.is_file() and not cand.is_symlink():
+            return cand
+    return None
+
+
+def h3image_tier_pro_ok(tier: str) -> bool:
+    """Whether this Mac may render this tier: Free tiers always; Ultra only with active Pro AND
+    the sealed Ultra worker present."""
+    if str(tier).lower() not in H3IMAGE_PRO_TIERS:
+        return True
+    try:
+        return bool(pro_status().get("active")) and _h3image_ultra_script() is not None
+    except Exception:                                               # noqa: BLE001
+        return False
 _h3image_dl_lock = threading.Lock()
 _h3image_dl_state: dict = {}
 
@@ -19475,8 +19993,12 @@ def h3image_lowmem_active() -> bool:
 
 
 def h3image_tiers() -> dict:
-    """The quality tiers this install offers (4 / 8 / 16 MP)."""
-    return dict(H3IMAGE_TIERS)
+    """The quality tiers this install offers: Draft / Standard / High (4 / 8 / 16 MP) for everyone,
+    plus Ultra (24 MP, Pro) when supported by the installed runner."""
+    tiers = dict(H3IMAGE_TIERS)
+    if h3image_lowmem_supported() or not _h3image_script().is_file():
+        tiers["ultra"] = H3IMAGE_ULTRA_MP
+    return tiers
 
 
 def _h3image_tier_of_mp(mp) -> str:
@@ -19484,16 +20006,26 @@ def _h3image_tier_of_mp(mp) -> str:
         mp = float(mp)
     except (TypeError, ValueError):
         return "standard"
+    if abs(mp - float(H3IMAGE_ULTRA_MP)) < 1e-6:
+        return "ultra"
     return next((t for t, v in h3image_tiers().items() if abs(float(v) - mp) < 1e-6), "standard")
 
 
 def h3image_need_gb(tier: str = "standard", refs: int = 0) -> float:
-    """Memory a picture must have free to start: the resident peak on an engine without the
-    streamed mode, else the streamed peak plus what each reference adds at the runner's lightest
-    setting (the runner drops to a lighter setting below the budget it is given)."""
+    """Memory a picture must have free to start for the selected tier and reference count."""
+    tier_key = str(tier).lower()
+    if tier_key == "ultra":
+        if _h3image_script().is_file() and not h3image_lowmem_supported():
+            return H3IMAGE_PEAK_GB
+        peak = float(H3IMAGE_LOWMEM_PEAK_GB["ultra"])
+        need = round(peak + H3IMAGE_LOWMEM_PER_REF_GB * max(0, int(refs or 0)), 2)
+        small = h3image_small_text()
+        if small is not None and not (refs and small["pictures"] == "full-encoder"):
+            need = max(need, H3IMAGE_SMALL_TEXT_PEAK_GB)
+        return need
     if not h3image_lowmem_active():
         return H3IMAGE_PEAK_GB
-    peak = float(H3IMAGE_LOWMEM_PEAK_GB.get(tier, H3IMAGE_LOWMEM_PEAK_GB["high"]))
+    peak = float(H3IMAGE_LOWMEM_PEAK_GB.get(tier_key, H3IMAGE_LOWMEM_PEAK_GB["high"]))
     need = round(peak + H3IMAGE_LOWMEM_PER_REF_GB * max(0, int(refs or 0)), 2)
     small = h3image_small_text()
     if small is not None and not (refs and small["pictures"] == "full-encoder"):
@@ -19505,10 +20037,13 @@ def h3image_need_gb(tier: str = "standard", refs: int = 0) -> float:
 
 
 def h3image_eta_sec(tier: str) -> float:
-    """The streamed time when this Mac streams (under 48 GB, new runner), else the resident time."""
+    """Estimated render time in seconds for the selected MiniMax-H3-Image tier."""
+    tier_key = str(tier).lower()
+    if tier_key == "ultra":
+        return float(H3IMAGE_LOWMEM_ETA["ultra"])
     if h3image_lowmem_active():
-        return float(H3IMAGE_LOWMEM_ETA[tier])
-    return float(H3IMAGE_MEASURED_ETA[tier])
+        return float(H3IMAGE_LOWMEM_ETA[tier_key])
+    return float(H3IMAGE_MEASURED_ETA[tier_key])
 
 
 def h3image_max_refs() -> int:
@@ -19607,11 +20142,30 @@ def h3image_status() -> dict:
 
 
 def h3image_engine_config(tier: str = "standard"):
-    """The three quality tiers (4 / 8 / 16 MP); anything else is Standard."""
+    """The quality tiers (4 / 8 / 16 MP Free, 24 MP Ultra Pro); anything else is Standard."""
     py = _h3_python()
     paths = h3image_text()              # the shared text encoder (or the small pack's); no video file
     tier = str(tier).lower()
-    mp = h3image_tiers().get(tier, H3IMAGE_TIERS["standard"])
+    is_ultra = tier in H3IMAGE_PRO_TIERS
+    if is_ultra:
+        pro_script = _h3image_ultra_script() if bool(pro_status().get("active")) else None
+        return agent_image_engine.ImageEngineConfig(
+            kind="h3image",
+            h3image_python_path=str(py) if py else "",
+            h3image_script_path=str(_h3image_script()),
+            h3image_root=str(_h3image_dir()),
+            h3image_text_dir=str(paths.get("text_dir") or ""),
+            h3image_text_config=str(paths.get("text_config") or ""),
+            h3image_mp=float(H3IMAGE_ULTRA_MP),
+            h3image_memory="auto",
+            h3image_batch_script=str(_h3image_batch_script()),
+            h3image_engine_root=str(H3_ROOT),
+            h3image_small_prefix=(tuple(h3_small_launcher_args(paths["small"]))
+                                  if paths["small"] is not None else ()),
+            h3image_pro_profile=True,
+            h3image_pro_script_path=str(pro_script) if pro_script else "",
+        )
+    mp = H3IMAGE_TIERS.get(tier, H3IMAGE_TIERS["standard"])
     return agent_image_engine.ImageEngineConfig(
         kind="h3image",
         h3image_python_path=str(py) if py else "",
@@ -19687,13 +20241,27 @@ def h3image_engine_rows() -> list[dict]:
             fits, mac_gb = _image_engine_fit(need)
         except Exception:                                          # noqa: BLE001
             fits, mac_gb = True, 0
+        pro_tier = tier in H3IMAGE_PRO_TIERS
+        if pro_tier:
+            # Ultra is offered on 24 GB+ Macs.
+            mac_gb = max(int(mac_gb), int(H3IMAGE_ULTRA_MIN_RAM_GB))
+            if float(SYSTEM_RAM_GB or 0) < float(H3IMAGE_ULTRA_MIN_RAM_GB):
+                fits = False
         cfg = h3image_engine_config(tier)
         sec, samples = h3image_eta_sec(tier), "placeholder-awaiting-bench"
         observed = _IMG_ENGINE_TIMING.get(engine) or []
         if len(observed) >= 2:
             sec = round(sum(max(1.0, el / max(1, n)) for (n, el) in observed) / len(observed), 1)
             samples = f"observed-{len(observed)}"
+        pro_active = bool(pro_status().get("active")) if pro_tier else False
+        pro_worker = (_h3image_ultra_script() is not None) if pro_tier else False
+        pro_ok = (not pro_tier) or (pro_active and pro_worker)
+        pro_reason = ("" if not pro_tier else "ok" if pro_ok
+                      else "pro_required" if not pro_active else "not_in_this_install")
+        pro_setup = (pro_h3_ultra_setup_state() if (pro_tier and pro_active and not pro_worker) else None)
         rows.append({
+            "pro": pro_tier, "pro_active": bool(pro_tier and pro_ok), "pro_locked": not pro_ok,
+            "pro_reason": pro_reason, "pro_setup": pro_setup,
             "engine": engine, "max_refs": h3image_max_refs(), "repo_id": H3IMAGE_REPO,
             "cached": bool(status["downloaded"]), "ram_need_gb": round(float(need), 1),
             "mac_gb_needed": int(mac_gb), "fits_mac": bool(fits), "partial": False, "partial_gb": 0,
@@ -22490,11 +23058,16 @@ def h3_visible_tiers() -> list[dict]:
     # `notes` list is the one place the text lives, and a JS-side string match
     # would drift the first time either sentence is edited.
     per_window = h3_supports_chain_prompts()
+    _fh_sw = h3_fast_hd_switch_on()
     for t in H3_TIERS.values():
-        if not t.get("offered"):
+        _offered_720 = (_fh_sw and t.get("quality") == "high_720p"
+                        and bool(H3_LENGTHS[t["length"]].get("offered")))
+        if not (t.get("offered") or _offered_720):
             continue
         ok, reason = h3_cell_gate(t)
         t = dict(t)
+        if _offered_720:
+            t["offered"] = True
         t["available"] = ok
         t["unavailable_reason"] = reason
         # Lets the page show this one reason in the user's language.
@@ -22508,15 +23081,11 @@ def h3_visible_tiers() -> list[dict]:
             t["unavailable_code"] = H3_NATIVE_RAM_CODE
             t["unavailable_gb"] = int(round(SYSTEM_RAM_GB))
         if t.get("pro_draft"):
-            # Free sees the two Pro drafts with the Pro note (greyed); a Pro member without
-            # the add-on file sees a download offer in the chip itself.
+            # Included in Free (36 GB+ floor, 3s/5s length): without the add-on file on disk
+            # the chip itself is a download offer stating the size.
             _ok, _why, _code = h3_drafts_gate(t)
-            # Entitlement is independent of length: Free always opens Pro, even on a
-            # duration these drafts cannot render. Pro retains the length/setup/RAM reason.
-            t["pro_required"] = not pro_is_active()
+            t["pro_required"] = False
             t["unavailable_code"] = _code or t.get("unavailable_code")
-            if not ok and _code == "pro_setup":
-                t["pro_setup"] = pro_addon_state()
             if ok:
                 _dst = h3_drafts_status()
                 t["needs_install"] = not _dst["downloaded"]
@@ -22545,9 +23114,13 @@ def h3_visible_qualities() -> list[dict]:
     on the canvas, and attaching it per-cell would repeat three sentences twelve
     times in every /status tick."""
     out = []
-    for q in sorted((q for q in H3_QUALITIES.values() if q["offered"]),
+    _fh_sw = h3_fast_hd_switch_on()
+    for q in sorted((q for q in H3_QUALITIES.values()
+                     if q["offered"] or (_fh_sw and q["key"] == "high_720p")),
                     key=lambda q: q["order"]):
         q = dict(q)
+        if _fh_sw and q["key"] == "high_720p":
+            q["offered"] = True
         q["export_note"] = _h3_export_notes(q["width"], q["height"])
         q["default_upscale"] = h3_default_upscale_for_tier(q)
         out.append(q)
@@ -22568,19 +23141,22 @@ def h3_visible_lengths() -> list[dict]:
 # and the pill lights up within a couple of seconds" story the freshness
 # comment defended; the churn was not. Install/repair endpoints can call
 # h3_status_invalidate() so their effect lands on the very next poll.
-_H3_STATUS_CACHE = (0.0, None)
+_H3_STATUS_CACHE = (0.0, None, None)
 
 
 def h3_status_invalidate() -> None:
     global _H3_STATUS_CACHE
-    _H3_STATUS_CACHE = (0.0, None)
+    _H3_STATUS_CACHE = (0.0, None, None)
 
 
 def h3_status() -> dict:
-    """Compact H3 snapshot for /status + the page bootstrap (3 s memo)."""
+    """Compact H3 snapshot for /status + the page bootstrap (3 s memo, keyed on fast-hd switch)."""
     global _H3_STATUS_CACHE
-    _ts, _cached = _H3_STATUS_CACHE
-    if _cached is not None and time.time() - _ts < 3.0:
+    _fh_sw = h3_fast_hd_switch_on()
+    _entry = _H3_STATUS_CACHE
+    _ts, _cached = _entry[0], _entry[1]
+    _cached_sw = _entry[2] if len(_entry) > 2 else None
+    if _cached is not None and _cached_sw is _fh_sw and time.time() - _ts < 3.0:
         return _cached
     paths = h3_paths()
     verdict = h3_ram_verdict()
@@ -22742,16 +23318,16 @@ def h3_status() -> dict:
                  "name": H3_V13_NAME, "label": H3_V13_LABEL, "credit": H3_V13_CREDIT,
                  "adapter": None, "install_available": False, "installing": False,
                  "download": {}, "dir": str(_h3_turbo_dir()), "missing": []}),
-        # H3 Flex Turbo (Pro) — the faster Flex. Same shape as Flex.
+        # H3 Flex Turbo — the faster Flex. Same shape as Flex.
         "flex_turbo": (h3_flex_turbo_status() if available else
-                       {"available": False, "supported": False, "downloaded": False, "pro": True,
-                        "pro_active": pro_is_active(), "addon": h3_flex_turbo_allowed(),
+                       {"available": False, "supported": False, "downloaded": False, "pro": False,
                         "reason": "h3_" + paths["reason"],
-                        "steps": None, "forwards": None,
+                        "steps": H3_FLEX_TURBO_SPEC["steps"], "forwards": H3_FLEX_TURBO_SPEC["forwards"],
                         "modes": list(H3_FLEX_MODES), "download_gb": H3_FLEX_TURBO_DOWNLOAD_GB,
-                        "disk_need_gb": H3_FLEX_TURBO_DISK_NEED_GB, "repo": None,
+                        "disk_need_gb": H3_FLEX_TURBO_DISK_NEED_GB, "repo": H3_FLEX_TURBO_SPEC["repo"],
                         "license": H3_FLEX_LICENSE, "name": H3_FLEX_TURBO_NAME,
                         "label": H3_FLEX_TURBO_LABEL, "credit": H3_FLEX_TURBO_CREDIT,
+                        "credit_by": H3_FLEX_TURBO_SPEC["credit_by"],
                         "notice": H3_FLEX_NOTICE, "adapter": None, "install_available": False,
                         "installing": False, "download": {}}),
         # The two Pro drafts (Fast draft, Ultra-fast draft): licence, add-on, file, download.
@@ -22868,6 +23444,20 @@ def h3_status() -> dict:
         # Every pack this Mac could move to (Compact "q4", Smallest "small"), with its own sizes.
         "switches": h3_switch_statuses(),
     }
+    if _fh_sw:
+        result["pro_profile"] = (h3_fast_hd_status() if available else
+                                 {"enabled": True, "profile": H3_PRO_PROFILE_ID,
+                                  "available": False, "available_720p": False,
+                                  "installed": False,
+                                  "ram_ok": h3_fast_hd_fits_ram(quality="high")[0],
+                                  "ram_ok_720p": h3_fast_hd_fits_ram(quality="high_720p")[0],
+                                  "min_ram_gb": H3_FAST_HD_MIN_RAM_GB,
+                                  "min_ram_gb_720p": H3_FAST_HD_720_MIN_RAM_GB,
+                                  "download_gb": None, "disk_need_gb": None,
+                                  "code": "h3_" + paths["reason"],
+                                  "notices_url": _H3_PROFILE_NOTICE_URL,
+                                  "install_available": False, "installing": False,
+                                  "download": {"status": "idle", "mb": 0, "total_mb": 0, "error_code": None}})
 
 
 # ============================================================================
@@ -22937,7 +23527,7 @@ def h3_status() -> dict:
                            "root": "", "models": ""})
     else:
         result["preparing"] = False
-    _H3_STATUS_CACHE = (time.time(), result)
+    _H3_STATUS_CACHE = (time.time(), result, _fh_sw)
     return result
 
 
@@ -24755,11 +25345,11 @@ ENGINES: tuple[dict, ...] = (
          "image_engines": ("ph3image_fast_inline", "ph3image_standard_inline", "ph3image_draft_inline", "ph3image_inline"),
          "capability": "images.p_h3_image"},
         {"id": "h3_image", "label": "MiniMax-H3-Image", "sublabel": "detailed scenes",
-         "tagline": "MiniMax's own image model: detailed pictures from words, 4 to 16 MP, and edits from your pictures",
+         "tagline": "MiniMax's own image model: detailed pictures from words, 4 to 24 MP, and edits from your pictures",
          "mark": "eng-mark-img-h3i", "accent": "#3DDC97",
          "accent_dim": "rgba(61,220,151,0.14)", "accent_soft": "rgba(61,220,151,0.42)",
          "modes": ("t2i", "edit"), "serves_label": "Text and Edit", "preview": True,
-         "image_engines": ("h3image_draft_inline", "h3image_standard_inline", "h3image_high_inline"),
+         "image_engines": ("h3image_draft_inline", "h3image_standard_inline", "h3image_high_inline", "h3image_ultra_inline"),
          "capability": "images.h3_image"},
         {"id": "h3_restyle", "label": "Restyle", "sublabel": "same scene, new style",
          "tagline": "your picture back in the style you name (clay, flat vector, pixel art, felt), on MiniMax H3",
@@ -28648,6 +29238,7 @@ _ANALYTICS_REFUSAL_REASONS = (
                  "add sound scores up to ",
                  "is past the end of ")),
     ("h3_lora_slots", ("adapter slot",)),
+    ("h3_refs_prompt", ("describe what the pictures do together",)),
     # The vendored engine predates the Gemma 4 tower, so a 2.5 render would
     # die at the first prompt encode with mlx_lm's own words. Refused up
     # front instead — the remedy is two Update clicks, and the refusal says
@@ -28728,6 +29319,9 @@ _ANALYTICS_REFUSAL_REASONS = (
     # Hailuo H3 small pack: a clip with a picture under the full-encoder policy,
     # on a Mac without the 28.2 GB H3 text encoder (h3_small_picture_refusal_message).
     ("h3_text_encoder", ("on the hailuo h3 small pack a picture needs",)),
+    # Ultra pictures (24 MP): a Pro-only size asked for on Free, or Pro pack missing the Ultra worker.
+    ("pro_required", ("is part of phosphene pro",)),
+    ("pro_setup", ("update pro to turn on ultra",)),
 )
 
 _ANALYTICS_REFUSAL_SLUGS = tuple(s for s, _ in _ANALYTICS_REFUSAL_REASONS)
@@ -29548,22 +30142,21 @@ _ANALYTICS_PRO_PROFILE_MAP = {
     "h3_high_i2v": "h3_high_i2v",
     "h3_pro_d1": "h3_pro_d1",
     "h3_pro_stacked": "h3_pro_stacked",
-    "h3_flex_turbo": "h3_flex_turbo",
-    "h3_fast_draft": "h3_fast_draft",
-    "h3_ultra_draft": "h3_ultra_draft",
-    "h3_remake_exact": "h3_remake_exact",
-    "h3_remake_fast": "h3_remake_fast",
+    "hp1": "hp1",
     "h3_references": "h3_references",
     "ph3image_fast": "ph3image_fast",
     "revoice": "revoice",
     "none": "none",
 }
+_ANALYTICS_MOVED_FREE_PROFILES = frozenset({
+    "h3_flex_turbo", "h3_fast_draft", "h3_ultra_draft",
+    "h3_remake_exact", "h3_remake_fast",
+})
 _ANALYTICS_PRO_FEATURE_PROFILES = frozenset({"h3_references", "revoice"})
 _ANALYTICS_PRO_PROFILES = frozenset({
     "none", "pro", "pro_fast_draft", "ming_faster",
     "h3_high_i2v", "h3_pro_d1", "h3_pro_stacked",
-    "h3_flex_turbo", "h3_fast_draft", "h3_ultra_draft",
-    "h3_remake_exact", "h3_remake_fast", "h3_references",
+    "hp1", "h3_references",
     "ph3image_fast", "revoice",
 })
 _ANALYTICS_NON_LTX_RENDER_MODES = frozenset({
@@ -29610,6 +30203,12 @@ def _analytics_pro_render_props(job: dict, p: dict) -> dict:
         fast_draft = job.get("pro_fast_draft_ran") is True
 
     raw_profile = p.get("pro_profile")
+    if isinstance(raw_profile, str) and raw_profile in _ANALYTICS_MOVED_FREE_PROFILES:
+        return {
+            "pro_speedup": False,
+            "pro_fast_draft": False,
+            "pro_profile": "none",
+        }
     mapped = (_ANALYTICS_PRO_PROFILE_MAP.get(raw_profile)
               if isinstance(raw_profile, str) else None)
 
@@ -29642,12 +30241,12 @@ def _h3_record_pro_receipt(job: dict, p: dict, cmd: list[str], free_runner: str,
     """Stamp closed-vocabulary Pro execution receipts after a successful H3 render.
 
     Reads only the actual executed command's script slot (never arbitrary prompt args),
-    m5_receipts execution receipts, and real completed draft/Flex-Turbo/References runs —
-    never user form toggles."""
+    m5_receipts execution receipts, and real completed References runs —
+    never user form toggles. Free-tier options (H3 drafts, Flex Turbo, Remake) never
+    stamp a Pro speed-up or Pro profile."""
     speedup = False
     fast_draft = False
     profile = "none"
-    q = str(p.get("h3_quality") or "").strip().lower()
     active_m5 = set(m5_receipts.clean(job.get("m5_accel"))) - set(m5_receipts.clean(job.get("m5_accel_fallback")))
     routed_runner = False
     if free_runner and len(cmd) >= 2:
@@ -29675,15 +30274,13 @@ def _h3_record_pro_receipt(job: dict, p: dict, cmd: list[str], free_runner: str,
     elif "h3_pro_d1" in active_m5:
         speedup = True
         profile = "h3_pro_d1"
-    elif p.get("h3_flex_turbo") and any(
-        cmd[i] == "--sigma-knots" and i > 1 and cmd[i - 1] != "--prompt" for i in range(len(cmd))
+    elif p.get("h3_profile_ran") in H3_PRO_PROFILE_IDS and any(
+        cmd[i] == "--profile" and i + 1 < len(cmd) and cmd[i + 1] == p.get("h3_profile_ran")
+        and (i == 0 or cmd[i - 1] != "--prompt")
+        for i in range(len(cmd))
     ):
         speedup = True
-        profile = "h3_flex_turbo"
-    elif q in (h3_drafts.FAST, h3_drafts.ULTRA):
-        speedup = True
-        fast_draft = True
-        profile = "h3_" + q
+        profile = str(p.get("h3_profile_ran"))
     elif p.get("h3_references") or ("--reference" in cmd and bool(p.get("h3_refs"))):
         speedup = False
         profile = "h3_references"
@@ -29780,8 +30377,14 @@ def _analytics_render_event(job: dict) -> None:
         # infer it from `steps` (7 points is lightx2v v1.3, Turbo AND a Best
         # pinned to 7). Closed vocabulary; H3 renders only.
         if engine == "h3":
+            _hp_ids = globals().get("H3_PRO_PROFILE_IDS", frozenset({"hp1", "hp2", "hp3"}))
+            _hp_ran = p.get("h3_profile_ran")
+            _hp_match = bool(_hp_ran in _hp_ids and p.get("pro_profile") == _hp_ran)
+            if _hp_match:
+                props.pop("steps", None)
             props["h3_sampler"] = (("remake_" + p["remake_quality"]) if p.get("mode") == "remake" and p.get("remake_quality") in ("high", "fast", "exact") else
                                    str(p.get("h3_quality")) if p.get("h3_quality") in ("fast_draft", "ultra_draft") else
+                                   str(_hp_ran) if _hp_match else
                                    "fast" if p.get("h3_tristep") else
                                    "turbo" if p.get("h3_turbo") else
                                    "flex" if p.get("h3_flex") else
@@ -32377,7 +32980,9 @@ def pro_is_active() -> bool:
     return bool(pro_status().get("active"))
 
 
-_PRO_ADDON_REVALIDATE = {"at": 0.0}
+# None means "never revalidated this process": using 0.0 broke the first 10 min
+# after a Mac reboot because macOS time.monotonic() starts at 0 at boot.
+_PRO_ADDON_REVALIDATE = {"at": None}
 
 
 def _pro_addon_seal() -> dict | None:
@@ -32403,9 +33008,6 @@ def pro_addon_changed() -> None:
 # Every `_ps.extra(...)` answer the Studio requires from a matching Pro add-on.
 # An older add-on missing any of these counts as out of date rather than ready.
 PRO_ADDON_REQUIRED_EXTRAS = (
-    "h3_flex_turbo",
-    "h3_fast_drafts",
-    "h3_remake",
     "h3_references",
     "crisper_detail",
     "ai_fill",
@@ -32484,7 +33086,8 @@ def pro_addon_state() -> dict:
     if seal is not None:
         # The add-on is loaded but refuses the pass (most often a pass issued for another pack): renew it
         # for this add-on's pack in the background, at most every 10 minutes.
-        if time.monotonic() - _PRO_ADDON_REVALIDATE["at"] > 600:
+        last_reval = _PRO_ADDON_REVALIDATE["at"]
+        if last_reval is None or time.monotonic() - last_reval > 600:
             _PRO_ADDON_REVALIDATE["at"] = time.monotonic()
 
             def _renew():
@@ -32510,9 +33113,29 @@ def pro_addon_state() -> dict:
     return _pinokio_parts_setup_state(parts, default_reason="checking")
 
 
-def pro_addon_get_ready() -> dict:
-    """The button a member presses when an option waits for the add-on: on Pinokio, fetch it now."""
+def pro_h3_ultra_setup_state() -> dict:
+    """Setup state for a Pro member whose current install does not carry pro_h3_ultra yet."""
     st = pro_addon_state()
+    if st.get("state") != "ready" or _h3image_ultra_script() is not None:
+        return st
+    if _dist.is_mac_app():
+        return {"state": "update", "reason": "not_in_this_install"}
+    parts = (_pro_parts.status() if _pro_parts is not None else {}) or {}
+    if parts.get("restart_needed"):
+        return {"state": "restart", "reason": "parts_restart"}
+    try:
+        import pro_licence
+        licensed = pro_licence.load() is not None
+    except Exception:  # noqa: BLE001
+        licensed = False
+    if not licensed:
+        return {"state": "needs_key", "reason": "no_licence"}
+    return _pinokio_parts_setup_state(parts, default_reason="addon_outdated")
+
+
+def pro_addon_get_ready(need: str | None = None) -> dict:
+    """The button a member presses when an option waits for the add-on: on Pinokio, fetch it now."""
+    st = pro_h3_ultra_setup_state() if need == "h3_ultra" else pro_addon_state()
     if st["state"] in ("getting_ready", "retry") and not _dist.is_mac_app() and _pro_parts is not None:
         try:
             st = {**st, "fetch": _pro_parts.retry_now()}
@@ -32946,6 +33569,7 @@ def crisper_detail_decide(p: dict, *, mode: str, quality: str) -> dict | None:
 # One authority for config selection and admission immediately before a private render.
 agent_image_engine._ph3image_pro_status = lambda: pro_status()
 agent_image_engine._ming_pro_status = lambda: pro_status()
+agent_image_engine._h3image_pro_status = lambda: pro_status()
 
 
 def pro_receipt(payload: dict) -> dict | None:
@@ -33009,6 +33633,23 @@ def pro_receipt(payload: dict) -> dict | None:
             ratio = PRO_SPEEDUPS.get("h3")
             if prof_key == "h3_high_i2v":
                 display_profile = "Pro"
+        elif prof_key == H3_PRO_PROFILE_ID:
+            # Show a receipt ONLY for the measured condition (High, 5 s, landscape, picture start);
+            # elsewhere no receipt until measured.
+            _fh_w = int(params.get("width") or 0)
+            _fh_h = int(params.get("height") or 0)
+            _fh_f = int(params.get("frames") or 0)
+            _fh_cw = int(params.get("h3_chain_windows") or 1)
+            _fh_q = str(params.get("h3_quality") or "").strip().lower()
+            _fh_l = str(params.get("h3_length") or "").strip().lower()
+            if not (mode == "i2v" and _fh_q == "high" and _fh_l == "5s"
+                    and _fh_w == 1024 and _fh_h == 576
+                    and _fh_f == 124 and _fh_cw == 1):
+                return None
+            r = pro_perks.ratio("h3-p1", 0.0)
+            ratio = (r if r > 1.0 else None)
+            measured_on = "estimate from our M4 Max · 64 GB test Mac vs High Fast"
+            display_profile = "Pro"
     elif engine == "ming":
         key = "image"
         if prof_key in ming_profiles:
@@ -44643,9 +45284,34 @@ def h3_a2v_trim_refusal(params: dict) -> str | None:
 
 def h3_job_settings_refusal(params: dict) -> tuple[str, str] | None:
     """Pre-queue H3 settings refusal as (code, message), or None."""
+    if (params.get("engine") == "h3" and params.get("h3_refs")
+            and str(params.get("mode") or "t2v").strip().lower() in h3_refs.MODES
+            and h3_refs.prompt_missing(params.get("prompt", ""))):
+        return ("h3_refs_prompt", h3_refs.PROMPT_REQUIRED)
     msg = h3_refs_settings_refusal(params)
     if msg:
         return ("h3_refs_conflict", msg)
+    if params.get("engine") == "h3" and bool(params.get("h3_flex_turbo")):
+        _tst = h3_flex_turbo_status()
+        if not _tst["supported"]:
+            return ("h3_flex_turbo_runner_old", _dist.say(
+                f"{H3_FLEX_TURBO_NAME} needs a newer Hailuo H3 runner. Run 'Update Hailuo H3 runner' "
+                "from the Phosphene sidebar in Pinokio, then try again.",
+                f"{H3_FLEX_TURBO_NAME} needs a Hailuo H3 update. {H3_MAC_RUNNER_BEHIND}"))
+        if not _tst["downloaded"]:
+            _dl = _tst.get("download") or {}
+            _gb = _tst.get("download_gb") or H3_FLEX_TURBO_DOWNLOAD_GB
+            if _dl.get("status") == "error" and _dl.get("error"):
+                return ("h3_flex_turbo_missing",
+                        f"{H3_FLEX_TURBO_NAME} could not finish downloading ({_dl['error']}). "
+                        f"Pick {H3_FLEX_TURBO_NAME} in the engine picker to download it again ({_gb:g} GB).")
+            if _dl.get("status") == "downloading":
+                return ("h3_flex_turbo_missing",
+                        f"{H3_FLEX_TURBO_NAME} is still downloading ({_gb:g} GB). "
+                        "Try again when the download finishes.")
+            return ("h3_flex_turbo_missing",
+                    f"{H3_FLEX_TURBO_NAME} is not downloaded yet ({_gb:g} GB). "
+                    f"Pick {H3_FLEX_TURBO_NAME} in the engine picker to download it first.")
     msg = h3_a2v_trim_refusal(params)
     if msg:
         return ("h3_audio_trim_required", msg)
@@ -45276,7 +45942,7 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
             push(f"[image] {engine_override} is not ready on this Mac (needs its one-time download) "
                  "- rendering with Auto instead.")
             engine_override = "auto"
-        if engine_override.startswith("h3image") and not _h3image_available():
+        if engine_override.startswith("h3image") and engine_override != "h3image_ultra_inline" and not _h3image_available():
             push(f"[image] {engine_override} is not ready on this Mac (it needs the Hailuo H3 pack and its "
                  "own download) - rendering with Auto instead.")
             engine_override = "auto"
@@ -45614,7 +46280,7 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
     # six-step ladder); where it cannot, the render says so and falls back.
     _h3_flex_want = (f("h3_flex", "") or "").strip().lower() in ("1", "true", "on", "yes")
     _h3_flex = False
-    # H3 Flex Turbo (Pro): h3_flex_turbo=1 asks for the faster Flex. It rides
+    # H3 Flex Turbo: h3_flex_turbo=1 asks for the faster Flex. It rides
     # every Flex gate (modes, 5 s windows) and adds the Pro one.
     _h3_flex_turbo_want = (f("h3_flex_turbo", "") or "").strip().lower() in ("1", "true", "on", "yes")
     _h3_flex_turbo = False
@@ -45647,6 +46313,7 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
     _h3_refs = f("h3_refs", "").strip().lower() in ("1", "true", "on", "yes")
     _h3_audio_trim_confirmed = (f("h3_audio_trim_confirmed", "") or "").strip().lower() in ("1", "true", "on", "yes")
     _h3_chain_prompts: list[str] = []
+    _fh_720_fallback: dict | None = None
     if _engine == "h3":
         # The same predicate the switcher uses for the affordance, so the two
         # can't drift — and this is the copy that decides. Reads `modes` +
@@ -45688,6 +46355,16 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
             _fallback = h3_fallback_tier(_h3_tier)
             push(f"h3_tier={_h3_tier!r} can't render here: {_reason} "
                  f"Rendering {_fallback!r} instead.")
+            if (h3_fast_hd_switch_on()
+                    and H3_TIERS[_h3_tier]["quality"] == "high_720p"
+                    and H3_TIERS[_h3_tier]["length"] in H3_FAST_HD_LENGTHS
+                    and not h3_fast_hd_fits_ram(quality="high_720p")[0]):
+                _fh_720_fallback = {
+                    "requested_tier": _h3_tier,
+                    "requested_quality": "high_720p",
+                    "code": "ram",
+                    "min_ram_gb": int(H3_FAST_HD_720_MIN_RAM_GB),
+                }
             if (_reason in (h3_chain_ram_reason(), h3_chain_15s_ram_reason())
                     or (H3_TIERS[_fallback]["length"] != H3_TIERS[_h3_tier]["length"]
                         and H3_TIERS[_h3_tier]["length"] in ("10s", "15s")
@@ -45738,7 +46415,7 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
         if not _h3_refs_on and _h3_tristep_want is not False and h3_available():
             _tcell = H3_TIERS[_h3_tier]
             if not h3_cell_takes_tristep(_tcell):
-                if _h3_tristep_want:
+                if _h3_tristep_want and not (_tcell.get("quality") == "high_720p" and h3_fast_hd_switch_on()):
                     push("Fast (3 steps) runs on Draft, Standard and High "
                          f"(5 s windows) — rendering {_tcell['label']} at Best.")
             elif not _h3_tristep_want and not h3_cell_tristep_default(_tcell):
@@ -45801,18 +46478,12 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
         # (the pin IS the way to ask for the full sampler), never where it
         # was not validated (other canvases, the dense pass, media modes).
         if not _h3_refs_on and _h3_flex_turbo_want and h3_available():
-            _tst = h3_flex_turbo_status()
             if mode_in not in H3_FLEX_MODES or not h3_cell_takes_flex(H3_TIERS[_h3_tier]):
                 push(f"{H3_FLEX_TURBO_NAME} runs Text and Image on 5 s windows - "
                      "this render keeps its own sampler.")
-            elif not _tst["pro_active"]:
-                push(f"{H3_FLEX_TURBO_NAME} is part of Phosphene Pro - rendering on H3 Flex instead.")
-                _h3_flex_want = True
-            elif not _tst["available"]:
-                push(f"{H3_FLEX_TURBO_NAME} requested but " + (
-                    "this H3 runner cannot run it - update the H3 runner." if not _tst["supported"]
-                    else "its LoRA isn't downloaded yet.") + " Rendering without it.")
             else:
+                # Preserve the requested Flex Turbo option through admission so a
+                # missing/failed download is refused before enqueueing, never swapped.
                 _h3_flex_turbo = True
                 if _h3_tristep or _h3_turbo or _h3_steps:
                     push(f"{H3_FLEX_TURBO_NAME} runs its own step "
@@ -46383,6 +47054,126 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
         job["params"]["h3_chain_windows"] = int(_tier_cfg.get("chain_windows") or 1)
         job["params"]["h3_window_frames"] = int(
             _tier_cfg.get("window_frames") or _tier_cfg["frames"])
+        # Opaque H3 Pro profile (behind off switch): when off, add ZERO fields and touch nothing.
+        # When on, never destroy the ordinary Fast/Turbo/Best/steps/sound params above;
+        # record only the opaque profile id (or explicit opt-out) from the pack admission gate.
+        if h3_fast_hd_switch_on() and h3_available():
+            def _normalize_queued_720p_to_high(why: str) -> None:
+                _fb_len = str(_tier_cfg.get("length") or "5s")
+                _fb_key = f"high_{_fb_len}" if f"high_{_fb_len}" in H3_TIERS else "high_5s"
+                _fb = H3_TIERS[_fb_key]
+                _port = int(job["params"]["height"]) > int(job["params"]["width"])
+                _fw, _fh = (_fb["height"], _fb["width"]) if _port else (_fb["width"], _fb["height"])
+                job["params"]["h3_tier"] = _fb["key"]
+                job["params"]["h3_quality"] = _fb["quality"]
+                job["params"]["h3_length"] = _fb["length"]
+                job["params"]["h3_tier_label"] = _fb["label"]
+                job["params"]["width"] = _fw
+                job["params"]["height"] = _fh
+                job["params"]["frames"] = _fb["frames"]
+                job["params"]["h3_chain_windows"] = int(_fb.get("chain_windows") or 1)
+                job["params"]["h3_window_frames"] = int(_fb.get("window_frames") or _fb["frames"])
+                if not (f("h3_upscale", "") or "").strip():
+                    job["params"]["h3_upscale"] = h3_default_upscale_for_tier(_fb)
+                if not _h3_refs_on:
+                    _fb_tristep = False
+                    _fb_v13 = bool(_h3_v13)
+                    _fb_clean = bool(_h3_clean_sound)
+                    if (not _h3_turbo and not _h3_flex and not _h3_flex_turbo
+                            and not _h3_steps and _h3_tristep_want is not False and not _h3_v13_want):
+                        if h3_tristep_status()["available"]:
+                            _fb_tristep = True
+                            if mode_in not in ("a2v", "v2a"):
+                                _want_cs = H3_REVOICE_DEFAULT if _h3_clean_want is None else _h3_clean_want
+                                if _want_cs and h3_supports_revoice():
+                                    _ex = h3_revoice_extra_rows(
+                                        _fw, _fh,
+                                        keyframes=1 if mode_in in ("i2v", "keyframe", "extend") else 0,
+                                        history=mode_in == "extend",
+                                        reference=bool(_h3_reference) and mode_in in H3_REFERENCE_MODES)
+                                    if h3_revoice_fits(_fw, _fh, _fb["frames"], extra_rows=_ex)[0]:
+                                        _fb_clean = True
+                    elif (not _h3_turbo and not _h3_flex and not _h3_flex_turbo
+                          and not _h3_steps and not _h3_v13_off
+                          and mode_in in H3_V13_MODES and h3_v13_status()["available"]):
+                        _fb_v13 = True
+                    job["params"]["h3_tristep"] = _fb_tristep
+                    job["params"]["h3_v13"] = _fb_v13
+                    job["params"]["h3_clean_sound"] = _fb_clean
+                    job["params"]["steps"] = int(
+                        H3_TRISTEP_STEPS if _fb_tristep else
+                        H3_FLEX_STEPS if _h3_flex else
+                        int((h3_flex_turbo_spec() or {}).get("steps") or 0) if _h3_flex_turbo else
+                        H3_V13_STEPS if _fb_v13 else
+                        h3_turbo_steps() if _h3_turbo else (_h3_steps or _fb["steps"]))
+                job["params"]["h3_profile"] = "off"
+                if why != "opted_out":
+                    job["params"]["h3_profile_fallback"] = {
+                        "requested_tier": _h3_tier,
+                        "requested_quality": "high_720p",
+                        "code": why,
+                        "min_ram_gb": int(H3_FAST_HD_720_MIN_RAM_GB),
+                    }
+
+            if _h3_refs_on:
+                if _tier_cfg.get("quality") == "high_720p":
+                    _normalize_queued_720p_to_high("references")
+            elif _fh_720_fallback is not None:
+                # 720p requested on a Mac below 64 GB: fall back strictly to today's
+                # ordinary High path (never the Pro profile on High) and record why.
+                job["params"]["h3_profile"] = "off"
+                job["params"]["h3_profile_fallback"] = dict(_fh_720_fallback)
+            else:
+                _fh_prof_raw = (f("h3_profile", "") or "").strip().lower()
+                _fh_raw = (f("h3_fast_hd", "") or "").strip().lower()
+                _fh_prof_exact = (_fh_prof_raw in H3_PRO_PROFILE_IDS)
+                _fh_legacy_true = (_fh_raw in ("1", "true", "on", "yes"))
+                if _fh_prof_raw in ("0", "false", "off", "no") or _fh_raw in ("0", "false", "off", "no"):
+                    _fh_want = False
+                elif _fh_prof_exact or _fh_legacy_true:
+                    _fh_want = True
+                else:
+                    _fh_want = None
+                # Exact replay: ONLY h3_profile=hp1 or legacy h3_fast_hd=true mean this profile
+                # alongside h3_tristep=false; explicit off, empty, and Best stay what they were.
+                _fh_tri_want = (None if ((_fh_prof_exact or _fh_legacy_true) and not _h3_v13_want
+                                         and not _h3_turbo and not _h3_flex and not _h3_flex_turbo
+                                         and not _h3_steps)
+                                else _h3_tristep_want)
+                _fh_ok, _fh_why, _fh_info = resolve_h3_fast_hd(
+                    mode=mode_in,
+                    tier=_tier_cfg,
+                    width=int(job["params"]["width"]),
+                    height=int(job["params"]["height"]),
+                    frames=int(job["params"]["frames"]),
+                    chain_windows=int(job["params"]["h3_chain_windows"]),
+                    window_frames=int(job["params"]["h3_window_frames"]),
+                    refs_on=False,
+                    h3_reference=_h3_reference,
+                    h3_reference2=_h3_reference2,
+                    h3_reference3=_h3_reference3,
+                    tristep=_h3_tristep,
+                    tristep_want=_fh_tri_want,
+                    turbo=_h3_turbo,
+                    v13=_h3_v13,
+                    v13_want=_h3_v13_want,
+                    flex=_h3_flex,
+                    flex_turbo=_h3_flex_turbo,
+                    h3_steps=_h3_steps,
+                    fast_hd_want=_fh_want,
+                    at_queue=True,
+                )
+                if _fh_ok and _h3_profile_worker() is not None:
+                    job["params"]["h3_profile"] = str(_fh_info.get("profile") or H3_PRO_PROFILE_ID)
+                    if _tier_cfg.get("quality") == "high_720p":
+                        if not (f("h3_upscale", "") or "").strip():
+                            job["params"]["_h3_upscale_defaulted"] = True
+                        if _h3_clean_want is None:
+                            job["params"]["_h3_clean_sound_defaulted"] = True
+                elif _tier_cfg.get("quality") == "high_720p":
+                    _normalize_queued_720p_to_high(_fh_why if not _fh_ok else "pro_setup")
+                elif _fh_want is False:
+                    job["params"]["h3_profile"] = "off"
         # LTX-only post-processing has no meaning for an H3 render: the runner
         # writes its own muxed mp4 and none of the LTX helper knobs apply.
         # `h3_upscale` above carries the H3 export target instead.
@@ -47154,6 +47945,7 @@ _IMAGE_ENGINE_LABELS = {
     "h3image_draft_inline": "MiniMax-H3-Image (Draft, 4 MP)",
     "h3image_standard_inline": "MiniMax-H3-Image (Standard, 8 MP)",
     "h3image_high_inline": "MiniMax-H3-Image (High, 16 MP)",
+    "h3image_ultra_inline": "MiniMax-H3-Image (Ultra, 24 MP)",
     "ming_standard_inline": "Ming-Image 0.2 Design (Standard, 1 MP)",
     "ming_high_inline": "Ming-Image 0.2 Design (High, 4 MP)",
 }
@@ -47222,6 +48014,25 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0) -
     # non-commercial models whose screen must be accepted once. Not skippable
     # by PHOSPHENE_SKIP_PREFLIGHT - that switch is about RAM and disk.
     _raise_if_licence_missing(model_licences.licence_for_image_cfg(cfg))
+    if getattr(cfg, "kind", None) == "h3image" and (
+            getattr(cfg, "h3image_pro_profile", False)
+            or str(engine_override or "").lower() == "h3image_ultra_inline"
+            or float(getattr(cfg, "h3image_mp", 0) or 0) > agent_image_engine.H3IMAGE_FREE_MAX_MP):
+        # Ultra (24 MP) is Pro only and requires the Pro pack worker.
+        # Not skippable via PHOSPHENE_SKIP_PREFLIGHT.
+        if not bool(pro_status().get("active")):
+            raise RenderRefused(
+                "pro_required",
+                "MiniMax-H3-Image Ultra (24 MP) is part of Phosphene Pro. Pick High (16 MP), the largest "
+                "size on Free, or turn on Pro to make Ultra pictures.")
+        if _h3image_script().is_file() and not h3image_lowmem_supported():
+            raise RenderRefused(
+                "pack_missing",
+                "MiniMax-H3-Image Ultra (24 MP) needs the updated Hailuo H3 runner. Update Hailuo H3 and try again.")
+        if _h3image_ultra_script() is None:
+            raise RenderRefused(
+                "pro_setup",
+                "Update Pro to turn on Ultra (24 MP).")
     if (os.environ.get("PHOSPHENE_SKIP_PREFLIGHT") or "").strip() in ("1", "true", "yes"):
         push(f"[preflight] skipped via PHOSPHENE_SKIP_PREFLIGHT (engine={engine_override})")
         return
@@ -47293,8 +48104,19 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0) -
     # which Mac size can and what fits here; a Mac that could fit it but is
     # busy is told to close apps. Same slug, one-click breakdown either way.
     fits_mac, mac_gb = _image_engine_fit(need_gb)
+    _is_h3_ultra = (getattr(cfg, "kind", None) == "h3image" and (
+        getattr(cfg, "h3image_pro_profile", False)
+        or str(engine_override or "").lower() == "h3image_ultra_inline"))
+    if _is_h3_ultra:
+        mac_gb = max(mac_gb, int(H3IMAGE_ULTRA_MIN_RAM_GB))
+        if float(SYSTEM_RAM_GB or 0) < float(H3IMAGE_ULTRA_MIN_RAM_GB):
+            fits_mac = False
     label = _IMAGE_ENGINE_LABELS.get(engine_override, engine_override)
     if not fits_mac:
+        if _is_h3_ultra and float(SYSTEM_RAM_GB or 0) < float(H3IMAGE_ULTRA_MIN_RAM_GB):
+            raise RenderRefused(
+                "image_ram",
+                "Ultra needs a Mac with 24 GB or more for now.")
         # 4.19.10: "Pick Auto" was the advice even when Auto WAS this engine
         # (the saved Settings engine). Auto now drops to Klein on a small Mac
         # unless the render has references - say that instead.
@@ -47440,10 +48262,13 @@ def run_image_job_inner(job: dict) -> None:
     # Clear stale Pro execution receipts at image-job start (for example on
     # /queue/retry where params was copied from an earlier run) so a fallback
     # or failure never inherits a previous job's receipt.
-    for _k in ("pro_speedup_ran", "pro_fast_draft_ran"):
-        job.pop(_k, None)
-    for _k in ("pro_speedup", "pro_fast_draft_ran", "pro_profile"):
-        p.pop(_k, None)
+    def _clear_pro_receipt_state() -> None:
+        for _k in ("pro_speedup_ran", "pro_fast_draft_ran"):
+            job.pop(_k, None)
+        for _k in ("pro_speedup", "pro_fast_draft_ran", "pro_profile"):
+            p.pop(_k, None)
+
+    _clear_pro_receipt_state()
     prompt = (p.get("prompt") or "").strip()
     if not prompt:
         raise RuntimeError("image job: prompt required")
@@ -47615,6 +48440,8 @@ def run_image_job_inner(job: dict) -> None:
             on_log=lambda line: push(f"[image] {line}"),
             **({"install_env": _music_install_env()} if cfg.kind == "flux3" else {}),
         )
+    except PermissionError as _perm_exc:
+        raise RenderRefused("pro_setup" if pro_is_active() else "pro_required", str(_perm_exc)) from _perm_exc
     except Exception as _gen_exc:                                       # noqa: BLE001
         # Friendly message for the Ideogram 4 license gate: mflux 403s on the
         # weights download until the user accepts the (non-commercial) license
@@ -49682,7 +50509,8 @@ def _h3_mem_pair_words(need_gib, free_gib) -> tuple[str, str]:
     return need, free
 
 
-def h3_admission_check(cmd: list[str], env: dict | None, cwd: str | None = None) -> dict:
+def h3_admission_check(cmd: list[str], env: dict | None, cwd: str | None = None, *,
+                       stdin_json: str | None = None) -> dict:
     """Run the H3 runner with `--admission-only` and return its verdict:
     {verdict: ok|busy|cannot|unknown, need_gib, free_gib, mode, message}. Nothing
     loads; the runner exits 0 / 76 / 77 after printing one H3_ADMISSION line.
@@ -49692,6 +50520,7 @@ def h3_admission_check(cmd: list[str], env: dict | None, cwd: str | None = None)
     out = {"verdict": "unknown", "need_gib": None, "free_gib": None, "mode": "", "message": ""}
     try:
         res = subprocess.run(list(cmd) + ["--admission-only"], cwd=cwd, env=env,
+                             input=stdin_json,
                              capture_output=True, text=True, errors="replace",
                              timeout=120)
     except Exception:                                           # noqa: BLE001
@@ -49830,14 +50659,16 @@ def h3_smaller_fit(job: dict | None, cmd: list[str], env: dict | None,
     return None
 
 
-def h3_try_anyway(job: dict | None, cmd: list[str], env: dict, cwd: str | None = None) -> bool:
+def h3_try_anyway(job: dict | None, cmd: list[str], env: dict, cwd: str | None = None, *,
+                  stdin_json: str | None = None, low_memory: bool = False) -> bool:
     """The person pressed Try anyway on a memory refusal: when the runner would say
     "busy", tell it the memory it needs is free (H3_SIMULATE_AVAILABLE_GB) so it starts.
     "cannot" (the Mac can never hold it) is left alone: the run refuses in its own words.
     Returns True when the override was applied."""
-    if "--low-memory" not in cmd or not _h3_runner_has_flag("--admission-only"):
+    if ("--low-memory" not in cmd and not low_memory) or not _h3_runner_has_flag("--admission-only"):
         return False
-    check = h3_admission_check(cmd, env, cwd)
+    check = (h3_admission_check(cmd, env, cwd, stdin_json=stdin_json)
+             if stdin_json is not None else h3_admission_check(cmd, env, cwd))
     if check.get("verdict") != "busy" or check.get("need_gib") is None:
         return False
     env["H3_SIMULATE_AVAILABLE_GB"] = f"{float(check['need_gib']) + 0.25:.2f}"
@@ -49851,16 +50682,18 @@ def h3_try_anyway(job: dict | None, cmd: list[str], env: dict, cwd: str | None =
 
 
 def h3_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
-                   cwd: str | None = None, *, sleep=time.sleep, clock=time.time) -> None:
+                   cwd: str | None = None, *, sleep=time.sleep, clock=time.time,
+                   stdin_json: str | None = None, low_memory: bool = False) -> None:
     """Before an H3 render on the low-memory plan: wait while the runner says
     other apps hold the memory it needs, then refuse plainly (RenderRefused,
     memory_low). Returns at once when the render may start, when this Mac
     cannot make the clip at all (the run says so in its own words), and when
     the verdict is unknown."""
-    if "--low-memory" not in cmd or not _h3_runner_has_flag("--admission-only"):
+    if ("--low-memory" not in cmd and not low_memory) or not _h3_runner_has_flag("--admission-only"):
         return
     t0 = clock()
-    check = h3_admission_check(cmd, env, cwd)
+    check = (h3_admission_check(cmd, env, cwd, stdin_json=stdin_json)
+             if stdin_json is not None else h3_admission_check(cmd, env, cwd))
     if job is not None and check.get("mode") in MEM_MODES:
         job["mem_mode"] = check["mode"]
     if check["verdict"] != "busy":
@@ -49894,7 +50727,8 @@ def h3_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
                     + "Quit some apps and it starts by itself.")
             push(f"[h3] waiting for memory: {check['message'] or 'other apps hold it'}")
             sleep(H3_BUSY_POLL_S)
-            check = h3_admission_check(cmd, env, cwd)
+            check = (h3_admission_check(cmd, env, cwd, stdin_json=stdin_json)
+                     if stdin_json is not None else h3_admission_check(cmd, env, cwd))
             if job is not None and check.get("mode") in MEM_MODES:
                 job["mem_mode"] = check["mode"]
     finally:
@@ -49921,6 +50755,10 @@ def run_h3_job_inner(job: dict) -> None:
     """
     if job['params'].get('mode') == 'remake':
         return _remake_jobs.run(job)
+    p = job.get("params") or {}
+    mode = str(p.get("mode") or "t2v").strip().lower()
+    if p.get("h3_refs") and mode in h3_refs.MODES and h3_refs.prompt_missing(p.get("prompt", "")):
+        raise RenderRefused("h3_refs_prompt", h3_refs.PROMPT_REQUIRED)
     # ffmpeg pre-flight. The runner pipes raw RGB into `ffmpeg` from PATH and
     # the panel prepends its own ffmpeg dir — but when none of the ladder's
     # candidates exists that dir is the last-resort guess, and the render dies
@@ -50182,236 +51020,401 @@ def run_h3_job_inner(job: dict) -> None:
         label for _k, label in H3_REFS_INCOMPATIBLE_FLAGS
         if _refs_mode and bool(p.get(_k))
     ]
-    # ---- Turbo: the 4-step distillation LoRA -----------------------------
-    # make_job already gated this and pinned `steps`, but re-resolve the adapter
-    # HERE: the queue can sit for an hour and a job must not reach the runner
-    # with a --lora path that stopped resolving in the meantime.
-    turbo = bool(p.get("h3_turbo")) and not _refs_mode
-    if turbo and user_lora is not None and not h3_supports_lora_stack():
-        # ONE slot, two claimants (a runner that predates stacking). Both
-        # outcomes are stated out loud; neither is chosen for the user behind
-        # their back. A stacking runner takes both — see the argv below.
-        if lora_slot == "user":
-            turbo = False
-            p["h3_turbo"] = False
-            # make_job normally settles this before it stamps `steps`, so this
-            # branch only fires for a job queued by an older build or replayed
-            # from a sidecar. Give the step count back: `steps` is 4 right now
-            # because Turbo pinned it, and 4 sigma points without the 4-step
-            # adapter is a visibly under-denoised clip.
-            steps = int(p.get("h3_steps") or tier["steps"])
-            push(f"[h3] Turbo OFF for this render — you chose to spend the "
-                 f"adapter slot on {user_lora.name}. {H3_LORA_STACK_NOTE} "
-                 f"Rendering at this shape's own {steps} sigma points "
-                 f"({steps - 1} forwards).")
-        else:
-            raise RenderRefused(
-                "h3_lora_slots",
-                f"Turbo and the LoRA {user_lora.name} both want H3's single "
-                f"adapter slot — its runner's `--lora` takes one path, so they "
-                f"cannot both run. Turn Turbo off, or switch the LoRA control "
-                f"to 'Use my LoRA' to spend the slot on it instead (that drops "
-                f"Turbo and renders at this shape's own step count).")
+    # ---- Opaque H3 Pro profile (behind off switch): re-decided from live state ---
+    # Uses the exact same pack admission gate as queue time. Initial check uses
+    # the stat+ctime cache; the final uncached SHA-256 verification runs AFTER
+    # picture prep and h3_memory_hold, immediately before EACH Popen attempt
+    # (and again inside the sealed worker before expanding the recipe in-process).
+    _fh_ordinary_steps = steps
+    _fh_ordinary_flags = {
+        _k: p[_k] for _k in ("h3_tristep", "h3_v13", "h3_clean_sound", "h3_turbo", "h3_flex", "h3_flex_turbo")
+        if _k in p
+    }
+    _fh_prof_queued = p.get("h3_profile")
+    if _fh_prof_queued in H3_PRO_PROFILE_IDS:
+        _fh_queued_param: bool | None = True
+    elif _fh_prof_queued in ("off", "0", False):
+        _fh_queued_param = False
+    elif isinstance(p.get("h3_fast_hd"), bool):
+        _fh_queued_param = p.get("h3_fast_hd")
+    else:
+        _fh_queued_param = None
+    _fh_upscale_defaulted = bool(p.pop("_h3_upscale_defaulted", False))
+    _fh_clean_defaulted = bool(p.pop("_h3_clean_sound_defaulted", False))
+    _fh_fallback_raw = p.pop("h3_profile_fallback", None) or p.pop("h3_fast_hd_fallback", None)
+    fast_hd_fallback: dict | None = (
+        dict(_fh_fallback_raw)
+        if (h3_fast_hd_switch_on() and isinstance(_fh_fallback_raw, dict))
+        else None
+    )
+    fast_hd = False
+    active_h3_profile = H3_PRO_PROFILE_ID
+    _fh_banner_logged = False
+    profile_job_desc: dict | None = None
+    profile_stdin_json: str | None = None
+    _h3_lowmem_active = False
+    first_frame: Path | None = None
+    _pc = None
+    _decode_est = 0.0
+    _modeled_per_step = 0.0
+
+    def _normalize_720p_to_ordinary_high(re_fit_frame: bool = False) -> None:
+        """Any high_720p job that cannot run the fast path renders today's ordinary High
+        (1024x576 landscape / 576x1024 portrait) completely: geometry, speed adapters,
+        export defaults, params and (on late fallback) first-frame crop and prompt cache."""
+        nonlocal tier_key, tier, width, height, frames, window_frames, chain_windows, steps
+        nonlocal first_frame, _pc, _decode_est, _modeled_per_step
+        if tier.get("quality") != "high_720p":
+            return
+        _fb_len = str(tier.get("length") or "5s")
+        tier_key = f"high_{_fb_len}" if f"high_{_fb_len}" in H3_TIERS else "high_5s"
+        tier = H3_TIERS[tier_key]
+        _port = height > width
+        width, height = (tier["height"], tier["width"]) if _port else (tier["width"], tier["height"])
+        frames = int(tier["frames"])
+        chain_windows = int(tier.get("chain_windows") or 1)
+        window_frames = int(tier.get("window_frames") or frames)
+        p["h3_tier"] = tier["key"]
+        p["h3_quality"] = tier["quality"]
+        p["h3_length"] = tier["length"]
+        p["h3_tier_label"] = tier["label"]
+        p["width"] = width
+        p["height"] = height
+        p["frames"] = frames
+        p["h3_chain_windows"] = chain_windows
+        p["h3_window_frames"] = window_frames
+        if _fh_upscale_defaulted and p.get("h3_upscale") == "off":
+            p["h3_upscale"] = h3_default_upscale_for_tier(tier)
+        if (not _refs_mode
+                and not p.get("h3_turbo") and not p.get("h3_flex") and not p.get("h3_flex_turbo")
+                and not p.get("h3_v13") and int(p.get("h3_steps") or 0) == 0
+                and _fh_queued_param is not False):
+            if not p.get("h3_tristep") and h3_tristep_status()["available"]:
+                p["h3_tristep"] = True
+                if _fh_clean_defaulted and mode not in ("a2v", "v2a") and H3_REVOICE_DEFAULT and h3_supports_revoice():
+                    _ex = h3_revoice_extra_rows(
+                        width, height,
+                        keyframes=1 if mode in ("i2v", "keyframe", "extend") else 0,
+                        history=mode == "extend",
+                        reference=bool(p.get("h3_reference")) and mode in H3_REFERENCE_MODES)
+                    if h3_revoice_fits(width, height, window_frames, extra_rows=_ex)[0]:
+                        p["h3_clean_sound"] = True
+            elif not p.get("h3_tristep") and mode in H3_V13_MODES and h3_v13_status()["available"]:
+                p["h3_v13"] = True
+        steps = int(p.get("h3_steps") or tier["steps"])
+        p["steps"] = steps
+        if re_fit_frame:
+            if mode == "i2v":
+                _src_img = (p.get("image") or "").strip()
+                if _src_img and Path(_src_img).exists():
+                    first_frame = _h3_fit_first_frame(
+                        Path(_src_img), width, height, job["id"], _job_crop_focus(p))
+            if h3_supports_prompt_cache() and not refs_pictures:
+                _pc_new = h3_prompt_cache_path(_pc_prompt, first_frame)
+                if _pc_new is not None and _small is not None:
+                    _pc_new = h3_prompt_cache_path(_pc_prompt, first_frame, salt=h3_small_cache_salt(_small))
+                _pc = _pc_new
+            _decode_est = (H3_DECODE_SEC_PER_PX_FRAME * int(width) * int(height)
+                           * int(window_frames) * _hw_speed_factor("h3"))
+            _modeled_per_step = (_h3_forward_seconds(_h3_packed_rows(width, height, window_frames))
+                                 * _h3_speed_factor(chain_windows))
+
+    if h3_fast_hd_switch_on():
+        _fh_ok, _fh_why, _fh_info = resolve_h3_fast_hd(
+            mode=mode,
+            tier=tier,
+            width=width,
+            height=height,
+            frames=frames,
+            chain_windows=chain_windows,
+            window_frames=window_frames,
+            refs_on=_refs_mode,
+            h3_reference=str(p.get("h3_reference") or ""),
+            h3_reference2=str(p.get("h3_reference2") or ""),
+            h3_reference3=str(p.get("h3_reference3") or ""),
+            tristep=bool(p.get("h3_tristep")),
+            turbo=bool(p.get("h3_turbo")),
+            v13=bool(p.get("h3_v13")),
+            flex=bool(p.get("h3_flex")),
+            flex_turbo=bool(p.get("h3_flex_turbo")),
+            h3_steps=int(p.get("h3_steps") or 0),
+            fast_hd_queued=_fh_queued_param,
+            fresh=False,
+        )
+        if _fh_ok and _h3_profile_worker() is not None:
+            fast_hd = True
+            fast_hd_fallback = None
+            active_h3_profile = str(_fh_info.get("profile") or H3_PRO_PROFILE_ID)
+            p["h3_profile"] = active_h3_profile
+            p["h3_profile_ran"] = active_h3_profile
+            p["h3_tristep"] = False
+            p["h3_v13"] = False
+            p["h3_clean_sound"] = False
+        elif tier.get("quality") == "high_720p" and _fh_why not in ("switch_off", "opted_out"):
+            fast_hd_fallback = {
+                "requested_tier": tier_key,
+                "requested_quality": "high_720p",
+                "code": _fh_why if not _fh_ok else "pro_setup",
+                "min_ram_gb": int(H3_FAST_HD_720_MIN_RAM_GB),
+            }
+    if not fast_hd:
+        p.pop("h3_profile", None)
+        p.pop("h3_profile_ran", None)
+        p.pop("h3_fast_hd", None)
+        p.pop("h3_fast_hd_ran", None)
+        if tier.get("quality") == "high_720p":
+            _normalize_720p_to_ordinary_high(re_fit_frame=False)
+            if not h3_fast_hd_switch_on():
+                fast_hd_fallback = None
+            _fh_ordinary_steps = steps
+            _fh_ordinary_flags = {
+                _k: p[_k] for _k in ("h3_tristep", "h3_v13", "h3_clean_sound", "h3_turbo", "h3_flex", "h3_flex_turbo")
+                if _k in p
+            }
+    turbo = False
     turbo_paths: dict = {}
-    if turbo:
-        if not h3_supports_lora():
-            raise RuntimeError(
-                "Turbo needs `--lora` support: "
-                + _h3_runner_behind("--lora", paths["runner"],
-                                    "Or turn Turbo off."))
-        turbo_paths = h3_turbo_paths()
-        if not turbo_paths["files_ok"] and h3_speed_adapter_first_use("turbo"):
-            # First use: install_h3.js no longer builds the adapter. Fetch it
-            # now (same script, same bytes); a failure renders without Turbo
-            # at this shape's own step count and says why.
-            _ok, _why = _h3_fetch_adapter_for_render(job, push, "turbo")
+    tristep = False
+    tristep_paths: dict = {}
+    v13 = False
+    v13_paths: dict = {}
+    v13_shift = False
+    flex = False
+    flex_paths: dict = {}
+    flex_turbo = False
+    flex_turbo_paths: dict = {}
+    flex_turbo_spec: dict = {}
+
+    def _resolve_h3_speed_adapters() -> None:
+        nonlocal steps, turbo, turbo_paths, tristep, tristep_paths
+        nonlocal v13, v13_paths, v13_shift, flex, flex_paths
+        nonlocal flex_turbo, flex_turbo_paths, flex_turbo_spec
+        # ---- Turbo: the 4-step distillation LoRA -----------------------------
+        # make_job already gated this and pinned `steps`, but re-resolve the adapter
+        # HERE: the queue can sit for an hour and a job must not reach the runner
+        # with a --lora path that stopped resolving in the meantime.
+        turbo = bool(p.get("h3_turbo")) and not _refs_mode and not fast_hd
+        if turbo and user_lora is not None and not h3_supports_lora_stack():
+            # ONE slot, two claimants (a runner that predates stacking). Both
+            # outcomes are stated out loud; neither is chosen for the user behind
+            # their back. A stacking runner takes both — see the argv below.
+            if lora_slot == "user":
+                turbo = False
+                p["h3_turbo"] = False
+                # make_job normally settles this before it stamps `steps`, so this
+                # branch only fires for a job queued by an older build or replayed
+                # from a sidecar. Give the step count back: `steps` is 4 right now
+                # because Turbo pinned it, and 4 sigma points without the 4-step
+                # adapter is a visibly under-denoised clip.
+                steps = int(p.get("h3_steps") or tier["steps"])
+                push(f"[h3] Turbo OFF for this render — you chose to spend the "
+                     f"adapter slot on {user_lora.name}. {H3_LORA_STACK_NOTE} "
+                     f"Rendering at this shape's own {steps} sigma points "
+                     f"({steps - 1} forwards).")
+            else:
+                raise RenderRefused(
+                    "h3_lora_slots",
+                    f"Turbo and the LoRA {user_lora.name} both want H3's single "
+                    f"adapter slot — its runner's `--lora` takes one path, so they "
+                    f"cannot both run. Turn Turbo off, or switch the LoRA control "
+                    f"to 'Use my LoRA' to spend the slot on it instead (that drops "
+                    f"Turbo and renders at this shape's own step count).")
+        turbo_paths = {}
+        if turbo:
+            if not h3_supports_lora():
+                raise RuntimeError(
+                    "Turbo needs `--lora` support: "
+                    + _h3_runner_behind("--lora", paths["runner"],
+                                        "Or turn Turbo off."))
             turbo_paths = h3_turbo_paths()
-            if not (_ok and turbo_paths["files_ok"]):
+            if not turbo_paths["files_ok"] and h3_speed_adapter_first_use("turbo"):
+                # First use: install_h3.js no longer builds the adapter. Fetch it
+                # now (same script, same bytes); a failure renders without Turbo
+                # at this shape's own step count and says why.
+                _ok, _why = _h3_fetch_adapter_for_render(job, push, "turbo")
+                turbo_paths = h3_turbo_paths()
+                if not (_ok and turbo_paths["files_ok"]):
+                    turbo = False
+                    p["h3_turbo"] = False
+                    turbo_paths = {}
+                    steps = int(p.get("h3_steps") or tier["steps"])
+                    push(f"[h3] Turbo OFF for this render: its adapter could not be "
+                         f"downloaded ({_why or 'not on disk'}). Rendering at this "
+                         f"shape's own {steps} sigma points ({steps - 1} forwards); the "
+                         f"next Turbo render tries the download again.")
+            if turbo and not turbo_paths["files_ok"]:
+                raise RuntimeError(
+                    "Turbo's adapter isn't on disk: "
+                    + "; ".join(turbo_paths["missing"])
+                    + f". Expected under {turbo_paths['dir']} — turn Turbo off, or "
+                      f"install {H3_TURBO_V4_FILE} (or {H3_TURBO_LORA_FILE}, or the safe "
+                      f"folded v0.1 fallback) under {turbo_paths['dir']}.")
+            if turbo and h3_turbo_adaln_state(turbo_paths) == "no_embedder":
+                # An adapter downloaded before the adaLN companion came back.
+                # ~60 MB, once: a failure is remembered (retried after a cooldown
+                # or from the Turbo install button), and the render runs without
+                # the pairs, which the dispatch log below says out loud. The fetch
+                # runs as a tracked process group, so Stop ends it — and a Stop
+                # that lands during it ends the JOB, not just the download.
+                _h3_turbo_fetch_embedder(
+                    turbo_paths["dir"], push,
+                    runner=lambda cmd, **kw: run_tracked_subprocess(
+                        cmd, pgid_key="h3_pgid", label="the Turbo companion download",
+                        job=job, **{**kw, "timeout": 300}))
+                _raise_if_cancelled(job, "the H3 render")
+                turbo_paths = h3_turbo_paths()
+            if turbo:
+                steps = h3_turbo_steps(turbo_paths)
+
+        # ---- Speed "Fast": TaoMate 3-step adapter + its sigma ladder ----------
+        # make_job resolved it; re-check here for the same reason as Turbo (a
+        # queued job outlives the file), and keep the two adapters exclusive even
+        # for a hand-edited queue entry.
+        tristep = bool(p.get("h3_tristep")) and not _refs_mode and not fast_hd
+        tristep_paths = {}
+        if tristep and not h3_cell_takes_tristep(tier):
+            tristep = False
+            p["h3_tristep"] = False
+            push(f"[h3] Fast (3 steps) runs on Draft, Standard and High — "
+                 f"{tier['label']} renders at Best.")
+        if tristep:
+            if turbo:
                 turbo = False
                 p["h3_turbo"] = False
                 turbo_paths = {}
-                steps = int(p.get("h3_steps") or tier["steps"])
-                push(f"[h3] Turbo OFF for this render: its adapter could not be "
-                     f"downloaded ({_why or 'not on disk'}). Rendering at this "
-                     f"shape's own {steps} sigma points ({steps - 1} forwards); the "
-                     f"next Turbo render tries the download again.")
-        if turbo and not turbo_paths["files_ok"]:
-            raise RuntimeError(
-                "Turbo's adapter isn't on disk: "
-                + "; ".join(turbo_paths["missing"])
-                + f". Expected under {turbo_paths['dir']} — turn Turbo off, or "
-                  f"install {H3_TURBO_V4_FILE} (or {H3_TURBO_LORA_FILE}, or the safe "
-                  f"folded v0.1 fallback) under {turbo_paths['dir']}.")
-        if turbo and h3_turbo_adaln_state(turbo_paths) == "no_embedder":
-            # An adapter downloaded before the adaLN companion came back.
-            # ~60 MB, once: a failure is remembered (retried after a cooldown
-            # or from the Turbo install button), and the render runs without
-            # the pairs, which the dispatch log below says out loud. The fetch
-            # runs as a tracked process group, so Stop ends it — and a Stop
-            # that lands during it ends the JOB, not just the download.
-            _h3_turbo_fetch_embedder(
-                turbo_paths["dir"], push,
-                runner=lambda cmd, **kw: run_tracked_subprocess(
-                    cmd, pgid_key="h3_pgid", label="the Turbo companion download",
-                    job=job, **{**kw, "timeout": 300}))
-            _raise_if_cancelled(job, "the H3 render")
-            turbo_paths = h3_turbo_paths()
+                push("[h3] Turbo is not stacked on Fast (3 steps) — Turbo off.")
+            if not h3_supports_sigma_subset():
+                raise RuntimeError(
+                    "Fast (3 steps) needs `--sigma-subset`: "
+                    + _h3_runner_behind("--sigma-subset", paths["runner"],
+                                        "Or pick Best under Speed."))
+            tristep_paths = h3_tristep_paths()
+            if not tristep_paths["files_ok"]:
+                raise RuntimeError(
+                    "Fast's 3-step adapter isn't on disk: "
+                    + "; ".join(tristep_paths["missing"])
+                    + f". Expected under {tristep_paths['dir']} — pick Best under "
+                      f"Speed, or click Fast to install it (180 MB).")
+            steps = H3_TRISTEP_STEPS
+        # Both speed adapters store their qkv rows in the ComfyUI order; the runner
+        # gets the per-head copy (h3_speed_adapter_for_runner). User LoRAs take
+        # the same per-file decision where their --lora is built, below.
         if turbo:
-            steps = h3_turbo_steps(turbo_paths)
+            turbo_paths = h3_speed_adapter_for_runner(turbo_paths, push)
+        if tristep:
+            tristep_paths = h3_speed_adapter_for_runner(tristep_paths, push)
 
-    # ---- Speed "Fast": TaoMate 3-step adapter + its sigma ladder ----------
-    # make_job resolved it; re-check here for the same reason as Turbo (a
-    # queued job outlives the file), and keep the two adapters exclusive even
-    # for a hand-edited queue entry.
-    tristep = bool(p.get("h3_tristep")) and not _refs_mode
-    tristep_paths: dict = {}
-    if tristep and not h3_cell_takes_tristep(tier):
-        tristep = False
-        p["h3_tristep"] = False
-        push(f"[h3] Fast (3 steps) runs on Draft, Standard and High — "
-             f"{tier['label']} renders at Best.")
-    if tristep:
-        if turbo:
-            turbo = False
-            p["h3_turbo"] = False
-            turbo_paths = {}
-            push("[h3] Turbo is not stacked on Fast (3 steps) — Turbo off.")
-        if not h3_supports_sigma_subset():
-            raise RuntimeError(
-                "Fast (3 steps) needs `--sigma-subset`: "
-                + _h3_runner_behind("--sigma-subset", paths["runner"],
-                                    "Or pick Best under Speed."))
-        tristep_paths = h3_tristep_paths()
-        if not tristep_paths["files_ok"]:
-            raise RuntimeError(
-                "Fast's 3-step adapter isn't on disk: "
-                + "; ".join(tristep_paths["missing"])
-                + f". Expected under {tristep_paths['dir']} — pick Best under "
-                  f"Speed, or click Fast to install it (180 MB).")
-        steps = H3_TRISTEP_STEPS
-    # Both speed adapters store their qkv rows in the ComfyUI order; the runner
-    # gets the per-head copy (h3_speed_adapter_for_runner). User LoRAs take
-    # the same per-file decision where their --lora is built, below.
-    if turbo:
-        turbo_paths = h3_speed_adapter_for_runner(turbo_paths, push)
-    if tristep:
-        tristep_paths = h3_speed_adapter_for_runner(tristep_paths, push)
-
-    # ---- Best at High: lightx2v v1.3 (6 forwards, video shift 6) ----------
-    # make_job resolved it; re-check here (a queued job outlives the file, a
-    # hand-edited queue entry can carry anything) and never stack it.
-    v13 = bool(p.get("h3_v13")) and not _refs_mode
-    v13_paths: dict = {}
-    if v13 and (tristep or turbo or not h3_cell_takes_v13(tier)
-                or mode not in H3_V13_MODES):
-        v13 = False
-        p["h3_v13"] = False
-        if not (tristep or turbo):
-            steps = int(p.get("h3_steps") or tier["steps"])
-        push(f"[h3] {H3_V13_NAME} runs on Best at High (Text and Image) - "
-             f"this render keeps its own sampler.")
-    v13_shift = False
-    if v13:
-        if not h3_supports_v13():
-            raise RuntimeError(
-                f"{H3_V13_NAME} needs a runner that stacks adapters: "
-                + _h3_runner_behind(H3_LORA_STACK_MARKER, paths["runner"],
-                                    "Or pin a Steps count under Best."))
-        v13_shift = h3_supports_video_shift()
-        if not v13_shift:
-            push(f"[h3] {H3_V13_NAME} at video shift 12 - this runner has no "
-                 f"--video-shift yet (shift {H3_V13_VIDEO_SHIFT} after an H3 runner update).")
-        v13_paths = h3_v13_paths()
-        if not v13_paths["files_ok"] and h3_speed_adapter_first_use("v13"):
-            # First use: install_h3.js no longer builds v1.3. Fetch it now
-            # (fetch_h3_v13.py, same bytes); a failure renders Best on its own
-            # sampler and says why - this render is still a valid Best.
-            _ok, _why = _h3_fetch_adapter_for_render(job, push, "v13")
-            v13_paths = h3_v13_paths()
-            if not (_ok and v13_paths["files_ok"]):
-                v13 = False
-                p["h3_v13"] = False
-                v13_paths = {}
+        # ---- Best at High: lightx2v v1.3 (6 forwards, video shift 6) ----------
+        # make_job resolved it; re-check here (a queued job outlives the file, a
+        # hand-edited queue entry can carry anything) and never stack it.
+        v13 = bool(p.get("h3_v13")) and not _refs_mode and not fast_hd
+        v13_paths = {}
+        if v13 and (tristep or turbo or not h3_cell_takes_v13(tier)
+                    or mode not in H3_V13_MODES):
+            v13 = False
+            p["h3_v13"] = False
+            if not (tristep or turbo):
                 steps = int(p.get("h3_steps") or tier["steps"])
-                push(f"[h3] {H3_V13_NAME} could not be downloaded ({_why or 'not on disk'}) - "
-                     f"rendering Best on its own {steps} sigma points ({steps - 1} forwards); "
-                     f"the next Best at High render tries the download again.")
-        if v13 and not v13_paths["files_ok"]:
-            raise RuntimeError(
-                f"The {H3_V13_NAME} adapter isn't on disk: "
-                + "; ".join(v13_paths["missing"])
-                + f". Expected under {v13_paths['dir']} - pin a Steps count "
-                  f"under Best, or get it from the Speed row.")
+            push(f"[h3] {H3_V13_NAME} runs on Best at High (Text and Image) - "
+                 f"this render keeps its own sampler.")
+        v13_shift = False
         if v13:
-            steps = H3_V13_STEPS
+            if not h3_supports_v13():
+                raise RuntimeError(
+                    f"{H3_V13_NAME} needs a runner that stacks adapters: "
+                    + _h3_runner_behind(H3_LORA_STACK_MARKER, paths["runner"],
+                                        "Or pin a Steps count under Best."))
+            v13_shift = h3_supports_video_shift()
+            if not v13_shift:
+                push(f"[h3] {H3_V13_NAME} at video shift 12 - this runner has no "
+                     f"--video-shift yet (shift {H3_V13_VIDEO_SHIFT} after an H3 runner update).")
+            v13_paths = h3_v13_paths()
+            if not v13_paths["files_ok"] and h3_speed_adapter_first_use("v13"):
+                # First use: install_h3.js no longer builds v1.3. Fetch it now
+                # (fetch_h3_v13.py, same bytes); a failure renders Best on its own
+                # sampler and says why - this render is still a valid Best.
+                _ok, _why = _h3_fetch_adapter_for_render(job, push, "v13")
+                v13_paths = h3_v13_paths()
+                if not (_ok and v13_paths["files_ok"]):
+                    v13 = False
+                    p["h3_v13"] = False
+                    v13_paths = {}
+                    steps = int(p.get("h3_steps") or tier["steps"])
+                    push(f"[h3] {H3_V13_NAME} could not be downloaded ({_why or 'not on disk'}) - "
+                         f"rendering Best on its own {steps} sigma points ({steps - 1} forwards); "
+                         f"the next Best at High render tries the download again.")
+            if v13 and not v13_paths["files_ok"]:
+                raise RuntimeError(
+                    f"The {H3_V13_NAME} adapter isn't on disk: "
+                    + "; ".join(v13_paths["missing"])
+                    + f". Expected under {v13_paths['dir']} - pin a Steps count "
+                      f"under Best, or get it from the Speed row.")
+            if v13:
+                steps = H3_V13_STEPS
 
-    # ---- Pika H3 Flex (6 forwards, re-noise sampler) ----------------------
-    # Pika H3 Flex running natively on Apple Silicon (MLX). make_job resolved
-    # it; re-check here (a queued job outlives the file) and never stack it
-    # with another step-distillation adapter.
-    flex = bool(p.get("h3_flex")) and not _refs_mode
-    flex_paths: dict = {}
-    # H3 Flex Turbo (Pro): its own LoRA and step ladder; re-checked here (a
-    # queued job outlives a licence and a file).
-    flex_turbo = bool(p.get("h3_flex_turbo")) and not _refs_mode
-    flex_turbo_paths: dict = {}
-    flex_turbo_spec: dict = {}
-    if flex_turbo and (tristep or turbo or v13 or flex or not h3_cell_takes_flex(tier)
-                       or mode not in H3_FLEX_MODES):
-        flex_turbo = False
-        p["h3_flex_turbo"] = False
-        push(f"[h3] {H3_FLEX_TURBO_NAME} runs on Text and Image, alone - "
-             f"this render keeps its own sampler.")
-    if flex_turbo:
-        if not h3_flex_turbo_allowed():
-            if pro_is_active():
-                raise RuntimeError("Getting Pro ready on this Studio. Try again once setup finishes.")
-            raise RuntimeError(f"{H3_FLEX_TURBO_NAME} is part of Phosphene Pro, and Pro is not "
-                               "active on this Mac. Pick H3 Flex, Fast or Best.")
-        if not h3_supports_flex_turbo():
-            raise RuntimeError(
-                f"{H3_FLEX_TURBO_NAME} needs a newer H3 runner: "
-                + _h3_runner_behind(str(((h3_flex_turbo_spec() or {}).get("needs") or ["--lora"])[-1]),
-                                    paths["runner"], "Or pick H3 Flex, Fast or Best."))
-        flex_turbo_paths = h3_flex_turbo_paths()
-        if not flex_turbo_paths["files_ok"]:
-            raise RuntimeError(
-                f"The {H3_FLEX_TURBO_NAME} LoRA isn't on disk: "
-                + "; ".join(flex_turbo_paths["missing"])
-                + f". Expected under {flex_turbo_paths['dir']} - pick H3 Flex Turbo "
-                  f"again in the engine picker to download it.")
-        flex_turbo_spec = h3_flex_turbo_spec() or {}
-        steps = int(flex_turbo_spec.get("steps") or 0)
-        push(f"[h3] {H3_FLEX_TURBO_NAME}: the faster Pika H3 Flex, running natively on Apple "
-             f"Silicon (MLX). Powered by MiniMax H3. {h3_flex_turbo_credit(flex_turbo_spec or None)}")
-    if flex and (tristep or turbo or v13 or not h3_cell_takes_flex(tier)
-                 or mode not in H3_FLEX_MODES):
-        flex = False
-        p["h3_flex"] = False
-        push(f"[h3] {H3_FLEX_NAME} runs on Text and Image, alone - "
-             f"this render keeps its own sampler.")
-    if flex:
-        if not h3_supports_flex():
-            raise RuntimeError(
-                f"{H3_FLEX_NAME} needs the runner's six-step sampler: "
-                + _h3_runner_behind(H3_FLEX_RUNNER_FLAG, paths["runner"],
-                                    "Or pick Fast or Best under Speed."))
-        flex_paths = h3_flex_paths()
-        if not flex_paths["files_ok"]:
-            raise RuntimeError(
-                f"The {H3_FLEX_NAME} adapter isn't on disk: "
-                + "; ".join(flex_paths["missing"])
-                + f". Expected under {flex_paths['dir']} - pick Fast or Best "
-                  f"under Speed, or get it from the Speed row.")
-        steps = H3_FLEX_STEPS
-        push(f"[h3] {H3_FLEX_NAME}: Pika Labs' six-step H3 student, running "
-             f"natively on Apple Silicon (MLX). Powered by MiniMax H3.")
+        # ---- Pika H3 Flex (6 forwards, re-noise sampler) ----------------------
+        # Pika H3 Flex running natively on Apple Silicon (MLX). make_job resolved
+        # it; re-check here (a queued job outlives the file) and never stack it
+        # with another step-distillation adapter.
+        flex = bool(p.get("h3_flex")) and not _refs_mode and not fast_hd
+        flex_paths = {}
+        # H3 Flex Turbo: its own LoRA and step ladder; re-checked here (a
+        # queued job outlives a file).
+        flex_turbo = bool(p.get("h3_flex_turbo")) and not _refs_mode and not fast_hd
+        flex_turbo_paths = {}
+        flex_turbo_spec = {}
+        if flex_turbo and (tristep or turbo or v13 or flex or not h3_cell_takes_flex(tier)
+                           or mode not in H3_FLEX_MODES):
+            flex_turbo = False
+            p["h3_flex_turbo"] = False
+            push(f"[h3] {H3_FLEX_TURBO_NAME} runs on Text and Image, alone - "
+                 f"this render keeps its own sampler.")
+        if flex_turbo:
+            if not h3_supports_flex_turbo():
+                raise RuntimeError(
+                    f"{H3_FLEX_TURBO_NAME} needs a newer H3 runner: "
+                    + _h3_runner_behind(str(((h3_flex_turbo_spec() or {}).get("needs") or ["--lora"])[-1]),
+                                        paths["runner"], "Or pick H3 Flex, Fast or Best."))
+            flex_turbo_paths = h3_flex_turbo_paths()
+            if not flex_turbo_paths["files_ok"]:
+                raise RuntimeError(
+                    f"The {H3_FLEX_TURBO_NAME} LoRA isn't on disk: "
+                    + "; ".join(flex_turbo_paths["missing"])
+                    + f". Expected under {flex_turbo_paths['dir']} - pick H3 Flex Turbo "
+                      f"again in the engine picker to download it.")
+            flex_turbo_spec = h3_flex_turbo_spec() or {}
+            steps = int(flex_turbo_spec.get("steps") or 0)
+            push(f"[h3] {H3_FLEX_TURBO_NAME}: the faster Pika H3 Flex, running natively on Apple "
+                 f"Silicon (MLX). Powered by MiniMax H3. {h3_flex_turbo_credit(flex_turbo_spec or None)}")
+        if flex and (tristep or turbo or v13 or not h3_cell_takes_flex(tier)
+                     or mode not in H3_FLEX_MODES):
+            flex = False
+            p["h3_flex"] = False
+            push(f"[h3] {H3_FLEX_NAME} runs on Text and Image, alone - "
+                 f"this render keeps its own sampler.")
+        if flex:
+            if not h3_supports_flex():
+                raise RuntimeError(
+                    f"{H3_FLEX_NAME} needs the runner's six-step sampler: "
+                    + _h3_runner_behind(H3_FLEX_RUNNER_FLAG, paths["runner"],
+                                        "Or pick Fast or Best under Speed."))
+            flex_paths = h3_flex_paths()
+            if not flex_paths["files_ok"]:
+                raise RuntimeError(
+                    f"The {H3_FLEX_NAME} adapter isn't on disk: "
+                    + "; ".join(flex_paths["missing"])
+                    + f". Expected under {flex_paths['dir']} - pick Fast or Best "
+                      f"under Speed, or get it from the Speed row.")
+            steps = H3_FLEX_STEPS
+            push(f"[h3] {H3_FLEX_NAME}: Pika Labs' six-step H3 student, running "
+                 f"natively on Apple Silicon (MLX). Powered by MiniMax H3.")
+
+    _resolve_h3_speed_adapters()
 
     # First-frame conditioning (Image mode). The flag landed on the runner
     # after the first public branch, so probe the INSTALLED script rather than
     # assuming; an older pack renders Text fine and must fail here with a
     # readable message instead of an argparse error 30 s in.
-    first_frame: Path | None = None
+    first_frame = None
     if mode == "i2v":
         src = (p.get("image") or "").strip()
         if not src or not Path(src).exists():
@@ -50610,9 +51613,13 @@ def run_h3_job_inner(job: dict) -> None:
             push(f"[h3] {h3_refs.NAME} runs on its own sampler - ignoring "
                  f"{', '.join(_refs_ignored)} for this clip.")
             p["h3_refs_ignored"] = list(_refs_ignored)
-        tristep = turbo = v13 = flex = flex_turbo = False
+        tristep = turbo = v13 = flex = flex_turbo = fast_hd = False
         user_lora = None
         p["h3_tristep"] = p["h3_turbo"] = p["h3_v13"] = p["h3_flex"] = p["h3_flex_turbo"] = False
+        p.pop("h3_profile", None)
+        p.pop("h3_profile_ran", None)
+        p.pop("h3_fast_hd", None)
+        p.pop("h3_fast_hd_ran", None)
         p["h3_clean_sound"] = False
         steps = int(refs_spec["steps"])
     p["h3_refs_used"] = [str(x) for x in refs_pictures]
@@ -50629,90 +51636,50 @@ def run_h3_job_inner(job: dict) -> None:
         _draft_spec, _draft_paths = h3_drafts_active()
         if not _draft_paths["files_ok"]:
             raise RuntimeError(
-                f"The Pro drafts need their add-on first (about {h3_drafts.download_gb(_draft_spec):g} GB, "
+                f"Fast draft and Ultra-fast draft need their add-on first (about {h3_drafts.download_gb(_draft_spec):g} GB, "
                 "one time): click Fast draft or Ultra-fast draft under Quality to get it.")
         if user_lora is not None:
             push(f"[h3] {tier['quality_label']} runs without LoRAs - ignoring them for this draft.")
-        tristep = turbo = v13 = flex = flex_turbo = False
+        tristep = turbo = v13 = flex = flex_turbo = fast_hd = False
         user_lora = None
         p["h3_tristep"] = p["h3_turbo"] = p["h3_v13"] = p["h3_flex"] = p["h3_flex_turbo"] = False
+        p.pop("h3_profile", None)
+        p.pop("h3_profile_ran", None)
+        p.pop("h3_fast_hd", None)
+        p.pop("h3_fast_hd_ran", None)
         p["h3_clean_sound"] = False
         steps = 3
 
-    cmd = [
-        # caffeinate keeps the Mac awake for the whole render; being the
-        # process-group leader means /stop's killpg takes both down together.
-        *hostinfo.keep_awake_prefix(),
-        str(paths["python"]), str(paths["runner"]),
-    ]
-    if refs_pictures:
-        # References: a small Studio wrapper sizes each picture the way the reference adapter
-        # was distilled, then runs the same pinned runner (the engine checkout is untouched).
-        cmd[-1:] = [str(ROOT / "scripts" / "h3_refs_run.py"), str(H3_ROOT), str(width), str(height)]
-        if p.get("voice_route") == "h3_reference":
-            from voices import VoiceLibrary
-            _voice_sample = Path(p.get("voice_sample") or VoiceLibrary(STATE_DIR).sample(p["voice_id"]))
-            if len(refs_pictures) > 2:
-                raise RuntimeError("A voice and pictures can use three references in total.")
-            cmd[-4:] = [str(ROOT / "scripts" / "h3_voice_run.py"), str(H3_ROOT),
-                        str(width), str(height), "--voice", str(_voice_sample)]
-    if _pro_draft:
-        cmd[-2:] = h3_drafts.runner_argv(paths["python"], ROOT, H3_ROOT, _draft_paths, _draft_spec)
-        push(f"[h3] {tier['quality_label']}: a quick two-step look with its own small decoder, "
-             "on the same Hailuo H3 model. Powered by MiniMax H3.")
-
-    # The positional prompt and `--chain-prompts` are MUTUALLY EXCLUSIVE on the
-    # runner ("with both, which one a window should use is a guess"), so the
-    # positional argument is dropped entirely on the shot-list path. Everything
-    # else about the argv is identical.
-    if chain_prompts_path is None:
-        cmd.append(prompt)
     # Hailuo H3 small pack (h3_pack_choice): the Q6 video model and the Gemma text
     # adapter through scripts/h3_small/run.py. The full path below is unchanged.
     _pack_kind = h3_pack_choice()
     _small = h3_pack_state(_pack_kind) if _pack_kind in ("small", "q4") else None
+    if fast_hd and _small is not None:
+        fast_hd = False
+        p.pop("h3_profile", None)
+        p.pop("h3_profile_ran", None)
+        steps = _fh_ordinary_steps
+        for _k in ("h3_tristep", "h3_v13", "h3_clean_sound", "h3_turbo", "h3_flex", "h3_flex_turbo"):
+            if _k in _fh_ordinary_flags:
+                p[_k] = _fh_ordinary_flags[_k]
+            else:
+                p.pop(_k, None)
+        if tier.get("quality") == "high_720p":
+            fast_hd_fallback = {
+                "requested_tier": tier_key,
+                "requested_quality": "high_720p",
+                "code": "pack_incompatible",
+                "min_ram_gb": int(H3_FAST_HD_720_MIN_RAM_GB),
+            }
+            _normalize_720p_to_ordinary_high(re_fit_frame=True)
+        _resolve_h3_speed_adapters()
     if _small is not None:
         _dit_kind, _dit_q8 = "q6", Path(_small["dit"])
     else:
         _dit_kind, _dit_q8 = h3_dit_choice()
-    if _dit_kind == "bf16" and \
-            str(get_settings().get("h3_dit") or "auto").strip().lower() != "bf16":
-        # AUTO wanted the compact engine and there is none on disk. Installs
-        # made before v4.8.0 never built the Q8 pack on 64 GB+ Macs, and
-        # Update ships code, not weights — so "I updated but the memory is
-        # the same" is exactly this line's job to explain, in the log the
-        # user actually reads, at the moment it matters.
-        push("H3 is rendering with the FULL bf16 engine (~39-48 GB resident): "
-             "the compact Q8 engine is not built on this install. Re-run the "
-             "H3 engine Install (safe to repeat, ~5 min) to build it and "
-             "halve H3's memory.")
-    if _dit_kind == "q8" and paths["dit"] is None and \
-            str(get_settings().get("h3_dit") or "auto").strip().lower() == "bf16":
-        push("H3: Settings asks for the full bf16 engine, but its 41 GB source is not on "
-             "this Mac (it was removed to free space after the compact engine was built) "
-             "— rendering with the compact Q8 engine. Settings → Hailuo H3 can download it again.")
-    elif _dit_kind == "q8" and \
-            str(get_settings().get("h3_dit") or "auto").strip().lower() == "bf16":
-        push(f"H3: Settings asks for the full bf16 engine, but this Mac reports "
-             f"{SYSTEM_RAM_GB:.0f} GB and the full engine needs {H3_MIN_RAM_GB:.0f} GB "
-             "— rendering with the compact Q8 engine instead.")
     _dit_path = _dit_q8 if (_dit_kind in ("q8", "q6") and _dit_q8 is not None) else paths["dit"]
     if refs_pictures:
         _dit_path = refs_paths["pack"]
-    cmd += [
-        "--dit", str(_dit_path),
-        "--compact-root", str(paths["compact_root"]),
-        "--text-config", str(paths["text_config"]),
-        "-o", str(out_path),
-        "--metrics", str(metrics_path),
-        # Per-WINDOW frame count. Identical to `frames` on every single-pass
-        # tier; on a chained tier it is the 5 s window the chain repeats.
-        "--frames", str(window_frames),
-        "--height", str(height),
-        "--width", str(width),
-        "--steps", str(steps),
-        "--seed", str(seed),
-    ]
     # Codec, frozen for this job: the runner's own encode is what a Native /
     # Off / ×2 delivery ships, so it gets the configured CRF, and the sidecar
     # records what the encoder actually used (the runner always writes
@@ -50730,41 +51697,9 @@ def run_h3_job_inner(job: dict) -> None:
     # issue #48) — so ask for it lossless and encode the new part once.
     h3_extend_lossless = mode == "extend" and _h3_runner_has_flag("--crf")
     if h3_extend_lossless:
-        cmd += ["--crf", "0"]
         native_codec["crf"] = str(_native_crf)      # what the splice encodes at
     elif _native_crf != 18 and _h3_runner_has_flag("--crf"):
-        cmd += ["--crf", str(_native_crf)]
         native_codec["crf"] = str(_native_crf)
-    if mode == "extend":
-        # New windows after the source; --extend-frames trims the last one.
-        cmd += ["--chain-windows", str(chain_windows)]
-    elif mode in ("v2a", "a2v"):
-        pass            # the media plan carries this shape's own window flags
-    elif chain_windows > 1:
-        # Window chaining: each window after the first is conditioned on its
-        # predecessor's last decoded frame, and --chain-total-frames trims the
-        # stitched clip to the tier's delivered length. The audio cross-fade
-        # defaults to one frame (the chain's real overlap) in the runner.
-        cmd += ["--chain-windows", str(chain_windows),
-                "--chain-total-frames", str(frames)]
-        if chain_prompts_path is not None:
-            cmd += ["--chain-prompts", str(chain_prompts_path)]
-    if first_frame is not None:
-        cmd += ["--first-frame", str(first_frame)]
-    cmd += mode_argv
-    if context_frames:
-        cmd += ["--chain-context-frames", str(context_frames)]
-        if mode != "v2a" and _h3_runner_has_flag("--seam-colour-frames"):
-            cmd += ["--seam-colour-frames", str(H3_SEAM_COLOUR_FRAMES)]
-    # Skip the 26 GB text encoder when this exact prompt+first-frame has been
-    # encoded before. On the Q8 path that phase IS the run peak (25.71 GiB vs
-    # 21.28-24.68 GiB for denoise), so a hit lowers the ceiling as well as
-    # saving the 7-8 s. On bf16 the ceiling stays the DiT and only the seconds
-    # come back. Read-through: the runner writes the entry on a miss.
-    if h3_supports_memory_limits():
-        _mem_gb, _wired_gb = h3_memory_budget()
-        if _mem_gb > 0:
-            cmd += ["--memory-gb", str(_mem_gb), "--wired-gb", str(_wired_gb)]
     # Low-memory plan (8 Nov 2026; H75, 23 Nov 2026: extended to 64 GB+ Macs on
     # sharded Q8/References packs): "auto" keeps today's all-in-memory path
     # whenever the Mac has the room (byte-identical output, zero overhead),
@@ -50773,11 +51708,6 @@ def run_h3_job_inner(job: dict) -> None:
     # Single-file bf16 checkpoints stay off --low-memory because
     # memory_plan.checkpoint_sizes only reads sharded directories.
     _h3_lowmem_streamable = bool(_dit_kind in ("q8", "q6") or refs_pictures)
-    # Not on a Pro draft: its add-on replaces whole layers that a streamed model would overwrite;
-    # the drafts are only offered where the model fits in memory (h3_drafts.MIN_RAM_GB).
-    if ((SYSTEM_RAM_GB < H3_MIN_RAM_GB or _h3_lowmem_streamable)
-            and not _pro_draft and _h3_runner_has_flag("--low-memory")):
-        cmd += ["--low-memory", "auto"]
     # The runner checks a cache entry against the prompt IT encodes: the
     # positional prompt, or window 1's prompt on the shot-list path (it turns
     # the cache off for later windows). Keying on the run's prompt while the
@@ -50798,202 +51728,457 @@ def run_h3_job_inner(job: dict) -> None:
             h3_prune_prompt_cache()
         except Exception:                                            # noqa: BLE001
             pass
-        cmd += ["--prompt-cache", str(_pc)]
-    # ---- Fast draft decode (TAE) --------------------------------------------
-    # H3's video decoder is a 36-layer ViT and it is the single largest FIXED
-    # cost in a render: 88 s of a 501 s clip, 77% of everything that is not
-    # denoising. madebyollin's TAE replaces it for DRAFTS only and takes a
-    # 640x384 5 s draft from ~5 min to ~66 s end to end.
-    #
-    # Gated three ways, deliberately: the tier must be a Draft (the quality
-    # whose own blurb already says faces and fine detail resolve at Standard
-    # and High), the installed runner must carry the flag, and the weight must
-    # be on disk. Any one missing and the render takes the untouched full-VAE
-    # path — which is also the ONLY path a non-Draft tier can take, so no
-    # delivery render can silently pick up a draft decoder.
-    tae_used = False
-    _tae = None
-    # NOT on a Fast draft: its owner-approved look is the full VAE
-    # decode, and it is the clip an Upscale & Face Fix pass starts from.
-    # Also NOT on <36 GB Macs running `--low-memory`: there the streamed full
-    # Video VAE peaks near ~2 GiB, whereas untiled float32 TAE decodes all
-    # 124 frames in one conv call (~8.8 GiB) and caused 16 GB Metal OOMs.
-    if (tier.get("draft") and not tristep and not _pro_draft and h3_supports_tae_draft()
-            and not _h3_lowmem_small_mac(cmd)):
-        _tae = h3_tae_checkpoint()
-        if _tae is not None:
-            cmd += ["--draft-decode", "tae", "--tae-checkpoint", str(_tae)]
-            tae_used = True
-    # Live preview is an optional capability of newer H3 runners. It has its
-    # own `h3-live-preview/1` status schema, but writes into the same per-job
-    # state directory the panel's cooperative Stop endpoint already owns.
-    # Probe, never assume: the public v2 pack predates these flags and must
-    # continue down the exact argv path it used before this feature.
-    # The drafts have no live preview: its decoder is the tiny one, which their add-on does not
-    # work with (and they take a minute or two).
-    h3_preview_on = h3_live_preview_ready() and not _pro_draft
-    if h3_preview_on:
-        _tae = _tae or h3_tae_checkpoint()
-        cmd += ["--live-preview", "tae",
-                "--live-preview-dir", str(live_preview_dir(job["id"]))]
-        if (_h3_lowmem_small_mac(cmd)
-                and _h3_runner_has_flag("--live-preview-downscale")
-                and int(width) % 32 == 0 and int(height) % 32 == 0):
-            # 640x384 Draft has 960 latent cells (<= 1200 auto budget), which
-            # left live preview unpooled (~3.1 GiB transient beside the DiT)
-            # while Standard and High pooled 2x2 (~0.8 GiB). Pool 2x2 here too.
-            cmd += ["--live-preview-downscale", "2"]
-        if not tae_used:
-            cmd += ["--tae-checkpoint", str(_tae)]
-    # Cache the draft's clean Stage-A latents beside the clip. This is what a
-    # LATER hires-refine pass consumes to sharpen THIS take at a higher canvas
-    # — the owner's actual expectation of "Finish", which today re-renders a
-    # different take (same seed on a different canvas is a different noise
-    # tensor). Runner refuses the flag on chained renders, so gate to one
-    # window; the cache is a few hundred MB and rides the output's lifecycle.
-    stage_a_path = None
-    if (tier.get("draft") and chain_windows == 1 and h3_supports_stage_a()
-            and not _pro_draft and mode in ("t2v", "i2v")):
-        stage_a_path = out_path.with_suffix(".stage_a")
-        cmd += ["--save-stage-a", str(stage_a_path)]
-    if turbo:
-        # LightX2V's runner-ready repack has its training scale folded in. The
-        # CLI still requires PATH:SCALE; 1.0 means "as repacked". Never pass
-        # the raw v0.1 file here — its missing alpha/rank fold renders noise.
-        cmd += h3_turbo_argv(turbo_paths)
-    if tristep:
-        # The adapter first, then the user's stack — each `--lora` is one more
-        # delta on the same base layers (416 wrapped, 0 unaccounted measured
-        # with a character + a style LoRA on top).
-        cmd += h3_tristep_argv(tristep_paths)
-    if v13:
-        # Shift 6 + the adapter at 1.0 (alpha folded, qkv rows already in the
-        # DiT's order: no --lora-qkv-permute). A user LoRA after it still
-        # needs its own re-order (h3_lora_for_runner, below): before
-        # 4.19.12 it was passed as trained and its q/k/v update landed on
-        # the wrong heads.
-        cmd += h3_v13_argv(v13_paths, shift=v13_shift)
-    clean_sound = bool(p.get("h3_clean_sound")) and tristep and mode not in ("a2v", "v2a")
-    if clean_sound and not h3_supports_revoice():
-        clean_sound = False
-        push("[h3] Clean up sound needs a newer H3 runner - keeping Fast's own sound.")
-    if clean_sound:
-        # Re-checked with what THIS render conditions on (make_job priced the
-        # cell): a first frame, a carried window, a reference block.
-        _ok, _why = h3_revoice_fits(width, height, window_frames, extra_rows=h3_revoice_extra_rows(
-            width, height,
-            keyframes=1 if (first_frame is not None or chain_windows > 1 or mode in ("keyframe", "extend")) else 0,
-            history=bool(context_frames),
-            reference=bool(p.get("h3_reference")) and mode in H3_REFERENCE_MODES))
-        if not _ok:
-            clean_sound = False
-            p["h3_clean_sound_dropped"] = "ram"
-            push(f"[h3] {_why} Keeping Fast's own sound.")
-    if clean_sound:
-        # Re-voice: after the picture, the Fast adapter goes off and the base
-        # model re-makes the sound against the finished picture. A character
-        # LoRA stays on, so a trained voice keeps its voice.
-        cmd += ["--revoice-steps", str(H3_REVOICE_POINTS),
-                "--revoice-drop", str(tristep_paths["lora"])]
-        if (h3_supports_revoice_disk() and "--low-memory" not in cmd
-                and 0 < float(SYSTEM_RAM_GB or 0) < H3_REVOICE_DISK_MAX_RAM_GB
-                and not h3_revoice_store_fits_memory(width, height, window_frames)):
-            # No memory plan runs on this Mac (60 GB and up) to decide it, so say it here:
-            # a store that would not fit beside the render goes to disk (same sound).
-            cmd += ["--revoice-kv-store", "disk"]
-    p["h3_clean_sound"] = clean_sound
-    # Face to keep: the reference still, named in the prompt as the picture
-    # after any first frame. The prompt the runner gets is rewritten in place
-    # (cmd[prompt_index]); `p["prompt"]` keeps what the user typed.
-    reference = None
-    _ref_src = str(p.get("h3_reference") or "").strip()
-    if _pro_draft and _ref_src:
-        push(f"[h3] {tier['quality_label']} does not keep a face - rendering without it.")
-        _ref_src = ""
-    if refs_pictures:
-        # References: the reference model's own prompt layout names each picture.
-        cmd += h3_refs.argv(refs_paths, refs_spec, refs_pictures)
-        if prompt in cmd:
-            _refs_prompt = h3_refs.prompt(prompt, len(refs_pictures))
-            if p.get("voice_route") == "h3_reference":
-                _refs_prompt = _refs_prompt.replace("retention_analysis:\n",
-                    "retention_analysis:\n<Audio 1>: reference - use the voice timbre from <Audio 1> for the spoken lines.\n", 1)
-                _refs_prompt = _refs_prompt.replace("\n\nsummary:",
-                    "\n<Audio 1> is the voice timbre reference for <Subject 1>'s voice.\n\nsummary:", 1)
-            cmd[cmd.index(prompt)] = _refs_prompt
-        push(f"[h3] {h3_refs.NAME}: {len(refs_pictures)} picture(s) on MiniMax H3's reference "
-             "model, running natively on Apple Silicon (MLX). Powered by MiniMax H3.")
-        _ref_src = ""
-    if _ref_src and mode in H3_REFERENCE_MODES:
-        if not h3_supports_reference():
-            push("[h3] Face to keep needs a newer H3 runner (Update in Pinokio) - "
-                 "rendering without it.")
-        elif not Path(_ref_src).is_file():
-            raise RuntimeError(f"The face to keep ({Path(_ref_src).name}) is no longer on disk - "
-                               "pick it again or clear it.")
-        else:
-            _ref_err = h3_reference_image_error(Path(_ref_src))
-            if _ref_err:
-                raise RuntimeError(_ref_err)
-            reference = Path(_ref_src)
-    if reference is not None:
-        _n = 2 if first_frame is not None else 1
-        cmd += ["--reference", str(reference), "--reference-size", str(H3_REFERENCE_SIZE)]
-        if chain_prompts_path is None and prompt in cmd:
-            cmd[cmd.index(prompt)] = h3_reference_prompt(prompt, _n)
-        elif chain_prompts:
-            chain_prompts = [h3_reference_prompt(cp, _n) for cp in chain_prompts]
-            chain_prompts_path.write_text(json.dumps(chain_prompts, ensure_ascii=False),
-                                          encoding="utf-8")
-        push(f"[h3] face to keep: {reference.name} (<Picture {_n}>)")
-    p["h3_reference_used"] = str(reference) if reference is not None else ""
-    if flex:
-        # The sampler preset (re-noise, knots 1000..40,0, shifts 12/3) and the
-        # adapter at 1.0; qkv rows already per head, so no runner re-order.
-        cmd += h3_flex_argv(flex_paths)
-    if flex_turbo:
-        _turbo_argv = h3_flex_turbo_argv(flex_turbo_paths)
-        if not _turbo_argv:
-            if pro_is_active():
-                raise RuntimeError("Getting Pro ready on this Studio. Try again once setup finishes.")
-            raise RuntimeError(f"{H3_FLEX_TURBO_NAME} is part of Phosphene Pro, and Pro is not "
-                               "active on this Mac. Pick H3 Flex, Fast or Best.")
-        cmd += _turbo_argv
-    if user_lora is not None and not h3_supports_lora_stack() and (tristep or flex or flex_turbo):
-        _speed_label = "Fast (3 steps)" if tristep else H3_FLEX_NAME
-        raise RenderRefused(
-            "h3_lora_slots",
-            f"{_speed_label} and the LoRA {user_lora.name} both want H3's single "
-            f"adapter slot — its runner's `--lora` takes one path, so they "
-            f"cannot both run. Pick Best under Speed, or un-pick the LoRA.")
-    if user_lora is not None and (not turbo or h3_supports_lora_stack()):
-        # The SAME flag Turbo rides. On a stacking runner every `--lora` is one
-        # more adapter on the same base layers, Turbo first; on the single-slot
-        # runner this branch only runs when Turbo did not spend the slot.
-        # `PATH:SCALE` is the runner's own spelling (lora.parse_spec), and the
-        # scale is the picker's strength: 1.0 means "as trained" for a
-        # checkpoint that ships alpha == rank, which is the only namespace this
-        # lane accepts (the diffusers/PEFT one, whose alpha is NOT in the file,
-        # is refused upstream in _h3_lora_prepare).
-        # The runner reads each file in the base's qkv row order
-        # (h3_lora_for_runner); the recipe keeps naming the library file.
-        p["h3_lora_qkv"] = []
-        for _pp, _ps in (user_lora_stack if h3_supports_lora_stack() else [(user_lora, user_lora_strength)]):
-            _run_pp, _qkv = h3_lora_for_runner(_pp, push)
-            p["h3_lora_qkv"].append({"path": str(_pp), "qkv_rows": _qkv})
-            cmd += ["--lora", f"{_run_pp}:{_ps:g}"]
 
-    if _small is not None:
-        if (_small["pictures"] == "full-encoder" and _small["encoder"] is None
-                and h3_cmd_has_pictures(cmd)):
-            raise RenderRefused("h3_text_encoder", h3_small_picture_refusal_message())
-        cmd = h3_small_argv(cmd, str(paths["python"]), _small, swap_dit=not refs_pictures)
-        if _small.get("kind") == "q4":
-            push("[h3] Hailuo H3 Compact pack: Q6 video model, text read by the H3 text encoder "
-                 "at 4-bit (pictures included)")
-        else:
-            push(f"[h3] Hailuo H3 small pack: Q6 video model, text read by the LTX-2.5 text "
-                 f"encoder + adapter (pictures: {_small['pictures']})")
+    tae_used = False
+    h3_preview_on = False
+    stage_a_path = None
+    clean_sound = False
+    reference = None
+    _vae_fp16 = False
+
+    def _build_h3_cmd(emit_notes: bool = True) -> list[str]:
+        nonlocal chain_prompts, tae_used, h3_preview_on, stage_a_path, clean_sound, reference, _vae_fp16
+        nonlocal profile_job_desc, profile_stdin_json, _h3_lowmem_active
+        if fast_hd:
+            if user_lora is not None and not h3_supports_lora_stack():
+                raise RenderRefused(
+                    "h3_lora_slots",
+                    f"{H3_FAST_HD_NAME} and the LoRA {user_lora.name} both want H3's single "
+                    f"adapter slot — its runner's `--lora` takes one path, so they "
+                    f"cannot both run. Pick Best under Speed, or un-pick the LoRA.")
+            _user_loras_list: list[str] = []
+            if user_lora is not None:
+                p["h3_lora_qkv"] = []
+                for _pp, _ps_s in (user_lora_stack if h3_supports_lora_stack() else [(user_lora, user_lora_strength)]):
+                    _run_pp, _qkv = h3_lora_for_runner(_pp, push)
+                    p["h3_lora_qkv"].append({"path": str(_pp), "qkv_rows": _qkv})
+                    _user_loras_list.append(f"{_run_pp}:{_ps_s:g}")
+            _mem_gb, _wired_gb = h3_memory_budget() if h3_supports_memory_limits() else (0, 0)
+            _low_mem = ("auto" if ((SYSTEM_RAM_GB < H3_MIN_RAM_GB or _h3_lowmem_streamable)
+                                   and _h3_runner_has_flag("--low-memory")) else None)
+            _h3_lowmem_active = bool(_low_mem)
+            tae_used = False
+            stage_a_path = None
+            clean_sound = False
+            p["h3_clean_sound"] = False
+            reference = None
+            p["h3_reference_used"] = ""
+            h3_preview_on = h3_live_preview_ready()
+            _tae = h3_tae_checkpoint() if h3_preview_on else None
+            _vae_fp16 = False
+            _vae_dtype = None
+            _vae_mixed = _h3_runner_has_flag("float16-mixed")
+            if h3_vae_fp16_decode():
+                if _vae_mixed or _h3_runner_has_flag("--vae-dtype"):
+                    _vae_dtype = "float16-mixed" if _vae_mixed else "float16"
+                    p["h3_vae_dtype"] = _vae_dtype
+                    _vae_fp16 = True
+            elif _vae_mixed:
+                _vae_dtype = "float32"
+                p["h3_vae_dtype"] = _vae_dtype
+            _lp_downscale = (
+                2 if (h3_preview_on and _tae is not None and _low_mem is not None
+                      and 0 < float(SYSTEM_RAM_GB or 0) < H3_CHAIN_MIN_RAM_GB
+                      and _h3_runner_has_flag("--live-preview-downscale")
+                      and int(width) % 32 == 0 and int(height) % 32 == 0)
+                else None
+            )
+            profile_job_desc = {
+                "mode": mode,
+                "quality": str(tier.get("quality") or ""),
+                "length": str(tier.get("length") or ""),
+                "dense": bool(tier.get("dense")),
+                "fast_hd_cell": bool(tier.get("fast_hd")),
+                "pro_draft": bool(tier.get("pro_draft")),
+                "chain_windows": int(chain_windows),
+                "frames": int(frames),
+                "window_frames": int(window_frames),
+                "width": int(width),
+                "height": int(height),
+                "refs_on": bool(_refs_mode),
+                "h3_reference": str(p.get("h3_reference") or ""),
+                "h3_reference2": str(p.get("h3_reference2") or ""),
+                "h3_reference3": str(p.get("h3_reference3") or ""),
+                "tristep": bool(_fh_ordinary_flags.get("h3_tristep")),
+                "turbo": bool(_fh_ordinary_flags.get("h3_turbo")),
+                "v13": bool(_fh_ordinary_flags.get("h3_v13")),
+                "flex": bool(_fh_ordinary_flags.get("h3_flex")),
+                "flex_turbo": bool(_fh_ordinary_flags.get("h3_flex_turbo")),
+                "h3_steps": int(p.get("h3_steps") or 0),
+                "profile_want": None,
+                "profile_queued": True,
+                "at_queue": False,
+                "ram_gb": float(SYSTEM_RAM_GB) if SYSTEM_RAM_GB else None,
+                "models_root": str(_h3_profile_models_root()),
+                "tristep_adapter": (
+                    str(h3_tristep_paths()["lora"])
+                    if (h3_tristep_paths().get("files_ok") and h3_tristep_paths().get("lora"))
+                    else ""
+                ),
+                "support_dir": str(STATE_DIR / "support_captures"),
+                "prompt": prompt,
+                "dit": str(_dit_path),
+                "compact_root": str(paths["compact_root"]),
+                "text_config": str(paths["text_config"]),
+                "output": str(out_path),
+                "metrics": str(metrics_path),
+                "seed": int(seed),
+                "crf": (int(_native_crf) if (_native_crf != 18 and _h3_runner_has_flag("--crf")) else None),
+                "first_frame": str(first_frame) if first_frame is not None else None,
+                "memory_gb": _mem_gb if _mem_gb > 0 else None,
+                "wired_gb": _wired_gb if _mem_gb > 0 else None,
+                "low_memory": _low_mem,
+                "prompt_cache": str(_pc) if _pc is not None else None,
+                "live_preview": "tae" if (h3_preview_on and _tae is not None) else None,
+                "live_preview_dir": str(live_preview_dir(job["id"])) if (h3_preview_on and _tae is not None) else None,
+                "tae_checkpoint": str(_tae) if (h3_preview_on and _tae is not None) else None,
+                "live_preview_downscale": _lp_downscale,
+                "user_loras": _user_loras_list,
+                "vae_dtype": _vae_dtype,
+            }
+            profile_stdin_json = json.dumps(profile_job_desc)
+            _worker = _h3_profile_worker()
+            assert _worker is not None
+            return [
+                *hostinfo.keep_awake_prefix(),
+                str(paths["python"]), "-c", _H3_PROFILE_BOOT,
+                str(_worker.parent), "run", "--profile", active_h3_profile,
+            ]
+        profile_job_desc = None
+        profile_stdin_json = None
+        c = [
+            # caffeinate keeps the Mac awake for the whole render; being the
+            # process-group leader means /stop's killpg takes both down together.
+            *hostinfo.keep_awake_prefix(),
+            str(paths["python"]), str(paths["runner"]),
+        ]
+        if refs_pictures:
+            # References: a small Studio wrapper sizes each picture the way the reference adapter
+            # was distilled, then runs the same pinned runner (the engine checkout is untouched).
+            c[-1:] = [str(ROOT / "scripts" / "h3_refs_run.py"), str(H3_ROOT), str(width), str(height)]
+            if p.get("voice_route") == "h3_reference":
+                from voices import VoiceLibrary
+                _voice_sample = Path(p.get("voice_sample") or VoiceLibrary(STATE_DIR).sample(p["voice_id"]))
+                if len(refs_pictures) > 2:
+                    raise RuntimeError("A voice and pictures can use three references in total.")
+                c[-4:] = [str(ROOT / "scripts" / "h3_voice_run.py"), str(H3_ROOT),
+                          str(width), str(height), "--voice", str(_voice_sample)]
+        if _pro_draft:
+            c[-2:] = h3_drafts.runner_argv(paths["python"], ROOT, H3_ROOT, _draft_paths, _draft_spec)
+            if emit_notes:
+                push(f"[h3] {tier['quality_label']}: a quick two-step look with its own small decoder, "
+                     "on the same Hailuo H3 model. Powered by MiniMax H3.")
+
+        # The positional prompt and `--chain-prompts` are MUTUALLY EXCLUSIVE on the
+        # runner ("with both, which one a window should use is a guess"), so the
+        # positional argument is dropped entirely on the shot-list path. Everything
+        # else about the argv is identical.
+        if chain_prompts_path is None:
+            c.append(prompt)
+        if emit_notes:
+            if _dit_kind == "bf16" and \
+                    str(get_settings().get("h3_dit") or "auto").strip().lower() != "bf16":
+                # AUTO wanted the compact engine and there is none on disk. Installs
+                # made before v4.8.0 never built the Q8 pack on 64 GB+ Macs, and
+                # Update ships code, not weights — so "I updated but the memory is
+                # the same" is exactly this line's job to explain, in the log the
+                # user actually reads, at the moment it matters.
+                push("H3 is rendering with the FULL bf16 engine (~39-48 GB resident): "
+                     "the compact Q8 engine is not built on this install. Re-run the "
+                     "H3 engine Install (safe to repeat, ~5 min) to build it and "
+                     "halve H3's memory.")
+            if _dit_kind == "q8" and paths["dit"] is None and \
+                    str(get_settings().get("h3_dit") or "auto").strip().lower() == "bf16":
+                push("H3: Settings asks for the full bf16 engine, but its 41 GB source is not on "
+                     "this Mac (it was removed to free space after the compact engine was built) "
+                     "— rendering with the compact Q8 engine. Settings → Hailuo H3 can download it again.")
+            elif _dit_kind == "q8" and \
+                    str(get_settings().get("h3_dit") or "auto").strip().lower() == "bf16":
+                push(f"H3: Settings asks for the full bf16 engine, but this Mac reports "
+                     f"{SYSTEM_RAM_GB:.0f} GB and the full engine needs {H3_MIN_RAM_GB:.0f} GB "
+                     "— rendering with the compact Q8 engine instead.")
+        c += [
+            "--dit", str(_dit_path),
+            "--compact-root", str(paths["compact_root"]),
+            "--text-config", str(paths["text_config"]),
+            "-o", str(out_path),
+            "--metrics", str(metrics_path),
+            # Per-WINDOW frame count. Identical to `frames` on every single-pass
+            # tier; on a chained tier it is the 5 s window the chain repeats.
+            "--frames", str(window_frames),
+            "--height", str(height),
+            "--width", str(width),
+            "--steps", str(steps),
+            "--seed", str(seed),
+        ]
+        if h3_extend_lossless:
+            c += ["--crf", "0"]
+        elif _native_crf != 18 and _h3_runner_has_flag("--crf"):
+            c += ["--crf", str(_native_crf)]
+        if mode == "extend":
+            # New windows after the source; --extend-frames trims the last one.
+            c += ["--chain-windows", str(chain_windows)]
+        elif mode in ("v2a", "a2v"):
+            pass            # the media plan carries this shape's own window flags
+        elif chain_windows > 1:
+            # Window chaining: each window after the first is conditioned on its
+            # predecessor's last decoded frame, and --chain-total-frames trims the
+            # stitched clip to the tier's delivered length. The audio cross-fade
+            # defaults to one frame (the chain's real overlap) in the runner.
+            c += ["--chain-windows", str(chain_windows),
+                  "--chain-total-frames", str(frames)]
+            if chain_prompts_path is not None:
+                c += ["--chain-prompts", str(chain_prompts_path)]
+        if first_frame is not None:
+            c += ["--first-frame", str(first_frame)]
+        c += mode_argv
+        if context_frames:
+            c += ["--chain-context-frames", str(context_frames)]
+            if mode != "v2a" and _h3_runner_has_flag("--seam-colour-frames"):
+                c += ["--seam-colour-frames", str(H3_SEAM_COLOUR_FRAMES)]
+        # Skip the 26 GB text encoder when this exact prompt+first-frame has been
+        # encoded before. On the Q8 path that phase IS the run peak (25.71 GiB vs
+        # 21.28-24.68 GiB for denoise), so a hit lowers the ceiling as well as
+        # saving the 7-8 s. On bf16 the ceiling stays the DiT and only the seconds
+        # come back. Read-through: the runner writes the entry on a miss.
+        if h3_supports_memory_limits():
+            _mem_gb, _wired_gb = h3_memory_budget()
+            if _mem_gb > 0:
+                c += ["--memory-gb", str(_mem_gb), "--wired-gb", str(_wired_gb)]
+        # Not on a Pro draft: its add-on replaces whole layers that a streamed model would overwrite;
+        # the drafts are only offered where the model fits in memory (h3_drafts.MIN_RAM_GB).
+        if ((SYSTEM_RAM_GB < H3_MIN_RAM_GB or _h3_lowmem_streamable)
+                and not _pro_draft and _h3_runner_has_flag("--low-memory")):
+            c += ["--low-memory", "auto"]
+        if _pc is not None:
+            c += ["--prompt-cache", str(_pc)]
+        # ---- Fast draft decode (TAE) --------------------------------------------
+        # H3's video decoder is a 36-layer ViT and it is the single largest FIXED
+        # cost in a render: 88 s of a 501 s clip, 77% of everything that is not
+        # denoising. madebyollin's TAE replaces it for DRAFTS only and takes a
+        # 640x384 5 s draft from ~5 min to ~66 s end to end.
+        #
+        # Gated three ways, deliberately: the tier must be a Draft (the quality
+        # whose own blurb already says faces and fine detail resolve at Standard
+        # and High), the installed runner must carry the flag, and the weight must
+        # be on disk. Any one missing and the render takes the untouched full-VAE
+        # path — which is also the ONLY path a non-Draft tier can take, so no
+        # delivery render can silently pick up a draft decoder.
+        tae_used = False
+        _tae = None
+        # NOT on a Fast draft: its owner-approved look is the full VAE
+        # decode, and it is the clip an Upscale & Face Fix pass starts from.
+        # Also NOT on <36 GB Macs running `--low-memory`: there the streamed full
+        # Video VAE peaks near ~2 GiB, whereas untiled float32 TAE decodes all
+        # 124 frames in one conv call (~8.8 GiB) and caused 16 GB Metal OOMs.
+        if (tier.get("draft") and not tristep and not _pro_draft and h3_supports_tae_draft()
+                and not _h3_lowmem_small_mac(c)):
+            _tae = h3_tae_checkpoint()
+            if _tae is not None:
+                c += ["--draft-decode", "tae", "--tae-checkpoint", str(_tae)]
+                tae_used = True
+        # Live preview is an optional capability of newer H3 runners. It has its
+        # own `h3-live-preview/1` status schema, but writes into the same per-job
+        # state directory the panel's cooperative Stop endpoint already owns.
+        # Probe, never assume: the public v2 pack predates these flags and must
+        # continue down the exact argv path it used before this feature.
+        # The drafts have no live preview: its decoder is the tiny one, which their add-on does not
+        # work with (and they take a minute or two).
+        h3_preview_on = h3_live_preview_ready() and not _pro_draft
+        if h3_preview_on:
+            _tae = _tae or h3_tae_checkpoint()
+            c += ["--live-preview", "tae",
+                  "--live-preview-dir", str(live_preview_dir(job["id"]))]
+            if (_h3_lowmem_small_mac(c)
+                    and _h3_runner_has_flag("--live-preview-downscale")
+                    and int(width) % 32 == 0 and int(height) % 32 == 0):
+                # 640x384 Draft has 960 latent cells (<= 1200 auto budget), which
+                # left live preview unpooled (~3.1 GiB transient beside the DiT)
+                # while Standard and High pooled 2x2 (~0.8 GiB). Pool 2x2 here too.
+                c += ["--live-preview-downscale", "2"]
+            if not tae_used:
+                c += ["--tae-checkpoint", str(_tae)]
+        # Cache the draft's clean Stage-A latents beside the clip. This is what a
+        # LATER hires-refine pass consumes to sharpen THIS take at a higher canvas
+        # — the owner's actual expectation of "Finish", which today re-renders a
+        # different take (same seed on a different canvas is a different noise
+        # tensor). Runner refuses the flag on chained renders, so gate to one
+        # window; the cache is a few hundred MB and rides the output's lifecycle.
+        stage_a_path = None
+        if (tier.get("draft") and chain_windows == 1 and h3_supports_stage_a()
+                and not _pro_draft and mode in ("t2v", "i2v")):
+            stage_a_path = out_path.with_suffix(".stage_a")
+            c += ["--save-stage-a", str(stage_a_path)]
+        if turbo:
+            # LightX2V's runner-ready repack has its training scale folded in. The
+            # CLI still requires PATH:SCALE; 1.0 means "as repacked". Never pass
+            # the raw v0.1 file here — its missing alpha/rank fold renders noise.
+            c += h3_turbo_argv(turbo_paths)
+        if tristep:
+            # The adapter first, then the user's stack — each `--lora` is one more
+            # delta on the same base layers (416 wrapped, 0 unaccounted measured
+            # with a character + a style LoRA on top).
+            c += h3_tristep_argv(tristep_paths)
+        if v13:
+            # Shift 6 + the adapter at 1.0 (alpha folded, qkv rows already in the
+            # DiT's order: no --lora-qkv-permute). A user LoRA after it still
+            # needs its own re-order (h3_lora_for_runner, below): before
+            # 4.19.12 it was passed as trained and its q/k/v update landed on
+            # the wrong heads.
+            c += h3_v13_argv(v13_paths, shift=v13_shift)
+        clean_sound = bool(p.get("h3_clean_sound")) and tristep and mode not in ("a2v", "v2a")
+        if clean_sound and not h3_supports_revoice():
+            clean_sound = False
+            push("[h3] Clean up sound needs a newer H3 runner - keeping Fast's own sound.")
+        if clean_sound:
+            # Re-checked with what THIS render conditions on (make_job priced the
+            # cell): a first frame, a carried window, a reference block.
+            _ok, _why = h3_revoice_fits(width, height, window_frames, extra_rows=h3_revoice_extra_rows(
+                width, height,
+                keyframes=1 if (first_frame is not None or chain_windows > 1 or mode in ("keyframe", "extend")) else 0,
+                history=bool(context_frames),
+                reference=bool(p.get("h3_reference")) and mode in H3_REFERENCE_MODES))
+            if not _ok:
+                clean_sound = False
+                p["h3_clean_sound_dropped"] = "ram"
+                push(f"[h3] {_why} Keeping Fast's own sound.")
+        if clean_sound:
+            # Re-voice: after the picture, the Fast adapter goes off and the base
+            # model re-makes the sound against the finished picture. A character
+            # LoRA stays on, so a trained voice keeps its voice.
+            c += ["--revoice-steps", str(H3_REVOICE_POINTS),
+                  "--revoice-drop", str(tristep_paths["lora"])]
+            if (h3_supports_revoice_disk() and "--low-memory" not in c
+                    and 0 < float(SYSTEM_RAM_GB or 0) < H3_REVOICE_DISK_MAX_RAM_GB
+                    and not h3_revoice_store_fits_memory(width, height, window_frames)):
+                # No memory plan runs on this Mac (60 GB and up) to decide it, so say it here:
+                # a store that would not fit beside the render goes to disk (same sound).
+                c += ["--revoice-kv-store", "disk"]
+        p["h3_clean_sound"] = clean_sound
+        # Face to keep: the reference still, named in the prompt as the picture
+        # after any first frame. The prompt the runner gets is rewritten in place
+        # (c[prompt_index]); `p["prompt"]` keeps what the user typed.
+        reference = None
+        _ref_src = str(p.get("h3_reference") or "").strip()
+        if _pro_draft and _ref_src:
+            if emit_notes:
+                push(f"[h3] {tier['quality_label']} does not keep a face - rendering without it.")
+            _ref_src = ""
+        if refs_pictures:
+            # References: the reference model's own prompt layout names each picture.
+            c += h3_refs.argv(refs_paths, refs_spec, refs_pictures)
+            if prompt in c:
+                _refs_prompt = h3_refs.prompt(prompt, len(refs_pictures))
+                if p.get("voice_route") == "h3_reference":
+                    _refs_prompt = _refs_prompt.replace("retention_analysis:\n",
+                        "retention_analysis:\n<Audio 1>: reference - use the voice timbre from <Audio 1> for the spoken lines.\n", 1)
+                    _refs_prompt = _refs_prompt.replace("\n\nsummary:",
+                        "\n<Audio 1> is the voice timbre reference for <Subject 1>'s voice.\n\nsummary:", 1)
+                c[c.index(prompt)] = _refs_prompt
+            if emit_notes:
+                push(f"[h3] {h3_refs.NAME}: {len(refs_pictures)} picture(s) on MiniMax H3's reference "
+                     "model, running natively on Apple Silicon (MLX). Powered by MiniMax H3.")
+            _ref_src = ""
+        if _ref_src and mode in H3_REFERENCE_MODES:
+            if not h3_supports_reference():
+                if emit_notes:
+                    push("[h3] Face to keep needs a newer H3 runner (Update in Pinokio) - "
+                         "rendering without it.")
+            elif not Path(_ref_src).is_file():
+                raise RuntimeError(f"The face to keep ({Path(_ref_src).name}) is no longer on disk - "
+                                   "pick it again or clear it.")
+            else:
+                _ref_err = h3_reference_image_error(Path(_ref_src))
+                if _ref_err:
+                    raise RuntimeError(_ref_err)
+                reference = Path(_ref_src)
+        if reference is not None:
+            _n = 2 if first_frame is not None else 1
+            c += ["--reference", str(reference), "--reference-size", str(H3_REFERENCE_SIZE)]
+            if chain_prompts_path is None and prompt in c:
+                c[c.index(prompt)] = h3_reference_prompt(prompt, _n)
+            elif chain_prompts and emit_notes:
+                chain_prompts = [h3_reference_prompt(cp, _n) for cp in chain_prompts]
+                chain_prompts_path.write_text(json.dumps(chain_prompts, ensure_ascii=False),
+                                              encoding="utf-8")
+            if emit_notes:
+                push(f"[h3] face to keep: {reference.name} (<Picture {_n}>)")
+        p["h3_reference_used"] = str(reference) if reference is not None else ""
+        if flex:
+            # The sampler preset (re-noise, knots 1000..40,0, shifts 12/3) and the
+            # adapter at 1.0; qkv rows already per head, so no runner re-order.
+            c += h3_flex_argv(flex_paths)
+        if flex_turbo:
+            c += h3_flex_turbo_argv(flex_turbo_paths)
+        if user_lora is not None and not h3_supports_lora_stack() and (tristep or flex or flex_turbo):
+            _speed_label = ("Fast (3 steps)" if tristep else H3_FLEX_NAME)
+            raise RenderRefused(
+                "h3_lora_slots",
+                f"{_speed_label} and the LoRA {user_lora.name} both want H3's single "
+                f"adapter slot — its runner's `--lora` takes one path, so they "
+                f"cannot both run. Pick Best under Speed, or un-pick the LoRA.")
+        if user_lora is not None and (not turbo or h3_supports_lora_stack()):
+            # The SAME flag Turbo rides. On a stacking runner every `--lora` is one
+            # more adapter on the same base layers, Turbo first; on the single-slot
+            # runner this branch only runs when Turbo did not spend the slot.
+            # `PATH:SCALE` is the runner's own spelling (lora.parse_spec), and the
+            # scale is the picker's strength: 1.0 means "as trained" for a
+            # checkpoint that ships alpha == rank, which is the only namespace this
+            # lane accepts (the diffusers/PEFT one, whose alpha is NOT in the file,
+            # is refused upstream in _h3_lora_prepare).
+            # The runner reads each file in the base's qkv row order
+            # (h3_lora_for_runner); the recipe keeps naming the library file.
+            p["h3_lora_qkv"] = []
+            for _pp, _ps in (user_lora_stack if h3_supports_lora_stack() else [(user_lora, user_lora_strength)]):
+                _run_pp, _qkv = h3_lora_for_runner(_pp, push)
+                p["h3_lora_qkv"].append({"path": str(_pp), "qkv_rows": _qkv})
+                c += ["--lora", f"{_run_pp}:{_ps:g}"]
+
+        if _small is not None:
+            if (_small["pictures"] == "full-encoder" and _small["encoder"] is None
+                    and h3_cmd_has_pictures(c)):
+                raise RenderRefused("h3_text_encoder", h3_small_picture_refusal_message())
+            c = h3_small_argv(c, str(paths["python"]), _small, swap_dit=not refs_pictures)
+            if emit_notes:
+                if _small.get("kind") == "q4":
+                    push("[h3] Hailuo H3 Compact pack: Q6 video model, text read by the H3 text encoder "
+                         "at 4-bit (pictures included)")
+                else:
+                    push(f"[h3] Hailuo H3 small pack: Q6 video model, text read by the LTX-2.5 text "
+                         f"encoder + adapter (pictures: {_small['pictures']})")
+        # FP16 VAE decode — the default (h3_vae_fp16_decode()). Passed as the runner's
+        # own flag so the argv says what ran; a runner that predates the flag
+        # would reject it, so that case is said out loud instead of passed.
+        # A runner that knows `float16-mixed` (minimax-h3-mlx b1f419a) gets it: the
+        # projections and attention in fp16, the residual stream, norms and rotary
+        # in float32. Same speed as the all-fp16 stream on an M4 Max (76.1 vs
+        # 76.9 s for 1024x576/124f) and 6.7 dB closer to float32 (69.6 vs 62.9 dB,
+        # max 1/255 vs 3/255), with a 1.7 GiB lower decode peak. That runner also
+        # made float16-mixed its own default, so "off" must now say float32 out
+        # loud instead of passing nothing.
+        _vae_fp16 = False
+        _vae_mixed = _h3_runner_has_flag("float16-mixed")
+        if h3_vae_fp16_decode():
+            if _vae_mixed or _h3_runner_has_flag("--vae-dtype"):
+                _dtype = "float16-mixed" if _vae_mixed else "float16"
+                c += ["--vae-dtype", _dtype]
+                p["h3_vae_dtype"] = _dtype
+                _vae_fp16 = True
+            elif emit_notes:
+                push(_dist.say(
+                    "[h3] This H3 runner predates the faster FP16 video decode — "
+                    "decoding in float32 (same picture, a little slower). Press "
+                    "Update in Pinokio, or \"Update Hailuo H3 runner\" in the "
+                    "sidebar, to get it.",
+                    "[h3] This Hailuo H3 runner predates the faster video decode, so it "
+                    "decodes a little slower (same picture). " + H3_MAC_RUNNER_BEHIND))
+        elif _vae_mixed:
+            c += ["--vae-dtype", "float32"]
+            p["h3_vae_dtype"] = "float32"
+        _h3_lowmem_active = "--low-memory" in c
+        return c
+
+    cmd = _build_h3_cmd(emit_notes=True)
     env = os.environ.copy()
     # The runner pipes raw RGB into `ffmpeg` from PATH (minimax_h3_mlx.media);
     # Pinokio's bundled binary is not on the default PATH.
@@ -51001,55 +52186,36 @@ def run_h3_job_inner(job: dict) -> None:
     env["PYTHONUNBUFFERED"] = "1"
     for _k, _v in hostinfo.h3_env_defaults().items():
         env.setdefault(_k, _v)
-    if "--low-memory" in cmd and 0 < float(SYSTEM_RAM_GB or 0) < H3_CHAIN_MIN_RAM_GB:
+    if _h3_lowmem_active and 0 < float(SYSTEM_RAM_GB or 0) < H3_CHAIN_MIN_RAM_GB:
         # 16 GB Macs: decode one spatial tile per call (same pixels, lower peak).
         env.setdefault("H3_VAE_BATCH", "1")
-    # FP16 VAE decode — the default (h3_vae_fp16_decode()). Passed as the runner's
-    # own flag so the argv says what ran; a runner that predates the flag
-    # would reject it, so that case is said out loud instead of passed.
-    # A runner that knows `float16-mixed` (minimax-h3-mlx b1f419a) gets it: the
-    # projections and attention in fp16, the residual stream, norms and rotary
-    # in float32. Same speed as the all-fp16 stream on an M4 Max (76.1 vs
-    # 76.9 s for 1024x576/124f) and 6.7 dB closer to float32 (69.6 vs 62.9 dB,
-    # max 1/255 vs 3/255), with a 1.7 GiB lower decode peak. That runner also
-    # made float16-mixed its own default, so "off" must now say float32 out
-    # loud instead of passing nothing.
-    _vae_fp16 = False
-    _vae_mixed = _h3_runner_has_flag("float16-mixed")
-    if h3_vae_fp16_decode():
-        if _vae_mixed or _h3_runner_has_flag("--vae-dtype"):
-            _dtype = "float16-mixed" if _vae_mixed else "float16"
-            cmd += ["--vae-dtype", _dtype]
-            p["h3_vae_dtype"] = _dtype
-            _vae_fp16 = True
-        else:
-            push(_dist.say(
-                "[h3] This H3 runner predates the faster FP16 video decode — "
-                "decoding in float32 (same picture, a little slower). Press "
-                "Update in Pinokio, or \"Update Hailuo H3 runner\" in the "
-                "sidebar, to get it.",
-                "[h3] This Hailuo H3 runner predates the faster video decode, so it "
-                "decodes a little slower (same picture). " + H3_MAC_RUNNER_BEHIND))
-    elif _vae_mixed:
-        cmd += ["--vae-dtype", "float32"]
-        p["h3_vae_dtype"] = "float32"
 
-    push(f"[h3] {tier['label']} · {width}×{height} · {frames}f · "
-         f"{steps} sigma points ({steps - 1} forwards) · seed {seed}"
-         + (" · Q8 DiT (low-RAM)" if _dit_kind == "q8" else "")
-         + (" · small pack (Q6 DiT)" if _dit_kind == "q6" else "")
-         + (" · Turbo (4-step distill LoRA)" if turbo else "")
-         + (f" · Fast, 3 steps (TaoMate adapter {tristep_paths['version']}, "
-            f"σ subset {H3_TRISTEP_SIGMA_SUBSET})" if tristep else "")
-         + (f" · LoRA {user_lora.name} @ {user_lora_strength:g}"
-            if (user_lora is not None and not turbo) else "")
-         + (" · fast draft decode (TAE)" if tae_used else "")
-         + (" · FP16 VAE decode" if _vae_fp16 else "")
-         + (" · live preview" if h3_preview_on else "")
-         + (f" · {chain_windows} chained windows of {window_frames}f"
-            if chain_windows > 1 else "")
-         + (" · per-window prompts" if chain_prompts else "")
-         + (f" · first frame {first_frame.name}" if first_frame else ""))
+    if fast_hd:
+        push(f"[h3] {tier['label']} · {width}×{height} · {frames}f · "
+             f"profile {active_h3_profile} · seed {seed}"
+             + (" · Q8 DiT (low-RAM)" if _dit_kind == "q8" else "")
+             + (f" · LoRA {user_lora.name} @ {user_lora_strength:g}"
+                if user_lora is not None else "")
+             + (" · FP16 VAE decode" if _vae_fp16 else "")
+             + (" · live preview" if h3_preview_on else "")
+             + (f" · first frame {first_frame.name}" if first_frame else ""))
+    else:
+        push(f"[h3] {tier['label']} · {width}×{height} · {frames}f · "
+             f"{steps} sigma points ({steps - 1} forwards) · seed {seed}"
+             + (" · Q8 DiT (low-RAM)" if _dit_kind == "q8" else "")
+             + (" · small pack (Q6 DiT)" if _dit_kind == "q6" else "")
+             + (" · Turbo (4-step distill LoRA)" if turbo else "")
+             + (f" · Fast, 3 steps (TaoMate adapter {tristep_paths['version']}, "
+                f"σ subset {H3_TRISTEP_SIGMA_SUBSET})" if tristep else "")
+             + (f" · LoRA {user_lora.name} @ {user_lora_strength:g}"
+                if (user_lora is not None and not turbo) else "")
+             + (" · fast draft decode (TAE)" if tae_used else "")
+             + (" · FP16 VAE decode" if _vae_fp16 else "")
+             + (" · live preview" if h3_preview_on else "")
+             + (f" · {chain_windows} chained windows of {window_frames}f"
+                if chain_windows > 1 else "")
+             + (" · per-window prompts" if chain_prompts else "")
+             + (f" · first frame {first_frame.name}" if first_frame else ""))
     if turbo:
         push(f"[h3] {h3_turbo_note(turbo_paths)}")
         _adaln_state = h3_turbo_adaln_state(turbo_paths)
@@ -51082,11 +52248,15 @@ def run_h3_job_inner(job: dict) -> None:
         if chain_prompts and _note == H3_TIER_CHAIN_NOTE:
             continue
         push(f"[h3] note: {_note}")
-    push("[h3] $ " + " ".join(shlex.quote(c) for c in cmd))
-    for _k in ("pro_speedup_ran", "pro_fast_draft_ran"):
-        job.pop(_k, None)
-    for _k in ("pro_speedup", "pro_fast_draft_ran", "pro_profile"):
-        p.pop(_k, None)
+    if not fast_hd:
+        push("[h3] $ " + " ".join(shlex.quote(c) for c in cmd))
+    def _clear_pro_receipt_state() -> None:
+        for _k in ("pro_speedup_ran", "pro_fast_draft_ran"):
+            job.pop(_k, None)
+        for _k in ("pro_speedup", "pro_fast_draft_ran", "pro_profile"):
+            p.pop(_k, None)
+
+    _clear_pro_receipt_state()
 
     t0 = time.time()
     # Denoise clock, started when the runner enters `joint_denoise`. The ETA
@@ -51100,6 +52270,7 @@ def run_h3_job_inner(job: dict) -> None:
     # at a window boundary — see the m_window block below.
     _stop_after_window_sent = False
     step_rx = re.compile(r"^step (\d+)/(\d+):")
+    progress_rx = re.compile(r"^progress (\d+)%$")
     phase_rx = re.compile(r"^== (.+) ==$")
     # A chained run prints `### window 2/3 ###` between windows and prefixes
     # every phase name with `w2_`. Without both, the progress bar would run
@@ -51143,6 +52314,7 @@ def run_h3_job_inner(job: dict) -> None:
     _modeled_per_step = (_h3_forward_seconds(_h3_packed_rows(width, height, window_frames))
                         * _h3_speed_factor(chain_windows))
     last_step, total_steps = 0, max(1, steps - 1)
+    profile_pct: float | None = None
     # Closed memory snapshot at H3 start (mem_avail_gb, mem_pressure), matching LTX.
     job["mem_at_start"] = memory_snapshot()
     # Last look before the GPU: a Stop pressed during any of the preparation
@@ -51152,26 +52324,140 @@ def run_h3_job_inner(job: dict) -> None:
     # says what to quit) instead of failing this job and the queue behind it -
     # unless the person pressed Try anyway on that refusal (h3_try_anyway).
     if str(p.get("h3_mem_override") or "") == "on":
-        h3_try_anyway(job, cmd, env, str(H3_ROOT))
-    h3_memory_hold(job, cmd, env, str(H3_ROOT))
+        if fast_hd:
+            h3_try_anyway(job, cmd, env, str(H3_ROOT),
+                          stdin_json=profile_stdin_json, low_memory=_h3_lowmem_active)
+        else:
+            h3_try_anyway(job, cmd, env, str(H3_ROOT))
+    if fast_hd:
+        h3_memory_hold(job, cmd, env, str(H3_ROOT),
+                       stdin_json=profile_stdin_json, low_memory=_h3_lowmem_active)
+    else:
+        h3_memory_hold(job, cmd, env, str(H3_ROOT))
     if h3_gpu_steps_env(env):
         _gpu_steps_note(job)
         push(f"[gpu] {GPU_STEPS_NOTE[0].upper()}{GPU_STEPS_NOTE[1:]}.")
-    for _h3_attempt in range(2):
+
+    def _fallback_from_profile(why: str) -> None:
+        nonlocal fast_hd, fast_hd_fallback, profile_job_desc, profile_stdin_json, _h3_lowmem_active
+        nonlocal steps, tristep, cmd, _load_eta_seed, total_steps, profile_pct
+        fast_hd = False
+        profile_job_desc = None
+        profile_stdin_json = None
+        _h3_lowmem_active = False
+        profile_pct = None
+        if tier.get("quality") == "high_720p" and h3_fast_hd_switch_on() and why != "switch_off":
+            fast_hd_fallback = {
+                "requested_tier": tier_key,
+                "requested_quality": "high_720p",
+                "code": why or "verify_failed",
+                "min_ram_gb": int(H3_FAST_HD_720_MIN_RAM_GB),
+            }
+        p.pop("h3_profile", None)
+        p.pop("h3_profile_ran", None)
+        p.pop("h3_fast_hd", None)
+        p.pop("h3_fast_hd_ran", None)
+        _clear_pro_receipt_state()
+        steps = _fh_ordinary_steps
+        for _k in ("h3_tristep", "h3_v13", "h3_clean_sound", "h3_turbo", "h3_flex", "h3_flex_turbo"):
+            if _k in _fh_ordinary_flags:
+                p[_k] = _fh_ordinary_flags[_k]
+            else:
+                p.pop(_k, None)
+        p.pop("h3_clean_sound_dropped", None)
+        if tier.get("quality") == "high_720p":
+            _normalize_720p_to_ordinary_high(re_fit_frame=True)
+            if not h3_fast_hd_switch_on():
+                fast_hd_fallback = None
+        _resolve_h3_speed_adapters()
+        if plan.get("tristep_off") and tristep:
+            tristep = False
+            p["h3_tristep"] = False
+            steps = int(p.get("h3_steps") or tier["steps"])
+        cmd = _build_h3_cmd(emit_notes=False)
+        if job.get("h3_oom_retried_lowmem"):
+            cmd = _h3_cmd_lowmem_retry(cmd)
+            _h3_lowmem_active = True
+        if _h3_lowmem_active and 0 < float(SYSTEM_RAM_GB or 0) < H3_CHAIN_MIN_RAM_GB:
+            env.setdefault("H3_VAE_BATCH", "1")
+        _load_eta_seed_min_fb = (
+            (tier.get("tristep_min") if tristep and tier.get("tristep_min") is not None
+             else tier.get("v13_min") if v13 and tier.get("v13_min") is not None
+             else tier.get("flex_min") if flex and tier.get("flex_min") is not None
+             else tier.get("flex_turbo_min") if flex_turbo and tier.get("flex_turbo_min") is not None
+             else tier.get("eta_min")) or 0.0)
+        _load_eta_seed = max(0.0, float(_load_eta_seed_min_fb)) * 60.0
+        total_steps = max(1, steps - 1)
+        push("[h3] $ " + " ".join(shlex.quote(c) for c in cmd))
+        _raise_if_cancelled(job, "the H3 render")
+        if str(p.get("h3_mem_override") or "") == "on":
+            env.pop("H3_SIMULATE_AVAILABLE_GB", None)
+            job.pop("mem_override", None)
+            h3_try_anyway(job, cmd, env, str(H3_ROOT))
+        h3_memory_hold(job, cmd, env, str(H3_ROOT))
+
+    _profile_fallback_done = False
+    for _h3_attempt in range(3):
+        if fast_hd:
+            # Final uncached verification immediately before EACH Popen attempt
+            # (after picture prep, after h3_memory_hold, and before both retries).
+            # The sealed worker also performs its own fresh verification in-process.
+            _fh_v_ok, _fh_v_why, _fh_v_info = resolve_h3_fast_hd(
+                mode=mode,
+                tier=tier,
+                width=width,
+                height=height,
+                frames=frames,
+                chain_windows=chain_windows,
+                window_frames=window_frames,
+                refs_on=_refs_mode,
+                h3_reference=str(p.get("h3_reference") or ""),
+                h3_reference2=str(p.get("h3_reference2") or ""),
+                h3_reference3=str(p.get("h3_reference3") or ""),
+                tristep=bool(_fh_ordinary_flags.get("h3_tristep")),
+                turbo=bool(_fh_ordinary_flags.get("h3_turbo")),
+                v13=bool(_fh_ordinary_flags.get("h3_v13")),
+                flex=bool(_fh_ordinary_flags.get("h3_flex")),
+                flex_turbo=bool(_fh_ordinary_flags.get("h3_flex_turbo")),
+                h3_steps=int(p.get("h3_steps") or 0),
+                fast_hd_queued=_fh_queued_param,
+                fresh=True,
+            )
+            if (_fh_v_ok and _fh_v_info.get("cached") is False
+                    and _h3_profile_worker() is not None):
+                if not _fh_banner_logged:
+                    push(f"[h3] {H3_FAST_HD_NAME} ({active_h3_profile}): "
+                         f"running natively on Apple Silicon (MLX). Powered by MiniMax H3.")
+                    _fh_banner_logged = True
+            else:
+                _fallback_from_profile(_fh_v_why if not _fh_v_ok else "verify_failed")
         proc = None
+        _profile_launch_exc = None
         try:
-            proc = subprocess.Popen(
-                cmd,
-                cwd=str(H3_ROOT),
-                env=env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True, errors="replace",
-                bufsize=1,
+            _popen_kw: dict = {
+                "cwd": str(H3_ROOT),
+                "env": env,
+                "stdout": subprocess.PIPE,
+                "stderr": subprocess.STDOUT,
+                "text": True,
+                "errors": "replace",
+                "bufsize": 1,
                 # Own process group so /stop can take down caffeinate + python +
                 # the ffmpeg it pipes into with one killpg.
-                start_new_session=True,
-            )
+                "start_new_session": True,
+            }
+            if fast_hd and profile_stdin_json is not None:
+                _popen_kw["stdin"] = subprocess.PIPE
+            proc = subprocess.Popen(cmd, **_popen_kw)
+            if fast_hd and profile_stdin_json is not None and proc.stdin is not None:
+                try:
+                    proc.stdin.write(profile_stdin_json)
+                    proc.stdin.close()
+                except OSError:
+                    try:
+                        proc.stdin.close()
+                    except OSError:
+                        pass
             with LOCK:
                 STATE["pid"] = proc.pid
             # Registered and checked against Stop in ONE lock section, so a Stop
@@ -51194,7 +52480,7 @@ def run_h3_job_inner(job: dict) -> None:
             import selectors as _selectors
             _sel = _selectors.DefaultSelector()
             _sel.register(proc.stdout, _selectors.EVENT_READ)
-            _h3_lowmem = "--low-memory" in cmd
+            _h3_lowmem = _h3_lowmem_active
             _h3_idle_limit = h3_idle_limit_sec(
                 _modeled_per_step, _decode_est, low_memory=_h3_lowmem)
 
@@ -51290,9 +52576,12 @@ def run_h3_job_inner(job: dict) -> None:
                     # `w2_joint_denoise` → `joint_denoise` on a chained run.
                     bare_phase = window_prefix_rx.sub("", raw_phase)
                     phase_label = {
+                        "text_encode": "Encoding prompt",
                         "text_encode_q8": "Encoding prompt (Q8 text encoder)",
                         "text_cache_load": "Loading cached prompt embedding",
+                        "prepare": "Preparing render",
                         "keyframe_encode": "Encoding first frame",
+                        "model_load": "Loading H3 model",
                         "dit_load_bf16": "Loading H3 transformer (bf16)",
                         "dit_load_q8": "Loading H3 transformer (Q8)",
                         "dit_load_q4": "Loading H3 transformer (Q4)",
@@ -51303,13 +52592,19 @@ def run_h3_job_inner(job: dict) -> None:
                         "encode_mux": "Encoding mp4",
                         "stitch": "Stitching windows",
                     }.get(bare_phase, bare_phase)
-                    if bare_phase == "joint_denoise":
+                    if bare_phase == "joint_denoise" and denoise_t0 is None:
                         denoise_t0 = time.time()
                 m_step = step_rx.match(line.strip())
                 if m_step:
                     try:
                         last_step = int(m_step.group(1))
                         total_steps = max(1, int(m_step.group(2)))
+                    except (TypeError, ValueError):
+                        pass
+                m_prog = progress_rx.match(line.strip())
+                if m_prog:
+                    try:
+                        profile_pct = float(max(0, min(100, int(m_prog.group(1)))))
                     except (TypeError, ValueError):
                         pass
                 elapsed = time.time() - t0
@@ -51321,7 +52616,7 @@ def run_h3_job_inner(job: dict) -> None:
                 win_span = 87.0 / float(tot_windows)
                 win_base = 5.0 + win_span * (cur_window - 1)
                 win_tag = f"Window {cur_window}/{tot_windows} · " if tot_windows > 1 else ""
-                post = bool(last_step) and bare_phase in _H3_POST_PHASES
+                post = (bool(last_step) or profile_pct is not None) and bare_phase in _H3_POST_PHASES
                 if last_step:
                     pct = win_base + win_span * (last_step / float(total_steps))
                     spent = elapsed if denoise_t0 is None else max(0.0, time.time() - denoise_t0)
@@ -51351,6 +52646,11 @@ def run_h3_job_inner(job: dict) -> None:
                                                         else 0)))
                     label = (f"{win_tag}{phase_label}" if post else
                              f"{win_tag}{phase_label} · step {last_step} / {total_steps}")
+                elif profile_pct is not None:
+                    pct = win_base + win_span * (profile_pct / 100.0)
+                    eta = max(0.0, _load_eta_seed - elapsed)
+                    label = f"{win_tag}{phase_label}"
+                    _slow_pace = False
                 else:
                     pct = max(3.0, win_base)
                     # H3-23: counts down from the cell's own estimate rather
@@ -51377,7 +52677,7 @@ def run_h3_job_inner(job: dict) -> None:
                     if cur and cur.get("id") == job["id"]:
                         cur["progress"] = {
                             "phase": ("decode" if post else
-                                      "denoise" if last_step else "load"),
+                                      "denoise" if (last_step or profile_pct is not None) else "load"),
                             "phase_label": label,
                             "pct": min(99.0, pct),
                             "elapsed_sec": elapsed,
@@ -51394,10 +52694,10 @@ def run_h3_job_inner(job: dict) -> None:
                             # card had no way to show this before) and, when the
                             # render is running meaningfully slower than even
                             # that speed's own estimate, why and what would help.
-                            "h3_speed": ("fast" if tristep else "flex" if flex else "flex_turbo" if flex_turbo else "best"),
+                            "h3_speed": ("fast" if (fast_hd or tristep) else "flex" if flex else "flex_turbo" if flex_turbo else "best"),
                             "h3_pace_warning": _pace_note,
-                            "denoise_step": last_step,
-                            "denoise_total": total_steps,
+                            "denoise_step": (None if fast_hd else last_step),
+                            "denoise_total": (None if fast_hd else total_steps),
                             "window": cur_window,
                             "window_total": tot_windows,
                         }
@@ -51407,6 +52707,14 @@ def run_h3_job_inner(job: dict) -> None:
                 STATE["pid"] = None
                 STATE["h3_pgid"] = None
             _proc_guard_clear("h3")
+        except JobStopped:
+            raise
+        except Exception as _exc:                                    # noqa: BLE001
+            if fast_hd and not _profile_fallback_done and not job.get("cancel_requested"):
+                _profile_launch_exc = _exc
+            else:
+                _raise_if_cancelled(job, "the H3 render")
+                raise
         finally:
             if proc is not None:
                 try:
@@ -51428,9 +52736,23 @@ def run_h3_job_inner(job: dict) -> None:
             # intermediates. Extend still needs <out>.wav for its splice; it is
             # dropped after that below.
             _h3_drop_runner_wavs(out_path, t0, keep_main=(mode == "extend"))
+        if _profile_launch_exc is not None:
+            _raise_if_cancelled(job, "the H3 render")
+            _profile_fallback_done = True
+            push("[h3] Faster Pro path could not finish this render — retrying once on the standard path.")
+            _fallback_from_profile("launch_failed")
+            try:
+                metrics_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            denoise_t0 = None
+            last_step, cur_window, bare_phase = 0, 1, ""
+            profile_pct = None
+            phase_label = "Loading H3 text encoder"
+            continue
         try:
             # Analytics mem_mode: which memory path the runner took (its metrics file).
-            job["mem_mode"] = _h3_mem_mode_from_metrics(metrics_path, "--low-memory" in cmd)
+            job["mem_mode"] = _h3_mem_mode_from_metrics(metrics_path, _h3_lowmem_active)
         except Exception:                                            # noqa: BLE001
             pass
         if _stop_after_window_sent:
@@ -51455,7 +52777,7 @@ def run_h3_job_inner(job: dict) -> None:
             # H3's file-sentinel contract uses the same dedicated exit code as
             # LTX. It is a viewer decision, not a crash; worker_loop maps this
             # exception to the neutral `stopped` history state.
-            raise JobStopped("H3 render stopped early at the next forward boundary")
+            raise JobStopped("Render stopped by user" if fast_hd else "H3 render stopped early at the next forward boundary")
         if rc != 0 and _h3_clip_is_complete(out_path, t0, expect_frames=frames):
             # #76 (@PhantombrainM): the engine finished the clip, then aborted
             # during interpreter shutdown (mlx stream teardown after the
@@ -51468,6 +52790,47 @@ def run_h3_job_inner(job: dict) -> None:
                  f"keeping the file.")
             rc = 0
         if rc != 0:
+            _raise_if_cancelled(job, "the H3 render")
+            _hp1_tail_list = list(_h3_tail)
+            _is_retryable_metal_oom = bool(
+                fast_hd and _h3_attempt == 0 and h3_metal_oom_line(_hp1_tail_list)
+                and not job.get("h3_oom_retried_lowmem") and _h3_lowmem_streamable
+                and (profile_job_desc or {}).get("low_memory") != "on"
+            )
+            _is_retryable_watchdog = bool(
+                fast_hd and _h3_attempt == 0 and rc > 0 and h3_watchdog_line(_hp1_tail_list)
+                and not h3_watchdog_seen() and not job.get("cancel_requested")
+            )
+            if fast_hd and not _profile_fallback_done and not _is_retryable_metal_oom and not _is_retryable_watchdog:
+                _profile_fallback_done = True
+                _hp1_err = next((ln.strip() for ln in reversed(_hp1_tail_list)
+                                 if ln.startswith("H3_P1_ERR ")), "")
+                _hp1_cat = (_hp1_err.split()[1] if len(_hp1_err.split()) > 1 else "")
+                _fb_why = ("pro_required" if rc == 78
+                           else "verify_failed" if rc == 79
+                           else (_hp1_cat or "fallback"))
+                push("[h3] Faster Pro path could not finish this render — retrying once on the standard path.")
+                _fallback_from_profile(_fb_why)
+                try:
+                    metrics_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                denoise_t0 = None
+                last_step, cur_window, bare_phase = 0, 1, ""
+                profile_pct = None
+                phase_label = "Loading H3 text encoder"
+                continue
+            if fast_hd:
+                _hp1_advice = next((ln[len("ADVICE "):].strip() for ln in reversed(list(_h3_tail))
+                                    if ln.startswith("ADVICE ")), "")
+                _hp1_err = next((ln.strip() for ln in reversed(list(_h3_tail))
+                                 if ln.startswith("H3_P1_ERR ")), "")
+                if _hp1_advice or _hp1_err:
+                    _hp1_cat = (_hp1_err.split()[1] if len(_hp1_err.split()) > 1 else "unknown")
+                    job["h3_profile_error_code"] = _hp1_cat
+                    if _hp1_cat == "out_of_memory":
+                        raise RenderRefused("h3_ram", _hp1_advice or "Not enough memory for this render.")
+                    raise RuntimeError(_hp1_advice or f"Render failed ({_hp1_cat}).")
             _runner_msg = _h3_runner_error_message(metrics_path)
             if _runner_msg:
                 # The runner refused a broken render and said why (NaN/inf
@@ -51479,12 +52842,22 @@ def run_h3_job_inner(job: dict) -> None:
                 job["crash_line"] = _h3_crash_line
                 job["crash_phase"] = _h3_cphase
             if h3_metal_oom_line(list(_h3_tail)):
-                if (_h3_attempt == 0
-                        and _h3_oom_can_retry_lowmem(cmd, job, _h3_lowmem_streamable)):
+                _can_oom_retry = (
+                    (not job.get("h3_oom_retried_lowmem") and _h3_lowmem_streamable
+                     and (profile_job_desc or {}).get("low_memory") != "on")
+                    if fast_hd else _h3_oom_can_retry_lowmem(cmd, job, _h3_lowmem_streamable)
+                )
+                if _h3_attempt == 0 and _can_oom_retry:
                     # H75: a large Mac that started in resident mode and hit Metal OOM
                     # mid-render (memory contention or a peak pass) retries once in
                     # streamed low-memory mode (same clip, ~6-9 GB peak).
-                    cmd = _h3_cmd_lowmem_retry(cmd)
+                    if fast_hd and profile_job_desc is not None:
+                        profile_job_desc["low_memory"] = "on"
+                        profile_stdin_json = json.dumps(profile_job_desc)
+                        _h3_lowmem_active = True
+                    else:
+                        cmd = _h3_cmd_lowmem_retry(cmd)
+                        _h3_lowmem_active = True
                     job["h3_oom_retried_lowmem"] = True
                     push("[h3] Hailuo H3 ran out of Metal memory in resident mode — "
                          "retrying once in low-memory streamed mode (same clip, lower peak).")
@@ -51493,9 +52866,14 @@ def run_h3_job_inner(job: dict) -> None:
                     except OSError:
                         pass
                     _raise_if_cancelled(job, "the H3 render")
-                    h3_memory_hold(job, cmd, env, str(H3_ROOT))
+                    if fast_hd:
+                        h3_memory_hold(job, cmd, env, str(H3_ROOT),
+                                       stdin_json=profile_stdin_json, low_memory=True)
+                    else:
+                        h3_memory_hold(job, cmd, env, str(H3_ROOT))
                     denoise_t0 = None
                     last_step, cur_window, bare_phase = 0, 1, ""
+                    profile_pct = None
                     phase_label = "Loading H3 text encoder"
                     job.pop("crash_line", None)
                     job.pop("crash_phase", None)
@@ -51574,6 +52952,7 @@ def run_h3_job_inner(job: dict) -> None:
                     _raise_if_cancelled(job, "the H3 render")
                     denoise_t0 = None
                     last_step, cur_window, bare_phase = 0, 1, ""
+                    profile_pct = None
                     phase_label = "Loading H3 text encoder"
                     job.pop("crash_line", None)
                     job.pop("crash_phase", None)
@@ -51892,7 +53271,7 @@ def run_h3_job_inner(job: dict) -> None:
                       "scale": 1.0, "steps": steps,
                       "forwards": H3_FLEX_FORWARDS}
                      if flex else None),
-            # H3 Flex Turbo provenance (Pro): the published file, its revision,
+            # H3 Flex Turbo provenance: the published file, its revision,
             # the credit and the licence's notice.
             "flex_turbo": ({"lora": str(flex_turbo_paths["lora"]),
                             "name": H3_FLEX_TURBO_NAME,
@@ -51924,7 +53303,7 @@ def run_h3_job_inner(job: dict) -> None:
                         if tristep else None),
             # Face to keep: the reference still that was packed (or None).
             "reference": (p.get("h3_reference_used") or None),
-            # The Pro drafts: which one, and the add-on's pinned file (h3_drafts.py).
+            # The H3 fast drafts: which one, and the add-on's pinned file (h3_drafts.py).
             "h3_draft": ({"quality": tier.get("quality"), "label": tier.get("quality_label"),
                           "steps": int((_draft_spec or {}).get("steps") or 2),
                           "decode": "draft",
@@ -51957,6 +53336,20 @@ def run_h3_job_inner(job: dict) -> None:
             "seams": len(metrics.get("seams") or []) if chain_windows > 1 else 0,
         },
     }
+    if fast_hd:
+        sidecar["params"]["h3_profile"] = active_h3_profile
+        sidecar["params"]["steps"] = None
+        for _drop_k in ("h3_profile_ran", "h3_fast_hd", "h3_fast_hd_ran"):
+            sidecar["params"].pop(_drop_k, None)
+        sidecar["h3"]["profile"] = active_h3_profile
+        if metrics.get("peak_gib") is not None:
+            sidecar["h3"]["peak_gib"] = metrics.get("peak_gib")
+        sidecar["h3"]["phase_seconds"] = {}
+        for _drop_h3 in ("mean_denoise_step_seconds", "schedule", "lora_accounting",
+                         "packed_rows", "prompt_tokens", "windows"):
+            sidecar["h3"].pop(_drop_h3, None)
+    elif fast_hd_fallback and h3_fast_hd_switch_on():
+        sidecar["h3"]["profile_fallback"] = dict(fast_hd_fallback)
     if upscale_plan:
         sidecar["upscale"] = (
             {k: v for k, v in upscale_plan.items() if k != "vf"}
@@ -57396,8 +58789,8 @@ def _build_image_engine_config(
             "fast" if engine_override == "ph3image_fast_inline"
             else "draft" if engine_override == "ph3image_draft_inline"
             else "standard" if engine_override == "ph3image_standard_inline" else "high")
-    if engine_override in ("h3image_draft_inline", "h3image_standard_inline", "h3image_high_inline"):
-        # MiniMax-H3-Image: the quality tier is the megapixel count (4 / 8 / 16 MP).
+    if engine_override in ("h3image_draft_inline", "h3image_standard_inline", "h3image_high_inline", "h3image_ultra_inline"):
+        # MiniMax-H3-Image: the quality tier is the megapixel count (4 / 8 / 16 MP Free, 24 MP Pro).
         return h3image_engine_config(engine_override[len("h3image_"):-len("_inline")])
     if engine_override == "h3restyle_inline":
         # Restyle a picture on H3: one recipe, the measured one (L55).
@@ -58015,6 +59408,20 @@ for _routes_mod in (_routes_agents, _routes_bench, _routes_capabilities, _routes
                     _routes_oneshot, _routes_pro, _routes_queue, _routes_remake, _routes_remote, _routes_speech, _routes_stats,
                     _routes_captions, _routes_storyboard, _routes_train, _routes_voices, _civitai_client):
     _routes_mod.P = sys.modules[__name__]
+
+
+class PanelHTTPServer(ThreadingHTTPServer):
+    """Local Studio HTTP server with a full TCP listen backlog.
+
+    Handler intentionally speaks HTTP/1.0 (no keep-alive), so each page load
+    opens a burst of 30+ parallel TCP connections for webapp ES modules, CSS,
+    icons and assets. socketserver.TCPServer defaults to request_queue_size = 5,
+    which overflows macOS's listen queue and resets connections
+    (net::ERR_CONNECTION_RESET / ERR_SOCKET_NOT_CONNECTED) when assets arrive
+    faster than accept() spawns threads, dropping main.js or queue.js and
+    leaving the UI half-booted. 128 matches macOS kern.ipc.somaxconn.
+    """
+    request_queue_size = 128
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -61425,6 +62832,35 @@ def _h3_preview_progress(current: dict | None) -> dict:
     if st.get("schema") != "h3-live-preview/1":
         return {}
 
+    latest = d / "preview_latest.png"
+    loop_name = str(st.get("preview_loop") or "")
+    loop = d / loop_name if loop_name else None
+    shown = loop if (loop is not None and loop.is_file()) else latest
+    status = str(st.get("status") or "")
+    phase = str((current.get("progress") or {}).get("phase") or "")
+
+    if st.get("quiet") is True:
+        has_frame = latest.is_file() and bool(st.get("has_preview"))
+        try:
+            pct = max(0, min(100, int(st.get("progress_pct") or 0)))
+        except (TypeError, ValueError):
+            pct = 0
+        raw = {
+            "schema": "h3-live-preview/1",
+            "quiet": True,
+            "preview_url": (
+                f"/image?path={quote(str(shown))}&t={status_path.stat().st_mtime_ns}"
+                if has_frame else ""
+            ),
+            "animated": bool(has_frame and shown is not latest),
+            "loop_frames": int(st.get("preview_loop_frames") or 0) or None,
+            "progress_pct": pct,
+            "meaningful": has_frame,
+            "abortable": bool(has_frame and status in ("starting", "running")
+                              and phase in ("", "denoise")),
+        }
+        return {"live_preview": raw}
+
     try:
         forward = max(0, int(st.get("forward") or 0))
         total = max(1, int(st.get("total_forwards") or 0))
@@ -61434,20 +62870,7 @@ def _h3_preview_progress(current: dict | None) -> dict:
         # A partial/foreign writer must not turn the entire /status endpoint
         # into a 500. Atomic JSON protects against torn bytes, not bad types.
         return {}
-    latest = d / "preview_latest.png"
-    # THE LOOP, WHEN THIS RUNNER PUBLISHES ONE. The decode behind the still
-    # already computes the causal warm-up frames (the moments just before it),
-    # and a runner new enough writes them out as one animated WebP — ~half a
-    # second of real motion for no extra GPU. /image already serves
-    # image/webp, so pointing the URL at it makes the browser loop it with no
-    # player, no timer and no client state. An older runner names no loop and
-    # keeps the still: a capability, resolved per job, like every other H3 one.
-    loop_name = str(st.get("preview_loop") or "")
-    loop = d / loop_name if loop_name else None
-    shown = loop if (loop is not None and loop.is_file()) else latest
     has_frame = latest.is_file() and forward >= 1
-    status = str(st.get("status") or "")
-    phase = str((current.get("progress") or {}).get("phase") or "")
     try:
         _prog_window = int((current.get("progress") or {}).get("window") or 1)
         _prog_windows = int((current.get("progress") or {}).get("window_total") or 1)
@@ -61985,7 +63408,7 @@ if __name__ == "__main__":
     # stack trace pointing at socketserver.py with no hint that the fix was
     # "kill the other panel" or "click Stop first."
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+        server = PanelHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError as exc:
         if getattr(exc, "errno", None) == 48 or "Address already in use" in str(exc):
             print("─" * 64, flush=True)

@@ -297,5 +297,6 @@ def post_remake_install(h, path, qs, ctype):
     refusal = P.licence_refusal_for('h3')
     if refusal:
         h._json(refusal, 451); return
-    result = P._remake_jobs.install()
+    option = (qs.get('option') or [None])[0] if isinstance(qs, dict) else None
+    result = P._remake_jobs.install(option) if option else P._remake_jobs.install()
     h._json(result, 200 if result.get('ok') else 403)

@@ -446,15 +446,15 @@ _A2V_LTX25_STATE: dict = {"pipe": None, "frame_rate": None}
 
 
 def _install_a2v_ltx25_patch() -> bool:
-    """Bring Q8 A2VidPipelineTwoStage up to LTX-2.5 parity (matching H63 on Q4):
-    1. Stage-2 sigmas resolve to LTX-2.5 (starting at 0.85 instead of 0.909375);
-    2. Stage-2 keeps the input audio frozen (denoise_mask=0, clean_latent)
-       instead of re-noising the voice under ~91% Gaussian noise;
-    3. Stage-2 denoise_loop uses resolve_diffusion_step (ancestral on 2.5,
-       plain Euler on 2.3);
-    4. compute_video_positions forwards the active frame_rate;
-    5. Aggressive cleanup around Stage-2 distilled-LoRA fusion to reduce peak
-       memory on 48 GB Macs.
+    """Bring Q8 A2VidPipelineTwoStage up to LTX-2.5 parity (matching H63 on Q4).
+
+    Stage-2 sigmas resolve to LTX-2.5, starting at 0.85 instead of 0.909375.
+    Stage-2 keeps the input audio frozen (the audio mask is held at zero with
+    clean_latent) instead of re-noising the voice under ~91% Gaussian noise.
+    Stage-2 denoise_loop uses resolve_diffusion_step (ancestral on 2.5, plain
+    Euler on 2.3), compute_video_positions forwards the active frame_rate, and
+    aggressive cleanup runs around Stage-2 distilled-LoRA fusion to reduce peak
+    memory on 48 GB Macs.
 
     Idempotent; never alters A2VidPipelineTwoStage.generate_and_save's signature."""
     try:

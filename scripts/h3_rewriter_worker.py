@@ -49,12 +49,17 @@ ONE_SHOT = (
 )
 
 
-def user_message(prompt: str, duration: int, one_shot: bool, task: str = "T2VA") -> str:
+def user_message(prompt: str, duration: int, one_shot: bool, task: str = "T2VA", references=()) -> str:
     return (
         f"Task type: {task}.\nVideo duration: {int(duration)} seconds.\n"
         + (ONE_SHOT if one_shot else MULTI_SHOT)
         + "Respect explicit shot requests and follow the guide's task-specific, formatting, "
           "and transition rules.\n"
+        + ("Reference pictures supplied: " + ", ".join(f"Picture {n}" for n in references)
+           + ". Name them exactly this way. Explain how they belong together in one scene, "
+             "with explicit action and spatial relationships. Preserve their appearance. "
+             "Do not make a collage, split screen, slideshow or a transition between pictures. "
+             "Never mention a picture number that was not supplied.\n" if references else "")
         + f"Original prompt: {prompt}\n"
     )
 
@@ -90,7 +95,7 @@ def main() -> int:
             [{"role": "system", "content": system_message(model_dir)},
              {"role": "user", "content": user_message(
                  prompt, int(job.get("duration") or 5), bool(job.get("one_shot")),
-                 str(job.get("task") or "T2VA"))}],
+                 str(job.get("task") or "T2VA"), job.get("references") or ())}],
             tokenize=False, add_generation_prompt=True, enable_thinking=False)
         t1 = time.time()
         out = generate(model, tok, prompt=text, max_tokens=a.max_tokens,

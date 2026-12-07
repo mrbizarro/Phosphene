@@ -54,10 +54,12 @@ PARTS = ("pro_remote", "pro_remote_crypto", "pro_relay_grant")
 # Smart captions (5.0.101): two compiled modules (`pro_captions` and `pro_captions_engine`) loaded inside
 # the captions subprocess via `_ps.captions(...)`. An install made before they were extracted is fetched
 # again once (`no_captions` once a pack had none).
-OPTIONAL = ("_ps", "pro_revoice", "pro_ming", "pro_captions", "pro_captions_engine")
+OPTIONAL = ("_ps", "pro_revoice", "pro_ming", "pro_h3_ultra", "pro_h3_p1", "pro_captions", "pro_captions_engine")
 ADDON = "_ps" + SO
 REVOICE = "pro_revoice" + SO
 MING = "pro_ming" + SO
+H3_ULTRA = "pro_h3_ultra" + SO
+H3_P1 = "pro_h3_p1" + SO
 CAPTIONS = "pro_captions" + SO
 CAPTIONS_ENGINE = "pro_captions_engine" + SO
 TRUSTED = {"pro-2026-10": "K/27SibA0PprIa5SZ6W8ITdYs8LExFerEUeiJRMB2qg="}   # the app's ProKeys
@@ -186,6 +188,7 @@ def _needs_addon(rec: dict | None) -> bool:
     files = rec.get("files", {})
     return ((ADDON not in files and not rec.get("no_addon"))
             or (REVOICE not in files and not rec.get("no_revoice"))
+            or (H3_ULTRA not in files and not rec.get("no_h3_ultra"))
             or ((CAPTIONS not in files or CAPTIONS_ENGINE not in files) and not rec.get("no_captions")))
 
 
@@ -536,6 +539,8 @@ def fetch(opener=None, *, automatic=False) -> dict:
             doc["no_addon"] = True                  # this pack has none: do not fetch it again for that
         if REVOICE not in files:
             doc["no_revoice"] = True
+        if H3_ULTRA not in files:
+            doc["no_h3_ultra"] = True
         if CAPTIONS not in files or CAPTIONS_ENGINE not in files:
             doc["no_captions"] = True
         old = _record()
@@ -580,9 +585,9 @@ def _probe(parts_dir: Path) -> bool:
     """Would these modules import on this Studio? Tried in a throw-away interpreter with ONLY this
     folder in front, so a bad build is refused before it replaces anything.
 
-    Token-gated optional modules (`pro_captions`, `pro_captions_engine`, `pro_revoice`, `pro_ming`)
-    are intentionally NOT imported here: `_probe` runs without a licence token, and `pro_captions`
-    raises `_PhsNotActive` at import time when no token is present."""
+    Token-gated optional modules (`pro_captions`, `pro_captions_engine`, `pro_revoice`, `pro_ming`,
+    `pro_h3_ultra`) are intentionally NOT imported here: `_probe` runs without a licence token,
+    and `pro_captions` raises `_PhsNotActive` at import time when no token is present."""
     import subprocess
     if not PROBE:
         return True
