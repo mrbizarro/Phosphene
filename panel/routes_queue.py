@@ -781,7 +781,8 @@ def post_queue_reorder(h, path, qs, ctype) -> None:
     direction = (form.get("direction", [""])[0] or qs.get("direction", [""])[0] or "").strip()
     if not job_id:
         h._json({"ok": False, "error": "no job id given"}, 400); return
-    out = P.queue_move_job(job_id, direction)
+    target_id = (form.get("target_id", [""])[0] or qs.get("target_id", [""])[0] or "").strip()
+    out = P.queue_move_job(job_id, direction, target_id)
     h._json(out, 200 if out.get("ok") else 400)
 
 

@@ -17586,6 +17586,11 @@
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles refresh extend clamp note",
    "where": "queue.js:2348"
   },
+  "queue.drag_to_reorder": {
+   "text": "Drag to reorder",
+   "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles queue position",
+   "where": "queue.js:12588"
+  },
   "queue.drop_a_wav_mp3_m4a": {
    "text": "Drop a WAV / MP3 / M4A / FLAC here, or click to pick a file.",
    "note": "Studio · in the Video screen: the form, the render queue, the Now card for the video being made, and the gallery of finished work · written by the code that handles i2v audio render slot",

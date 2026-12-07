@@ -18689,3 +18689,21 @@ html[dir="rtl"] #remakeSection .rmk-arrow { transform: scaleX(-1); }
    never struck through like a cell this Mac cannot render. */
 #h3QualityGroup .q-chip.pro-locked { text-decoration-line: none; }
 #h3QualityGroup .q-chip.pro-locked .ql-tier { font-style: normal; }
+
+#queueList .q-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+#queueList .q-drag-handle svg {
+  width: 12px;
+  height: 12px;
+  transform: rotate(90deg);
+  pointer-events: none;
+}
+#queueList .q-dragging { opacity: .5; }
+#queueList .q-drop-before { box-shadow: inset 0 2px var(--accent); }
+#queueList .q-drop-after { box-shadow: inset 0 -2px var(--accent); }

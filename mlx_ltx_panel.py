@@ -52780,37 +52780,41 @@ def run_take_job_inner(job: dict) -> None:
         raise
 
 
-_QUEUE_MOVE_DIRECTIONS = ("up", "down", "top")
+_QUEUE_MOVE_DIRECTIONS = ("up", "down", "top", "before", "after")
 
 
-def queue_move_job(job_id: str, direction: str) -> dict:
-    """VC-26: reorder the QUEUED list — a job's position is the only thing
-    that changes; params/id/queued_at are untouched. `direction` is "up"
-    (swap with the previous row), "down" (swap with the next), or "top"
-    (move to the front — the "prioritise this shot" gesture the review
-    named directly). A no-op at either end (already first for up/top,
-    already last for down) is `ok: True, moved: False`, not an error —
-    the client doesn't have to guess the list's own boundaries."""
+def queue_move_job(job_id: str, direction: str, target_id: str = "") -> dict:
+    """Move a pending job, preserving its params and the order of other jobs.
+
+    For a drop, resolve both job IDs under the queue lock. A worker may have
+    started one of them while the browser was showing the previous order.
+    """
     direction = (direction or "").strip().lower()
     if direction not in _QUEUE_MOVE_DIRECTIONS:
         return {"ok": False, "error": f"direction must be one of {_QUEUE_MOVE_DIRECTIONS}"}
-    moved = False
     with LOCK:
         q = STATE["queue"]
         idx = next((i for i, j in enumerate(q) if j.get("id") == job_id), None)
         if idx is None:
             return {"ok": False, "error": "That job is no longer queued."}
-        if direction == "top" and idx > 0:
-            q.insert(0, q.pop(idx))
-            moved = True
-        elif direction == "up" and idx > 0:
-            q[idx - 1], q[idx] = q[idx], q[idx - 1]
-            moved = True
-        elif direction == "down" and idx < len(q) - 1:
-            q[idx + 1], q[idx] = q[idx], q[idx + 1]
-            moved = True
+        if direction in ("before", "after"):
+            target = next((i for i, j in enumerate(q) if j.get("id") == target_id), None)
+            if target is None:
+                return {"ok": False, "error": "The drop target is no longer queued."}
+            if target == idx:
+                return {"ok": True, "moved": False}
+            # Removing the dragged row shifts targets that originally followed it.
+            dest = target - (idx < target) + (direction == "after")
+        elif direction == "top":
+            dest = 0
+        elif direction == "up":
+            dest = max(0, idx - 1)
+        else:
+            dest = min(len(q) - 1, idx + 1)
+        if dest != idx:
+            q.insert(dest, q.pop(idx))
     persist_queue()
-    return {"ok": True, "moved": moved}
+    return {"ok": True, "moved": dest != idx}
 
 
 def queue_update_job(job_id: str, form: dict) -> dict:

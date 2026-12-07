@@ -149,6 +149,20 @@ Remove a queued job. (Running job can't be removed — use `/stop`.)
 
 Returns `{"ok": true}`.
 
+### `POST /queue/reorder`
+
+Move a queued job. Running and finished jobs are outside this list.
+
+| Field | Type | Note |
+|---|---|---|
+| `id` | string | Queued job to move. |
+| `direction` | string | `up`, `down`, `top`, `before`, or `after`. |
+| `target_id` | string | Queued job to place the source next to. Required for `before` and `after`. |
+
+Returns `{"ok": true, "moved": true}` when the order changes. A valid move
+that leaves the source in place returns `"moved": false`. If either job is
+no longer queued, the request returns HTTP 400 and leaves the order intact.
+
 ### `POST /queue/clear`
 
 Empty the queue. Returns `{"cleared": <count>, "ids": [...], "undo_token": "<hex>"|null}`.

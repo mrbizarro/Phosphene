@@ -5877,7 +5877,7 @@ async function poll() {
   const ql = document.getElementById('queueList');
   const qSig = !s.queue.length ? '__empty__'
              : s.queue.map(j => j.id).join('|');
-  if (qSig !== window._lastQueueSig) {
+  if (!queueDragId && qSig !== window._lastQueueSig) {
     if (!s.queue.length) ql.innerHTML = '<li class="empty-state"><span></span><span>Queue empty</span><span></span><span></span></li>';
     else ql.innerHTML = s.queue.map((j, i) => {
       // Image jobs don't have width/height/frames; show n × aspect instead.
@@ -5943,7 +5943,7 @@ async function poll() {
         && !['image', 'train', 'upscale', 'sharp_export', 'vertical_export'].includes(j.params.mode);
       return `
       <li data-job-id="${escapeHtml(j.id)}"${editable ? ` class="q-row-editable" onclick="editQueuedJob('${j.id}')" title="Click to edit this queued job"` : ''}>
-        <span class="pos">#${i+1}</span>
+        ${queuePosition(i, s.queue.length)}
         <span class="ttl" title="${escapeHtml(j.params.prompt)}">${escapeHtml(rowTitle(j, j.params.prompt, j.params.label))}</span>
         ${sbBadge}
         <span class="params">${params}${clampBadge}${etaChip}</span>
@@ -10806,14 +10806,14 @@ function renderOutputInfoBody(path, data) {
 
 async function removeJob(id) { await fetch('/queue/remove?id='+encodeURIComponent(id),{method:'POST'}); poll(); }
 
-// VC-26: reorder — plain up/down (the review's own alternative to drag).
-async function reorderQueuedJob(id, direction) {
-  const fd = new URLSearchParams();
-  fd.set('id', id); fd.set('direction', direction);
+// Both arrow moves and drops use the same queue endpoint and refresh.
+async function reorderQueuedJob(id, direction, targetId) {
+  const fd = new URLSearchParams({id, direction});
+  if (targetId) fd.set('target_id', targetId);
   let r;
   try { r = await (await fetch('/queue/reorder', { method: 'POST', body: fd })).json(); }
   catch (e) { r = { ok: false, error: String(e) }; }
-  if (!r || !r.ok) { phosToast((r && r.error) || 'Could not reorder the queue.', { kind: 'danger' }); return; }
+  if (!r || !r.ok) phosToast((r && r.error) || 'Could not reorder the queue.', { kind: 'danger' });
   try { poll(); } catch (e) {}
 }
 
@@ -12580,3 +12580,114 @@ function _maybeAutoSelectH3(s, next) {
   return settled === 'h3';
 }
 Object.assign(globalThis, { _savedVideoEngine, _h3CanServeCurrentMode, _preferredAvailableEngine, _maybeAutoSelectH3 });
+
+// Keep the source row mounted while a pointer grip is held.
+let queueDragId = '';
+function queuePosition(index, count) {
+  if (count < 2) return `<span class="pos">#${index + 1}</span>`;
+  return `<span class="pos q-drag-handle" title="${TA('queue.drag_to_reorder', 'Drag to reorder')}">
+    <svg class="ph" aria-hidden="true"><use href="#ph-dots-three-bold"/></svg>#${index + 1}</span>`;
+}
+
+function wireQueueDrag(list) {
+  const scroller = list.closest('.bottom-body');
+  let drag = null;
+  let markedRow = null;
+  let placement = '';
+  let scrollFrame = 0;
+
+  function dropRowAt(x, y) {
+    const row = document.elementFromPoint(x, y)?.closest('li[data-job-id]');
+    return row && row.parentElement === list && row !== drag.row ? row : null;
+  }
+  function sideAt(row, y) {
+    const box = row.getBoundingClientRect();
+    return y < box.top + box.height / 2 ? 'before' : 'after';
+  }
+  function mark(row, side = '') {
+    if (row === markedRow && side === placement) return;
+    if (markedRow) markedRow.classList.remove('q-drop-before', 'q-drop-after');
+    markedRow = row;
+    placement = side;
+    if (row) row.classList.add('q-drop-' + side);
+  }
+  function markAtPointer() {
+    if (!drag?.active) return;
+    const {x, y} = drag;
+    const row = dropRowAt(x, y);
+    mark(row, row ? sideAt(row, y) : '');
+  }
+  function clear() {
+    if (!drag) return;
+    const {handle, pointerId, row} = drag;
+    drag = null;
+    queueDragId = '';
+    cancelAnimationFrame(scrollFrame);
+    scrollFrame = 0;
+    row.classList.remove('q-dragging');
+    mark(null);
+    if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+  }
+  function scrollStep() {
+    scrollFrame = 0;
+    const {x, y} = drag;
+    const {top, bottom, left, right, height} = scroller.getBoundingClientRect();
+    const edge = Math.min(32, height / 3);
+    const distance = Math.min(y - top, bottom - y);
+    if (x < left || x > right || distance < 0 || distance >= edge) return;
+    const previous = scroller.scrollTop;
+    const speed = Math.ceil(12 * (1 - distance / edge));
+    scroller.scrollTop += (y - top < bottom - y ? -speed : speed);
+    if (scroller.scrollTop === previous) return;
+    markAtPointer();
+    scrollFrame = requestAnimationFrame(scrollStep);
+  }
+
+  // Pointer capture keeps mouse and trackpad wheel input available during the drag.
+  list.addEventListener('pointerdown', event => {
+    if (drag || !event.isPrimary || event.button !== 0) return;
+    const handle = event.target.closest('.q-drag-handle');
+    if (!handle) return;
+    const row = handle.closest('li[data-job-id]');
+    const {pointerId, clientX: x, clientY: y} = event;
+    handle.setPointerCapture(pointerId);
+    drag = {handle, pointerId, row, startX: x, startY: y, x, y, active: false};
+    queueDragId = row.dataset.jobId;
+  });
+  list.addEventListener('pointermove', event => {
+    if (drag?.pointerId !== event.pointerId) return;
+    const {clientX: x, clientY: y} = event;
+    if (!drag.active) {
+      if (Math.hypot(x - drag.startX, y - drag.startY) < 5) return;
+      drag.active = true;
+      drag.row.classList.add('q-dragging');
+    }
+    drag.x = x;
+    drag.y = y;
+    markAtPointer();
+    if (scroller && !scrollFrame) scrollFrame = requestAnimationFrame(scrollStep);
+  });
+  list.addEventListener('pointerup', event => {
+    if (drag?.pointerId !== event.pointerId) return;
+    const row = drag.active ? dropRowAt(event.clientX, event.clientY) : null;
+    const id = queueDragId;
+    clear();
+    if (row) reorderQueuedJob(id, sideAt(row, event.clientY), row.dataset.jobId);
+  });
+  for (const eventName of ['pointercancel', 'lostpointercapture']) {
+    list.addEventListener(eventName, event => {
+      if (drag?.pointerId === event.pointerId) clear();
+    });
+  }
+  list.addEventListener('click', event => {
+    if (event.target.closest('.q-drag-handle')) event.stopPropagation();
+  }, true);
+  document.addEventListener('keydown', event => {
+    if (!drag || event.key !== 'Escape') return;
+    event.preventDefault();
+    clear();
+  });
+  window.addEventListener('blur', clear);
+  scroller?.addEventListener('scroll', markAtPointer, {passive: true});
+}
+wireQueueDrag(document.getElementById('queueList'));
