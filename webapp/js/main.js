@@ -213,6 +213,7 @@ document.querySelectorAll('#modeGroup .pill-btn').forEach(b => b.addEventListene
       const r = await fetch('/settings');
       if (r.ok) globalThis._settingsCache = await r.json();
     }
+    if (typeof h3ImageSkinSyncFromSettings === 'function') h3ImageSkinSyncFromSettings(globalThis._settingsCache);
   } catch (e) {}
 })();
 

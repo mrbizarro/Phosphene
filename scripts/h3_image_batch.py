@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import gc
 import importlib
+import inspect
 import json
 import sys
 import time
@@ -95,6 +96,18 @@ def release() -> None:
     mx.clear_cache()
 
 
+def _engine_supports_init_pass(E) -> bool:
+    try:
+        return "init_cond" in inspect.signature(E.denoise_h3_image).parameters
+    except (TypeError, ValueError):
+        return False
+
+
+def _init_conditioning_image():
+    from PIL import Image
+    return Image.new("RGB", (64, 64), (0, 0, 0))
+
+
 class BatchRunner:
     """The engine's staged picture flow for a list of seeds; every model is loaded once per call.
 
@@ -110,6 +123,7 @@ class BatchRunner:
         self.text_config = Path(text_config) if text_config else None
         self.metrics: dict = {}
         self._vae_json = None
+        self._init_memo: dict = {}
 
     # -- stages: what is loaded, and when it goes ---------------------------------------------
     def starting(self, prompt: str, references: list) -> None:
@@ -134,6 +148,37 @@ class BatchRunner:
         encoder = None
         self.release_text_encoder()
         return cond, tags
+
+    def prompt_rows_with_init(self, prompt: str):
+        """((init_cond, init_tags), (cond, tags)) for text-to-image with step-0 conditioning."""
+        if type(self).prompt_rows is not BatchRunner.prompt_rows:
+            if prompt in self._init_memo:
+                init_cond, init_tags = self._init_memo.pop(prompt)
+                self._init_memo[prompt] = (init_cond, init_tags)
+                cond, tags = self.prompt_rows(prompt, [])
+                return (init_cond, init_tags), (cond, tags)
+            encoder = self.text_encoder(True)
+            init_cond, init_tags = encoder.encode(prompt, [_init_conditioning_image()],
+                                                  label_format=self.E.EDIT_LABEL)
+            self.E.mx.eval(init_cond)
+            encoder = None
+            try:
+                cond, tags = self.prompt_rows(prompt, [])
+            finally:
+                self.release_text_encoder()
+            self._init_memo[prompt] = (init_cond, init_tags)
+            while len(self._init_memo) > 8:
+                self._init_memo.pop(next(iter(self._init_memo)))
+            return (init_cond, init_tags), (cond, tags)
+        encoder = self.text_encoder(True)
+        init_cond, init_tags = encoder.encode(prompt, [_init_conditioning_image()],
+                                              label_format=self.E.EDIT_LABEL)
+        self.E.mx.eval(init_cond)
+        cond, tags = encoder.encode(prompt)
+        self.E.mx.eval(cond)
+        encoder = None
+        self.release_text_encoder()
+        return (init_cond, init_tags), (cond, tags)
 
     def vae_config(self) -> dict:
         if self._vae_json is None:
@@ -168,12 +213,13 @@ class BatchRunner:
         release()
 
     def close(self) -> None:
+        self._init_memo.clear()
         release()
 
     # -- the pictures --------------------------------------------------------------------------
     def generate_many(self, prompt: str, width: int, height: int, seeds, verbose: bool = True,
                       min_generation_area: int | None = None, references: list | None = None,
-                      on_image=None) -> list:
+                      on_image=None, init_pass: bool = False) -> list:
         """One picture per seed for the same prompt and size. ``on_image(index, seed, image, metrics)``
         is called as each picture is decoded, so the caller can save it before the next one."""
         E = self.E
@@ -185,16 +231,25 @@ class BatchRunner:
         references = list(references or [])
         if len(references) > E.MAX_REFERENCES:
             raise ValueError(f"MiniMax-H3-Image takes at most {E.MAX_REFERENCES} reference pictures, got {len(references)}")
+        use_init = (bool(init_pass) and not references and _engine_supports_init_pass(E)
+                    and not getattr(E.MiniMaxH3TextEncoder, "uses_gemma", False))
         m = self.metrics = {"references": len(references), "pictures": []}
         pics = [{"seed": s} for s in seeds]
         t0 = time.perf_counter()
         cw, ch = E.generation_canvas(width, height, min_generation_area)
         m["canvas"] = [cw, ch]
-        self.starting(prompt, references)
+        if use_init and prompt not in self._init_memo:
+            self.starting(prompt, [_init_conditioning_image()])
+        else:
+            self.starting(prompt, references)
 
         # 1. the prompt, once
         started = time.perf_counter()
-        cond, tags = self.prompt_rows(prompt, references)
+        init_cond, init_tags = None, None
+        if use_init:
+            (init_cond, init_tags), (cond, tags) = self.prompt_rows_with_init(prompt)
+        else:
+            cond, tags = self.prompt_rows(prompt, references)
         m["text_seconds"], m["text_rows"] = time.perf_counter() - started, int(cond.shape[1])
 
         # 2. edit references: each seed's own rows (the posterior sample is keyed on the seed)
@@ -227,8 +282,13 @@ class BatchRunner:
         latents = []
         for k, seed in enumerate(seeds):
             started = time.perf_counter()
-            lat = E.denoise_h3_image(dit, cond, tags, ch, cw, cache, heads, seed=seed, verbose=verbose,
-                                     reference_rows=reference_rows[k], reference_grids=grids)
+            if use_init:
+                lat = E.denoise_h3_image(dit, cond, tags, ch, cw, cache, heads, seed=seed, verbose=verbose,
+                                         reference_rows=reference_rows[k], reference_grids=grids,
+                                         init_cond=init_cond, init_text_tags=init_tags)
+            else:
+                lat = E.denoise_h3_image(dit, cond, tags, ch, cw, cache, heads, seed=seed, verbose=verbose,
+                                         reference_rows=reference_rows[k], reference_grids=grids)
             E.mx.eval(lat)
             latents.append(lat)
             reference_rows[k] = None
@@ -306,8 +366,10 @@ def run(runner: BatchRunner, request: dict) -> dict:
         print(json.dumps({"saved": str(path), "seed": seed, "saved_at_seconds": round(pic["saved_at_seconds"], 1)}),
               flush=True)
 
+    extra = {"init_pass": True} if request.get("init_pass") else {}
     runner.generate_many(prompt, width, height, seeds, references=references, on_image=save,
-                         min_generation_area=None if request.get("no_canvas") else E.DEFAULT_MIN_GENERATION_AREA)
+                         min_generation_area=None if request.get("no_canvas") else E.DEFAULT_MIN_GENERATION_AREA,
+                         **extra)
     result = dict(runner.metrics, width=width, height=height, seed=seeds[0], seeds=seeds, prompt=prompt,
                   reference_paths=paths, output=str(out), request_seconds=time.perf_counter() - started)
     if not many:
@@ -338,6 +400,7 @@ def main(argv=None) -> int:
     ap.add_argument("--no-canvas", action="store_true")
     ap.add_argument("--reference", action="append", default=[])
     ap.add_argument("--match-reference", action="store_true")
+    ap.add_argument("--init-pass", action="store_true")
     args = ap.parse_args(argv)
     if not args.prompt.strip():
         raise SystemExit("a prompt is required")
@@ -355,10 +418,13 @@ def main(argv=None) -> int:
     runner = BatchRunner(E, args.root, args.text_dir, args.text_config)
     seeds = [int(x) for x in args.seeds.split(",") if x.strip()] if args.seeds else None
     try:
-        result = run(runner, {"prompt": args.prompt, "output": args.output, "seeds": seeds, "seed": args.seed,
-                              "aspect": args.aspect, "mp": args.mp, "width": args.width, "height": args.height,
-                              "references": args.reference, "match_reference": args.match_reference,
-                              "metrics": args.metrics, "no_canvas": args.no_canvas})
+        req = {"prompt": args.prompt, "output": args.output, "seeds": seeds, "seed": args.seed,
+               "aspect": args.aspect, "mp": args.mp, "width": args.width, "height": args.height,
+               "references": args.reference, "match_reference": args.match_reference,
+               "metrics": args.metrics, "no_canvas": args.no_canvas}
+        if args.init_pass:
+            req["init_pass"] = True
+        result = run(runner, req)
     finally:
         runner.close()
     print(json.dumps({k: v for k, v in result.items() if k not in ("step_seconds", "pictures")}), flush=True)

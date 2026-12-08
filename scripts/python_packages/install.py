@@ -102,7 +102,16 @@ def mirror_command(command, lock):
     return result
 
 
+def _sharp_clean_active():
+    return os.environ.get('PHOSPHENE_SHARP_CLEAN', '').strip().lower() in ('1', 'true', 'yes', 'on')
+
+
 def install(name, command):
+    if _sharp_clean_active() and (
+        name == 'sharp' or any('pipersr' in str(arg).lower() for arg in command)
+    ):
+        print('Clean Sharp is built in (ffmpeg Lanczos + CAS) — skipping pipersr install.', flush=True)
+        return 0
     env = os.environ.copy()
     env.setdefault('UV_HTTP_TIMEOUT', '60')
     # Buffer the first attempt: Pinokio treats an intermediate "error:" as final.

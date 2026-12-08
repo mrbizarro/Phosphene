@@ -28,9 +28,9 @@ result() { echo "@@result h3 $1"; }
 # (git archive --prefix=minimax-h3-mlx-<sha>/ | gzip -n -9), published under Phosphene-mirror/.
 # h3_checkout.sh owns the commit; this must be re-measured with every pin move
 # (test_h3_app_runner.py fails when the two disagree).
-H3_ARCHIVE_FOR="26010372e81af2224da97e6ea27e6be3bcb6d957"
-H3_ARCHIVE_SHA256="568577fb47c83c614b01a056e7def50599f058a3b74b1d1d271449d4b0d4b64c"
-H3_ARCHIVE_BYTES=425305
+H3_ARCHIVE_FOR="b14a15385006c3449d78e1c94bb29fce0207918b"
+H3_ARCHIVE_SHA256="e48717e15a16f8362a185f0c3847eaffcce48606a72020e69dbc7dc02c23f774"
+H3_ARCHIVE_BYTES=428817
 H3_ARCHIVE_URL="https://codeload.github.com/mrbizarro/minimax-h3-mlx/tar.gz/$H3_ARCHIVE_FOR"
 # GitHub first (owner, 17 Nov 2026): OUR archive, uploaded as an asset of the "engine-archives"
 # release; our own server is the backup. codeload's tarball has different bytes and never passes;

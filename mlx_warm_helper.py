@@ -4303,6 +4303,122 @@ emit({
 })
 
 
+_PRO_1080_ERR = "1080p for LTX is part of Phosphene Pro. Pick Standard (720p) or Balanced instead."
+_PRO_1080_MEM_ERR = "This Mac does not have enough free memory for 1080p right now. Pick Standard (720p) or close other apps."
+
+
+class _HelperRefused(RuntimeError):
+    """Typed helper refusal that ends as a finished refusal event, never an error."""
+
+    def __init__(self, reason: str, message: str, rule: str = ""):
+        super().__init__(message)
+        self.reason = reason
+        self.message = message
+        self.rule = rule
+
+
+def _is_1080_request_msg(msg) -> bool:
+    """True when a generate request targets the gated 1080p route (unconditional on raw >=1920)."""
+    if not isinstance(msg, dict) or msg.get("action") != "generate":
+        return False
+    p = msg.get("params")
+    if not isinstance(p, dict):
+        return False
+    if p.get("pro_1080") is True or str(p.get("quality") or "").strip().lower() == "1080p":
+        return True
+    try:
+        w = int(p.get("width") or 0)
+        h = int(p.get("height") or 0)
+    except (TypeError, ValueError):
+        return False
+    return max(w, h) >= 1920
+
+
+def _confirm_1080_route(msg, pipe=None, gen_kwargs=None) -> None:
+    """Helper request-boundary gate for 1080p: refuse unless the compiled Pro route is
+    imported, installed, hooked, and admitted for THIS request. Inert for all other sizes."""
+    if not _is_1080_request_msg(msg):
+        return
+    try:
+        import _ps
+    except Exception:
+        emit({"event": "log", "line": "[pro] 1080p admission: no (rule=module_missing)"})
+        raise _HelperRefused("pro_1080", _PRO_1080_ERR, rule="module_missing") from None
+    confirm = getattr(_ps, "confirm_1080", None)
+    if not callable(confirm):
+        emit({"event": "log", "line": "[pro] 1080p admission: no (rule=hook_missing)"})
+        raise _HelperRefused("pro_1080", _PRO_1080_ERR, rule="hook_missing")
+    try:
+        ok = confirm(msg, pipe=pipe, arguments=gen_kwargs)
+    except RuntimeError as exc:
+        if str(exc) == _PRO_1080_MEM_ERR:
+            raise _HelperRefused("pro_1080", _PRO_1080_MEM_ERR, rule="memory") from None
+        if str(exc) == _PRO_1080_ERR:
+            raise _HelperRefused("pro_1080", _PRO_1080_ERR, rule="pro_required") from None
+        emit({"event": "log", "line": "[pro] 1080p admission: no (rule=admission_error)"})
+        raise _HelperRefused("pro_1080", _PRO_1080_ERR, rule="admission_error") from None
+    except Exception:
+        emit({"event": "log", "line": "[pro] 1080p admission: no (rule=admission_error)"})
+        raise _HelperRefused("pro_1080", _PRO_1080_ERR, rule="admission_error") from None
+    if ok is not True:
+        emit({"event": "log", "line": "[pro] 1080p admission: no (rule=hook_missing)"})
+        raise _HelperRefused("pro_1080", _PRO_1080_ERR, rule="hook_missing")
+
+
+def _confirm_fast_lane(msg, pipe=None, gen_kwargs=None) -> bool:
+    """Return True ONLY when the compiled Pro hook imported, installed, and positively
+    accepted this non-1080p fast-lane request. Any missing hook or decline returns False."""
+    try:
+        import _ps
+    except Exception:
+        return False
+    confirm = getattr(_ps, "confirm_fast_lane", None)
+    if not callable(confirm):
+        return False
+    try:
+        return confirm(msg, pipe=pipe, arguments=gen_kwargs) is True
+    except Exception:
+        return False
+
+
+def _restore_plain_request_if_unaccepted(msg, p: dict, kwargs: dict, *, pipe=None) -> tuple[dict, dict, bool]:
+    """Restore Studio's untouched ordinary request whenever a non-1080p fast-lane request
+    carries plain_request and Pro has not positively accepted THIS render."""
+    if not isinstance(msg, dict) or _is_1080_request_msg(msg):
+        return p, kwargs, False
+    plain_req = msg.get("plain_request")
+    if not isinstance(plain_req, dict) or not isinstance(plain_req.get("params"), dict):
+        return p, kwargs, False
+    check_kwargs = {**kwargs, "stage1_steps": kwargs.get("num_steps")}
+    if _confirm_fast_lane(msg, pipe=pipe, gen_kwargs=check_kwargs):
+        return p, kwargs, False
+    plain_p = dict(plain_req["params"])
+    plain_p.pop("pro_speedup", None)
+    plain_p.pop("pro_fast_draft", None)
+    plain_p.pop("pro_1080", None)
+    msg["params"] = plain_p
+    msg.pop("plain_request", None)
+    restored = dict(kwargs)
+    if plain_p.get("schedule_preset"):
+        restored["schedule_preset"] = str(plain_p["schedule_preset"])
+    else:
+        restored.pop("schedule_preset", None)
+    if plain_p.get("loose_reference"):
+        restored["loose_reference"] = True
+    else:
+        restored.pop("loose_reference", None)
+    if plain_p.get("steps") is not None:
+        restored["num_steps"] = _distilled_steps(plain_p.get("steps", 8))
+    plain_pol = str(plain_p.get("memory_policy") or "").strip().lower()
+    plain_full = plain_p.get("vae_full_decode_max_frames")
+    nf = int(restored.get("num_frames") or plain_p.get("frames") or 0)
+    if plain_pol not in ("auto", "fast") or not isinstance(plain_full, int) or isinstance(plain_full, bool) or plain_full < nf:
+        os.environ["LTX_VAE_STREAMING"] = "1"
+    else:
+        _apply_vae_streaming_decision(nf)
+    return plain_p, restored, True
+
+
 # ---- main loop ---------------------------------------------------------------
 for line in sys.__stdin__:
     line = line.strip()
@@ -4390,6 +4506,7 @@ for line in sys.__stdin__:
             else:
                 emit({"event": "log",
                       "line": f"step:get_pipe kind={('i2v' if needs_image else 't2v')}"})
+            _confirm_1080_route(msg)
             # The panel names the pack on the job spec now; None keeps the
             # pre-2026-08 behaviour (this helper's spawn-time LTX_MODEL).
             pipe = get_pipe("i2v" if needs_image else "t2v", loras=loras,
@@ -4491,6 +4608,8 @@ for line in sys.__stdin__:
                 elif not upscaler_available():
                     emit({"event": "log", "line": "Sharper upscale requested but model weights missing — falling back to Lanczos."})
 
+            _confirm_1080_route(msg, pipe=pipe, gen_kwargs={**kwargs, "stage1_steps": kwargs.get("num_steps")})
+            p, kwargs, _ = _restore_plain_request_if_unaccepted(msg, p, kwargs, pipe=pipe)
             _aggressive_cleanup_before_generate()
             if use_model_upscale:
                 emit({"event": "log", "line": f"step:generate mode={mode} {kwargs['width']}x{kwargs['height']} {kwargs['num_frames']}f @{kwargs['frame_rate']:.1f}fps steps={kwargs['num_steps']} accel={accel_mode} upscale=model"})
@@ -4576,7 +4695,10 @@ for line in sys.__stdin__:
             # apart from "this crashed" without parsing anything. The panel is
             # that supervisor, and it gets a distinct event rather than a red
             # card: nothing was saved, but nothing went wrong either.
-            if type(exc).__name__ == "LivePreviewAborted":
+            if isinstance(exc, _HelperRefused):
+                emit({"event": "refused", "id": job_id, "reason": exc.reason,
+                      "rule": exc.rule, "message": exc.message})
+            elif type(exc).__name__ == "LivePreviewAborted":
                 # DROP THE WARM PIPELINE. The abort raises from BETWEEN two
                 # forwards, so the pipeline is left mid-generate: latents,
                 # scheduler position and the monitor's own state all belong to

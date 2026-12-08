@@ -52,7 +52,7 @@ CAMPAIGNS = (
     # specific short names
     "home", "website", "benchmarks", "acceptable-use", "privacy",
     # GitHub only (readme / release templates)
-    "install", "release-body",
+    "install", "release-body", "mac-guide",
 )
 
 _NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")

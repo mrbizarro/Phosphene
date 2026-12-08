@@ -1130,11 +1130,13 @@ function _applySchedPresetRowVisibility() {
     const fastSub = document.getElementById('schedFastSub');
     // A Pro member whose Mac runs the Pro Fast draft sees the server's estimate for it
     // (cell.pro_draft_eta: this Mac's fleet times x the measured Fast draft ratio).
-    const proDraft = cell.pro_draft_eta && (typeof _ltxProDraftActive === 'function'
-      ? _ltxProDraftActive() : (document.documentElement.dataset.pro && (globalThis.proSpeedStatus || {}).offered && (globalThis.proSpeedStatus || {}).ready));
-    if (fastSub) fastSub.textContent = (proDraft ? cell.pro_draft_eta : cell.fast_eta) + T('preview.different_take', ' · different take');
+    const proDraftEta = typeof _ltxProCellEstimate === 'function' ? _ltxProCellEstimate(cell, 'draft_eta') : cell.pro_draft_eta;
+    const proDraft = proDraftEta && (typeof _ltxProDraftActive === 'function'
+      ? _ltxProDraftActive(cell) : (document.documentElement.dataset.pro && (globalThis.proSpeedStatus || {}).offered && (globalThis.proSpeedStatus || {}).ready));
+    if (fastSub) fastSub.textContent = (proDraft ? proDraftEta : cell.fast_eta) + T('preview.different_take', ' · different take');
     const tunedSub = document.getElementById('schedTunedSub');
-    if (tunedSub) tunedSub.textContent = ((cell.pro_speed_eta && typeof _ltxProSpeedActive === 'function' && _ltxProSpeedActive()) ? cell.pro_speed_eta : cell.eta) || 'default schedule';
+    const proSpeedEta = typeof _ltxProCellEstimate === 'function' ? _ltxProCellEstimate(cell, 'speed_eta') : cell.pro_speed_eta;
+    if (tunedSub) tunedSub.textContent = ((proSpeedEta && typeof _ltxProSpeedActive === 'function' && _ltxProSpeedActive(cell)) ? proSpeedEta : cell.eta) || 'default schedule';
   }
 }
 // ---- i2v reference use (Anchor / Inspire) ----------------------------------

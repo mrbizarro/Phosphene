@@ -253,7 +253,10 @@ module.exports = {
     const q8Name    = q8Repo && q8Repo.name ? q8Repo.name : "Q8 weights"
 
     const q8_ready   = q8Repo ? repoComplete(installRoot, q8Repo, minBytes) : false
-    const sharp_ready =
+    const sharp_clean = ["1", "true", "yes", "on"].includes(
+      String(process.env.PHOSPHENE_SHARP_CLEAN || "").trim().toLowerCase()
+    )
+    const sharp_ready = sharp_clean ||
       info.exists("ltx-2-mlx/env/lib/python3.11/site-packages/pipersr") ||
       info.exists("ltx-2-mlx/env/lib/python3.11/site-packages/pipersr-1.0.0.dist-info")
     // Qwen-Image-Edit-2509 readiness — the mflux package on PATH is the

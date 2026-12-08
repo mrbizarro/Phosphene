@@ -76,10 +76,10 @@
     "install_qwen.js": "da81382ae2b8d5f24f87383ca7e9d56fabd6a7af37aaad7d0ed8b32522d3da73",
     "install_sharp.js": "b1ae706d688abad7c2cec0be05e64bf8f128d523198960faf1ec28959496ed43",
     "scripts/pinokio/h3_deps.sh": "0efed95c2e32c58d51ea93c846413567105066ac7175207f21b3f73bcfa40c9b",
-    "scripts/pinokio/h3_checkout.sh": "c569b7d4a6fd64e698c4f115ec6a36f8f96c1826f7960bbd4a03bf136a0458c5",
+    "scripts/pinokio/h3_checkout.sh": "14bccf4b4b71accb6df51b8cc87839ee748a129900cdb288856196a5dde93dd1",
     "scripts/pinokio/a2v_stems_deps.sh": "bd7cb19d6d4b4c4c14213c303b9b641b31642935dcd7edce2a6a9bf6ae1b6619",
     "scripts/pinokio/flux3_env.py": "4ee3c6a63fcfb5e960acc3d2a3fa46099e23d82f79a1c202363e88b240b18c0e",
     "scripts/speech/speech_setup.sh": "113bcc580285bc9b44d6e83abc1eecced65a610d77526fb29c92ccb0df6390d8",
-    "mlx_ltx_panel.py": "762e763a22717d2b45ecd0177d1061dbedd6ce38d7a73e3f843bea2cbb19f9a7"
+    "mlx_ltx_panel.py": "f234b8e8e0c78d8e49490bfcd0d74c5de3300c047d98d52d44fe45aaf2acaa61"
   }
 }

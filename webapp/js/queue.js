@@ -1724,6 +1724,10 @@ document.getElementById('i2vMode').addEventListener('change', () => {
 // two can't drift into disagreeing about what a given (aspect, quality)
 // pair renders at — published below.
 function _aspectDims(aspectKey, qualityKey) {
+  if (qualityKey === '1080p') {
+    const p1080 = QUALITY_PRESETS['1080p'] || QUALITY_PRESETS['standard'];
+    return { w: p1080.w, h: p1080.h };
+  }
   const fixed = ASPECTS[aspectKey];
   if (fixed && (aspectKey === 'square' || aspectKey === 'portrait_4_5')) {
     return { w: fixed.w, h: fixed.h };
@@ -1798,13 +1802,22 @@ async function i2vAudioUpload(file) {
 
 function applyAspect(key) {
   if (!ASPECTS[key]) return;
+  const q = document.getElementById('quality').value;
+  if (q === '1080p') {
+    document.getElementById('aspect').value = 'landscape';
+    const p1080 = QUALITY_PRESETS['1080p'] || QUALITY_PRESETS['standard'];
+    document.getElementById('width').value  = p1080.w;
+    document.getElementById('height').value = p1080.h;
+    updateCustomizeSummary();
+    updateDerived();
+    return;
+  }
   document.getElementById('aspect').value = key;
   // Aspect controls dimensions only when the active preset has a choice
   // (Standard / High at 1280×704 vs 704×1280, or the fixed 1:1 / 4:5
   // cells). Quick is fixed 4:3 and ignores the aspect picker (the row is
   // hidden in that state, so this path normally won't fire — defensive in
   // case of programmatic calls).
-  const q = document.getElementById('quality').value;
   if (q === 'quick') return;
   const dims = _aspectDims(key, q);
   document.getElementById('width').value  = dims.w;
@@ -1990,6 +2003,11 @@ function updateDerived() {
   // is already the one function all of those call) is the single point
   // that covers every trigger without threading a new hook to each one.
   if (typeof refreshPickerCropOverlays === 'function') { try { refreshPickerCropOverlays(); } catch (e) {} }
+  if (globalThis.proSpeedStatus
+      && (globalThis.proSpeedStatus.standard_720 || globalThis.proSpeedStatus.native_1080)
+      && typeof proSpeedRefreshSelection === 'function') {
+    try { proSpeedRefreshSelection(); } catch (e) {}
+  }
   const mode = document.getElementById('mode').value;
   // VA-11/12: keyframe and extend price a pipeline the Quality strip does
   // not describe, so their summary comes from the server's price card
@@ -6057,6 +6075,7 @@ async function poll() {
       const cands = (j.params.candidate_paths && j.params.candidate_paths.length)
         ? j.params.candidate_paths.length : 1;
       const engineLabel = escapeHtml(_imgEngineLabel(j.params.engine));
+      const skinMeta = j.params.h3_image_natural_skin ? ` · ${escapeHtml(T('queue.natural_skin', 'Natural skin'))}` : '';
       // Reuse the server-built mtime-versioned URL when available
       // (currentOutputs has each entry's `&v=<mtime>` cache-bust),
       // falling back to a plain URL otherwise. Each job's output_path
@@ -6082,7 +6101,7 @@ async function poll() {
           <img class="photo-thumb" src="${thumbSrc}" alt=""
                style="width:36px;height:36px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px">
           ${titleHtml}
-          <span class="photo-meta hint" style="margin-left:6px;font-size:11px;opacity:0.7">${cands}× · ${engineLabel}</span>
+          <span class="photo-meta hint" style="margin-left:6px;font-size:11px;opacity:0.7">${cands}× · ${engineLabel}${skinMeta}</span>
         </span>
         <span class="params">${fmtMin(j.elapsed_sec)} · ${j.finished_at ? j.finished_at.slice(11) : ''}</span>
         <span><button class="animate-btn" type="button"
@@ -6996,6 +7015,7 @@ function rowTitle(r, prompt, label) {
 function _imgEngineLabel(token) {
   const map = {
     'flux3': T('queue.flux_3_klein_by_black', 'FLUX 3 Klein by Black Forest Labs'),
+    'h3image': 'MiniMax-H3-Image', 'h3-image': 'MiniMax-H3-Image',
     'mflux/ideogram': 'Ideogram 4', 'mflux/hidream': 'HiDream',
     'mflux/qwen_edit': 'Qwen-Edit', 'mflux/flux2': 'FLUX.2', 'mflux': 'mflux'
   };
@@ -9162,8 +9182,10 @@ async function queueSharpExport(path) {
   catch (e) { r = { ok: false, error: String(e) }; }
   const name = String(path).split('/').pop();
   if (!r || !r.ok) {
-    phosToast((r && r.error) || 'Sharp export could not be queued.',
-              { kind: 'danger', duration: 9000 });
+    const msg = (r && r.code === 'sharp_filter_missing')
+      ? T('sharp.filter_missing', 'Sharp export needs the ffmpeg cas sharpening filter, which this ffmpeg build does not include.')
+      : ((r && r.error) || 'Sharp export could not be queued.');
+    phosToast(msg, { kind: 'danger', duration: 9000 });
     return r;
   }
   phosToast(r.duplicate
@@ -10021,18 +10043,25 @@ async function loadParams(recipe) {
   }
   // Apply quality + aspect FIRST (these stomp on width/height), then
   // override with explicit sidecar values so any custom dims survive.
+  const _withdrawn1080 = (p.quality === '1080p'
+    && (typeof _ltxQualityOffered !== 'function' || !_ltxQualityOffered('1080p')));
   if (p.quality) setQuality(p.quality);
-  // Snap aspect from the sidecar's recorded dims; only call when quality
-  // isn't 'quick' (Quick has no aspect choice and the row is hidden).
-  if (p.quality !== 'quick' && p.width && p.height) {
-    for (const [k, a] of Object.entries(ASPECTS)) {
-      if ((a.w === p.width && a.h === p.height) ||
-          (a.h === p.width && a.w === p.height)) { setAspect(k); break; }
+  if (!_withdrawn1080) {
+    // Snap aspect from the sidecar's recorded dims; only call when quality
+    // isn't 'quick' or '1080p' (fixed landscape only, row hidden).
+    if (p.quality !== 'quick' && p.quality !== '1080p' && p.width && p.height) {
+      for (const [k, a] of Object.entries(ASPECTS)) {
+        if ((a.w === p.width && a.h === p.height) ||
+            (a.h === p.width && a.w === p.height)) { setAspect(k); break; }
+      }
+    }
+    // Now load explicit dims — overrides whatever the preset/aspect set,
+    // except 1080p which stays pinned to landscape 1920x1088.
+    if (p.quality !== '1080p') {
+      if (p.width) document.getElementById('width').value = p.width;
+      if (p.height) document.getElementById('height').value = p.height;
     }
   }
-  // Now load explicit dims — overrides whatever the preset/aspect set.
-  if (p.width) document.getElementById('width').value = p.width;
-  if (p.height) document.getElementById('height').value = p.height;
   if (p.accel) setAccel(p.accel);
   // Schedule preset round-trips from day one (the journey audit's rule: a
   // new field ships WITH its restore path or it joins the 20 orphans).
@@ -10590,6 +10619,40 @@ function renderOutputInfoBody(path, data) {
     return fields.map(([label, value]) => `<div class="oi-section"><h3 class="oi-section-title">${label}</h3><div class="oi-prompt music-info-text">${escapeHtml(String(value == null ? '—' : value))}</div></div>`).join('')
       + '<p class="hint">Generated with YuE2 by Multimodal Art Projection · MLX port by vanch007</p>';
   }
+  if (data && data.schema === 'phosphene/library/image@1') {
+    const imgW = data.actual_width || data.width;
+    const imgH = data.actual_height || data.height;
+    const imgFormat = [];
+    if (imgW && imgH) imgFormat.push(`${imgW} × ${imgH}`);
+    if (data.aspect) imgFormat.push(String(data.aspect));
+    const imgRows = [];
+    if (data.engine) imgRows.push(`<dt>${T('queue.engine', 'Engine')}</dt><dd>${escapeHtml(_imgEngineLabel(data.engine))}</dd>`);
+    if (data.natural_skin) imgRows.push(`<dt>${T('queue.natural_skin', 'Natural skin')}</dt><dd>${T('queue.on', 'On')}</dd>`);
+    if (data.seed != null && String(data.seed) !== '') {
+      const sVal = String(data.seed);
+      const sAttr = escapeHtml(JSON.stringify(sVal));
+      imgRows.push(`<dt>${T('queue.seed', 'Seed')}</dt><dd><code>${escapeHtml(sVal)}</code> <button class="oi-copy" type="button" onclick="_copyToClipboard(${sAttr}, this)">${T('queue.copy', 'Copy')}</button></dd>`);
+    }
+    let imgHtml = '';
+    if (imgFormat.length) {
+      imgHtml += `<div class="oi-section"><div class="oi-section-title"><span>${T('queue.output', 'Output')}</span></div><dl class="oi-grid"><dt>${T('queue.format', 'Format')}</dt><dd>${escapeHtml(imgFormat.join('  ·  '))}</dd></dl></div>`;
+    }
+    if (imgRows.length) {
+      imgHtml += `<div class="oi-section"><div class="oi-section-title"><span>${T('queue.generation', 'Generation')}</span></div><dl class="oi-grid">${imgRows.join('')}</dl></div>`;
+    }
+    if (data.prompt) {
+      const pAttr = escapeHtml(JSON.stringify(String(data.prompt)));
+      imgHtml += `<div class="oi-section"><div class="oi-section-title"><span>${T('queue.prompt', 'Prompt')}</span><button class="oi-copy" type="button" onclick="_copyToClipboard(${pAttr}, this)">${T('queue.copy', 'Copy')}</button></div><div class="oi-prompt">${escapeHtml(String(data.prompt))}</div></div>`;
+    }
+    const tRows = [];
+    if (data.elapsed_sec != null) tRows.push(`<dt>${T('queue.elapsed', 'Elapsed')}</dt><dd>${_humanDuration(data.elapsed_sec)}</dd>`);
+    if (data.model) tRows.push(`<dt>${T('queue.model', 'Model')}</dt><dd><code>${escapeHtml(String(data.model).split('/').pop())}</code></dd>`);
+    if (tRows.length) {
+      imgHtml += `<div class="oi-section"><div class="oi-section-title"><span>${T('queue.timing', 'Timing')}</span></div><dl class="oi-grid">${tRows.join('')}</dl></div>`;
+    }
+    imgHtml += `<div class="oi-actions"><button class="ghost-btn" type="button" onclick="closeOutputInfoModal()">${T('queue.close', 'Close')}</button></div>`;
+    return imgHtml;
+  }
   const p = (data && data.params) || {};
   const loras = Array.isArray(p.loras) ? p.loras : [];
 
@@ -10651,7 +10714,10 @@ function renderOutputInfoBody(path, data) {
   // render params, say both, delivered first (the number that matters to
   // whoever's about to use the file) with the render size as context.
   const formatBits = [];
-  const _upscaleNote = { fit_720p: T('queue.720p_fit', '720p fit'), x2: T('queue.2_upscale', '×2 upscale') }[p.upscale];
+  const _sharpClean = !!globalThis.SHARP_CLEAN_ENABLED;
+  const _upscaleNote = _sharpClean
+    ? { fit_720p: T('queue.720p_fit', '720p fit'), fit_1080p: T('queue.1080p_fit', '1080p fit'), x2: T('queue.2_upscale', '×2 upscale') }[p.upscale]
+    : { fit_720p: T('queue.720p_fit', '720p fit'), x2: T('queue.2_upscale', '×2 upscale') }[p.upscale];
   if (data.actual_width && data.actual_height) {
     if (p.width && p.height
         && (data.actual_width !== p.width || data.actual_height !== p.height)) {
@@ -10811,13 +10877,14 @@ function renderOutputInfoBody(path, data) {
   if (p.upscale && p.upscale !== 'off') {
     const up = data.upscale || {};
     const target = up.target_w && up.target_h ? ` → ${up.target_w} × ${up.target_h}` : '';
-    const isSharp = p.upscale_method === 'pipersr' || p.upscale_method === 'model' || (data.upscale && (data.upscale.method === 'pipersr_coreml' || data.upscale.pre_pass === 'pipersr_x2' || data.upscale.method === 'ltx_latent_x2' || data.upscale.pre_pass === 'ltx_latent_x2'));
+    const isCleanSharp = _sharpClean && up.method === 'ffmpeg_lanczos_cas';
+    const isSharp = isCleanSharp || p.upscale_method === 'pipersr' || p.upscale_method === 'model' || (data.upscale && (data.upscale.method === 'pipersr_coreml' || data.upscale.pre_pass === 'pipersr_x2' || data.upscale.method === 'ltx_latent_x2' || data.upscale.pre_pass === 'ltx_latent_x2'));
     // What the export DID, from the sidecar's plan: since 4.16.1 a near-16:9
     // source fills the canvas with a small trim, so "(no crop)" is only true
     // for a pure scale or a padded one.
     const fitHow = up.fill ? T('queue.filled_edges_trimmed', 'filled, edges trimmed') : (up.pad ? T('queue.bars_added', 'bars added') : T('queue.no_crop', 'no crop'));
-    const baseLabel = p.upscale === 'fit_720p' ? `720p fit (${fitHow})` : (p.upscale === 'x2' ? '2×' : p.upscale);
-    const label = isSharp ? `${baseLabel} · Sharp (PiperSR)` : `${baseLabel} · Fast (Lanczos)`;
+    const baseLabel = p.upscale === 'fit_720p' ? `720p fit (${fitHow})` : (_sharpClean && p.upscale === 'fit_1080p' ? `${T('queue.1080p_fit', '1080p fit')} (${fitHow})` : (p.upscale === 'x2' ? '2×' : p.upscale));
+    const label = isCleanSharp ? `${baseLabel}${T('queue.sharp_lanczos_cas', ' · Sharp (Lanczos + CAS)')}` : (isSharp ? `${baseLabel} · Sharp (PiperSR)` : `${baseLabel} · Fast (Lanczos)`);
     genRows.push(`<dt>${T('queue.upscale', 'Upscale')}</dt><dd>${escapeHtml(label + target)}</dd>`);
   }
   // H3's own export pass. `p.upscale` is always 'off' on an H3 render (the LTX
@@ -10828,7 +10895,10 @@ function renderOutputInfoBody(path, data) {
     const target = up.target_w && up.target_h ? ` → ${up.target_w} × ${up.target_h}` : '';
     const fitHow = up.fill ? T('queue.filled_edges_trimmed', 'filled, edges trimmed') : (up.pad ? T('queue.bars_added', 'bars added') : T('queue.no_crop', 'no crop'));
     const base = (p.h3_upscale === 'fit_1080p' ? T('queue.1080p_fit', '1080p fit') : T('queue.720p_fit', '720p fit')) + ` (${fitHow})`;
-    genRows.push(`<dt>${T('queue.export', 'Export')}</dt><dd>${escapeHtml(base + T('queue.fast_lanczos', ' · Fast (Lanczos)') + target)}</dd>`);
+    const how = (_sharpClean && up.method === 'ffmpeg_lanczos_cas')
+      ? T('queue.sharp_lanczos_cas', ' · Sharp (Lanczos + CAS)')
+      : T('queue.fast_lanczos', ' · Fast (Lanczos)');
+    genRows.push(`<dt>${T('queue.export', 'Export')}</dt><dd>${escapeHtml(base + how + target)}</dd>`);
   }
   // Chained windows — the honest shape of a 10 s / 15 s H3 clip.
   if (data.h3 && Number(data.h3.chain_windows || 1) > 1) {
@@ -11945,9 +12015,13 @@ function restoreDraftOnBoot() {
         const m = document.getElementById('mode'); if (m) m.value = sub;
       }
     }
+    const _withdrawn1080 = (snap.quality === '1080p'
+      && (typeof _ltxQualityOffered !== 'function' || !_ltxQualityOffered('1080p')));
     if (snap.quality && typeof setQuality === 'function') setQuality(snap.quality);
     const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== '') el.value = v; };
-    setVal('width', snap.width); setVal('height', snap.height);
+    if (!_withdrawn1080 && snap.quality !== '1080p') {
+      setVal('width', snap.width); setVal('height', snap.height);
+    }
     setVal('frames', snap.frames); setVal('duration', snap.duration);
     setVal('prompt', snap.prompt); setVal('negative_prompt', snap.negative_prompt);
     setVal('seed', snap.seed);

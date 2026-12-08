@@ -8,6 +8,7 @@ fail-open contract the sysctl calls had.
 
 from __future__ import annotations
 
+import math
 import os
 import platform
 import re
@@ -151,6 +152,134 @@ def pressure_level() -> int:
     if avg.get("full", 0.0) >= 10:
         return 3
     return 2 if avg.get("some", 0.0) >= 10 else 1
+
+
+def strict_memory_snapshot() -> dict | None:
+    """Fail-closed raw memory snapshot used ONLY by Standard 720p admission.
+
+    Every raw field (installed memory, vm_stat page size and active/wired/compressed
+    page counts, swap usage, pressure level, and kernel available-memory percentage)
+    must come from a successful command with a valid finite value; any failed, empty,
+    missing, zero, or malformed output returns None instead of substituting defaults.
+    Legacy readers above remain unchanged for all other features and switch-off parity."""
+    if not IS_MAC:
+        return None
+
+    def _run_strict(cmd: list[str], timeout: float = 2.0) -> str | None:
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout)
+        except Exception:                                  # noqa: BLE001
+            return None
+        if getattr(r, "returncode", 1) != 0 or not isinstance(r.stdout, str):
+            return None
+        return r.stdout
+
+    fake = (os.environ.get("PHOSPHENE_TEST_RAM_GB") or os.environ.get("H3_SIMULATE_RAM_GB") or "").strip()
+    real_total_bytes = None
+    if fake:
+        try:
+            fake_gb = float(fake)
+        except ValueError:
+            return None
+        if not math.isfinite(fake_gb) or fake_gb <= 0.0:
+            return None
+        total_bytes = int(fake_gb * 1024**3)
+        real_out = _run_strict(["sysctl", "-n", "hw.memsize"])
+        if real_out is not None and real_out.strip().isdigit() and int(real_out.strip()) > 0:
+            real_total_bytes = int(real_out.strip())
+    else:
+        mem_out = _run_strict(["sysctl", "-n", "hw.memsize"])
+        if mem_out is None:
+            return None
+        mem_s = mem_out.strip()
+        if not mem_s.isdigit():
+            return None
+        total_bytes = int(mem_s)
+    if total_bytes <= 0:
+        return None
+
+    vm = _run_strict(["vm_stat"])
+    if not vm:
+        return None
+    mp = re.search(r"page size of (\d+)", vm)
+    if not mp:
+        return None
+    page_size = int(mp.group(1))
+    if page_size <= 0:
+        return None
+
+    def _pages(label: str) -> int | None:
+        mm = re.search(rf"{re.escape(label)}:\s+(\d+)", vm)
+        return int(mm.group(1)) if mm else None
+
+    active = _pages("Pages active")
+    wired = _pages("Pages wired down")
+    comp = _pages("Pages occupied by compressor")
+    if active is None or wired is None or comp is None:
+        return None
+    used_bytes = (active + wired + comp) * page_size
+    if used_bytes <= 0:
+        return None
+    denom = real_total_bytes if real_total_bytes else total_bytes
+    pressure_pct = round(used_bytes / denom * 100)
+    if real_total_bytes:
+        used_bytes = max(1, int(used_bytes * total_bytes // real_total_bytes))
+    if pressure_pct <= 0:
+        return None
+
+    swap_out = _run_strict(["sysctl", "-n", "vm.swapusage"])
+    if not swap_out:
+        return None
+    ms = re.search(r"used\s*=\s*([\d.]+)([KMG])", swap_out)
+    if not ms:
+        return None
+    try:
+        swap_val = float(ms.group(1))
+    except ValueError:
+        return None
+    if not math.isfinite(swap_val) or swap_val < 0.0:
+        return None
+    swap_bytes = int(swap_val * {"K": 2**10, "M": 2**20, "G": 2**30}[ms.group(2)])
+    swap_gb = swap_bytes / 1024**3
+
+    pl_out = _run_strict(["sysctl", "-n", "kern.memorystatus_vm_pressure_level"])
+    if not pl_out:
+        return None
+    pl_s = pl_out.strip()
+    if not pl_s.isdigit():
+        return None
+    level = int(pl_s)
+    if level <= 0:
+        return None
+
+    ml_out = _run_strict(["sysctl", "-n", "kern.memorystatus_level"])
+    if not ml_out:
+        return None
+    ml_s = ml_out.strip()
+    if not ml_s.isdigit():
+        return None
+    ml_pct = int(ml_s)
+    if not (0 < ml_pct <= 100):
+        return None
+    avail_bytes = total_bytes * ml_pct // 100
+    if avail_bytes <= 0:
+        return None
+    avail_gb = round(avail_bytes / 1024**3, 1)
+    if avail_gb <= 0.0:
+        return None
+
+    return {
+        "total_bytes": total_bytes,
+        "total_gb": total_bytes / 1024**3,
+        "page_size": page_size,
+        "used_bytes": used_bytes,
+        "pressure_pct": pressure_pct,
+        "swap_bytes": swap_bytes,
+        "swap_gb": swap_gb,
+        "level": level,
+        "avail_bytes": avail_bytes,
+        "avail_gb": avail_gb,
+    }
 
 
 def chip_brand() -> str:

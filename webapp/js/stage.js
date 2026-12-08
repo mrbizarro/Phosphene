@@ -38,6 +38,8 @@ function imgStudioUpdateValidity() {
   const mingSpeedRow = document.getElementById('mingSpeedRow');
   if (mingSpeedRow) mingSpeedRow.hidden = !['ming_standard_inline', 'ming_high_inline'].includes(eng.value) || refsCount > 0;
   if (typeof mingSpeedRender === 'function') mingSpeedRender();
+  const h3SkinRow = document.getElementById('h3ImageSkinRow');
+  if (h3SkinRow) h3SkinRow.hidden = !['h3image_draft_inline', 'h3image_standard_inline'].includes(eng.value) || refsCount > 0;
   const needsRefs = imgStudioRequiresRefs(eng.value);
   let invalidReason = '';
   // Family-install gate (issue #12): refuse upfront when the chosen
@@ -161,6 +163,53 @@ function imgStudioUpdateValidity() {
   }
   try { h3UltraSyncNote(); } catch (_) {}
 }
+
+// Natural skin (MiniMax-H3-Image Draft 4 MP and Standard 8 MP from words; off by default).
+// Saved per user in localStorage and /settings; no Pro badge or licence check.
+const H3_IMAGE_SKIN_KEY = 'phos_h3_natural_skin';
+function h3ImageSkinPref() {
+  try { return localStorage.getItem(H3_IMAGE_SKIN_KEY) === '1'; } catch (e) { return false; }
+}
+function _h3ImageSkinVisual(on) {
+  const pill = document.getElementById('h3ImageSkinPill');
+  if (pill) pill.classList.toggle('on', !!on);
+}
+function h3ImageSkinSyncFromSettings(payload) {
+  const box = document.getElementById('imgStudioH3Skin');
+  if (!box) return;
+  const s = payload && (payload.settings || payload);
+  if (s && typeof s.h3_image_natural_skin === 'boolean') {
+    box.checked = s.h3_image_natural_skin;
+    try { localStorage.setItem(H3_IMAGE_SKIN_KEY, box.checked ? '1' : '0'); } catch (e) {}
+  } else {
+    box.checked = h3ImageSkinPref();
+  }
+  _h3ImageSkinVisual(box.checked);
+}
+function h3ImageSkinChanged() {
+  const box = document.getElementById('imgStudioH3Skin');
+  if (!box) return;
+  const on = !!box.checked;
+  _h3ImageSkinVisual(on);
+  try { localStorage.setItem(H3_IMAGE_SKIN_KEY, on ? '1' : '0'); } catch (e) {}
+  try {
+    if (globalThis._settingsCache && globalThis._settingsCache.settings) {
+      globalThis._settingsCache.settings.h3_image_natural_skin = on;
+    }
+  } catch (e) {}
+  try {
+    const fd = new URLSearchParams();
+    fd.set('h3_image_natural_skin', on ? '1' : '0');
+    fetch('/settings', { method: 'POST', body: fd }).catch(() => {});
+  } catch (e) {}
+}
+(function initH3ImageSkinControl() {
+  const box = document.getElementById('imgStudioH3Skin');
+  if (box) {
+    box.checked = h3ImageSkinPref();
+    _h3ImageSkinVisual(box.checked);
+  }
+})();
 
 // Ultra (24 MP, L30): offer the existing Pro pack update flow (Mac app updater or Pinokio pro_parts).
 function h3UltraUpdateProOffer(opener = null) {
@@ -2703,6 +2752,12 @@ async function imgStudioGenerate() {
     if (['ming_standard_inline', 'ming_high_inline'].includes(engineVal) && mingSpeedEl && mingSpeedEl.checked && !(body.refs && body.refs.length)) {
       fd.set('ming_pro_speed', '1');
     }
+    const h3SkinEl = document.getElementById('imgStudioH3Skin');
+    if (['h3image_draft_inline', 'h3image_standard_inline'].includes(engineVal) && !(body.refs && body.refs.length)) {
+      fd.set('h3_image_natural_skin', (h3SkinEl && h3SkinEl.checked) ? '1' : '0');
+    } else {
+      fd.set('h3_image_natural_skin', '0');
+    }
     fd.set('aspect', body.aspect || '16:9');
     fd.set('n', String(body.n || 1));
     fd.set('seed', String(body.seed != null ? body.seed : -1));
@@ -2858,4 +2913,5 @@ Object.assign(globalThis, {
   imgStudioClearRef, openExternal,
   imgStudioEditPicture, imgStudioSyncAspect,
   mingDesignEnhance, mingDesignUndo, h3FullInstallFromImage, h3UltraUpdateProOffer, h3UltraSyncNote,
+  h3ImageSkinChanged, h3ImageSkinSyncFromSettings, h3ImageSkinPref,
 });

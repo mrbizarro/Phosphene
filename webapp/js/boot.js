@@ -6,6 +6,7 @@ globalThis.ASPECTS = BOOT.aspects;
 globalThis.FPS = BOOT.fps;
 const MODEL_UPSCALE_ENABLED = !!BOOT.model_upscale_enabled;
 globalThis.PIPERSR_UPSCALE_ENABLED = !!BOOT.pipersr_upscale_enabled;
+globalThis.SHARP_CLEAN_ENABLED = !!BOOT.sharp_clean_enabled;
 // Capability tier — drives the Q4-vs-Q8 surface split. 'q4' for sub-48GB
 // Macs (Compact tier) where the Q8 dev transformer + two-stage HQ pipeline
 // can't fit; 'q8' for everything 48GB+. Exposed globally so any future
@@ -34,7 +35,7 @@ const SITE_CAMPAIGNS = [
   'get-pro', 'upgrade', 'pricing', 'docs', 'download', 'support',
   'whats-new', 'remote', 'changelog', 'star',
   'home', 'website', 'benchmarks', 'acceptable-use', 'privacy',
-  'install', 'release-body',
+  'install', 'release-body', 'mac-guide',
 ];
 const SITE_NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // What's new's Pro button (owner, 19 Nov 2026) asks for utm_medium=whats-new and utm_content=<version>: the one

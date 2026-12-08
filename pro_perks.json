@@ -408,92 +408,87 @@
     {
       "id": "ltx-standard",
       "kind": "speed-up",
-      "name": "Faster Standard (720p) clips",
-      "now": "Standard 720p LTX clips: 2 min 57 s with the speed-up and 1 min 58 s with Fast draft, instead of 4 min 4 s, on Macs with 48 GB or more.",
-      "gain": "about 2x faster",
-      "moment": "Pro would have made this clip in about {pro} instead of {free}, with Fast draft. Pro keeps Phosphene free.",
-      "where": "Beside Quality and on the Speed row, LTX-2.5 Standard",
+      "name": "Faster 720p LTX video",
+      "now": "Faster Standard (720p) LTX clips on Phosphene Pro on Macs with enough free memory. Only in the Phosphene Mac app.",
+      "gain": "faster 720p",
+      "where": "Video, LTX, Standard (720p)",
       "min_ram_gb": 48,
-      "since": null,
-      "measured": {
-        "machine": "M4 Max 64 GB",
-        "clip": "5 s LTX-2.5 Standard picture to video, 1280x704, seed 7707",
-        "rows": {
-          "resident": {
-            "free_s": 239.8,
-            "pro_s": 117.4,
-            "frames": 121,
-            "where": "M4 Max 64 GB, 1280x704"
-          },
-          "speedup": {
-            "free_s": 243.9,
-            "pro_s": 177.3
-          }
-        },
-        "source": "14 Nov 2026, through the Studio: Free 243.9 s, speed-up 177.3 s, Fast draft 118.3 s; three more stills: Free 242.1/239.8/237.4 s, Fast draft 117.6/117.8/116.8 s"
-      },
+      "since": "5.2.0",
+      "bench_jobs": [
+        "ltx.standard.5s.720p"
+      ],
       "i18n": {
+        "ar": {
+          "name": "فيديو LTX بدقة 720p أسرع",
+          "now": "مقاطع LTX Standard (720p) أسرع في Phosphene Pro على أجهزة Mac التي تملك ذاكرة كافية. في تطبيق Phosphene لنظام Mac فقط.",
+          "gain": "720p أسرع"
+        },
         "de": {
-          "name": "Schnellere Standard-Clips (720p)",
-          "now": "Standard-LTX-Clips in 720p: 2 Min. 57 s mit der Beschleunigung und 1 Min. 58 s mit Schneller Entwurf, statt 4 Min. 4 s, auf Macs mit 48 GB oder mehr.",
-          "gain": "etwa 2× schneller"
+          "name": "Schnelleres 720p LTX Video",
+          "now": "Schnellere Standard-Clips (720p) in LTX mit Phosphene Pro auf Macs mit genug freiem Speicher. Nur in der Phosphene Mac App.",
+          "gain": "schnelleres 720p"
         },
         "es": {
-          "name": "Clips Estándar (720p) más rápidos",
-          "now": "Clips LTX Estándar en 720p: 2 min 57 s con la aceleración y 1 min 58 s con Borrador rápido, en lugar de 4 min 4 s, en Macs con 48 GB o más.",
-          "gain": "cerca de 2× más rápido"
+          "name": "Video LTX 720p más rápido",
+          "now": "Clips LTX Standard (720p) más rápidos en Phosphene Pro en Macs con suficiente memoria libre. Solo en la app de Phosphene para Mac.",
+          "gain": "720p más rápido"
         },
         "fr": {
-          "name": "Clips Standard (720p) plus rapides",
-          "now": "Clips LTX Standard en 720p : 2 min 57 s avec l'accélération et 1 min 58 s avec Brouillon rapide, au lieu de 4 min 4 s, sur les Mac de 48 GB ou plus.",
-          "gain": "environ 2× plus rapide"
+          "name": "Vidéo LTX 720p plus rapide",
+          "now": "Clips LTX Standard (720p) plus rapides dans Phosphene Pro sur les Mac disposant d'assez de mémoire libre. Uniquement dans l'app Mac Phosphene.",
+          "gain": "720p plus rapide"
         },
         "it": {
-          "name": "Clip Standard (720p) più veloci",
-          "now": "Clip LTX Standard in 720p: 2 min 57 s con l'accelerazione e 1 min 58 s con Bozza veloce, invece di 4 min 4 s, sui Mac con 48 GB o più.",
-          "gain": "circa 2× più veloce"
+          "name": "Video LTX 720p più veloce",
+          "now": "Clip LTX Standard (720p) più veloci in Phosphene Pro sui Mac con abbastanza memoria libera. Solo nell'app Phosphene per Mac.",
+          "gain": "720p più veloce"
         },
         "ja": {
-          "name": "標準（720p）クリップを高速化",
-          "now": "LTXの標準720pクリップ：通常4分4秒のところ、高速化で2分57秒、高速ドラフトなら1分58秒。48 GB以上のMacで。",
-          "gain": "約2倍高速"
+          "name": "より速い 720p LTX 動画",
+          "now": "十分な空きメモリがある Mac で Phosphene Pro の LTX Standard (720p) 動画がより速く仕上がります。 Phosphene Macアプリのみ。",
+          "gain": "より速い 720p"
         },
         "ko": {
-          "name": "더 빠른 Standard (720p) 클립",
-          "now": "LTX Standard 720p 클립: 4분 4초 대신 속도 향상으로 2분 57초, 빠른 초안으로 1분 58초. 48 GB 이상 Mac에서.",
-          "gain": "약 2배 빠름"
+          "name": "더 빠른 720p LTX 비디오",
+          "now": "여유 메모리가 충분한 Mac에서 Phosphene Pro의 LTX Standard (720p) 클립이 더 빠르게 완성됩니다. Phosphene Mac 앱 전용.",
+          "gain": "더 빠른 720p"
         },
         "pt": {
-          "name": "Clipes Padrão (720p) mais rápidos",
-          "now": "Clipes LTX Padrão em 720p: 2 min 57 s com a aceleração e 1 min 58 s com o Rascunho rápido, em vez de 4 min 4 s, em Macs com 48 GB ou mais.",
-          "gain": "cerca de 2× mais rápido"
+          "name": "Vídeo LTX 720p mais rápido",
+          "now": "Clipes LTX Standard (720p) mais rápidos no Phosphene Pro em Macs com memória livre suficiente. Só no app Phosphene para Mac.",
+          "gain": "720p mais rápido"
         },
         "ru": {
-          "name": "Ускоренные клипы «Стандартное» (720p)",
-          "now": "Клипы LTX «Стандартное» 720p: 2 мин 57 с с ускорением и 1 мин 58 с с «Быстрым черновиком» вместо 4 мин 4 с, на Mac с 48 GB и больше.",
-          "gain": "примерно в 2 раза быстрее"
-        },
-        "zh-Hans": {
-          "name": "更快的标准（720p）片段",
-          "now": "LTX 标准 720p 片段：开启加速 2 分 57 秒，快速草稿 1 分 58 秒，原来需要 4 分 4 秒。适用于 48 GB 及以上的 Mac。",
-          "gain": "约快 2 倍"
+          "name": "Более быстрое 720p видео LTX",
+          "now": "Клипы LTX Standard (720p) в Phosphene Pro создаются быстрее на Mac с достаточной свободной памятью. Только в приложении Phosphene для Mac.",
+          "gain": "быстрее 720p"
         },
         "tr": {
-          "name": "Daha hızlı Standart (720p) klipler",
-          "now": "Standart 720p LTX klipleri: 4 dk 4 sn yerine hızlandırmayla 2 dk 57 sn, Hızlı taslak ile 1 dk 58 sn. 48 GB ve üzeri Mac’lerde.",
-          "gain": "yaklaşık 2× daha hızlı"
+          "name": "Daha hızlı 720p LTX video",
+          "now": "Yeterli boş belleği olan Mac'lerde Phosphene Pro ile daha hızlı LTX Standard (720p) klipler. Yalnızca Phosphene Mac uygulamasında.",
+          "gain": "daha hızlı 720p"
         },
-        "ar": {
-          "name": "مقاطع «قياسي» (720p) أسرع",
-          "now": "مقاطع LTX بجودة «قياسي» 720p: 2 دقيقة و57 ثانية مع التسريع، و1 دقيقة و58 ثانية مع «مسودة سريعة»، بدلًا من 4 دقائق و4 ثوانٍ، على أجهزة Mac بذاكرة 48 GB أو أكثر.",
-          "gain": "أسرع بنحو 2×"
+        "zh-Hans": {
+          "name": "更快的 720p LTX 视频",
+          "now": "在可用内存充足的 Mac 上，Phosphene Pro 的 LTX Standard (720p) 视频生成更快。 仅限 Phosphene Mac 应用。",
+          "gain": "更快 720p"
         },
         "zh-Hant": {
-          "name": "更快的標準（720p）片段",
-          "now": "LTX 標準 720p 片段：開啟加速 2 分 57 秒，快速草稿 1 分 58 秒，原本需要 4 分 4 秒。適用於 48 GB 以上記憶體的 Mac。",
-          "gain": "約快 2 倍"
+          "name": "更快的 720p LTX 影片",
+          "now": "在可用記憶體充足的 Mac 上，Phosphene Pro 的 LTX Standard (720p) 影片生成更快。 僅限 Phosphene Mac 應用程式。",
+          "gain": "更快 720p"
         }
-      }
+      },
+      "measured": {
+        "machine": "M4 Max 64 GB",
+        "clip": "5 s LTX Standard picture to video, 1280x704, Fast draft vs Free, same picture and Mac",
+        "rows": {
+          "free_s": 250.51,
+          "pro_s": 128.17
+        },
+        "source": "Release examples E2 (8 Dec 2026), M4 Max 64 GB, through the app: Free 250.51 s, Pro Fast draft 128.17 s; Order L proof: Free 249.3 s, Pro Faster 189.5 s, Pro Fast draft 131.0 s"
+      },
+      "mac_app_only": true
     },
     {
       "id": "ltx-faster",
@@ -1128,82 +1123,84 @@
       "id": "h3-image-keep",
       "kind": "speed-up",
       "name": "Faster repeat pictures",
-      "now": "Hailuo H3 pictures after the first come in about 90 s instead of 127 s at the Draft size when you keep the same prompt (more seeds, make another), on Macs with 64 GB or more. Same pictures.",
-      "gain": "about 1.4x faster after the first picture",
-      "where": "Images, Hailuo H3 picture model, every picture after the first of one prompt",
-      "min_ram_gb": 64,
-      "since": null,
-      "measured": {
-        "machine": "M4 Max 64 GB",
-        "clip": "2048 x 2048 picture, same prompt and seeds",
-        "rows": {
-          "free_s": 127,
-          "pro_s": 90
-        },
-        "source": "15 Nov 2026, M4 Max 64 GB: same prompt, seeds 7 then 8 at 2048 x 2048; baseline 127 s per picture, Pro 121 s then 90 s; pictures identical pixel for pixel; 236 s to 208 s at the Standard size"
-      },
+      "now": "Hailuo H3 pictures after the first finish sooner in the Mac app on Macs with enough free memory.",
+      "gain": "faster repeat pictures",
+      "where": "Images, Hailuo H3",
+      "min_ram_gb": 36,
+      "since": "5.2.0",
+      "bench_jobs": [],
       "i18n": {
+        "ar": {
+          "name": "صور متكررة أسرع",
+          "now": "صور Hailuo H3 التالية بعد الأولى تنتهي أسرع في تطبيق Mac على الأجهزة ذات الذاكرة الكافية.",
+          "gain": "صور متكررة أسرع"
+        },
         "de": {
           "name": "Schnellere Folgebilder",
-          "now": "Mit gleichem Prompt (mehr Seeds, noch eins) kommen Hailuo-H3-Bilder nach dem ersten in Entwurfsgröße in etwa 90 s statt 127 s, auf Macs ab 64 GB. Gleiche Bilder.",
-          "gain": "etwa 1,4× schneller nach dem ersten Bild"
+          "now": "Weitere Hailuo H3 Bilder nach dem ersten sind in der Mac-App auf Macs mit genug freiem Speicher schneller fertig.",
+          "gain": "schnellere Folgebilder"
         },
         "es": {
           "name": "Imágenes repetidas más rápidas",
-          "now": "Con el mismo prompt (más semillas, otra más), las imágenes de Hailuo H3 tras la primera tardan unos 90 s en vez de 127 s en tamaño Borrador, en Macs de 64 GB o más. Mismas imágenes.",
-          "gain": "cerca de 1.4× más rápido tras la primera imagen"
+          "now": "Las imágenes Hailuo H3 después de la primera terminan antes en la app de Mac cuando hay suficiente memoria libre.",
+          "gain": "imágenes repetidas más rápidas"
         },
         "fr": {
-          "name": "Images suivantes plus rapides",
-          "now": "Avec le même prompt (plus de seeds, une autre), les images Hailuo H3 suivantes arrivent en 90 s environ au lieu de 127 s en taille Brouillon, sur Mac de 64 GB ou plus. Mêmes images.",
-          "gain": "environ 1,4× plus rapide après la première image"
+          "name": "Images répétées plus rapides",
+          "now": "Les images Hailuo H3 après la première se terminent plus vite dans l'app Mac lorsqu'il y a assez de mémoire libre.",
+          "gain": "images répétées plus rapides"
         },
         "it": {
-          "name": "Immagini successive più veloci",
-          "now": "Con lo stesso prompt (più seed, un'altra), le immagini Hailuo H3 dopo la prima arrivano in circa 90 s invece di 127 s in formato Bozza, sui Mac da 64 GB in su. Stesse immagini.",
-          "gain": "circa 1,4× più veloce dopo la prima immagine"
+          "name": "Immagini ripetute più veloci",
+          "now": "Le immagini Hailuo H3 dopo la prima terminano prima nell'app Mac sui Mac con abbastanza memoria libera.",
+          "gain": "immagini ripetute più veloci"
         },
         "ja": {
-          "name": "2枚目以降の画像を高速化",
-          "now": "同じプロンプトのまま（シードを増やす、もう1枚作る）なら、Hailuo H3の2枚目以降の画像がドラフトサイズで127秒から約90秒に。64 GB以上のMacで、仕上がりは同じです。",
-          "gain": "2枚目以降は約1.4倍高速"
+          "name": "連続画像の高速化",
+          "now": "十分な空きメモリがある Mac のアプリで、Hailuo H3 の 2 枚目以降の画像がより早く仕上がります。",
+          "gain": "連続画像がより速く"
         },
         "ko": {
-          "name": "더 빠른 반복 이미지",
-          "now": "같은 프롬프트를 유지하면(시드 추가, 하나 더 만들기) Hailuo H3 이미지가 첫 장 이후 초안 크기에서 127초 대신 약 90초 만에 나와요. 64 GB 이상 Mac, 결과는 같아요.",
-          "gain": "첫 이미지 이후 약 1.4배 빠름"
+          "name": "더 빠른 연속 이미지",
+          "now": "여유 메모리가 충분한 Mac 앱에서 Hailuo H3 첫 이미지 이후 생성이 더 빨라집니다.",
+          "gain": "더 빠른 연속 이미지"
         },
         "pt": {
           "name": "Imagens repetidas mais rápidas",
-          "now": "Com o mesmo prompt (mais seeds, fazer outra), as imagens do Hailuo H3 após a primeira saem em cerca de 90 s em vez de 127 s no tamanho Rascunho, em Macs de 64 GB ou mais. Mesmas imagens.",
-          "gain": "cerca de 1,4× mais rápido após a primeira imagem"
+          "now": "As imagens Hailuo H3 depois da primeira terminam antes no app para Mac quando há memória livre suficiente.",
+          "gain": "imagens repetidas mais rápidas"
         },
         "ru": {
-          "name": "Ускоренные повторные изображения",
-          "now": "С тем же промптом (больше сидов, ещё одно) изображения Hailuo H3 после первого выходят примерно за 90 с вместо 127 с в размере «Черновик», на Mac с 64 GB и больше. Те же изображения.",
-          "gain": "примерно в 1,4 раза быстрее после первого изображения"
-        },
-        "zh-Hans": {
-          "name": "重复出图更快",
-          "now": "保持同一提示词时（更多种子、再来一张），Hailuo H3 图片从第二张起在草稿尺寸下约 90 秒出图，原来 127 秒。适用于 64 GB 及以上的 Mac，图片完全相同。",
-          "gain": "第一张之后约快 1.4 倍"
+          "name": "Быстрые повторные картинки",
+          "now": "Следующие картинки Hailuo H3 после первой готовы быстрее в приложении Mac при достаточной свободной памяти.",
+          "gain": "быстрее повторные картинки"
         },
         "tr": {
           "name": "Daha hızlı tekrar görseller",
-          "now": "Aynı istemi korursan (daha fazla tohum, bir tane daha) Hailuo H3 görselleri ilkinden sonra Taslak boyutunda 127 sn yerine yaklaşık 90 sn’de gelir; 64 GB ve üzeri Mac’lerde. Görseller aynıdır.",
-          "gain": "ilk görselden sonra yaklaşık 1,4× daha hızlı"
+          "now": "Yeterli boş belleği olan Mac'lerde ilk görselden sonraki Hailuo H3 görselleri Mac uygulamasında daha çabuk biter.",
+          "gain": "daha hızlı tekrar görseller"
         },
-        "ar": {
-          "name": "صور متكررة أسرع",
-          "now": "عند إبقاء الوصف نفسه (بذور أكثر، أو صورة أخرى)، تصل صور Hailuo H3 بعد الأولى في نحو 90 ثانية بدلًا من 127 بحجم «مسودة»، على أجهزة Mac بذاكرة 64 GB أو أكثر. والصور نفسها.",
-          "gain": "أسرع بنحو 1.4× بعد الصورة الأولى"
+        "zh-Hans": {
+          "name": "更快的连续出图",
+          "now": "在可用内存充足的 Mac 应用中，Hailuo H3 第一张之后的图片生成更快。",
+          "gain": "连续出图更快"
         },
         "zh-Hant": {
-          "name": "重複出圖更快",
-          "now": "保持同一提示詞時（更多種子、再來一張），Hailuo H3 圖片從第二張起在草稿尺寸下約 90 秒出圖，原本要 127 秒。適用於 64 GB 以上記憶體的 Mac，圖片完全相同。",
-          "gain": "第一張之後約快 1.4 倍"
+          "name": "更快的連續出圖",
+          "now": "在可用記憶體充足的 Mac App 中，Hailuo H3 第一張之後的圖片生成更快。",
+          "gain": "連續出圖更快"
         }
-      }
+      },
+      "measured": {
+        "machine": "M4 Max 64 GB",
+        "clip": "Hailuo H3 Draft 4 MP and Standard 8 MP repeat picture, Mac app",
+        "rows": {
+          "free_s": 129.0,
+          "pro_s": 93.5
+        },
+        "source": "Order K app-path proof (8 Dec 2026), M4 Max 64 GB: Draft 4 MP 129.0 s -> 93.5 s, Standard 8 MP 241.5 s -> 207.6 s, pixel-equal"
+      },
+      "mac_app_only": true
     },
     {
       "id": "h3-references",
@@ -1752,6 +1749,334 @@
           "gain": "真實 720p（1280x704）"
         }
       }
+    },
+    {
+      "id": "ltx-1080p",
+      "kind": "feature",
+      "name": "Native 1080p LTX video",
+      "now": "Native 1080p on LTX: render sharp full-HD clips directly at 1080p on Macs with enough free memory. Only in the Phosphene Mac app.",
+      "gain": "native 1080p",
+      "where": "Video, LTX, 1080p",
+      "min_ram_gb": 48,
+      "since": "5.2.0",
+      "bench_jobs": [],
+      "i18n": {
+        "ar": {
+          "name": "فيديو LTX بدقة 1080p أصلية",
+          "now": "دقة 1080p أصلية في LTX: أنشئ مقاطع حادة بدقة Full HD مباشرة على أجهزة Mac التي تملك ذاكرة كافية. في تطبيق Phosphene لنظام Mac فقط.",
+          "gain": "1080p أصلية"
+        },
+        "de": {
+          "name": "Natives 1080p LTX Video",
+          "now": "Natives 1080p in LTX: erstelle scharfe Full-HD-Clips direkt in 1080p auf Macs mit genug freiem Speicher. Nur in der Phosphene Mac App.",
+          "gain": "natives 1080p"
+        },
+        "es": {
+          "name": "Video LTX 1080p nativo",
+          "now": "1080p nativo en LTX: genera clips nítidos directamente en 1080p en Macs con suficiente memoria libre. Solo en la app de Phosphene para Mac.",
+          "gain": "1080p nativo"
+        },
+        "fr": {
+          "name": "Vidéo LTX 1080p natif",
+          "now": "1080p natif sur LTX : créez des clips nets directement en 1080p sur les Mac disposant d'assez de mémoire libre. Uniquement dans l'app Mac Phosphene.",
+          "gain": "1080p natif"
+        },
+        "it": {
+          "name": "Video LTX 1080p nativo",
+          "now": "1080p nativo su LTX: crea clip nitidi direttamente in 1080p sui Mac con abbastanza memoria libera. Solo nell'app Phosphene per Mac.",
+          "gain": "1080p nativo"
+        },
+        "ja": {
+          "name": "ネイティブ 1080p LTX 動画",
+          "now": "LTX のネイティブ 1080p：十分な空きメモリがある Mac で 1080p 動画を直接作成できます。 Phosphene Macアプリのみ。",
+          "gain": "ネイティブ 1080p"
+        },
+        "ko": {
+          "name": "네이티브 1080p LTX 비디오",
+          "now": "LTX 네이티브 1080p: 여유 메모리가 충분한 Mac에서 1080p 클립을 바로 만들 수 있습니다. Phosphene Mac 앱 전용.",
+          "gain": "네이티브 1080p"
+        },
+        "pt": {
+          "name": "Vídeo LTX 1080p nativo",
+          "now": "1080p nativo no LTX: crie clipes nítidos diretamente em 1080p em Macs com memória livre suficiente. Só no app Phosphene para Mac.",
+          "gain": "1080p nativo"
+        },
+        "ru": {
+          "name": "Нативное 1080p видео LTX",
+          "now": "Нативное 1080p в LTX: создавайте чёткие ролики сразу в 1080p на Mac с достаточной свободной памятью. Только в приложении Phosphene для Mac.",
+          "gain": "нативное 1080p"
+        },
+        "tr": {
+          "name": "Doğal 1080p LTX video",
+          "now": "LTX'te doğal 1080p: yeterli boş belleği olan Mac'lerde doğrudan 1080p keskin klipler oluşturun. Yalnızca Phosphene Mac uygulamasında.",
+          "gain": "doğal 1080p"
+        },
+        "zh-Hans": {
+          "name": "原生 1080p LTX 视频",
+          "now": "LTX 原生 1080p：在可用内存充足的 Mac 上直接生成清晰 1080p 视频。 仅限 Phosphene Mac 应用。",
+          "gain": "原生 1080p"
+        },
+        "zh-Hant": {
+          "name": "原生 1080p LTX 影片",
+          "now": "LTX 原生 1080p：在可用記憶體充足的 Mac 上直接生成清晰 1080p 影片。 僅限 Phosphene Mac 應用程式。",
+          "gain": "原生 1080p"
+        }
+      },
+      "measured": {
+        "machine": "M4 Max 64 GB",
+        "clip": "5 s LTX picture to video with sound, 1920x1088, seed 7301",
+        "rows": {
+          "pro_s": 305.8
+        },
+        "source": "Order M app-path proof (8 Dec 2026), M4 Max 64 GB: 305.8 s clean run, 28.92 GiB peak on Phosphene Pro"
+      },
+      "mac_app_only": true
+    },
+    {
+      "id": "h3-second-take",
+      "kind": "speed-up",
+      "name": "Faster second takes",
+      "now": "In the Phosphene Mac app, another take of the same Hailuo H3 prompt and picture starts sooner: 3 and 5 s clips, Full quality H3 install (not Compact or Smallest).",
+      "gain": "faster second takes",
+      "where": "Video, Hailuo H3, another take of the same prompt and picture (3 or 5 s, Full quality install)",
+      "min_ram_gb": 36,
+      "since": "5.2.0",
+      "bench_jobs": [],
+      "i18n": {
+        "ar": {
+          "name": "إعادات أسرع",
+          "now": "لقطة أخرى بنفس وصف Hailuo H3 وصورة البداية تبدأ أسرع، لمقاطع 3 و5 ثوانٍ مع تثبيت Hailuo H3 بجودة Full quality (وليس Compact أو Smallest). في تطبيق Phosphene لنظام Mac فقط.",
+          "gain": "إعادات أسرع"
+        },
+        "de": {
+          "name": "Schnellere zweite Takes",
+          "now": "In der Phosphene Mac App startet ein weiterer Take mit demselben H3 Prompt und Bild schneller: 3- und 5-s-Clips, Full quality Installation (nicht Compact oder Smallest).",
+          "gain": "schnellere zweite Takes"
+        },
+        "es": {
+          "name": "Segundas tomas más rápidas",
+          "now": "En la app de Phosphene para Mac, otra toma con el mismo prompt e imagen de H3 empieza antes: clips de 3 y 5 s, instalación Full quality (no Compact ni Smallest).",
+          "gain": "segundas tomas más rápidas"
+        },
+        "fr": {
+          "name": "Secondes prises plus rapides",
+          "now": "Dans l'app Mac Phosphene, une autre prise avec le même prompt et la même image H3 démarre plus tôt : clips de 3 et 5 s, installation Full quality (pas Compact ni Smallest).",
+          "gain": "secondes prises plus rapides"
+        },
+        "it": {
+          "name": "Secondi ciak più veloci",
+          "now": "Nell'app Phosphene per Mac, un'altra ripresa con lo stesso prompt e immagine H3 parte prima: clip di 3 e 5 s, installazione Full quality (non Compact o Smallest).",
+          "gain": "secondi ciak più veloci"
+        },
+        "ja": {
+          "name": "別テイクの高速化",
+          "now": "同じHailuo H3のプロンプトと開始画像で撮り直すと、より早く始まります。3秒と5秒のクリップで、Hailuo H3のFull qualityインストール時（CompactやSmallestではない場合）。 Phosphene Macアプリのみ。",
+          "gain": "別テイクがより速く"
+        },
+        "ko": {
+          "name": "더 빠른 두 번째 테이크",
+          "now": "같은 Hailuo H3 프롬프트와 시작 이미지로 다시 찍으면 더 빨리 시작합니다. 3초와 5초 클립, Hailuo H3 Full quality 설치(Compact나 Smallest 아님)에서. Phosphene Mac 앱 전용.",
+          "gain": "더 빠른 두 번째 테이크"
+        },
+        "pt": {
+          "name": "Segundas tomadas mais rápidas",
+          "now": "No app Phosphene para Mac, outra tomada com o mesmo prompt e imagem do H3 começa antes: clipes de 3 e 5 s, instalação Full quality (não Compact nem Smallest).",
+          "gain": "segundas tomadas mais rápidas"
+        },
+        "ru": {
+          "name": "Быстрые вторые дубли",
+          "now": "В приложении Phosphene для Mac повторный дубль с тем же промптом и картинкой H3 начинается быстрее: клипы 3 и 5 с, установка Full quality (не Compact и не Smallest).",
+          "gain": "быстрее вторые дубли"
+        },
+        "tr": {
+          "name": "Daha hızlı ikinci çekimler",
+          "now": "Phosphene Mac uygulamasında aynı H3 istemi ve görseliyle yeni çekim daha çabuk başlar: 3 ve 5 sn klipler, Full quality kurulum (Compact veya Smallest değil).",
+          "gain": "daha hızlı ikinci çekimler"
+        },
+        "zh-Hans": {
+          "name": "更快的重试镜头",
+          "now": "用相同的 Hailuo H3 提示词和起始图片再拍一条，会更快开始。适用于 3 秒和 5 秒片段，需安装 Hailuo H3 Full quality 版本（不是 Compact 或 Smallest）。 仅限 Phosphene Mac 应用。",
+          "gain": "重试镜头更快"
+        },
+        "zh-Hant": {
+          "name": "更快的重試鏡頭",
+          "now": "用相同的 Hailuo H3 提示詞和起始圖片再拍一條，會更快開始。適用於 3 秒和 5 秒片段，需安裝 Hailuo H3 Full quality 版本（不是 Compact 或 Smallest）。 僅限 Phosphene Mac 應用程式。",
+          "gain": "重試鏡頭更快"
+        }
+      },
+      "measured": {
+        "machine": "M4 Max 64 GB",
+        "clip": "5 s Hailuo H3 repeat take with same prompt and start picture",
+        "rows": {
+          "free_s": 325.2,
+          "pro_s": 307.4
+        },
+        "source": "Order P2 app-path proof (8 Dec 2026), M4 Max 64 GB: same clip by frame and audio hashes, second take not slower; no customer time promised; scope: resident full-model path only (engine embed_cache refuses low-memory/streamed and the Compact/Smallest packs); 36 GB = H3_MIN_RAM_GB_Q8 resident floor (25.63 GiB measured peak)"
+      },
+      "mac_app_only": true
+    },
+    {
+      "id": "h3-flex-turbo-high",
+      "kind": "speed-up",
+      "name": "Faster Flex Turbo at High",
+      "now": "Hailuo H3 Flex Turbo at High finishes sooner in Phosphene Pro on Macs with enough free memory. Only in the Phosphene Mac app.",
+      "gain": "faster Flex Turbo at High",
+      "where": "Video, Hailuo H3, High, Flex Turbo",
+      "min_ram_gb": 48,
+      "since": "5.2.0",
+      "bench_jobs": [],
+      "i18n": {
+        "ar": {
+          "name": "Flex Turbo أسرع في High",
+          "now": "ينتهي Hailuo H3 Flex Turbo بجودة High أسرع في Phosphene Pro على أجهزة Mac التي تملك ذاكرة كافية. في تطبيق Phosphene لنظام Mac فقط.",
+          "gain": "Flex Turbo أسرع في High"
+        },
+        "de": {
+          "name": "Schnelleres Flex Turbo in High",
+          "now": "Hailuo H3 Flex Turbo in High ist in Phosphene Pro auf Macs mit genug freiem Speicher schneller fertig. Nur in der Phosphene Mac App.",
+          "gain": "schnelleres Flex Turbo in High"
+        },
+        "es": {
+          "name": "Flex Turbo más rápido en High",
+          "now": "Hailuo H3 Flex Turbo en High termina antes en Phosphene Pro en Macs con suficiente memoria libre. Solo en la app de Phosphene para Mac.",
+          "gain": "Flex Turbo más rápido en High"
+        },
+        "fr": {
+          "name": "Flex Turbo plus rapide en High",
+          "now": "Hailuo H3 Flex Turbo en High se termine plus vite dans Phosphene Pro sur les Mac disposant d'assez de mémoire libre. Uniquement dans l'app Mac Phosphene.",
+          "gain": "Flex Turbo plus rapide en High"
+        },
+        "it": {
+          "name": "Flex Turbo più veloce su High",
+          "now": "Hailuo H3 Flex Turbo su High termina prima in Phosphene Pro sui Mac con abbastanza memoria libera. Solo nell'app Phosphene per Mac.",
+          "gain": "Flex Turbo più veloce su High"
+        },
+        "ja": {
+          "name": "High でのより速い Flex Turbo",
+          "now": "十分な空きメモリがある Mac で Phosphene Pro の Hailuo H3 Flex Turbo (High) がより速く仕上がります。 Phosphene Macアプリのみ。",
+          "gain": "High でより速く"
+        },
+        "ko": {
+          "name": "High에서 더 빠른 Flex Turbo",
+          "now": "여유 메모리가 충분한 Mac에서 Phosphene Pro의 Hailuo H3 Flex Turbo High가 더 빨리 끝납니다. Phosphene Mac 앱 전용.",
+          "gain": "High에서 더 빠르게"
+        },
+        "pt": {
+          "name": "Flex Turbo mais rápido em High",
+          "now": "O Hailuo H3 Flex Turbo em High termina antes no Phosphene Pro em Macs com memória livre suficiente. Só no app Phosphene para Mac.",
+          "gain": "Flex Turbo mais rápido em High"
+        },
+        "ru": {
+          "name": "Более быстрый Flex Turbo в High",
+          "now": "Hailuo H3 Flex Turbo в качестве High завершается быстрее в Phosphene Pro на Mac с достаточной свободной памятью. Только в приложении Phosphene для Mac.",
+          "gain": "быстрее Flex Turbo в High"
+        },
+        "tr": {
+          "name": "High'da daha hızlı Flex Turbo",
+          "now": "Yeterli boş belleği olan Mac'lerde Phosphene Pro ile Hailuo H3 Flex Turbo High daha çabuk biter. Yalnızca Phosphene Mac uygulamasında.",
+          "gain": "High'da daha hızlı Flex Turbo"
+        },
+        "zh-Hans": {
+          "name": "High 下更快的 Flex Turbo",
+          "now": "在可用内存充足的 Mac 上，Phosphene Pro 的 Hailuo H3 Flex Turbo（High）生成更快。 仅限 Phosphene Mac 应用。",
+          "gain": "High 下更快"
+        },
+        "zh-Hant": {
+          "name": "High 下更快的 Flex Turbo",
+          "now": "在可用記憶體充足的 Mac 上，Phosphene Pro 的 Hailuo H3 Flex Turbo（High）生成更快。 僅限 Phosphene Mac 應用程式。",
+          "gain": "High 下更快"
+        }
+      },
+      "measured": {
+        "machine": "M4 Max 64 GB",
+        "clip": "5 s Hailuo H3 Flex Turbo at High (1024x576), picture to video",
+        "rows": {
+          "free_s": 698.0,
+          "pro_s": 344.0
+        },
+        "source": "Order F / F2 / R4 product-path proof (8 Dec 2026), M4 Max 64 GB: Free 11:38, Pro 5:44 (R4 smoke 349.8 s, profile hp3); 31-33 GiB peak, 48 GB+ from measured peak; Free 698 s, Pro 344 s (not on the pricing table: no benchmark job for Flex Turbo High yet)"
+      },
+      "mac_app_only": true
+    },
+    {
+      "id": "pro-more-macs",
+      "kind": "feature",
+      "name": "Pro on more Macs",
+      "now": "Mac app: extra Hailuo H3 speed-ups on every Apple chip, M1 to M6 (M5, M6: macOS 26.2+), and High · 720p from 48 GB. A failed faster H3 try runs once more at normal speed.",
+      "gain": "every Apple chip",
+      "where": "Video, Hailuo H3, every Apple chip; High · 720p",
+      "min_ram_gb": 36,
+      "since": "5.2.0",
+      "bench_jobs": [],
+      "measured": {
+        "machine": "M4 Max 64 GB with a 48 GB memory budget",
+        "clip": "5 s Hailuo H3 High · 720p, Speed Fast",
+        "rows": {},
+        "source": "5.1.1 Pro limits fix (8 Dec 2026): High · 720p measured peak 38.4 GiB, floor 48 GB; chip list opened to M1-M6 with one automatic normal-way retry"
+      },
+      "i18n": {
+        "de": {
+          "name": "Pro auf mehr Macs",
+          "now": "Mac App: extra H3 Beschleunigungen auf jedem Apple Chip, M1 bis M6 (M5, M6: macOS 26.2+), High · 720p ab 48 GB. Ein gescheiterter schneller H3 Versuch läuft einmal normal neu.",
+          "gain": "jeder Apple Chip"
+        },
+        "es": {
+          "name": "Pro en más Macs",
+          "now": "App para Mac: aceleraciones extra de H3 en todo chip Apple, M1 a M6 (M5, M6: macOS 26.2+), y High · 720p desde 48 GB. Un intento rápido fallido se repite una vez normal.",
+          "gain": "todo chip Apple"
+        },
+        "fr": {
+          "name": "Pro sur plus de Mac",
+          "now": "App Mac : accélérations H3 en plus sur toutes les puces Apple, M1 à M6 (M5, M6 : macOS 26.2+), High · 720p dès 48 Go. Un essai rapide raté est refait une fois normalement.",
+          "gain": "toutes les puces Apple"
+        },
+        "it": {
+          "name": "Pro su più Mac",
+          "now": "App Mac: accelerazioni H3 extra su ogni chip Apple, da M1 a M6 (M5, M6: macOS 26.2+), e High · 720p da 48 GB. Un tentativo veloce fallito si ripete una volta normale.",
+          "gain": "ogni chip Apple"
+        },
+        "ja": {
+          "name": "より多くのMacでPro",
+          "now": "H3の追加高速化がM1からM6まですべてのAppleチップで動作（M5とM6はmacOS 26.2以降）、High · 720pは48 GBから。高速な試行が失敗すると、通常速度でもう一度試します。 Phosphene Macアプリのみ。",
+          "gain": "すべてのAppleチップ"
+        },
+        "ko": {
+          "name": "더 많은 Mac에서 Pro",
+          "now": "추가 H3 가속이 M1부터 M6까지 모든 Apple 칩에서 작동(M5와 M6은 macOS 26.2 이상), High · 720p는 48 GB부터. 빠른 시도가 실패하면 일반 속도로 한 번 더 시도합니다. Phosphene Mac 앱 전용.",
+          "gain": "모든 Apple 칩"
+        },
+        "pt": {
+          "name": "Pro em mais Macs",
+          "now": "App para Mac: acelerações extras do H3 em todo chip Apple, M1 ao M6 (M5, M6: macOS 26.2+), e High · 720p a partir de 48 GB. Uma tentativa rápida falha roda de novo normal.",
+          "gain": "todo chip Apple"
+        },
+        "ru": {
+          "name": "Pro на большем числе Mac",
+          "now": "Приложение для Mac: доп. ускорения H3 на любом чипе Apple, от M1 до M6 (M5, M6: macOS 26.2+), High · 720p от 48 ГБ. Неудачная быстрая попытка повторяется раз обычным способом.",
+          "gain": "любой чип Apple"
+        },
+        "tr": {
+          "name": "Daha çok Mac'te Pro",
+          "now": "Mac uygulaması: ek H3 hızlandırmaları her Apple çipinde, M1'den M6'ya (M5, M6: macOS 26.2+), High · 720p 48 GB'tan. Başarısız hızlı deneme bir kez normal hızda yinelenir.",
+          "gain": "her Apple çipi"
+        },
+        "ar": {
+          "name": "Pro على أجهزة Mac أكثر",
+          "now": "تسريعات H3 إضافية على كل شرائح Apple من M1 إلى M6 (M5 وM6: macOS 26.2+)، وHigh · 720p من 48 GB. إذا فشلت محاولة سريعة، يحاول Phosphene مرة أخرى بالسرعة العادية. في تطبيق Phosphene لنظام Mac فقط.",
+          "gain": "كل شرائح Apple"
+        },
+        "zh-Hans": {
+          "name": "更多 Mac 可用 Pro",
+          "now": "额外的 H3 加速支持 M1 到 M6 所有 Apple 芯片（M5 和 M6 需 macOS 26.2+），High · 720p 从 48 GB 起。快速尝试失败时，Phosphene 会以普通速度再试一次。 仅限 Phosphene Mac 应用。",
+          "gain": "所有 Apple 芯片"
+        },
+        "zh-Hant": {
+          "name": "更多 Mac 可用 Pro",
+          "now": "額外的 H3 加速支援 M1 到 M6 所有 Apple 晶片（M5 和 M6 需 macOS 26.2+），High · 720p 從 48 GB 起。快速嘗試失敗時，Phosphene 會以一般速度再試一次。 僅限 Phosphene Mac 應用程式。",
+          "gain": "所有 Apple 晶片"
+        }
+      },
+      "mac_app_only": true
     }
   ]
 }
