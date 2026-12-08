@@ -1069,6 +1069,7 @@ def post_image_generate(h, path, qs, ctype) -> None:
             "generated_at": generated_at,
             "refs_ignored": c.get("refs_ignored", False),
             "source": "panel.image_studio",
+            **({"natural_skin": True} if c.get("natural_skin") else {}),
             **({"flux3": c} if cfg.kind == "flux3" else {}),
         }
         try:

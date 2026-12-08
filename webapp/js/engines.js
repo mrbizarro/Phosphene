@@ -2601,7 +2601,14 @@ function renderTierAxes(engine) {
   const qStrip = document.getElementById(E.qStripId);
   const lStrip = document.getElementById(E.lStripId);
   if (!qStrip || !lStrip) return;
-  const qualities = B.qualities || [];
+  const rawQualities = B.qualities || [];
+  const _1080Unavail = (engine === 'ltx' && typeof proSpeed1080UnavailableReason === 'function')
+    ? proSpeed1080UnavailableReason(globalThis.proSpeedStatus) : '';
+  const qualities = (engine === 'ltx')
+    ? rawQualities.filter(q => q && (q.key !== '1080p'
+        || (typeof proSpeed1080Matched === 'function' && proSpeed1080Matched(globalThis.proSpeedStatus))
+        || Boolean(_1080Unavail)))
+    : rawQualities;
   const lengths = B.lengths || [];
   const curQ = E.currentQuality();
   const curL = E.currentLength();
@@ -2718,8 +2725,23 @@ function renderH3Axes() {
 // one — a new hidden input here would be a second definition of "what will
 // render", which is the bug class this release keeps closing.
 function ltxCellFor(quality, length) {
-  const cell = ((BOOT.ltx || {}).tiers || [])
+  let cell = ((BOOT.ltx || {}).tiers || [])
     .find(t => t.quality === quality && t.length === length) || null;
+  if (quality === '1080p') {
+    const unavail = (typeof proSpeed1080UnavailableReason === 'function')
+      ? proSpeed1080UnavailableReason(globalThis.proSpeedStatus) : '';
+    if (unavail) {
+      const base = cell || {
+        quality: '1080p', quality_label: '1080p', length: length || '5s',
+        width: 1920, height: 1088, frames: 121,
+      };
+      return Object.assign({}, base, { available: false, unavailable_reason: unavail, eta: '', eta_min: null });
+    }
+    if (cell && cell.length === '5s'
+        && typeof proSpeed1080Matched === 'function' && proSpeed1080Matched(globalThis.proSpeedStatus)) {
+      return Object.assign({}, cell, { available: true, unavailable_reason: '' });
+    }
+  }
   if (cell || length !== '') return cell;
   // CUSTOM DURATION. The canvas is still perfectly available — only the length
   // is off the axis — so the quality chips must not go grey and claim
@@ -2782,6 +2804,12 @@ function proEstTip(cell) {
 function ltxCellEta(cell) {
   if (!cell) return '';
   if (cell.eta === 'custom') return 'custom';
+  if (cell.quality === '1080p') {
+    const st = globalThis.proSpeedStatus || {};
+    if (typeof proSpeed1080Matched !== 'function' || !proSpeed1080Matched(st)) return '';
+    const est = st.native_1080 && st.native_1080.estimate_for_this_mac;
+    return (est && est.pro_eta) ? est.pro_eta : '';
+  }
   // Chips must not advertise the tuned wall clock while the Fast draft
   // schedule is armed — the same lie the H3 Turbo repaint exists to kill.
   // fast_eta exists only on cells that can run the preset (server-stamped),
@@ -2790,8 +2818,9 @@ function ltxCellEta(cell) {
   if (cell.fast_eta && typeof schedPresetActive === 'function'
       && schedPresetActive()) {
     // Pro Fast draft (settings.js proDraftRender): the server's own estimate for it on this Mac.
-    if (cell.pro_draft_eta && _ltxProDraftActive()) {
-      return cell.pro_draft_eta + T('engines.pro_fast_draft', ' · Pro fast draft');
+    const _proDraftEta = (typeof _ltxProCellEstimate === 'function') ? _ltxProCellEstimate(cell, 'draft_eta') : cell.pro_draft_eta;
+    if (_proDraftEta && _ltxProDraftActive(cell)) {
+      return _proDraftEta + T('engines.pro_fast_draft', ' · Pro fast draft');
     }
     return cell.fast_eta + T('engines.fast_draft', ' · fast draft');
   }
@@ -2803,8 +2832,9 @@ function ltxCellEta(cell) {
   // switched on, show the single measured Pro time (one number on screen, never
   // a Free/Pro pair). Without fleet data, VC-28's modelled band is next.
   // Keeping this comment block 5 lines preserves en.json line locations.
-  if (cell.pro_speed_eta && _ltxProSpeedActive()) {
-    return cell.pro_speed_eta + tail;
+  const _proSpeedEta = (typeof _ltxProCellEstimate === 'function') ? _ltxProCellEstimate(cell, 'speed_eta') : cell.pro_speed_eta;
+  if (_proSpeedEta && _ltxProSpeedActive(cell)) {
+    return _proSpeedEta + tail;
   }
   const fr = cell.fleet_range;
   return (fr ? fr.eta_range : (cell.eta_range || cell.eta || '')) + tail + proEstSuffix(fr);
@@ -3477,7 +3507,28 @@ function _h3BestEta(cell) {
   if (cell.fleet_range) return cell.fleet_range.eta_range + proEstSuffix(cell.fleet_range);
   return cell.eta;
 }
-function _ltxProRecipeEligible() {
+function _ltxProCellEstimate(cell, kind) {
+  if (!cell) return null;
+  const st = globalThis.proSpeedStatus || {};
+  if (cell.quality === 'standard' && st.standard_720) {
+    if (typeof proSpeedStd720Matched !== 'function' || !proSpeedStd720Matched(st)) return null;
+    const s720 = st.standard_720;
+    if (!s720.selection || Number(cell.frames) !== Number(s720.selection.frames)) return null;
+    const est = s720.estimate_for_this_mac || null;
+    if (!est) return null;
+    if (kind === 'speed_eta') return est.faster_eta || null;
+    if (kind === 'draft_eta') return est.draft_eta || null;
+    if (kind === 'speed_min') return est.faster_min != null ? est.faster_min : null;
+    if (kind === 'draft_min') return est.draft_min != null ? est.draft_min : null;
+    return null;
+  }
+  if (kind === 'speed_eta') return cell.pro_speed_eta || null;
+  if (kind === 'draft_eta') return cell.pro_draft_eta || null;
+  if (kind === 'speed_min') return cell.pro_speed_min ?? null;
+  if (kind === 'draft_min') return cell.pro_draft_min ?? null;
+  return null;
+}
+function _ltxProRecipeEligible(cell) {
   try {
     if (!document.documentElement.dataset.pro) return false;
     const st = globalThis.proSpeedStatus || {};
@@ -3491,14 +3542,20 @@ function _ltxProRecipeEligible() {
     if (typeof _activeLoras !== 'undefined' && Array.isArray(_activeLoras) && _activeLoras.length) return false;
     const longMode = ((document.getElementById('long_mode') || {}).value || 'native').toLowerCase();
     if (longMode && longMode !== 'native') return false;
+    if (cell && cell.quality === 'standard' && st.standard_720) {
+      if (typeof proSpeedStd720Matched !== 'function' || !proSpeedStd720Matched(st)) return false;
+      const s720 = st.standard_720;
+      if (!s720.estimate_for_this_mac || !s720.selection) return false;
+      if (Number(cell.frames) !== Number(s720.selection.frames)) return false;
+    }
     return true;
   } catch (e) { return false; }
 }
-function _ltxProDraftActive() {
-  return _ltxProRecipeEligible();
+function _ltxProDraftActive(cell) {
+  return _ltxProRecipeEligible(cell);
 }
-function _ltxProSpeedActive() {
-  if (!_ltxProRecipeEligible()) return false;
+function _ltxProSpeedActive(cell) {
+  if (!_ltxProRecipeEligible(cell)) return false;
   try {
     const choice = ((document.getElementById('pro_speedup_choice') || {}).value || 'on').toLowerCase();
     return !(choice === 'off' || choice === '0' || choice === 'false');
@@ -3506,11 +3563,19 @@ function _ltxProSpeedActive() {
 }
 function ltxCellEtaMin(cell) {
   if (!cell) return 0;
+  if (cell.quality === '1080p') {
+    const st = globalThis.proSpeedStatus || {};
+    if (typeof proSpeed1080Matched !== 'function' || !proSpeed1080Matched(st)) return 0;
+    const est = st.native_1080 && st.native_1080.estimate_for_this_mac;
+    return (est && est.pro_min != null) ? (Number(est.pro_min) || 0) : 0;
+  }
   if (cell.fast_min != null && typeof schedPresetActive === 'function' && schedPresetActive()) {
-    if (cell.pro_draft_min != null && _ltxProDraftActive()) return Number(cell.pro_draft_min) || 0;
+    const _proDraftMin = (typeof _ltxProCellEstimate === 'function') ? _ltxProCellEstimate(cell, 'draft_min') : cell.pro_draft_min;
+    if (_proDraftMin != null && _ltxProDraftActive(cell)) return Number(_proDraftMin) || 0;
     return Number(cell.fast_min) || 0;
   }
-  if (cell.pro_speed_min != null && _ltxProSpeedActive()) return Number(cell.pro_speed_min) || 0;
+  const _proSpeedMin = (typeof _ltxProCellEstimate === 'function') ? _ltxProCellEstimate(cell, 'speed_min') : cell.pro_speed_min;
+  if (_proSpeedMin != null && _ltxProSpeedActive(cell)) return Number(_proSpeedMin) || 0;
   const fr = cell.fleet_range;
   if (fr && typeof fr.p50_min === 'number' && fr.p50_min > 0) return fr.p50_min;
   return (typeof cell.eta_min === 'number') ? cell.eta_min : 0;
@@ -3541,7 +3606,7 @@ Object.assign(globalThis, {
   h3CellEtaMin, h3FaceFixOn,
   renderTierAxes, renderH3Axes, ltxCellFor, ltxCurrentQuality,
   ltxCurrentLength, ltxCurrentCell, ltxCellEta, ltxCellEtaMin, ltxCellNeedsInstall,
-  ltxCellInstallLabel, _ltxProSpeedActive, _ltxProDraftActive, _ltxApplyShape, setH3Quality, _h3ApplyShape,
+  ltxCellInstallLabel, _ltxProCellEstimate, _ltxProSpeedActive, _ltxProDraftActive, _ltxApplyShape, setH3Quality, _h3ApplyShape,
   renderH3WindowPrompts, toggleH3WindowHelp, setH3ChainPrompts, setH3Tier,
   h3InsertPromptStructure, h3InsertDialogueLine, h3SyncPromptHelper,
   h3CanServe, h3ClipIsH3, syncH3MediaModeUi, h3FmtEtaMin,

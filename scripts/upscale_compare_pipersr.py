@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -25,6 +26,13 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 PINOKIO_FFMPEG = Path.home() / "pinokio" / "bin" / "ffmpeg-env" / "bin" / "ffmpeg"
 PINOKIO_FFPROBE = Path.home() / "pinokio" / "bin" / "ffmpeg-env" / "bin" / "ffprobe"
+SHARP_CLEAN_REFUSAL = "The old comparison is not available in clean Sharp mode."
+
+
+def _sharp_clean_active() -> bool:
+    return os.environ.get("PHOSPHENE_SHARP_CLEAN", "").strip().lower() in (
+        "1", "true", "yes", "on",
+    )
 
 
 def run(cmd: list[str], label: str) -> None:
@@ -134,6 +142,8 @@ def make_lanczos(input_mp4: Path, output_mp4: Path, crf: str, pix_fmt: str, pres
 
 
 def load_pipersr_model():
+    if _sharp_clean_active():
+        raise SystemExit(SHARP_CLEAN_REFUSAL)
     try:
         import coremltools as ct
         import pipersr
@@ -169,6 +179,8 @@ def _pad_to_tile(img: Image.Image, tile: int = 128) -> tuple[Image.Image, int, i
 
 def piper_upscale_image(model, img: Image.Image) -> Image.Image:
     """Run PiperSR's fixed 128x128 CoreML model as tiled 2x SR."""
+    if _sharp_clean_active():
+        raise SystemExit(SHARP_CLEAN_REFUSAL)
     tile = 128
     padded, orig_w, orig_h = _pad_to_tile(img.convert("RGB"), tile=tile)
     pad_w, pad_h = padded.size
@@ -187,6 +199,8 @@ def piper_upscale_image(model, img: Image.Image) -> Image.Image:
 
 
 def piper_upscale_frames(frames_in: Path, frames_out: Path) -> float:
+    if _sharp_clean_active():
+        raise SystemExit(SHARP_CLEAN_REFUSAL)
     frames_out.mkdir(parents=True, exist_ok=True)
     model = load_pipersr_model()
     files = sorted(frames_in.glob("frame_*.png"))
@@ -204,6 +218,8 @@ def piper_upscale_frames(frames_in: Path, frames_out: Path) -> float:
 
 
 def make_pipersr(input_mp4: Path, output_mp4: Path, crf: str, pix_fmt: str, preset: str, keep_work: bool, mode: str) -> float:
+    if _sharp_clean_active():
+        raise SystemExit(SHARP_CLEAN_REFUSAL)
     info = probe_video(input_mp4)
     fps = info.get("avg_frame_rate") or "24/1"
     target_w, target_h, _ = target_for_mode(int(info["width"]), int(info["height"]), mode)
@@ -265,6 +281,8 @@ def make_contact_sheet(paths: list[Path], output_jpg: Path) -> None:
 
 
 def main() -> int:
+    if _sharp_clean_active():
+        raise SystemExit(SHARP_CLEAN_REFUSAL)
     ap = argparse.ArgumentParser(description="Compare Lanczos vs PiperSR exports for one Phosphene MP4.")
     ap.add_argument("input", type=Path)
     ap.add_argument("--output-dir", type=Path, default=None)

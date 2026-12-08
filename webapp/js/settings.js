@@ -2494,7 +2494,20 @@ async function proStatusRefresh() {
   if (mark) { mark.hidden = !active; mark.textContent = active && st.label ? st.label : 'Pro'; }
   globalThis.proRenewalNotice = (st && st.renewal_notice) || null;
   globalThis.proAddonState = (st && st.addon) || null;
-  globalThis.proSpeedStatus = (st && st.ltx_speedup) || null;
+  const nextSpeed = (st && st.ltx_speedup) || null;
+  const prevSpeed = globalThis.proSpeedStatus;
+  let mergedSpeed = nextSpeed;
+  if (mergedSpeed && prevSpeed) {
+    if (mergedSpeed.standard_720 && mergedSpeed.standard_720.selection_bound === false
+        && prevSpeed.standard_720 && prevSpeed.standard_720.selection_bound === true) {
+      mergedSpeed = { ...mergedSpeed, standard_720: prevSpeed.standard_720 };
+    }
+    if (mergedSpeed.native_1080 && mergedSpeed.native_1080.selection_bound === false
+        && prevSpeed.native_1080 && prevSpeed.native_1080.selection_bound === true) {
+      mergedSpeed = { ...mergedSpeed, native_1080: prevSpeed.native_1080 };
+    }
+  }
+  globalThis.proSpeedStatus = mergedSpeed;
   globalThis.proCrisperStatus = (st && st.crisper_detail) || null;
   globalThis.proMingSpeedStatus = (st && st.ming_speed) || null;
   proRenewalNoticeRender(globalThis.proRenewalNotice);
@@ -2503,6 +2516,11 @@ async function proStatusRefresh() {
   crisperRender();
   proDraftRender();
   mingSpeedRender();
+  if (globalThis.proSpeedStatus && (
+      (globalThis.proSpeedStatus.standard_720 && !globalThis.proSpeedStatus.standard_720.selection_bound)
+      || (globalThis.proSpeedStatus.native_1080 && !globalThis.proSpeedStatus.native_1080.selection_bound))) {
+    proSpeedRefreshSelection();
+  }
   if (typeof renderH3Axes === 'function') { try { renderH3Axes(); } catch (_) {} } if (typeof renderTierAxes === 'function') { try { renderTierAxes('ltx'); if (typeof updateDerived === 'function') updateDerived(); if (typeof updateShotSetupSummary === 'function') updateShotSetupSummary(); if (typeof updateBatchSummary === 'function') updateBatchSummary(); } catch (_) {} }
   return st;
 }
@@ -2661,11 +2679,165 @@ async function crisperPrepare() {
   setTimeout(proStatusRefresh, 1500);
 }
 
+function _proHasAddedStyles() {
+  return typeof _activeLoras !== 'undefined' && Array.isArray(_activeLoras) && _activeLoras.length > 0;
+}
+
 // ---- Pro speed-up, beside Quality (Pro ledger row ltx-faster) -----------------------------------------------
 // Free: one quiet "Pro adds" line. Pro: a switch, on by default, that turns it off for a render; it only says
 // "on" where the render can use it (LTX-2.5 Balanced). Whether a render is sped up is decided by the Studio
 // and the Pro add-on, never here; this only writes the user's choice into #pro_speedup_choice.
 const PRO_SPEED_KEY = 'phos_pro_speedup_choice';
+function proSpeedCurrentSelection() {
+  const q = ((document.getElementById('quality') || {}).value || '').toLowerCase();
+  const w = parseInt((document.getElementById('width') || {}).value || '0', 10) || 0;
+  const h = parseInt((document.getElementById('height') || {}).value || '0', 10) || 0;
+  const f = parseInt((document.getElementById('frames') || {}).value || '0', 10) || 0;
+  const temporal = ((document.getElementById('temporal_mode') || {}).value || 'native').toLowerCase();
+  const fpsEl = document.getElementById('fps');
+  const rawFps = (fpsEl && fpsEl.value !== '' && fpsEl.value != null)
+    ? Number(fpsEl.value) : (typeof FPS === 'number' ? FPS : 24);
+  const fps = temporal === 'fps12_interp24' ? 12 : (Number.isFinite(rawFps) && rawFps > 0 ? rawFps : 24);
+  const mode = ((document.getElementById('mode') || {}).value || 't2v').toLowerCase();
+  const character = !!(((document.getElementById('character') || {}).value || '').trim());
+  const hdrEl = document.getElementById('hdr');
+  const hdr = !!(hdrEl && (hdrEl.checked || String(hdrEl.value || '').toLowerCase() === '1'));
+  const inspire = mode === 'i2v' && (
+    (typeof i2vInspireActive === 'function' && i2vInspireActive())
+    || (((document.getElementById('i2v_reference_mode') || {}).value || '').toLowerCase() === 'inspire')
+  );
+  const styles = typeof _proHasAddedStyles === 'function' && _proHasAddedStyles();
+  const longMode = ((document.getElementById('long_mode') || {}).value || 'native').toLowerCase();
+  const windows = !!(longMode && longMode !== 'native');
+  const schedule_preset = ((document.getElementById('schedule_preset') || {}).value || '').trim().toLowerCase();
+  const draft = !!(schedule_preset === 'fast' && (typeof schedPresetActive !== 'function' || schedPresetActive()));
+  const clampedEl = document.getElementById('clamped');
+  const clamped = !!(
+    (clampedEl && (clampedEl.checked || String(clampedEl.value || '').toLowerCase() === '1'))
+    || mode === 'keyframe' || mode === 'extend'
+  );
+  return {
+    quality: q, width: w, height: h, frames: f, fps, mode,
+    styles, character, hdr, inspire, windows, schedule_preset, draft, clamped,
+  };
+}
+function proSpeedSelectionMatches(returnedSel, currentSel) {
+  if (!returnedSel || typeof returnedSel !== 'object' || !currentSel) return false;
+  const rFps = Number(returnedSel.fps != null ? returnedSel.fps : 24);
+  return String(returnedSel.quality || '').toLowerCase() === currentSel.quality
+    && Number(returnedSel.width) === currentSel.width
+    && Number(returnedSel.height) === currentSel.height
+    && Number(returnedSel.frames) === currentSel.frames
+    && rFps === Number(currentSel.fps)
+    && String(returnedSel.mode || '').toLowerCase() === currentSel.mode
+    && Boolean(returnedSel.styles) === Boolean(currentSel.styles)
+    && Boolean(returnedSel.character) === Boolean(currentSel.character)
+    && Boolean(returnedSel.hdr) === Boolean(currentSel.hdr)
+    && Boolean(returnedSel.inspire) === Boolean(currentSel.inspire)
+    && Boolean(returnedSel.windows) === Boolean(currentSel.windows)
+    && String(returnedSel.schedule_preset || '').trim().toLowerCase() === String(currentSel.schedule_preset || '').trim().toLowerCase()
+    && Boolean(returnedSel.draft) === Boolean(currentSel.draft)
+    && Boolean(returnedSel.clamped) === Boolean(currentSel.clamped);
+}
+function proSpeedStd720Matched(st) {
+  const sel = proSpeedCurrentSelection();
+  if (sel.quality !== 'standard') return false;
+  const s720 = st && st.standard_720;
+  if (!s720 || !s720.offered || s720.admitted !== true || s720.selection_bound === false) return false;
+  return proSpeedSelectionMatches(s720.selection, sel);
+}
+function proSpeed1080Matched(st) {
+  const n1080 = st && st.native_1080;
+  if (!n1080 || !n1080.offered || n1080.admitted !== true || n1080.selection_bound !== true) return false;
+  return proSpeedSelectionMatches(n1080.selection, proSpeedCurrentSelection());
+}
+function proSpeed1080UnavailableReason(st) {
+  const n1080 = st && st.native_1080;
+  if (!n1080 || n1080.admitted === true || n1080.selection_bound !== true || !n1080.unavailable_reason) return '';
+  return proSpeedSelectionMatches(n1080.selection, proSpeedCurrentSelection())
+    ? String(n1080.unavailable_reason) : '';
+}
+function proSpeedSelectionFits(st) {
+  const sel = proSpeedCurrentSelection();
+  if (sel.quality === 'balanced') return true;
+  if (sel.quality === '1080p') return proSpeed1080Matched(st);
+  return proSpeedStd720Matched(st);
+}
+function _proSpeedInvalidateStd720() {
+  const cur = globalThis.proSpeedStatus;
+  if (!cur || (!cur.standard_720 && !cur.native_1080)) return;
+  const next = { ...cur };
+  if (cur.standard_720) {
+    next.standard_720 = {
+      ...cur.standard_720,
+      offered: false,
+      admitted: false,
+      selection_bound: false,
+      selection: null,
+      estimate_for_this_mac: null,
+    };
+  }
+  if (cur.native_1080) {
+    next.native_1080 = {
+      ...cur.native_1080,
+      offered: false,
+      admitted: false,
+      unavailable_reason: '',
+      selection_bound: false,
+      selection: null,
+      estimate_for_this_mac: null,
+    };
+  }
+  globalThis.proSpeedStatus = next;
+  proSpeedRender();
+  proDraftRender();
+  if (typeof renderTierAxes === 'function') { try { renderTierAxes('ltx'); } catch (_) {} }
+  if (typeof _applySchedPresetRowVisibility === 'function') { try { _applySchedPresetRowVisibility(); } catch (_) {} }
+}
+function proSpeedRefreshSelection() {
+  const cur = globalThis.proSpeedStatus;
+  if (!cur || (!cur.standard_720 && !cur.native_1080)) return;          // switch off: no extra renders or requests
+  proSpeedRender();
+  proDraftRender();
+  if (!proIsOn() || typeof fetch !== 'function') return;
+  const sel = proSpeedCurrentSelection();
+  const qs = 'quality=' + encodeURIComponent(sel.quality)
+    + '&width=' + encodeURIComponent(String(sel.width))
+    + '&height=' + encodeURIComponent(String(sel.height))
+    + '&frames=' + encodeURIComponent(String(sel.frames))
+    + '&fps=' + encodeURIComponent(String(sel.fps))
+    + '&mode=' + encodeURIComponent(sel.mode)
+    + '&styles=' + (sel.styles ? '1' : '0')
+    + '&character=' + (sel.character ? '1' : '0')
+    + '&hdr=' + (sel.hdr ? '1' : '0')
+    + '&inspire=' + (sel.inspire ? '1' : '0')
+    + '&windows=' + (sel.windows ? '1' : '0')
+    + '&schedule_preset=' + encodeURIComponent(sel.schedule_preset)
+    + '&draft=' + (sel.draft ? '1' : '0')
+    + '&clamped=' + (sel.clamped ? '1' : '0');
+  if (globalThis._proSpeedSelInFlight === qs) return;
+  globalThis._proSpeedSelInFlight = qs;
+  const seq = (globalThis._proSpeedSelSeq = (globalThis._proSpeedSelSeq || 0) + 1);
+  fetch('/pro/status?' + qs, { cache: 'no-store' })
+    .then(r => (r && r.ok ? r.json() : null))
+    .then(st => {
+      if (globalThis._proSpeedSelInFlight === qs) globalThis._proSpeedSelInFlight = '';
+      if (seq !== globalThis._proSpeedSelSeq) return;
+      if (!st || !st.ltx_speedup) {
+        _proSpeedInvalidateStd720();
+        return;
+      }
+      globalThis.proSpeedStatus = st.ltx_speedup;
+      proSpeedRender();
+      proDraftRender();
+      if (typeof renderTierAxes === 'function') { try { renderTierAxes('ltx'); } catch (_) {} }
+      if (typeof _applySchedPresetRowVisibility === 'function') { try { _applySchedPresetRowVisibility(); } catch (_) {} }
+    })
+    .catch(() => {
+      if (globalThis._proSpeedSelInFlight === qs) globalThis._proSpeedSelInFlight = '';
+      if (seq === globalThis._proSpeedSelSeq) _proSpeedInvalidateStd720();
+    });
+}
 function proSpeedRender() {
   const row = document.getElementById('proSpeedRow');
   if (!row) return;
@@ -2688,8 +2860,7 @@ function proSpeedRender() {
   const box = document.getElementById('proSpeedToggle');
   box.checked = choice !== 'off';
   if (field) field.value = box.checked ? 'on' : 'off';
-  const q = (document.getElementById('quality') || {}).value || '';
-  const fits = q === 'balanced';
+  const fits = proSpeedSelectionFits(st);
   const state = document.getElementById('proSpeedState');
   state.textContent = !box.checked ? 'off'
     : !fits ? T('settings.on_for_balanced_only', 'on for Balanced only')
@@ -2727,17 +2898,17 @@ function proDraftRender() {
   const fd = st.fast_draft || {};
   const armed = typeof schedPresetActive === 'function' && schedPresetActive();
   const pro = proIsOn();
+  const fits = proSpeedSelectionFits(st);
   if (field) field.value = (pro && armed && st.offered) ? 'on' : 'off';
   if (!note) return;
   if (!armed || fd.fits_this_mac === false) { note.hidden = true; return; }
-  const q = (document.getElementById('quality') || {}).value || '';
   let text;
   if (!pro) {
     text = T('settings.pro_adds_fast_draft_in_about_half', 'Pro adds: Fast draft in about half the time, a different take of the same scene.')
       + proDraftMeasuredText(fd);
   } else if (!st.offered) {
     note.hidden = true; return;                    // not in this install: the pill is the Free fast schedule
-  } else if (q !== 'balanced') {
+  } else if (!fits) {
     text = T('settings.on_with_your_pro_fast_draft_runs_on', 'On with your Pro: Fast draft runs on Balanced. At this quality the pill uses the usual fast schedule.');
   } else {
     text = T('settings.on_with_your_pro_fast_draft_about_half', 'On with your Pro: Fast draft, about half the time of a usual clip, a different take of the same scene.')
@@ -3621,7 +3792,7 @@ async function h3SourceDownload() {
 
 Object.assign(globalThis, {
   renderH3SourceRow, h3SourceRetire, h3SourceDownload,
-  proSpeedRender,
+  proSpeedRender, proSpeedRefreshSelection, proSpeedStd720Matched, proSpeed1080Matched, proSpeed1080UnavailableReason, proSpeedSelectionMatches,
   refreshOutputsFolder, setOutputsFolder, pickOutputsFolder, resetOutputsFolder, outputsFolderSentence, proSpeedChanged, proDraftRender,
   crisperRender, crisperChanged, crisperPrepare, mingSpeedRender, mingSpeedChanged,
   downloadFirstVideo,

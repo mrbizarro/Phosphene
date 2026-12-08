@@ -21,9 +21,36 @@ P = None  # the running mlx_ltx_panel module; assigned at wiring time
 
 @get("/pro/status")
 def get_pro_status(h, parsed) -> None:
+    from urllib.parse import parse_qs
     doc = P.pro_status()
+    selection = None
+    if parsed and parsed.query:
+        qs = parse_qs(parsed.query)
+        sel_keys = ("quality", "width", "height", "frames", "fps", "mode", "styles",
+                    "character", "hdr", "inspire", "windows", "schedule_preset", "draft", "clamped")
+        if any(k in qs for k in sel_keys):
+            def _q(k, default=""):
+                vals = qs.get(k)
+                return vals[0] if vals else default
+
+            def _qbool(k):
+                return str(_q(k, "")).strip().lower() in ("1", "true", "on", "yes")
+
+            selection = {}
+            if "quality" in qs:
+                selection["quality"] = _q("quality")
+            if "mode" in qs:
+                selection["mode"] = _q("mode")
+            if "schedule_preset" in qs:
+                selection["schedule_preset"] = _q("schedule_preset")
+            for nk in ("width", "height", "frames", "fps"):
+                if nk in qs:
+                    selection[nk] = _q(nk)
+            for bk in ("styles", "character", "hdr", "inspire", "windows", "draft", "clamped"):
+                if bk in qs:
+                    selection[bk] = _qbool(bk)
     # The LTX Pro speed-up beside Quality: on offer / ready / downloading, and why not (no "how").
-    doc["ltx_speedup"] = P.ltx_speedup_status()
+    doc["ltx_speedup"] = P.ltx_speedup_status(selection=selection) if selection is not None else P.ltx_speedup_status()
     # Crisper detail (Pro ledger row ltx-crisper-detail): offered / downloaded / downloading, and why not.
     doc["crisper_detail"] = P.crisper_detail_status()
     # Ming-Image Faster (Pro): offered / available on this Mac, and why not (no "how").

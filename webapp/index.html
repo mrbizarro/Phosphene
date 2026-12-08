@@ -3407,6 +3407,14 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
         <p class="pro-note pro-spot" data-pro-feature="ph3-image-fast-pro" data-pro-when="imgStudioEngine=ph3image_fast_inline" hidden></p>
         <p class="pro-note pro-spot" data-pro-feature="h3-image-ultra" data-pro-when="imgStudioEngine=h3image_high_inline,h3image_ultra_inline" hidden></p>
         <p class="pro-note" id="h3ImageUltraNote" hidden></p>
+        <div id="h3ImageSkinRow" class="field" hidden style="margin:6px 0 8px;">
+          <label class="toggle-pill" id="h3ImageSkinPill">
+            <input type="checkbox" id="imgStudioH3Skin" onchange="h3ImageSkinChanged()">
+            <span class="toggle-dot"></span>
+            <span data-i18n="h3ImageSkinRow.natural_skin">Natural skin</span>
+          </label>
+          <div class="hint" id="h3ImageSkinHelp" style="margin:4px 0 0 2px;font-size:12px;" data-i18n="h3ImageSkinRow.help">Smoother, more natural skin on people. The same seed gives a different picture.</div>
+        </div>
         <!-- Feedback 3: the FLUX 3 paragraph folds into "More info" (stage.js still shows/hides #flux3Notice). -->
         <details id="flux3Notice" class="more-info img-flux3-info" hidden><summary data-i18n="flux3Notice.about_flux_3_klein">About FLUX 3 Klein</summary>
         <p data-i18n="flux3Notice.flux_3_klein_by">FLUX 3 Klein by Black Forest Labs. Free. Standard: 16 steps. Base Quality: 50 steps, separate download. Q8 recommended; Q6 uses less memory. 32 GB Mac recommended; 24 GB with small Q4 images and one reference. <button type="button" class="ghost-btn" onclick="openLicence('flux3', {readOnly:true})" data-i18n="flux3Notice.flux_kommunity_licence">FLUX Kommunity licence</button></p></details>

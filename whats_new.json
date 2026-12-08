@@ -6634,5 +6634,258 @@
       }
     }
   },
-  "5.1.1": {"free": [], "pro": [], "pro_perks": ["h3-720p"], "i18n": {"de": {"free": [], "pro": []}, "es": {"free": [], "pro": []}, "fr": {"free": [], "pro": []}, "it": {"free": [], "pro": []}, "ja": {"free": [], "pro": []}, "ko": {"free": [], "pro": []}, "pt": {"free": [], "pro": []}, "ru": {"free": [], "pro": []}, "zh-Hans": {"free": [], "pro": []}, "tr": {"free": [], "pro": []}, "ar": {"free": [], "pro": []}, "zh-Hant": {"free": [], "pro": []}}, "date": "2026-12-08"}
+  "5.1.1": {
+    "free": [],
+    "pro": [],
+    "pro_perks": [
+      "h3-720p"
+    ],
+    "i18n": {
+      "de": {
+        "free": [],
+        "pro": []
+      },
+      "es": {
+        "free": [],
+        "pro": []
+      },
+      "fr": {
+        "free": [],
+        "pro": []
+      },
+      "it": {
+        "free": [],
+        "pro": []
+      },
+      "ja": {
+        "free": [],
+        "pro": []
+      },
+      "ko": {
+        "free": [],
+        "pro": []
+      },
+      "pt": {
+        "free": [],
+        "pro": []
+      },
+      "ru": {
+        "free": [],
+        "pro": []
+      },
+      "zh-Hans": {
+        "free": [],
+        "pro": []
+      },
+      "tr": {
+        "free": [],
+        "pro": []
+      },
+      "ar": {
+        "free": [],
+        "pro": []
+      },
+      "zh-Hant": {
+        "free": [],
+        "pro": []
+      }
+    },
+    "date": "2026-12-08"
+  },
+  "5.2.0": {
+    "date": "2026-12-08",
+    "headline": "Phosphene 5.2: 1080p & faster 720p LTX (Mac app), faster Flex Turbo, Pro on more Macs. All: Natural skin, new sharpener.",
+    "section": "New for everyone",
+    "free": [
+      "Natural skin setting for Hailuo H3 pictures: switch it on in Image Studio for smoother, more natural skin on people. Off by default, so your seeds keep making the same pictures.",
+      "Faster sharpener: sharpening clips and pictures now finishes much sooner, with no extra download.",
+      "Something not working on your Mac? Press Report a bug in the app and we will fix it fast."
+    ],
+    "pro": [],
+    "pro_perks": [
+      "ltx-1080p",
+      "ltx-standard",
+      "h3-flex-turbo-high",
+      "h3-second-take",
+      "h3-image-keep",
+      "pro-more-macs"
+    ],
+    "hero": {
+      "kind": "media",
+      "title": "Phosphene 5.2: native 1080p LTX (Mac app)",
+      "caption": "Made in Phosphene: native 1080p LTX, picture to video with sound.",
+      "video": "/assets/whats_new/hero_52.mp4",
+      "poster": "/assets/whats_new/hero_52.jpg"
+    },
+    "i18n": {
+      "de": {
+        "headline": "Phosphene 5.2: 1080p & schnelleres 720p LTX (Mac App), schnelleres Flex Turbo, Pro auf mehr Macs. Für alle: Natürliche Haut, schnellerer Schärfer.",
+        "section": "Neu für alle",
+        "free": [
+          "Einstellung Natürliche Haut für Hailuo H3 Bilder: schalte sie im Image Studio ein für glattere, natürlichere Haut bei Personen. Standardmäßig aus, deine Seeds ergeben also weiter dieselben Bilder.",
+          "Schnellerer Schärfer: das Schärfen von Clips und Bildern ist jetzt viel schneller fertig, ohne zusätzlichen Download.",
+          "Läuft etwas auf deinem Mac nicht? Drücke Fehler melden in der App, und wir beheben es schnell."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.2: natives 1080p LTX (Mac App)",
+          "caption": "Erstellt in Phosphene: natives 1080p LTX, Bild zu Video mit Ton."
+        }
+      },
+      "es": {
+        "headline": "Phosphene 5.2: 1080p y 720p más rápido en LTX (app para Mac), Flex Turbo más rápido, Pro en más Macs. Para todos: Piel natural, enfoque más rápido.",
+        "section": "Novedades para todos",
+        "free": [
+          "Ajuste Piel natural para imágenes de Hailuo H3: actívalo en Image Studio para una piel más suave y natural en las personas. Viene desactivado, así que tus semillas siguen dando las mismas imágenes.",
+          "Enfoque más rápido: enfocar clips e imágenes ahora termina mucho antes, sin descargas extra.",
+          "¿Algo no funciona en tu Mac? Pulsa Informar de un error en la app y lo arreglaremos rápido."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.2: 1080p nativo en LTX (app para Mac)",
+          "caption": "Hecho en Phosphene: 1080p nativo en LTX, de imagen a vídeo con sonido."
+        }
+      },
+      "fr": {
+        "headline": "Phosphene 5.2 : 1080p et 720p plus rapide en LTX (app Mac), Flex Turbo plus rapide, Pro sur plus de Mac. Pour tous : Peau naturelle, netteté plus rapide.",
+        "section": "Nouveau pour tous",
+        "free": [
+          "Réglage Peau naturelle pour les images Hailuo H3 : activez-le dans Image Studio pour une peau plus lisse et plus naturelle. Désactivé par défaut, vos seeds donnent toujours les mêmes images.",
+          "Netteté plus rapide : la netteté des clips et des images se termine maintenant bien plus vite, sans téléchargement en plus.",
+          "Quelque chose ne marche pas sur votre Mac ? Appuyez sur Signaler un bug dans l'app et nous corrigeons vite."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.2 : 1080p natif LTX (app Mac)",
+          "caption": "Fait avec Phosphene : 1080p natif LTX, de l'image à la vidéo avec le son."
+        }
+      },
+      "it": {
+        "headline": "Phosphene 5.2: 1080p e 720p più veloce in LTX (app Mac), Flex Turbo più veloce, Pro su più Mac. Per tutti: Pelle naturale, nitidezza più rapida.",
+        "section": "Novità per tutti",
+        "free": [
+          "Impostazione Pelle naturale per le immagini Hailuo H3: attivala in Image Studio per una pelle più liscia e naturale sulle persone. Disattivata di default, i tuoi seed danno sempre le stesse immagini.",
+          "Nitidezza più rapida: rendere nitidi clip e immagini ora finisce molto prima, senza download aggiuntivi.",
+          "Qualcosa non va sul tuo Mac? Premi Segnala un problema nell'app e lo sistemiamo in fretta."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.2: 1080p nativo LTX (app Mac)",
+          "caption": "Fatto con Phosphene: 1080p nativo LTX, da immagine a video con audio."
+        }
+      },
+      "ja": {
+        "headline": "Phosphene 5.2：LTXの1080pと高速720p（Macアプリ）、高速Flex Turbo、より多くのMacでPro。全員に：Natural skin、高速シャープ。",
+        "section": "すべての人に新登場",
+        "free": [
+          "Hailuo H3画像のNatural skin設定：Image Studioでオンにすると、人物の肌がよりなめらかで自然になります。初期設定はオフなので、同じシードは今まで通り同じ画像になります。",
+          "高速シャープ：クリップや画像のシャープ処理がずっと早く終わります。追加ダウンロードは不要です。",
+          "Macで何か動かないときは、アプリの「不具合を報告」を押してください。すぐに直します。"
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.2：LTXのネイティブ1080p（Macアプリ）",
+          "caption": "Phosphene製：LTXのネイティブ1080p、画像から音声付き動画へ。"
+        }
+      },
+      "ko": {
+        "headline": "Phosphene 5.2: LTX 1080p와 더 빠른 720p(Mac 앱), 더 빠른 Flex Turbo, 더 많은 Mac에서 Pro. 모두에게: Natural skin, 더 빠른 샤프닝.",
+        "section": "모두를 위한 새 기능",
+        "free": [
+          "Hailuo H3 이미지용 Natural skin 설정: Image Studio에서 켜면 인물의 피부가 더 매끄럽고 자연스러워집니다. 기본값은 꺼짐이라 같은 시드는 계속 같은 이미지를 만듭니다.",
+          "더 빠른 샤프닝: 클립과 이미지 샤프닝이 이제 훨씬 빨리 끝나며 추가 다운로드도 없습니다.",
+          "Mac에서 뭔가 안 되나요? 앱에서 버그 신고를 누르면 빠르게 고치겠습니다."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.2: LTX 네이티브 1080p(Mac 앱)",
+          "caption": "Phosphene으로 제작: LTX 네이티브 1080p, 이미지에서 소리 있는 영상으로."
+        }
+      },
+      "pt": {
+        "headline": "Phosphene 5.2: 1080p e 720p mais rápido no LTX (app para Mac), Flex Turbo mais rápido, Pro em mais Macs. Para todos: Pele natural, nitidez mais rápida.",
+        "section": "Novidades para todos",
+        "free": [
+          "Ajuste Pele natural para imagens do Hailuo H3: ative no Image Studio para uma pele mais suave e natural nas pessoas. Vem desligado, então suas seeds continuam gerando as mesmas imagens.",
+          "Nitidez mais rápida: aplicar nitidez em clipes e imagens agora termina muito antes, sem download extra.",
+          "Algo não funciona no seu Mac? Toque em Relatar um erro no app e corrigimos rápido."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.2: 1080p nativo no LTX (app para Mac)",
+          "caption": "Feito no Phosphene: 1080p nativo no LTX, de imagem para vídeo com som."
+        }
+      },
+      "ru": {
+        "headline": "Phosphene 5.2: 1080p и быстрее 720p в LTX (приложение для Mac), быстрее Flex Turbo, Pro на большем числе Mac. Для всех: Natural skin, быстрая резкость.",
+        "section": "Новое для всех",
+        "free": [
+          "Настройка Natural skin для изображений Hailuo H3: включите её в Image Studio, чтобы кожа людей была глаже и естественнее. По умолчанию выключена, так что ваши сиды дают те же изображения.",
+          "Быстрая резкость: повышение резкости клипов и изображений теперь завершается гораздо быстрее, без дополнительной загрузки.",
+          "Что-то не работает на вашем Mac? Нажмите «Сообщить об ошибке» в приложении, и мы быстро исправим."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.2: нативное 1080p в LTX (приложение для Mac)",
+          "caption": "Сделано в Phosphene: нативное 1080p в LTX, из картинки в видео со звуком."
+        }
+      },
+      "tr": {
+        "headline": "Phosphene 5.2: LTX'te 1080p ve daha hızlı 720p (Mac uygulaması), daha hızlı Flex Turbo, daha çok Mac'te Pro. Herkese: Natural skin, hızlı netleştirme.",
+        "section": "Herkes için yeni",
+        "free": [
+          "Hailuo H3 görselleri için Natural skin ayarı: insanlarda daha pürüzsüz, daha doğal cilt için Image Studio'da açın. Varsayılan olarak kapalı, yani seed'leriniz aynı görselleri vermeye devam eder.",
+          "Daha hızlı netleştirme: klip ve görselleri netleştirmek artık çok daha çabuk bitiyor, ek indirme yok.",
+          "Mac'inizde bir şey çalışmıyor mu? Uygulamada Hata bildir'e basın, hızla düzeltelim."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.2: LTX'te yerel 1080p (Mac uygulaması)",
+          "caption": "Phosphene ile yapıldı: LTX'te yerel 1080p, görselden sesli videoya."
+        }
+      },
+      "ar": {
+        "headline": "Phosphene 5.2: دقة 1080p و720p أسرع في LTX (تطبيق Mac)، وFlex Turbo أسرع، وPro على أجهزة Mac أكثر. للجميع: Natural skin وتوضيح أسرع.",
+        "section": "جديد للجميع",
+        "free": [
+          "إعداد Natural skin لصور Hailuo H3: فعّله في Image Studio لبشرة أنعم وأكثر طبيعية للأشخاص. معطّل افتراضيًا، لذا تبقى بذورك تعطي الصور نفسها.",
+          "توضيح أسرع: توضيح المقاطع والصور ينتهي الآن أسرع بكثير، دون تنزيل إضافي.",
+          "هل هناك شيء لا يعمل على جهاز Mac؟ اضغط الإبلاغ عن خطأ في التطبيق وسنصلحه بسرعة."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.2: دقة 1080p أصلية في LTX (تطبيق Mac)",
+          "caption": "صُنع في Phosphene: دقة 1080p أصلية في LTX، من صورة إلى فيديو بالصوت."
+        }
+      },
+      "zh-Hans": {
+        "headline": "Phosphene 5.2：LTX 1080p 和更快的 720p（Mac 应用），更快的 Flex Turbo，更多 Mac 可用 Pro。所有人：Natural skin，更快锐化。",
+        "section": "所有人的新功能",
+        "free": [
+          "Hailuo H3 图片的 Natural skin 设置：在 Image Studio 中打开，人物皮肤更平滑、更自然。默认关闭，所以相同的种子仍然生成相同的图片。",
+          "更快锐化：锐化视频和图片现在快得多，无需额外下载。",
+          "Mac 上有东西不正常？在应用中点“报告问题”，我们会尽快修复。"
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.2：LTX 原生 1080p（Mac 应用）",
+          "caption": "用 Phosphene 制作：LTX 原生 1080p，从图片到带声音的视频。"
+        }
+      },
+      "zh-Hant": {
+        "headline": "Phosphene 5.2：LTX 1080p 和更快的 720p（Mac 應用程式），更快的 Flex Turbo，更多 Mac 可用 Pro。所有人：Natural skin，更快銳化。",
+        "section": "所有人的新功能",
+        "free": [
+          "Hailuo H3 圖片的 Natural skin 設定：在 Image Studio 中開啟，人物皮膚更平滑、更自然。預設關閉，所以相同的種子仍會產生相同的圖片。",
+          "更快銳化：銳化影片和圖片現在快得多，無需額外下載。",
+          "Mac 上有東西不正常？在應用程式中按「回報問題」，我們會盡快修復。"
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Phosphene 5.2：LTX 原生 1080p（Mac 應用程式）",
+          "caption": "用 Phosphene 製作：LTX 原生 1080p，從圖片到有聲音的影片。"
+        }
+      }
+    }
+  }
 }

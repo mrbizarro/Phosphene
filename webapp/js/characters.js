@@ -4328,19 +4328,44 @@ globalThis.QUALITY_PRESETS = {
   // (quality=standard, 1280×704, 8 steps). test_high720_quality_preset.py
   // holds every LTX registry key to a row here.
   high_720p: { w: 1280, h: 704, upscale: 'off' },
+  '1080p':   { w: 1920, h: 1088, upscale: 'off' },
 };
+
+function _ltxQualityOffered(q) {
+  if (q !== '1080p') return true;
+  const cells = (typeof BOOT !== 'undefined' && BOOT && BOOT.ltx && BOOT.ltx.qualities) || null;
+  if (!cells) return false;
+  const inBoot = Array.isArray(cells)
+    ? cells.some(c => c && c.key === '1080p' && c.offered !== false)
+    : !!(cells['1080p'] && cells['1080p'].offered !== false);
+  if (!inBoot) return false;
+  const st = globalThis.proSpeedStatus || null;
+  if (typeof globalThis.proSpeed1080Matched === 'function') {
+    return globalThis.proSpeed1080Matched(st);
+  }
+  const n1080 = st && st.native_1080;
+  return !!(n1080 && n1080.offered && n1080.admitted === true && n1080.selection_bound === true);
+}
 
 function setQuality(q) {
   // Tolerate legacy values from old sidecars: 'draft' → 'standard'.
-  if (q === 'draft' || !QUALITY_PRESETS[q]) q = 'standard';
+  // Validate 1080p against the sizes the server currently offers so a stored
+  // or restored 1080p becomes Standard visibly when no longer offered.
+  const _withdrawn1080 = (q === '1080p' && !_ltxQualityOffered('1080p'));
+  if (q === 'draft' || !QUALITY_PRESETS[q] || _withdrawn1080) q = 'standard';
   document.getElementById('quality').value = q;
   document.querySelectorAll('#qualityGroup .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.quality === q));
   if (typeof globalThis.proSpeedRender === 'function') globalThis.proSpeedRender();
   // Set canonical dimensions for the preset, respecting the current
-  // aspect choice. Quick is 4:3 only — landscape orientation only.
+  // aspect choice. Quick is 4:3 only and 1080p is landscape only.
   const preset = QUALITY_PRESETS[q];
-  const aspect = document.getElementById('aspect').value || 'landscape';
-  if (q === 'quick') {
+  const aspectEl = document.getElementById('aspect');
+  if (q === '1080p') {
+    if (aspectEl) aspectEl.value = 'landscape';
+    document.querySelectorAll('#aspectGroup .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.aspect === 'landscape'));
+  }
+  const aspect = (aspectEl && aspectEl.value) || 'landscape';
+  if (q === 'quick' || q === '1080p') {
     document.getElementById('width').value  = preset.w;
     document.getElementById('height').value = preset.h;
   } else {
@@ -4353,11 +4378,23 @@ function setQuality(q) {
     document.getElementById('width').value  = dims.w;
     document.getElementById('height').value = dims.h;
   }
+  if (_withdrawn1080) {
+    const note = document.getElementById('engineRowNote');
+    if (note && (!note.dataset || note.dataset.packNote !== '1')) {
+      note.textContent = T('characters.1080p_switched_standard', '1080p is not available right now. Switched to Standard (720p).');
+      note.hidden = false;
+    }
+  }
+  if (globalThis.proSpeedStatus
+      && (globalThis.proSpeedStatus.standard_720 || globalThis.proSpeedStatus.native_1080)
+      && typeof globalThis.proSpeedRefreshSelection === 'function') {
+    globalThis.proSpeedRefreshSelection();
+  }
   setUpscale(preset.upscale || 'off');
   // Hide the Aspect row when Quick is active (only 4:3 supported); show
   // it for Standard/High where 16:9 vs 9:16 is a real choice.
   const aspectRow = document.getElementById('aspectRow');
-  if (aspectRow) aspectRow.style.display = (q === 'quick') ? 'none' : '';
+  if (aspectRow) aspectRow.style.display = (q === 'quick' || q === '1080p') ? 'none' : '';
   applyQuality();
   updateAccelAvailability();
   updateTemporalAvailability();
@@ -4529,7 +4566,8 @@ function _windowsSlotChanged() {
   out.value = lines.length ? JSON.stringify(lines) : '';
 }
 function setUpscale(u) {
-  const v = ['off', 'fit_720p', 'x2'].includes(u) ? u : 'off';
+  const clean = !!globalThis.SHARP_CLEAN_ENABLED;
+  const v = (clean ? ['off', 'fit_720p', 'fit_1080p', 'x2'] : ['off', 'fit_720p', 'x2']).includes(u) ? u : 'off';
   document.getElementById('upscale').value = v;
   document.querySelectorAll('#upscaleGroup .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.upscale === v));
   // Show / hide the Method pill row — only relevant when an upscale is
@@ -4538,6 +4576,7 @@ function setUpscale(u) {
   const methodRow = document.getElementById('upscaleMethodRow');
   if (methodRow) methodRow.style.display = (v === 'off' || !PIPERSR_UPSCALE_ENABLED) ? 'none' : '';
   if (v === 'off' || !PIPERSR_UPSCALE_ENABLED) setUpscaleMethod('lanczos');
+  else if (clean && v === 'fit_1080p') setUpscaleMethod('pipersr');
   updateCustomizeSummary();
   updateDerived();
 }
@@ -4572,6 +4611,8 @@ function updateTemporalAvailability() {
 }
 function setAspect(a) {
   if (!ASPECTS[a]) return;
+  const q = (document.getElementById('quality') || {}).value;
+  if (q === '1080p') a = 'landscape';
   document.getElementById('aspect').value = a;
   document.querySelectorAll('#aspectGroup .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.aspect === a));
   applyAspect(a);
@@ -4727,6 +4768,7 @@ function updateFinishSummary() {
     const method = (document.getElementById('upscale_method') || {}).value || 'lanczos';
     const tag = (method === 'pipersr' || method === 'model') ? ' sharp' : '';
     if (up === 'fit_720p') parts.push(T('characters.720p_export', '720p export') + tag);
+    else if (globalThis.SHARP_CLEAN_ENABLED && up === 'fit_1080p') parts.push(T('characters.1080p_export', '1080p export') + tag);
     else if (up === 'x2') parts.push(T('characters.2_export', '2× export') + tag);
     else parts.push(T('characters.native_export', 'native export'));
   }
@@ -4973,6 +5015,25 @@ document.querySelectorAll('#accelGroup .pill-btn').forEach(b => b.onclick = () =
 document.querySelectorAll('#temporalGroup .pill-btn').forEach(b => b.onclick = () => { if (!b.classList.contains('disabled')) setTemporalMode(b.dataset.temporal); });
 document.querySelectorAll('#upscaleGroup .pill-btn').forEach(b => b.onclick = () => { if (!b.classList.contains('disabled')) setUpscale(b.dataset.upscale); });
 document.querySelectorAll('#upscaleMethodGroup .pill-btn').forEach(b => b.onclick = () => { if (!b.classList.contains('disabled')) setUpscaleMethod(b.dataset.method); });
+if (globalThis.SHARP_CLEAN_ENABLED) {
+  const ug = document.getElementById('upscaleGroup');
+  if (ug && !ug.querySelector('[data-upscale="fit_1080p"]')) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pill-btn';
+    btn.dataset.upscale = 'fit_1080p';
+    btn.innerHTML = `<span>${T('characters.1080p_fit', '1080p fit')}</span><span class="sub">${T('characters.scale_to_fill', 'scale to fill')}</span>`;
+    btn.onclick = () => { if (!btn.classList.contains('disabled')) setUpscale('fit_1080p'); };
+    const x2 = ug.querySelector('[data-upscale="x2"]');
+    ug.insertBefore(btn, x2 || null);
+    ug.classList.remove('cols-3');
+    ug.classList.add('cols-4');
+  }
+  const sharpSub = document.querySelector('#upscaleMethodGroup [data-method="pipersr"] .sub');
+  if (sharpSub) sharpSub.textContent = T('upscaleMethodGroup.lanczos_sharpening_few_seconds', 'Lanczos + sharpening, a few seconds');
+  const sharpMore = document.querySelector('#playerMorePop [onclick*="sharpExportActive"]');
+  if (sharpMore) sharpMore.title = T('playerMorePop.title.sharpen_this_clip_clean', 'Sharpen and upscale this clip with ffmpeg — a new, crisper file lands next to it');
+}
 document.querySelectorAll('#aspectGroup .pill-btn').forEach(b => b.onclick = () => setAspect(b.dataset.aspect));
 document.querySelectorAll('#extendModeGroup .pill-btn').forEach(b => b.onclick = () => setExtendMode(b.dataset.extendMode));
 
@@ -5004,7 +5065,7 @@ Object.assign(globalThis, {
   trainSuggestTrigger, trainClearAll, trainAutoCaption, trainStart,
   trainVoiceRemove, trainVoiceToggleChanged, trainRefreshLoraList, trainRenderVerdictBanner,
   _trainAnnounceReady,
-  setQuality, _qualityUsesHq, setAccel, setTemporalMode,
+  setQuality, _ltxQualityOffered, _qualityUsesHq, setAccel, setTemporalMode,
   setUpscale, setUpscaleMethod, updateAccelAvailability, updateTemporalAvailability,
   setAspect, updateCustomizeSummary, updatePromptPlaceholder,
   updateShotSetupSummary, updateFinishSummary, updateAdvancedSummary,

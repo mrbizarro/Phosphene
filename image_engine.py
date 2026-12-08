@@ -675,6 +675,8 @@ class ImageEngineConfig:
     # Ultra (24 MP, Pro): runs ONLY through the Pro pack's sealed picture worker (pro_h3_ultra).
     h3image_pro_profile: bool = False
     h3image_pro_script_path: str = ""
+    # Natural skin (user setting, off by default): applies to Draft (4 MP) and Standard (8 MP) text-to-picture.
+    h3image_natural_skin: bool = False
 
     # Restyle a picture on Hailuo H3 (R&D L55): the Studio's own scripts/h3_restyle.py in the H3 pack's
     # interpreter against the installed engine checkout. One content picture in, the same scene back in
@@ -708,6 +710,7 @@ class ImageEngineConfig:
     ming_pro_profile: bool = False     # private runner, admitted by the shared Pro gate
     ming_pro_script_path: str = ""
     ming_pro_keep_llm: bool = False
+    measured_peak_gib: float = 0.0
 
     def to_public_dict(self) -> dict:
         d = asdict(self)
@@ -2900,6 +2903,20 @@ def ph3image_resident_headroom_gb(config):
 _PH3IMAGE_PRIVATE_METRIC_KEYS = ("sigmas", "forwards", "steps", "schedule", "timesteps")
 
 
+def _record_measured_peak(config: ImageEngineConfig, info: dict) -> float | None:
+    """Record already-measured MLX allocator peak (GiB) from a runner's metrics dict. Never throws."""
+    try:
+        import m5_receipts
+        peak = m5_receipts.peak_gib_from_metrics(info)
+        if peak is not None:
+            prev = m5_receipts.finite_gib(getattr(config, "measured_peak_gib", 0.0), allow_zero=True) or 0.0
+            if peak > prev:
+                config.measured_peak_gib = peak
+        return peak
+    except Exception:
+        return None
+
+
 def _ph3image_scrub_private_metrics(path) -> None:
     try:
         p = Path(path)
@@ -3019,6 +3036,7 @@ def _generate_ph3image(prompt: str, n: int, aspect: str, output_dir: Path, base_
                 break
             if config.ph3image_pro_profile:
                 _ph3image_scrub_private_metrics(request["metrics"])
+            # Warm P-H3 worker does not reset MLX peak memory between requests; omit peak here.
             results.append({"png_path": request["output"], "seed": request["seed"], "engine": "p-h3-image",
                             "width": int(info.get("width") or 0), "height": int(info.get("height") or 0),
                             "seconds": float(info.get("request_seconds") or 0.0),
@@ -3105,6 +3123,7 @@ def _generate_ph3image(prompt: str, n: int, aspect: str, output_dir: Path, base_
                 pass
             if config.ph3image_pro_profile:
                 _ph3image_scrub_private_metrics(metrics)
+            _record_measured_peak(config, info)
             results.append({"png_path": str(png), "seed": request["seed"], "engine": "p-h3-image",
                             "width": int(info.get("width") or 0), "height": int(info.get("height") or 0),
                             "seconds": float(info.get("total_seconds") or 0.0),
@@ -3132,6 +3151,30 @@ H3IMAGE_FREE_MAX_MP = 16.0
 H3IMAGE_MAX_REFERENCES = 16
 # The Studio aspect key for "the shape of Picture 1" (edit only; the runner's --match-reference).
 H3IMAGE_MATCH_ASPECT = "match"
+# Opt-in text-to-image step-0 pass ceiling (Draft 4 MP and Standard 8 MP only; High 16 MP and Ultra 24 MP stay off).
+H3IMAGE_SKIN_FIX_MAX_MP = 8.0
+
+
+def h3image_skin_fix_supported(config: ImageEngineConfig) -> bool:
+    """Whether the installed H3 image runner supports the opt-in --init-pass flag."""
+    script = config.h3image_script_path
+    if not script:
+        return False
+    try:
+        return "--init-pass" in Path(script).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+
+
+def h3image_skin_fix_active(config: ImageEngineConfig, mp: float, refs: list | None) -> bool:
+    """True only when Natural skin is enabled for text-to-picture at Draft (4 MP) or Standard (8 MP)."""
+    if not getattr(config, "h3image_natural_skin", False):
+        return False
+    if config.h3image_pro_profile or refs:
+        return False
+    if float(mp) > H3IMAGE_SKIN_FIX_MAX_MP + 1e-6:
+        return False
+    return h3image_skin_fix_supported(config)
 
 
 def h3image_missing(config: ImageEngineConfig) -> list[str]:
@@ -3265,6 +3308,7 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
         # Free path ceiling (L30): never ask the open runner for > 16 MP.
         mp = min(mp, H3IMAGE_FREE_MAX_MP)
     ratio = _h3image_aspect(aspect)
+    skin_pass = h3image_skin_fix_active(config, mp, refs)
     if refs and on_log:
         on_log(f"[h3-image] editing with {len(refs)} reference picture{'s' if len(refs) != 1 else ''}"
                + (", in the shape of Picture 1" if match else f", output {ratio}"))
@@ -3278,10 +3322,12 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
     results: list[dict] = []
 
     def _row(job, info):
+        _record_measured_peak(config, info)
         return {"png_path": str(job["png"]), "seed": job["seed"], "engine": "h3-image",
                 "references": len(refs), "refs_ignored": False,
                 "width": int(info.get("width") or 0), "height": int(info.get("height") or 0),
-                "seconds": float(info.get("request_seconds") or info.get("total_seconds") or 0.0)}
+                "seconds": float(info.get("request_seconds") or info.get("total_seconds") or 0.0),
+                **({"natural_skin": True} if skin_pass else {})}
 
     if config.h3image_pro_profile:
         pro_script = Path(config.h3image_pro_script_path)
@@ -3355,6 +3401,8 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
             request = {"prompt": prompt, "output": str(job["png"]), "metrics": str(job["metrics"]),
                        "seed": job["seed"], "aspect": ratio, "mp": mp,
                        "references": [str(r) for r in refs], "match_reference": match}
+            if skin_pass:
+                request["init_pass"] = True
             try:
                 info = ph3_image_service.H3I_WORKER.request(
                     command, request, _clean_subprocess_env(),
@@ -3392,6 +3440,8 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
             cmd += ["--reference", str(ref)]
         if match:
             cmd.append("--match-reference")
+        if skin_pass:
+            cmd.append("--init-pass")
         rc = _run_h3image_cli(cmd, on_log, allow_rc=(H3IMAGE_ENGINE_TOO_OLD_RC,))
         batch = rc == 0
         if not batch and on_log:
@@ -3433,6 +3483,8 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
             cmd += ["--memory", config.h3image_memory]
             if config.h3image_budget_gb > 0:
                 cmd += ["--budget-gb", f"{config.h3image_budget_gb:.1f}"]
+        if skin_pass:
+            cmd.append("--init-pass")
         _run_h3image_cli(cmd, on_log, config=config)
         if not job["png"].exists():
             raise RuntimeError(f"MiniMax-H3-Image finished but no PNG at {job['png']}")
@@ -3566,6 +3618,7 @@ def _generate_h3restyle(prompt: str, n: int, output_dir: Path, base_seed: int | 
             info = _json.loads(metrics.read_text())
         except Exception:
             pass
+        _record_measured_peak(config, info)
         results.append({"png_path": str(png), "seed": seed, "engine": "h3-restyle",
                         "references": 1, "refs_ignored": False,
                         "width": int(info.get("width") or 0), "height": int(info.get("height") or 0),
@@ -3715,6 +3768,7 @@ def _generate_ming(prompt: str, n: int, aspect: str, output_dir: Path, base_seed
                     pass
                 results_offset = i
                 break
+            _record_measured_peak(config, info)
             # Same shape as the normal-speed result below: the queue reads png_path (5.0.93 review H1).
             results.append({
                 "png_path": str(png), "seed": seed, "engine": "ming-image",
@@ -3806,6 +3860,7 @@ def _generate_ming(prompt: str, n: int, aspect: str, output_dir: Path, base_seed
             info = _json.loads(metrics.read_text())
         except Exception:
             pass
+        _record_measured_peak(config, info)
         results.append({
             "png_path": str(png), "seed": seed, "engine": "ming-image",
             "references": len(used_refs), "refs_ignored": bool(refs_ignored),

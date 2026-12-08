@@ -33,8 +33,14 @@ def _refusal_reply(h, params, refusal) -> None:
         detail = P._remake_jobs.refusal_detail(params)
         if detail and detail[1] == refusal:
             h._json({"error": refusal, "code": detail[0]}, 400); return
+    if refusal == P.pro_speedup.native_1080_refusal_for_rule("pro_required"):
+        h._json({"error": refusal, "code": "pro_required", "pro_required": True}, 402); return
     _h3_ref = P.h3_job_settings_refusal(params)
-    _code = _h3_ref[0] if (_h3_ref and _h3_ref[1] == refusal) else "input_missing"
+    _sharp_ref = P.sharp_clean_cas_refusal(params) if hasattr(P, "sharp_clean_cas_refusal") else None
+    if _sharp_ref and _sharp_ref == refusal:
+        _code = "sharp_filter_missing"
+    else:
+        _code = _h3_ref[0] if (_h3_ref and _h3_ref[1] == refusal) else "input_missing"
     h._json({"error": refusal, "code": _code}, 400)
 
 
@@ -1728,10 +1734,15 @@ def post_queue_restore(h, path, qs, ctype) -> None:
     if len(jobs) > 200:
         h._json({"error": "too many jobs to restore at once"}, 400); return
     restored = []
+    refused_1080 = []
     with P.QUEUE_COND:
         for entry in jobs:
             params = entry.get("params") if isinstance(entry, dict) else None
             if not isinstance(params, dict) or not params:
+                continue
+            _r1080 = P.ltx_1080_refusal(params)
+            if _r1080:
+                refused_1080.append(_r1080)
                 continue
             new_job = {
                 "id": P._new_job_id(),
@@ -1744,6 +1755,12 @@ def post_queue_restore(h, path, qs, ctype) -> None:
             restored.append(new_job["id"])
         if restored:
             P.QUEUE_COND.notify_all()
+    if refused_1080 and not restored:
+        _is_pro = refused_1080[0] == P.pro_speedup.native_1080_refusal_for_rule("pro_required")
+        h._json(
+            {"ok": False, "error": refused_1080[0], "code": "pro_required" if _is_pro else "pro_1080", "pro_required": _is_pro},
+            402 if _is_pro else 400,
+        ); return
     P.persist_queue()
     h._json({"ok": True, "restored": len(restored), "ids": restored})
 
