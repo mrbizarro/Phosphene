@@ -2,7 +2,7 @@
 
 **Phosphene is a free, open-source Mac app that makes AI video with sound, pictures, songs and speech on your own Apple Silicon Mac.** It runs LTX-2.5, MiniMax H3 (Hailuo H3) and MiniMax-H3-Image locally with MLX: offline, no cloud, no API key, no account, no NVIDIA GPU.
 
-**Current release: v5.1.0.** Mac app or Pinokio · M1 to M5 · from 16 GB of memory · MIT licence · made by Mr Bizarro
+**Current release: v5.1.1.** Mac app or Pinokio · M1 to M5 · from 16 GB of memory · MIT licence · made by Mr Bizarro
 
 <p align="center">
   <a href="https://phosphene.video/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=home&amp;utm_content=hero"><img src="assets/readme/app_video.webp" alt="The Phosphene Mac app: the Video tab with LTX-2.5 selected, a prompt box, the player and a gallery of AI video clips made locally on a Mac" width="100%"></a>
@@ -109,10 +109,10 @@ Any Apple Silicon Mac from M1 to M5: MacBook Air, MacBook Pro, iMac, Mac mini, M
 | Memory | What you can make |
 | --- | --- |
 | **16 GB** | LTX-2.5 video at smaller sizes, MiniMax H3 (Draft, Standard, High, Clean up sound, up to 10 s), FLUX.2 [klein] pictures, songs, speech |
-| **24 GB** | Also image editing with Reference Edit, FLUX 3 Klein, Ming-Image 0.2 Design, Ideogram 4, and character training |
-| **32 GB** | Also P-H3-Image and MiniMax-H3-Image (preview) |
-| **36 GB** | Also MiniMax H3 resident mode, Pro H3 drafts, Faster Flex Turbo, and Faster H3 High picture-to-video |
-| **48 to 64 GB** | Also LTX-2.5 at full size, High quality, Keyframes, Extend, and Train Character at the graded High recipe |
+| **24 GB** | Also image editing with Reference Edit, FLUX 3 Klein, Ming-Image 0.2 Design, Ideogram 4, character training, and Phosphene Pro MiniMax-H3-Image Ultra (`6144x4096`) |
+| **32 GB** | Also P-H3-Image, MiniMax-H3-Image (preview), and Free 5.1 faster Hailuo H3 Remake (with full-quality H3) |
+| **36 GB** | Also MiniMax H3 resident mode, Free 5.1 Hailuo H3 Ultra-fast/Fast drafts (`1:21`/`1:58`), and Free 5.1 Flex Turbo |
+| **48 to 64 GB** | Also LTX-2.5 at full size, High quality, Keyframes, Extend, full Train Character, Phosphene Pro 5.1 High Speed Fast (`48 GB+`), and Phosphene Pro 5.1 `High · 720p` (`64 GB+`) |
 | **96 GB and up** | Larger keyframe and extend sizes; no size limits from 120 GB |
 
 **Disk:** setup itself downloads no models and needs 18 GB free. LTX-2.5 video is about 27.5 GB; MiniMax H3 is ~23–30 GB (Smallest), ~39 GB (Compact), or ~75 GB (Full); songs about 11 GB; speech about 6 GB; image models download on first use. In the Mac app the models can live on an external drive: choose the folder at setup or later in Settings.
@@ -172,20 +172,21 @@ Agents can make video, images, speech and music, wait for jobs and fetch the fil
 
 ## How fast is it?
 
-Measured real-user medians (`p50`) across **3,905 Apple Silicon Macs and 131,413 like-for-like renders** (opt-out anonymous benchmarks, CC-BY-4.0, first renders on an engine excluded; updated December 2026):
+Measured real-user medians (`p50`) across **4,080 Apple Silicon Macs and 138,159 like-for-like renders** (opt-out anonymous benchmarks, CC-BY-4.0, first renders on an engine excluded; open dataset on [Hugging Face](https://huggingface.co/datasets/Mrbizarro/apple-silicon-mlx-video-benchmarks)):
 
-| Apple Silicon Chip | Speed Index (vs M4 Max) | LTX-2.5 5s 576p Balanced | Hailuo H3 5s Standard Fast |
+| Apple Silicon Chip | Speed Index (vs M4 Max) | LTX-2.5 5s 576p Standard | Hailuo H3 5s Standard Fast |
 | --- | ---: | ---: | ---: |
-| **M5 Ultra** | **4.30×** | **45 s** | **1m 00s** |
+| **M5 Ultra** | **4.33×** | **50 s** | **1m 00s** |
 | **M5 Max** | **2.45×** | **1m 20s** | **1m 55s** |
-| **M3 Ultra** | **1.68×** | **1m 55s** | **4m 00s** |
-| **M5 Pro** | **1.44×** | **2m 30s** | **3m 10s** |
-| **M4 Max** | **1.00×** | **3m 00s** | **5m 30s** |
-| **M4 Pro** | **0.57×** | **5m 50s** | **10m 40s** |
-| **M1 Max** | **0.51×** | **5m 50s** | **12m 40s** |
+| **M3 Ultra** | **1.67×** | **1m 55s** | **4m 00s** |
+| **M5 Pro** | **1.45×** | **2m 30s** | **3m 15s** |
+| **M4 Max** | **1.00×** | **3m 20s** | **5m 40s** |
+| **M6** | **0.76×** | **4m 35s** | **5m 50s** |
+| **M4 Pro** | **0.57×** | **6m 00s** | **10m 50s** |
+| **M1 Max** | **0.51×** | **5m 40s** | **12m 40s** |
 
-On an M4 Max with 64 GB (`v5.0.111`), a 5-second Hailuo H3 Standard clip runs in **239.8 s on Free** and **228.8 s on Pro** (identical frames), and a 5-second Hailuo H3 High picture-to-video clip runs in **15m 30s on Free** vs **12m 45s on Pro** (~1.2× faster).
-Phosphene estimates the time before you press Generate, and **Bench** measures your own Mac. The [benchmarks page](https://phosphene.video/benchmarks/?utm_source=github&utm_medium=readme&utm_campaign=benchmarks&utm_content=speed-section) has every chip and RAM tier (16 GB to 512 GB), updated automatically.
+In **Phosphene 5.1: Feeling the AGI** (measured on an M4 Max 64 GB from render start to saved file, model loading included; your Mac will differ; Hailuo H3's model licence excludes the EU, UK, South Korea and US): four options moved into **Free** (Ultra-fast draft `512x288` in **1:21** and Fast draft `640x384` in **1:58** vs **3:13** regular Free Draft on `36 GB+`, plus Flex Turbo and faster Remake on `32 GB+`), while optional **Phosphene Pro** adds faster Hailuo H3 High with Speed Fast (**5:33**, down from **8:25** on the same Mac and picture, `48 GB+`), new `High · 720p` (`1280x704` at Speed Fast in **8:58**, `64 GB+`), and MiniMax-H3-Image Ultra (`6144x4096` in **15:48**, `24 GB+`).
+Phosphene estimates the time before you press Generate, and **Bench** measures your own Mac. See every chip and RAM tier on the [benchmarks page](https://phosphene.video/benchmarks/?utm_source=github&utm_medium=readme&utm_campaign=benchmarks&utm_content=speed-section) or read our [2026 Mac Buying Guide for local AI](https://phosphene.video/blog/best-mac-for-local-ai-video/?utm_source=github&utm_medium=readme&utm_campaign=benchmarks&utm_content=mac-guide).
 
 <p align="center">
   <img src="assets/readme/lantern_fjord.webp" alt="A man in a rowing boat among floating lanterns in a fjord, made with MiniMax H3 on a Mac" width="100%">

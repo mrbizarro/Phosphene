@@ -10687,7 +10687,7 @@ H3_FAST_HD_MODES = ("t2v", "i2v")
 H3_FAST_HD_QUALITIES = ("high", "high_720p")
 H3_FAST_HD_LENGTHS = ("5s",)
 H3_FAST_HD_MIN_RAM_GB = 48.0
-H3_FAST_HD_720_MIN_RAM_GB = 64.0
+H3_FAST_HD_720_MIN_RAM_GB = 48.0
 H3_FAST_HD_NAME = "Faster Hailuo H3 High"
 
 
@@ -18849,7 +18849,7 @@ def h3_fast_hd_switch_on() -> bool:
 
 
 def h3_fast_hd_fits_ram(ram_gb: float | None = None, *, quality: str = "high") -> tuple[bool, str]:
-    """Memory floor check: 48 GB+ for High, strictly 64.0 GB+ for 720p. Unknown RAM fails closed."""
+    """Memory floor check: 48 GB+ for High, strictly 48.0 GB+ for 720p. Unknown RAM fails closed."""
     qkey = str(quality or "high").strip().lower()
     min_ram = H3_FAST_HD_720_MIN_RAM_GB if qkey == "high_720p" else H3_FAST_HD_MIN_RAM_GB
     raw = SYSTEM_RAM_GB if ram_gb is None else ram_gb
@@ -47119,7 +47119,7 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                 if _tier_cfg.get("quality") == "high_720p":
                     _normalize_queued_720p_to_high("references")
             elif _fh_720_fallback is not None:
-                # 720p requested on a Mac below 64 GB: fall back strictly to today's
+                # 720p requested on a Mac below 48 GB: fall back strictly to today's
                 # ordinary High path (never the Pro profile on High) and record why.
                 job["params"]["h3_profile"] = "off"
                 job["params"]["h3_profile_fallback"] = dict(_fh_720_fallback)
@@ -52248,8 +52248,11 @@ def run_h3_job_inner(job: dict) -> None:
         if chain_prompts and _note == H3_TIER_CHAIN_NOTE:
             continue
         push(f"[h3] note: {_note}")
+    # Keep the admitted Free command before the installed Pro pack routes it.
+    _h3_plain_cmd, _h3_plain_env = list(cmd), dict(env)
     if not fast_hd:
         push("[h3] $ " + " ".join(shlex.quote(c) for c in cmd))
+    _h3_speed_routed = not fast_hd and cmd != _h3_plain_cmd
     def _clear_pro_receipt_state() -> None:
         for _k in ("pro_speedup_ran", "pro_fast_draft_ran"):
             job.pop(_k, None)
@@ -52398,6 +52401,7 @@ def run_h3_job_inner(job: dict) -> None:
 
     _profile_fallback_done = False
     for _h3_attempt in range(3):
+        _h3_gpu_error = False
         if fast_hd:
             # Final uncached verification immediately before EACH Popen attempt
             # (after picture prep, after h3_memory_hold, and before both retries).
@@ -52530,6 +52534,9 @@ def run_h3_job_inner(job: dict) -> None:
                 line = raw.rstrip("\n")
                 if not line.strip():
                     continue
+                if (h3_metal_crash_line([line]) or h3_metal_oom_line([line])
+                        or h3_watchdog_line([line])):
+                    _h3_gpu_error = True
                 if m5_receipts.consume(job, line):
                     continue
                 push(f"[h3] {line}")
@@ -52710,7 +52717,7 @@ def run_h3_job_inner(job: dict) -> None:
         except JobStopped:
             raise
         except Exception as _exc:                                    # noqa: BLE001
-            if fast_hd and not _profile_fallback_done and not job.get("cancel_requested"):
+            if ((fast_hd and not _profile_fallback_done) or _h3_speed_routed) and not job.get("cancel_requested"):
                 _profile_launch_exc = _exc
             else:
                 _raise_if_cancelled(job, "the H3 render")
@@ -52736,6 +52743,41 @@ def run_h3_job_inner(job: dict) -> None:
             # intermediates. Extend still needs <out>.wav for its splice; it is
             # dropped after that below.
             _h3_drop_runner_wavs(out_path, t0, keep_main=(mode == "extend"))
+        # A fresh process must run the original Free command after a GPU fault;
+        # reusing the wrapper would re-enable the same failing acceleration.
+        # A clip the engine already wrote whole is never rendered again: the
+        # shutdown-abort preservation below keeps it (#76), and a retry would
+        # overwrite a finished render.
+        _h3_keep_output = bool(
+            _h3_speed_routed and _profile_launch_exc is None and rc != 75
+            and (rc != 0 or _h3_gpu_error)
+            and _h3_clip_is_complete(out_path, t0, expect_frames=frames))
+        if not _h3_keep_output and m5_receipts.retry_free(
+                job, routed=_h3_speed_routed,
+                returncode=1 if _profile_launch_exc is not None else rc,
+                gpu_error=_h3_gpu_error):
+            _raise_if_cancelled(job, "the H3 render")
+            _h3_speed_routed = False
+            # Try anyway (h3_try_anyway) may have added its memory override to
+            # env after the Free command was copied; the retry keeps it.
+            _h3_sim_gb = env.get("H3_SIMULATE_AVAILABLE_GB")
+            cmd, env = list(_h3_plain_cmd), dict(_h3_plain_env)
+            if _h3_sim_gb:
+                env["H3_SIMULATE_AVAILABLE_GB"] = _h3_sim_gb
+            _clear_pro_receipt_state()
+            push("[h3] Retrying this render once at standard speed.")
+            denoise_t0 = None
+            last_step, cur_window, bare_phase = 0, 1, ""
+            profile_pct = None
+            phase_label = "Loading H3 text encoder"
+            continue
+        if _profile_launch_exc is not None and not fast_hd:
+            # A routed job whose launch failed and that may not retry (a stop
+            # was asked, or it already retried) fails here; the profile
+            # fallback below belongs to hp1 jobs only and would start a
+            # second render.
+            _raise_if_cancelled(job, "the H3 render")
+            raise _profile_launch_exc
         if _profile_launch_exc is not None:
             _raise_if_cancelled(job, "the H3 render")
             _profile_fallback_done = True

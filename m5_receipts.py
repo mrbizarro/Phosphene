@@ -40,3 +40,17 @@ def timing_properties(job, chip, engine):
     if math.isfinite(seconds) and 0 < seconds <= 86400:
         result["wall_sec_fine"] = max(5, int(math.floor(seconds / 5 + .5)) * 5)
     return result
+
+
+def retry_free(job, *, routed, returncode, gpu_error=False):
+    """One fresh Free attempt for an accelerated job, never for a viewer stop."""
+    if (not routed or job.get("h3_speed_retried_free") or returncode == 75
+            or job.get("cancel_requested") or job.get("stop_after_part")
+            or (returncode == 0 and not gpu_error)):
+        return False
+    job["h3_speed_retried_free"] = True
+    # Failed acceleration must not be attributed to the successful Free clip.
+    job["m5_accel_fallback"] = clean(clean(job.get("m5_accel_fallback"))
+                                     + clean(job.get("m5_accel_attempted")))
+    job.pop("m5_accel", None)
+    return True

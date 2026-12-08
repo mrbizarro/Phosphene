@@ -6203,7 +6203,7 @@
             "title": "Neu: Hoch · 720p",
             "pro": {
               "label": "Phosphene Pro: Hoch · 720p, Tempo Schnell",
-              "caption": "Ein 5-Sekunden-Clip in 1280x704 in 8:58 (M4 Max 64 GB, Macs ab 64 GB). Dein Mac weicht ab."
+              "caption": "Ein 5-Sekunden-Clip in 1280x704 in 8:58 (M4 Max 64 GB, Macs ab 48 GB). Dein Mac weicht ab."
             }
           },
           "h3-free-drafts": {
@@ -6241,7 +6241,7 @@
             "title": "Nuevo: Alta · 720p",
             "pro": {
               "label": "Phosphene Pro: Alta · 720p, Velocidad Rápida",
-              "caption": "Un clip de 5 segundos en 1280x704 en 8:58 (M4 Max 64 GB, Macs con 64 GB o más). Tu Mac variará."
+              "caption": "Un clip de 5 segundos en 1280x704 en 8:58 (M4 Max 64 GB, Macs con 48 GB o más). Tu Mac variará."
             }
           },
           "h3-free-drafts": {
@@ -6317,7 +6317,7 @@
             "title": "Nuovo: Alta · 720p",
             "pro": {
               "label": "Phosphene Pro: Alta · 720p, Velocità Veloce",
-              "caption": "Una clip di 5 secondi a 1280x704 in 8:58 (M4 Max 64 GB, Mac con 64 GB o più). Il tuo Mac può variare."
+              "caption": "Una clip di 5 secondi a 1280x704 in 8:58 (M4 Max 64 GB, Mac con 48 GB o più). Il tuo Mac può variare."
             }
           },
           "h3-free-drafts": {
@@ -6355,7 +6355,7 @@
             "title": "新機能：高画質 · 720p",
             "pro": {
               "label": "Phosphene Pro：高画質 · 720p、Speed Fast",
-              "caption": "1280x704 の 5 秒クリップが 8:58（M4 Max 64 GB、64 GB 以上の Mac）。お使いの Mac により異なります。"
+              "caption": "1280x704 の 5 秒クリップが 8:58（M4 Max 64 GB、48 GB 以上の Mac）。お使いの Mac により異なります。"
             }
           },
           "h3-free-drafts": {
@@ -6393,7 +6393,7 @@
             "title": "새 기능: 고화질 · 720p",
             "pro": {
               "label": "Phosphene Pro: 고화질 · 720p, Speed Fast",
-              "caption": "1280x704 5초 클립을 8:58에(M4 Max 64 GB, 64 GB 이상 Mac). 사용 중인 Mac에 따라 달라져요."
+              "caption": "1280x704 5초 클립을 8:58에(M4 Max 64 GB, 48 GB 이상 Mac). 사용 중인 Mac에 따라 달라져요."
             }
           },
           "h3-free-drafts": {
@@ -6431,7 +6431,7 @@
             "title": "Novo: Alta · 720p",
             "pro": {
               "label": "Phosphene Pro: Alta · 720p, Velocidade Rápida",
-              "caption": "Um clipe de 5 segundos em 1280x704 em 8:58 (M4 Max 64 GB, Macs com 64 GB ou mais). Seu Mac pode variar."
+              "caption": "Um clipe de 5 segundos em 1280x704 em 8:58 (M4 Max 64 GB, Macs com 48 GB ou mais). Seu Mac pode variar."
             }
           },
           "h3-free-drafts": {
@@ -6469,7 +6469,7 @@
             "title": "Новое: Высокое · 720p",
             "pro": {
               "label": "Phosphene Pro: Высокое · 720p, Скорость Быстро",
-              "caption": "5-секундный клип в 1280x704 за 8:58 (M4 Max 64 GB, Mac от 64 GB). На вашем Mac время отличается."
+              "caption": "5-секундный клип в 1280x704 за 8:58 (M4 Max 64 GB, Mac от 48 GB). На вашем Mac время отличается."
             }
           },
           "h3-free-drafts": {
@@ -6507,7 +6507,7 @@
             "title": "新增：高画质 · 720p",
             "pro": {
               "label": "Phosphene Pro：高画质 · 720p，Speed Fast",
-              "caption": "1280x704 的 5 秒片段只需 8:58（M4 Max 64 GB，64 GB 及以上 Mac）。不同 Mac 耗时不同。"
+              "caption": "1280x704 的 5 秒片段只需 8:58（M4 Max 64 GB，48 GB 及以上 Mac）。不同 Mac 耗时不同。"
             }
           },
           "h3-free-drafts": {
@@ -6545,7 +6545,7 @@
             "title": "Yeni: Yüksek · 720p",
             "pro": {
               "label": "Phosphene Pro: Yüksek · 720p, Hız Hızlı",
-              "caption": "1280x704 çözünürlükte 5 saniyelik klip 8:58’de (M4 Max 64 GB, 64 GB ve üzeri Mac’ler). Mac’inizde değişebilir."
+              "caption": "1280x704 çözünürlükte 5 saniyelik klip 8:58’de (M4 Max 64 GB, 48 GB ve üzeri Mac’ler). Mac’inizde değişebilir."
             }
           },
           "h3-free-drafts": {
@@ -6583,7 +6583,7 @@
             "title": "جديد: عالي · 720p",
             "pro": {
               "label": "Phosphene Pro: عالي · 720p، السرعة سريع",
-              "caption": "مقطع بطول 5 ثوانٍ بدقة 1280x704 في 8:58 (M4 Max 64 GB، لأجهزة 64 GB فأكثر). يختلف الوقت حسب جهازك."
+              "caption": "مقطع بطول 5 ثوانٍ بدقة 1280x704 في 8:58 (M4 Max 64 GB، لأجهزة 48 GB فأكثر). يختلف الوقت حسب جهازك."
             }
           },
           "h3-free-drafts": {
@@ -6621,7 +6621,7 @@
             "title": "新增：高畫質 · 720p",
             "pro": {
               "label": "Phosphene Pro：高畫質 · 720p，Speed Fast",
-              "caption": "1280x704 的 5 秒片段只需 8:58（M4 Max 64 GB，64 GB 以上 Mac）。不同 Mac 耗時不同。"
+              "caption": "1280x704 的 5 秒片段只需 8:58（M4 Max 64 GB，48 GB 以上 Mac）。不同 Mac 耗時不同。"
             }
           },
           "h3-free-drafts": {
@@ -6633,5 +6633,6 @@
         }
       }
     }
-  }
+  },
+  "5.1.1": {"free": [], "pro": [], "pro_perks": ["h3-720p"], "i18n": {"de": {"free": [], "pro": []}, "es": {"free": [], "pro": []}, "fr": {"free": [], "pro": []}, "it": {"free": [], "pro": []}, "ja": {"free": [], "pro": []}, "ko": {"free": [], "pro": []}, "pt": {"free": [], "pro": []}, "ru": {"free": [], "pro": []}, "zh-Hans": {"free": [], "pro": []}, "tr": {"free": [], "pro": []}, "ar": {"free": [], "pro": []}, "zh-Hant": {"free": [], "pro": []}}, "date": "2026-12-08"}
 }
