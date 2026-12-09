@@ -18509,6 +18509,10 @@ html[data-pro]:not([data-pro=""]) #proModal .dlg-body > .pro-licence { margin-to
 #proModal .pro-new-row[hidden] { display: none; }
 #proModal .pro-new-row .pro-more-lead { flex: 0 0 auto; }
 #proModal .pro-new-strip { display: flex; gap: 12px; min-width: 0; }
+#proModal .pro-new-strip[hidden] { display: none; }
+#proModal .pro-new-tile.pro-new-perk-tile { padding: 1px 7px; max-height: 36px; box-sizing: border-box; border: 1px solid var(--border, #26262a); border-radius: 7px; background: rgba(255,255,255,.03); }
+#proModal .pro-new-tile.pro-new-perk-tile:hover { border-color: #8e8e96; }
+#proModal .pro-new-tile.pro-new-perk-tile .pro-new-txt { min-width: 0; max-width: 144px; gap: 1px; }
 #proModal .pro-new-tile { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--text);
   cursor: pointer; text-align: start; font: inherit; border-radius: 7px; min-width: 0; }
 #proModal .pro-new-tile[hidden] { display: none; }

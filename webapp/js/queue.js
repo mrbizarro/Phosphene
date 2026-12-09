@@ -1004,7 +1004,9 @@ function updateH3Availability(s) {
                || (((next.drafts || {}).installing) !== ((H3.drafts || {}).installing))
                || ((((next.drafts || {}).pro_setup || {}).state) !== (((H3.drafts || {}).pro_setup || {}).state))
                || ((((next.drafts || {}).pro_setup || {}).reason) !== (((H3.drafts || {}).pro_setup || {}).reason))
-               || ((next.tiers || []).length !== (H3.tiers || []).length);
+               || ((next.tiers || []).length !== (H3.tiers || []).length)
+               || ((next.tiers || []).map(t => [t.key, t.pro_eta_min, t.pro_flex_turbo_min, t.pro_best_min_i2v].join(':')).join('|')
+                   !== (H3.tiers || []).map(t => [t.key, t.pro_eta_min, t.pro_flex_turbo_min, t.pro_best_min_i2v].join(':')).join('|'));
   // BOTH bindings, and they must stay the same object: the H3-specific code
   // reads `H3` on nearly every line, the registry reads the probe map. A
   // divergence here is a switcher showing "not installed" over a working
@@ -1726,7 +1728,7 @@ document.getElementById('i2vMode').addEventListener('change', () => {
 function _aspectDims(aspectKey, qualityKey) {
   if (qualityKey === '1080p') {
     const p1080 = QUALITY_PRESETS['1080p'] || QUALITY_PRESETS['standard'];
-    return { w: p1080.w, h: p1080.h };
+    return aspectKey === 'vertical' ? { w: p1080.h, h: p1080.w } : { w: p1080.w, h: p1080.h };
   }
   const fixed = ASPECTS[aspectKey];
   if (fixed && (aspectKey === 'square' || aspectKey === 'portrait_4_5')) {
@@ -1804,10 +1806,12 @@ function applyAspect(key) {
   if (!ASPECTS[key]) return;
   const q = document.getElementById('quality').value;
   if (q === '1080p') {
-    document.getElementById('aspect').value = 'landscape';
-    const p1080 = QUALITY_PRESETS['1080p'] || QUALITY_PRESETS['standard'];
-    document.getElementById('width').value  = p1080.w;
-    document.getElementById('height').value = p1080.h;
+    const useKey = (key === 'vertical') ? 'vertical' : 'landscape';
+    document.getElementById('aspect').value = useKey;
+    const dims = _aspectDims(useKey, q);
+    document.getElementById('width').value  = dims.w;
+    document.getElementById('height').value = dims.h;
+    if (typeof globalThis.proSpeedRefreshSelection === 'function') globalThis.proSpeedRefreshSelection();
     updateCustomizeSummary();
     updateDerived();
     return;
@@ -10047,16 +10051,16 @@ async function loadParams(recipe) {
     && (typeof _ltxQualityOffered !== 'function' || !_ltxQualityOffered('1080p')));
   if (p.quality) setQuality(p.quality);
   if (!_withdrawn1080) {
-    // Snap aspect from the sidecar's recorded dims; only call when quality
-    // isn't 'quick' or '1080p' (fixed landscape only, row hidden).
-    if (p.quality !== 'quick' && p.quality !== '1080p' && p.width && p.height) {
+    if (p.quality === '1080p' && p.width && p.height) {
+      setAspect(Number(p.height) > Number(p.width) ? 'vertical' : 'landscape');
+    } else if (p.quality !== 'quick' && p.width && p.height) {
       for (const [k, a] of Object.entries(ASPECTS)) {
         if ((a.w === p.width && a.h === p.height) ||
             (a.h === p.width && a.w === p.height)) { setAspect(k); break; }
       }
     }
     // Now load explicit dims — overrides whatever the preset/aspect set,
-    // except 1080p which stays pinned to landscape 1920x1088.
+    // except 1080p which stays pinned to landscape 1920x1088 or portrait 1088x1920.
     if (p.quality !== '1080p') {
       if (p.width) document.getElementById('width').value = p.width;
       if (p.height) document.getElementById('height').value = p.height;
@@ -12019,8 +12023,12 @@ function restoreDraftOnBoot() {
       && (typeof _ltxQualityOffered !== 'function' || !_ltxQualityOffered('1080p')));
     if (snap.quality && typeof setQuality === 'function') setQuality(snap.quality);
     const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== '') el.value = v; };
-    if (!_withdrawn1080 && snap.quality !== '1080p') {
-      setVal('width', snap.width); setVal('height', snap.height);
+    if (!_withdrawn1080) {
+      if (snap.quality === '1080p' && snap.width && snap.height && typeof setAspect === 'function') {
+        setAspect(Number(snap.height) > Number(snap.width) ? 'vertical' : 'landscape');
+      } else if (snap.quality !== '1080p') {
+        setVal('width', snap.width); setVal('height', snap.height);
+      }
     }
     setVal('frames', snap.frames); setVal('duration', snap.duration);
     setVal('prompt', snap.prompt); setVal('negative_prompt', snap.negative_prompt);

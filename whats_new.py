@@ -55,7 +55,9 @@ import json
 import re
 from pathlib import Path
 
+import distribution
 import pro_perks
+import pro_speed
 
 MAX_LINES = 8          # per section: a card, not a changelog
 FREE_TITLE = "New for everyone"
@@ -391,42 +393,58 @@ def _perk_ids(ent: dict) -> list[str]:
     return [str(i) for i in ids if isinstance(i, str) and i.strip()] if isinstance(ids, list) else []
 
 
+def _perk_mac_app_only(p: dict | None) -> bool:
+    if not isinstance(p, dict):
+        return False
+    pid = str(p.get("id") or "")
+    return bool(p.get("mac_app_only") is True or pid in pro_speed.MAC_APP_ONLY_IN_CODE)
+
+
 def _perk_lines(ent: dict, perks_path: Path | None = None, lang: str | None = None,
-                version: str | None = None) -> list[dict]:
+                version: str | None = None, *, mac_app: bool = True) -> list[dict]:
     """The released perks one version names, as What's new lines (text + gain).
 
-    Current summaries pass version=None and never include perks with free_since set.
+    Current summaries pass version=None and never include perks with free_since set,
+    nor Mac-app-only perks on Pinokio installs (mac_app=False).
     Dated earlier release entries pass their own version so moved perks stay as history."""
     out = []
     for pid in _perk_ids(ent):
         p = pro_perks.perk(pid, perks_path)
+        if version is None and not mac_app and _perk_mac_app_only(p):
+            continue
         if pro_perks.released(p) or (version is not None and pro_perks.historical_pro(p, version)):
             out.append(pro_perks.line(p, lang))
     return out
 
 
 def now_in_pro(picked: list[tuple[str, dict]], pro_lines: list[dict], pro_active: bool,
-               perks_path: Path | None = None, lang: str | None = None) -> dict | None:
+               perks_path: Path | None = None, lang: str | None = None, *,
+               mac_app: bool | None = None) -> dict | None:
     """The Now in Pro block for the top of the window, or None when this release adds nothing to Pro AND nothing
     is being teased (no heading over an empty box). items: the named perks first (newest release first), then the
     plain pro[] lines that are not already a perk's line. coming: the unreleased perks with a 'next' line, teased
     under the items; with no items the block is titled "Coming next in Pro" and the tease is the whole block.
-    also: the other released perks' names, for Free users. Perks with free_since set are never included here."""
+    also: the other released perks' names, for Free users. Perks with free_since set are never included here.
+    On Pinokio installs (mac_app=False), Mac-app-only perks are omitted from items, coming and also."""
+    is_mac = distribution.is_mac_app() if mac_app is None else bool(mac_app)
     items, seen = [], set()
     for _, ent in sorted(picked, key=lambda e: vkey(e[0]), reverse=True):
-        for ln in _perk_lines(ent, perks_path, lang):
+        for ln in _perk_lines(ent, perks_path, lang, mac_app=is_mac):
             if ln["id"] not in seen:
                 seen.add(ln["id"])
                 items.append(ln)
     items = dedupe(items + [dict(ln) for ln in pro_lines])
-    coming = [c for c in pro_perks.coming(perks_path, lang) if c["id"] not in seen][:MAX_COMING]
+    coming = [
+        c for c in pro_perks.coming(perks_path, lang)
+        if c["id"] not in seen and (is_mac or not _perk_mac_app_only(pro_perks.perk(c["id"], perks_path)))
+    ][:MAX_COMING]
     if not items and not coming:
         return None
     teasing = not items                      # nothing new for Pro this time: the tease carries the block
     coming_title = COMING_TITLE_MEMBER if pro_active else COMING_TITLE
     title = coming_title if teasing else (NOW_PRO_TITLE_MEMBER if pro_active else NOW_PRO_TITLE)
     also = [] if pro_active else [pro_perks.line(p, lang)["name"] for p in pro_perks.perks(perks_path)
-                                   if pro_perks.released(p) and p["id"] not in seen and p.get("name")][:MAX_ALSO]
+                                  if pro_perks.released(p) and (is_mac or not _perk_mac_app_only(p)) and p["id"] not in seen and p.get("name")][:MAX_ALSO]
     return {"title": title, "teasing": teasing,
             "items": items[:MAX_LINES], "also": also, "also_title": NOW_PRO_ALSO,
             "coming": coming, "coming_title": coming_title, "coming_tag": COMING_TAG,
@@ -434,9 +452,11 @@ def now_in_pro(picked: list[tuple[str, dict]], pro_lines: list[dict], pro_active
 
 
 def card(root: Path, state_dir: Path, version: str, pro_active: bool, force: bool = False,
-         pack_json: Path | None = None, perks_path: Path | None = None, lang: str | None = None) -> dict:
+         pack_json: Path | None = None, perks_path: Path | None = None, lang: str | None = None, *,
+         mac_app: bool | None = None) -> dict:
     """The card for this Studio, in the user's language (lang, e.g. "es"). show=False when there is nothing new,
     the release is silent, or it was already closed."""
+    is_mac = distribution.is_mac_app() if mac_app is None else bool(mac_app)
     pub = {v: localise(e, lang) for v, e in _load(root / "whats_new.json").items()}
     extra = {v: localise(e, lang) for v, e in _load(pack_json).items()} if (pack_json and pro_active) else {}
     last = read_seen(state_dir)
@@ -450,7 +470,8 @@ def card(root: Path, state_dir: Path, version: str, pro_active: bool, force: boo
     free = _merge(picked, "free", extra, pro_active)
     pro = _merge(picked, "pro", extra, pro_active)
     # A tease alone never opens the window: it rides along with a release that has something to say.
-    nip = now_in_pro(picked, pro, pro_active, perks_path, lang) if (free or pro or any(_perk_lines(e, perks_path, lang) for _, e in picked)) else None
+    has_nip_trigger = bool(free or pro or any(_perk_lines(e, perks_path, lang, mac_app=is_mac) for _, e in picked))
+    nip = now_in_pro(picked, pro, pro_active, perks_path, lang, mac_app=is_mac) if has_nip_trigger else None
     seen_now = bool(last) and vkey(last) >= cur
     newest = sorted(picked, key=lambda e: vkey(e[0]), reverse=True)
     hero = next((h for h in (_hero(e.get("hero")) for _, e in newest) if h), None)

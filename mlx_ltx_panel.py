@@ -80,6 +80,7 @@ import hostinfo
 import h3_loudness
 import pro_perks
 import pro_speedup
+import pro_install
 import pro_speed as _pro_speed   # the Pro window's per-Mac Free -> Pro times (pro-speed.json)
 # 4.20: what install.js fetches before Start and what the panel fetches after
 # (required_files.json -> install). Stdlib only; install.js runs it too.
@@ -1053,21 +1054,21 @@ PROFILE = _detect_profile()
 # Running upsampler -> decode directly distorted faces and produced bad tail
 # frames in release tests, so keep it hidden unless explicitly opted in.
 MODEL_UPSCALE_ENABLED = _optional_bool_env("LTX_ENABLE_MODEL_UPSCALE") is True
-SHARP_CLEAN_ENABLED = _optional_bool_env("PHOSPHENE_SHARP_CLEAN") is True
+SHARP_CLEAN_ENABLED = _optional_bool_env("PHOSPHENE_SHARP_CLEAN") is not False
 SHARP_CAS_STRENGTH = 0.35
 SHARP_CAS_FILTER = f"cas=strength={SHARP_CAS_STRENGTH}"
 
 
 def _sharp_clean_active() -> bool:
-    """True when PHOSPHENE_SHARP_CLEAN=1 switches Sharp to ffmpeg Lanczos + CAS 0.35."""
+    """True unless PHOSPHENE_SHARP_CLEAN=0 turns off built-in ffmpeg Lanczos + CAS 0.35."""
     env = _optional_bool_env("PHOSPHENE_SHARP_CLEAN")
     if env is not None:
         return env
     return bool(SHARP_CLEAN_ENABLED)
 
 
-# When PHOSPHENE_SHARP_CLEAN=1, Sharp uses built-in ffmpeg Lanczos + CAS 0.35:
-# never probe/import pipersr, and Sharp needs no separate install.
+# Clean Sharp is on by default (ffmpeg Lanczos + CAS 0.35): never probe/import
+# pipersr unless explicitly turned off with PHOSPHENE_SHARP_CLEAN=0.
 PIPERSR_UPSCALE_ENABLED = (
     True if SHARP_CLEAN_ENABLED
     else (_optional_bool_env("LTX_ENABLE_PIPERSR") is not False and importlib.util.find_spec("pipersr") is not None)
@@ -10076,6 +10077,9 @@ def _detect_tier() -> str:
 BASE_CANVAS_24GB = 1024
 _LIFT_MAX_PIXELS = 1024 * 576
 _LIFT_MAX_FRAMES = 121
+# Balanced (1024x576) and Standard (1280x704 -> 1024x576) share the exact same
+# Q4 distilled pipeline, stage counts, and 1024x576 pixel budget (L282 & B5).
+_LIFT_QUALITIES = ("balanced", "standard")
 
 
 def ltx_standard_lift_on() -> bool:
@@ -10089,11 +10093,11 @@ def ltx_standard_lift_on() -> bool:
 
 def ltx_job_canvas_cap(kind: str, quality, width: int, height: int, model_frames=None) -> int:
     """The long-side cap for one T2V/I2V job: the tier's (tier_max_dim), lifted to 1024 for
-    24, 32 and 36 GB Macs' Standard clips up to 5 s (see BASE_CANVAS_24GB)."""
+    24, 32 and 36 GB Macs' Balanced and Standard clips up to 5 s (see BASE_CANVAS_24GB)."""
     # SYSTEM_CAPS directly, not tier_max_dim(): this runs at import, while the quality table is
     # built, long before tier_max_dim is defined (a base-tier Mac crashed at start without it).
     cap = int(SYSTEM_CAPS.get(f"{kind}_max_dim", 0) or 0)
-    if (cap and kind in ("t2v", "i2v") and str(quality or "") == "standard" and ltx_standard_lift_on()
+    if (cap and kind in ("t2v", "i2v") and str(quality or "") in _LIFT_QUALITIES and ltx_standard_lift_on()
             and (model_frames is None or int(model_frames) <= _LIFT_MAX_FRAMES)):
         w, h = ltx_fit_canvas(int(width), int(height), BASE_CANVAS_24GB)
         if w * h <= _LIFT_MAX_PIXELS:
@@ -10628,6 +10632,9 @@ H3_FLEX_RUNNER_FLAG = "--pika-flex"
 # A forward with the runtime rank-128 adapter costs about what v1.3's does.
 H3_FLEX_FORWARD_COST = 1.03
 H3_FLEX_MODES = ("t2v", "i2v")
+# Flex Turbo runs 4-step euler + LoRA on the standard H3 runner, which accepts
+# first/last frame, extend, and audio-drive conditioning without conflicts.
+H3_FLEX_TURBO_MODES = ("t2v", "i2v", "keyframe", "extend", "a2v")
 
 
 def h3_cell_takes_flex(cell: dict) -> bool:
@@ -10719,22 +10726,52 @@ def _h3_flex_turbo_priced_forwards() -> int:
     return max(1, round(H3_FLEX_FORWARDS * H3_FLEX_TURBO_MEASURED_ETA[hi][0] / H3_FLEX_MEASURED_ETA[hi][0]))
 
 
-# ---- H3 Pro profile hp1 (behind off switch) ----------------------------------
-# Opaque versioned profile ID; eligibility, asset verification, and execution
+# ---- H3 Pro profile table (single source for admission, receipts and reasons) --
+# Opaque versioned profile IDs; eligibility, asset verification, and execution
 # expansion live in the compiled Pro pack (_ps + pro_h3_p1).
-# Off by default behind PHOSPHENE_H3_FAST_HD=1 (or setting h3_fast_hd_enabled).
+H3_PRO_PROFILES: dict[str, dict] = {
+    "hp1": {
+        "modes": ("t2v", "i2v", "keyframe"),
+        "qualities": ("high", "high_720p"),
+        "lengths": ("3s", "5s", "10s", "15s"),
+        "allows_user_loras": True,
+        "allows_face_to_keep": False,
+        "carried_context": False,
+    },
+    "hp2": {
+        "modes": ("t2v", "i2v", "keyframe", "extend"),
+        "qualities": ("standard", "draft"),
+        "lengths": ("3s", "5s", "10s", "15s"),
+        "allows_user_loras": True,
+        "allows_face_to_keep": True,
+        "carried_context": True,
+    },
+    "hp3": {
+        "modes": ("t2v", "i2v", "keyframe"),
+        "qualities": ("high",),
+        "lengths": ("3s", "5s", "10s", "15s"),
+        "allows_user_loras": False,
+        "allows_face_to_keep": False,
+        "carried_context": False,
+    },
+}
 H3_PRO_PROFILE_ID = "hp1"
-H3_PRO_PROFILE_IDS = frozenset({"hp1", "hp2", "hp3"})
-H3_FAST_HD_MODES = ("t2v", "i2v")
-H3_FAST_HD_QUALITIES = ("high", "high_720p")
-H3_FAST_HD_LENGTHS = ("5s",)
+H3_PRO_PROFILE_IDS = frozenset(H3_PRO_PROFILES)
+H3_PRO_PROFILE_QUALITIES = frozenset(
+    q for _spec in H3_PRO_PROFILES.values() for q in _spec["qualities"]
+)
+# Keep Free Flex Turbo modes from line 10637 (t2v, i2v, keyframe, extend, a2v);
+# Pro hp3 acceleration checks H3_PRO_PROFILES["hp3"]["modes"] (t2v, i2v, keyframe).
+H3_FAST_HD_MODES = H3_PRO_PROFILES["hp1"]["modes"]
+H3_FAST_HD_QUALITIES = H3_PRO_PROFILES["hp1"]["qualities"]
+H3_FAST_HD_LENGTHS = H3_PRO_PROFILES["hp1"]["lengths"]
 H3_FAST_HD_MIN_RAM_GB = 48.0
 H3_FAST_HD_720_MIN_RAM_GB = 48.0
 H3_FAST_HD_NAME = "Faster Hailuo H3 High"
 
 
 def h3_cell_takes_fast_hd(cell: dict) -> bool:
-    """High and 720p 5 s single-window cells only."""
+    """High and 720p non-dense cells admitted by the hp1 table."""
     return (cell.get("quality") in H3_FAST_HD_QUALITIES
             and cell.get("length") in H3_FAST_HD_LENGTHS
             and not bool(cell.get("dense"))
@@ -11067,8 +11104,12 @@ H3_PRO_DRAFT_NOTE = ("A draft is a quick look at the shot: faces and fine detail
 # h3-two-drafts/RESULT.md in the project notes). Other Macs scale by _h3_speed_factor like
 # every other receipt; 3 s is priced from the 5 s receipt by frames (not measured).
 # End-to-end wall clocks of the two H3 drafts (M4 Max 64 GB, Q8 DiT, MLX 0.32.5):
-#   Ultra-fast 5s (512x288): 67.5 s T2V (1.13 m), 73.5 s I2V (1.23 m)
-#   Fast draft 5s (640x384): 103.4 s T2V (1.72 m), 111.1 s I2V (1.85 m)
+#   Ultra-fast 5s (512x288):  67.5 s T2V (1.13 m),  73.5 s I2V (1.23 m)
+#   Ultra-fast 10s (ultra):   199.3 s I2V (3.32 m, 2026-12-09, M4 Max 64 GB)
+#   Ultra-fast 15s (ultra):   332.0 s I2V (5.53 m, 2026-12-09, M4 Max 64 GB)
+#   Fast draft 5s (640x384):  103.4 s T2V (1.72 m), 111.1 s I2V (1.85 m)
+#   Fast draft 10s (640x384): 349.0 s I2V (5.82 m, 2026-12-09, M4 Max 64 GB)
+#   Fast draft 10s single pass (640x384, 243f): 359.7 s I2V (6.00 m, 2026-12-09, M4 Max 64 GB)
 # Fixed non-denoise load/TE/audio/DWD cost is ~25 s (0.42 min), so 3 s scales only the denoise portion.
 H3_PRO_DRAFT_FIXED_MIN = 0.42
 H3_PRO_DRAFT_MEASURED: dict[tuple[str, str], tuple[float, str]] = {
@@ -11077,9 +11118,19 @@ H3_PRO_DRAFT_MEASURED: dict[tuple[str, str], tuple[float, str]] = {
 }
 H3_PRO_DRAFT_MEASURED_I2V: dict[tuple[str, str], tuple[float, str]] = {
     (h3_drafts.ULTRA, "5s"): (1.23, "~1 min"),
+    (h3_drafts.ULTRA, "10s"): (3.32, "~3 min"),
+    (h3_drafts.ULTRA, "15s"): (5.53, "~6 min"),
     (h3_drafts.FAST, "5s"): (1.85, "~2 min"),
+    (h3_drafts.FAST, "10s"): (5.82, "~6 min"),
+    (h3_drafts.FAST, "10s_dense"): (6.00, "~6 min"),
 }
-H3_PRO_DRAFT_LENGTHS = ("3s", "5s")
+# Evidence: 36 GB floor kept per 2026-12-09 memory measurement (the H3 prompt reader alone needs
+# about 30 GB). All five H3 lengths (3s, 5s, 10s, 15s, 10s single pass) are open on both drafts,
+# matching normal H3.
+H3_PRO_DRAFT_LENGTHS = ("3s", "5s", "10s", "15s", "10s_dense")
+# Drafts run through scripts/h3_drafts_run.py, which supports first/last-frame conditioning
+# (Keyframes) and audio-drive (Lip-sync) across all supported draft lengths.
+H3_PRO_DRAFT_MODES = ("t2v", "i2v", "keyframe", "a2v")
 
 # ---- The cost model --------------------------------------------------------
 # Every cell's estimate is COMPUTED from its own geometry. It has to be: the
@@ -11339,6 +11390,175 @@ def _record_eta_calibration(engine: str, ratio: float) -> None:
     samples.append(round(float(ratio), 4))
     data[engine] = samples[-ETA_CALIBRATION_SAMPLES_MAX:]
     _save_eta_calibration(data)
+
+
+# ---- Per-Mac Pro receipt timings & truth-telling button ETAs ----------------
+# Stores this Mac's own observed Pro wall times (minutes) per (engine, quality,
+# length, speed, mode) cell so buttons prefer this Mac's real Pro receipts when
+# available, and otherwise apply the measured Pro/Free ratio from pro_perks.json
+# to this Mac's normal estimate. Local only; never leaves this Mac.
+_PRO_RECEIPT_TIMINGS_LOCK = threading.Lock()
+_PRO_RECEIPT_TIMINGS_MAX = 8
+
+
+def _pro_receipt_timings_path() -> Path:
+    return STATE_DIR / "pro_receipt_timings.json"
+
+
+def _load_pro_receipt_timings() -> dict:
+    try:
+        raw = json.loads(_pro_receipt_timings_path().read_text(encoding="utf-8"))
+        return raw if isinstance(raw, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_pro_receipt_timings(data: dict) -> None:
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = _pro_receipt_timings_path().with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        tmp.replace(_pro_receipt_timings_path())
+    except OSError:
+        pass
+
+
+def _pro_receipt_key(engine: str, quality: str, length: str, speed: str, mode: str) -> str:
+    return "|".join(
+        str(x or "").strip().lower()
+        for x in (engine, quality, length, speed, mode)
+    )
+
+
+def _record_pro_receipt_timing(engine: str, quality: str, length: str,
+                               speed: str, mode: str, minutes: float) -> None:
+    try:
+        m = float(minutes)
+    except (TypeError, ValueError):
+        return
+    if not (math.isfinite(m) and m > 0.05):
+        return
+    key = _pro_receipt_key(engine, quality, length, speed, mode)
+    with _PRO_RECEIPT_TIMINGS_LOCK:
+        data = _load_pro_receipt_timings()
+        samples = [float(x) for x in (data.get(key) or [])
+                   if isinstance(x, (int, float)) and x > 0]
+        samples.append(round(m, 3))
+        data[key] = samples[-_PRO_RECEIPT_TIMINGS_MAX:]
+        _save_pro_receipt_timings(data)
+
+
+def _lookup_pro_receipt_min(engine: str, quality: str, length: str,
+                            speed: str, mode: str = "") -> float | None:
+    with _PRO_RECEIPT_TIMINGS_LOCK:
+        data = _load_pro_receipt_timings()
+    for m_try in ((mode, "") if mode else ("",)):
+        key = _pro_receipt_key(engine, quality, length, speed, m_try)
+        samples = [float(x) for x in (data.get(key) or [])
+                   if isinstance(x, (int, float)) and math.isfinite(x) and x > 0]
+        if samples:
+            ordered = sorted(samples)
+            mid = len(ordered) // 2
+            med = ordered[mid] if len(ordered) % 2 else 0.5 * (ordered[mid - 1] + ordered[mid])
+            return round(med, 2)
+    return None
+
+
+def _record_pro_receipt_timing_from_job(job: dict) -> None:
+    """Record this Mac's own Pro wall time on a completed Pro speed-up render."""
+    try:
+        if not isinstance(job, dict) or job.get("status") != "done":
+            return
+        if not pro_is_active():
+            return
+        el_s = float(job.get("elapsed_sec") or 0)
+        if not (math.isfinite(el_s) and el_s >= 3.0):
+            return
+        el_min = el_s / 60.0
+        p = job.get("params") or {}
+        engine = str(p.get("engine") or "ltx").strip().lower()
+        mode = str(p.get("mode") or "t2v").strip().lower()
+        if engine == "h3":
+            tier_key = str(p.get("h3_tier") or "")
+            tier = H3_TIERS.get(tier_key) or {}
+            q = str(tier.get("quality") or "").strip().lower()
+            ln = str(tier.get("length") or "").strip().lower()
+            if not q or not ln:
+                return
+            prof = str(p.get("h3_profile_ran") or p.get("h3_profile") or "").strip().lower()
+            pro_prof = str(p.get("pro_profile") or "").strip().lower()
+            if prof == "hp1":
+                _record_pro_receipt_timing("h3", q, ln, "fast", mode, el_min)
+                _record_pro_receipt_timing("h3", q, ln, "fast", "", el_min)
+            elif prof == "hp3":
+                _record_pro_receipt_timing("h3", q, ln, "flex_turbo", mode, el_min)
+                _record_pro_receipt_timing("h3", q, ln, "flex_turbo", "", el_min)
+            elif pro_prof and pro_prof not in ("none", "revoice") and p.get("h3_v13"):
+                _record_pro_receipt_timing("h3", q, ln, "best", mode, el_min)
+        elif engine == "ltx":
+            if not p.get("pro_speedup"):
+                return
+            q = str(p.get("quality") or "").strip().lower()
+            frames = int(p.get("frames") or 0)
+            ln = next((k for k, v in LTX_LENGTHS.items() if int(v.get("frames") or 0) == frames), "")
+            if not q or not ln:
+                return
+            spd = "draft" if p.get("pro_fast_draft_ran") else "speed"
+            _record_pro_receipt_timing("ltx", q, ln, spd, mode, el_min)
+            _record_pro_receipt_timing("ltx", q, ln, spd, "", el_min)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _pro_perk_time_ratio(perk_id: str) -> float | None:
+    """Measured Pro / Free wall-time ratio (< 1.0) from pro_perks.json for `perk_id`."""
+    try:
+        rows = pro_perks.rows(perk_id)
+    except Exception:  # noqa: BLE001
+        rows = {}
+    if isinstance(rows, dict):
+        # Direct {free_s, pro_s} row (e.g. h3-p1, h3-flex-turbo-high, h3-faster, ltx-faster, ltx-standard)
+        f_s = rows.get("free_s")
+        p_s = rows.get("pro_s")
+        if isinstance(f_s, (int, float)) and isinstance(p_s, (int, float)) and f_s > 0 and p_s > 0:
+            return float(p_s) / float(f_s)
+        # Nested mac-class row (e.g. ltx-fast-draft -> resident)
+        cls_row = rows.get(pro_speedup.mac_class(low_ram_streaming_enabled())) or rows.get("resident")
+        if isinstance(cls_row, dict):
+            f_s = cls_row.get("free_s")
+            p_s = cls_row.get("pro_s")
+            if isinstance(f_s, (int, float)) and isinstance(p_s, (int, float)) and f_s > 0 and p_s > 0:
+                return float(p_s) / float(f_s)
+    try:
+        r = pro_perks.ratio(perk_id)
+        if isinstance(r, (int, float)) and r > 1.0:
+            return 1.0 / float(r)
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _pro_cell_eta_min(
+    *,
+    engine: str,
+    quality: str,
+    length: str,
+    speed: str,
+    mode: str,
+    normal_min: float | None,
+    perk_id: str,
+) -> float | None:
+    """Pro button time in minutes: this Mac's own Pro receipts first, otherwise the
+    measured Pro/Free ratio from pro_perks.json applied to this Mac's normal estimate."""
+    own = _lookup_pro_receipt_min(engine, quality, length, speed, mode)
+    if own is not None:
+        return own
+    if not isinstance(normal_min, (int, float)) or not math.isfinite(normal_min) or normal_min <= 0:
+        return None
+    ratio = _pro_perk_time_ratio(perk_id)
+    if ratio is None or not (0.0 < ratio < 1.0):
+        return None
+    return round(float(normal_min) * ratio, 2)
 
 
 # The calibration factor each engine's tier table was PRICED with, captured
@@ -12371,6 +12591,52 @@ def memory_snapshot() -> dict:
     return {"level": level, "avail_gb": round(avail, 1)}
 
 
+_RENDER_START_PRESSURE_LEVELS = frozenset({"normal", "warn", "critical"})
+_RENDER_START_MEMORY_SOURCES = frozenset({hostinfo.RENDER_START_MEMORY_SOURCE})
+
+
+def _clear_render_start_memory(job: dict | None) -> None:
+    """Clear any existing render-start snapshot on `job` and its owning
+    `_JOB_CTX` job so the next `_stamp_render_start_memory` takes a fresh read."""
+    try:
+        if isinstance(job, dict):
+            job.pop("render_start_memory", None)
+        ctx_job = _thread_job()
+        if isinstance(ctx_job, dict) and ctx_job is not job:
+            ctx_job.pop("render_start_memory", None)
+    except Exception:                                       # noqa: BLE001
+        pass
+
+
+def _stamp_render_start_memory(job: dict | None, *, overwrite: bool = False) -> dict | None:
+    """Sample render-start available memory and pressure right before model
+    allocation or on an admission refusal. Single versioned source, cheap,
+    never raises.
+
+    When overwrite=False (default), ordinary continuation within one attempt
+    keeps the first reading. When overwrite=True (automatic retry attempts and
+    refusals), takes a fresh reading and updates both `job` and any owning
+    parent job in `_JOB_CTX` consistently."""
+    try:
+        targets = []
+        if isinstance(job, dict):
+            targets.append(job)
+        ctx_job = _thread_job()
+        if isinstance(ctx_job, dict) and ctx_job is not job:
+            targets.append(ctx_job)
+        if not targets:
+            return None
+        need = [t for t in targets if overwrite or not isinstance(t.get("render_start_memory"), dict)]
+        if not need:
+            return targets[0].get("render_start_memory")
+        snap = hostinfo.render_start_memory_snapshot()
+        for t in need:
+            t["render_start_memory"] = dict(snap)
+        return snap
+    except Exception:                                       # noqa: BLE001
+        return None
+
+
 def _encode_hold_ok(snap: dict) -> bool:
     return int(snap.get("level") or 1) <= 1 and (
         not snap.get("avail_gb") or float(snap["avail_gb"]) >= ENCODE_HOLD_NEED_GB)
@@ -12385,8 +12651,10 @@ def ltx_encode_memory_hold(job: dict | None) -> None:
         return          # a warm engine already holds its encoder; nothing to load
     snap = memory_snapshot()
     t0 = time.time()
+    waited = False
     try:
         while not _encode_hold_ok(snap):
+            waited = True
             if job is not None and job.get("cancel_requested"):
                 raise JobCancelled("Stopped while waiting for memory.")
             if time.time() - t0 > ENCODE_HOLD_WAIT_S:
@@ -12408,6 +12676,8 @@ def ltx_encode_memory_hold(job: dict | None) -> None:
     finally:
         if job is not None:
             job.pop("waiting_note", None)
+    if waited:
+        _clear_render_start_memory(job)
 
 
 def metal_watchdog_refusal(key: str, now: float | None = None,
@@ -12462,6 +12732,20 @@ def metal_watchdog_refusal(key: str, now: float | None = None,
 # fleet sees; H3_TIER_LOWRAM_CHAIN_NOTE tells the user why and what helps.
 H3_LOWRAM_FACTOR_CHAIN = 1.3
 H3_LOWRAM_FACTOR_SINGLE = 1.07
+# Streamed and small-pack H3 lane factors under 36 GB, priced from the 5.2 Free
+# fleet medians (14 days, owner Macs excluded, user-eyes free audit, 9 Dec 2026):
+#   16 GB M4 Draft 5 s:     20-30 min (14 renders, 5 Macs; 11 took 40-60 min) vs ~7 min old
+#   16 GB M5 High 5 s:      20-30 min
+#   24 GB M4 Draft 5 s:     20-30 min vs ~7 min old
+#   24 GB M4 Pro Draft 5 s: 10-15 min vs ~6 min old
+#   32 GB M2 Max Std 5 s:   10-15 min vs ~4-5 min old
+#   48 GB and up matches the Q8 / bf16 estimates.
+# Each row: (ram_below_gb, single_window_factor, chained_windows_factor).
+H3_LOWRAM_LANE_FACTORS = (
+    (28.0, 3.2, 3.9),                                                # 16-24 GB streamed (~3x old 1.07 / 1.3)
+    (H3_MIN_RAM_GB_Q8, 2.15, 2.6),                                   # 32 GB streamed / small-pack (~2x old 1.07 / 1.3)
+    (H3_MIN_RAM_GB, H3_LOWRAM_FACTOR_SINGLE, H3_LOWRAM_FACTOR_CHAIN),  # 36-59 GB resident Q8 (Sept fleet)
+)
 H3_TIER_LOWRAM_CHAIN_NOTE = (
     "On this {ram} GB Mac, H3 runs its reduced-memory engine, and 10-15 s "
     "clips take about a third longer than on a 64 GB Mac - the time shown "
@@ -12486,7 +12770,11 @@ def _h3_ram_factor(windows: int, ram_gb: float | None = None) -> float:
     ram = float(SYSTEM_RAM_GB if ram_gb is None else ram_gb)
     if ram <= 0 or ram >= H3_MIN_RAM_GB:
         return 1.0
-    return H3_LOWRAM_FACTOR_CHAIN if int(windows) > 1 else H3_LOWRAM_FACTOR_SINGLE
+    chained = int(windows) > 1
+    for below_gb, single_f, chain_f in H3_LOWRAM_LANE_FACTORS:
+        if ram < below_gb:
+            return chain_f if chained else single_f
+    return H3_LOWRAM_FACTOR_CHAIN if chained else H3_LOWRAM_FACTOR_SINGLE
 
 
 def _h3_speed_factor(windows: int = 1) -> float:
@@ -12690,8 +12978,13 @@ def h3_revoice_fits(w: int, h: int, window_frames: int,
             # The streamed lane's own peak, not the resident Q8 one.
             need = min(need, h3_lowmem_peak_gib(rows) + kv * H3_REVOICE_DISK_BLOCKS_HELD / 50.0)
     if budget and need > budget:
-        return False, (f"Clean up sound needs about {need:.0f} GB at {w}×{h}; this Mac "
-                       f"gives H3 {budget:.0f} GB.")
+        need_gb = math.ceil(need)
+        budget_gb = math.floor(budget)
+        if need_gb > budget_gb:
+            return False, (f"Clean up sound needs about {need_gb} GB at {w}×{h}; this Mac "
+                           f"gives H3 {budget_gb} GB.")
+        return False, (f"Clean up sound at {w}×{h} needs a little more memory than this Mac "
+                       "can give H3.")
     return True, ""
 
 
@@ -12845,14 +13138,14 @@ def _h3_qualities() -> dict[str, dict]:
     still EXIST in the table so a sidecar written while its flag was on keeps
     resolving after the flag goes off."""
     out: dict[str, dict] = {
-        # The two Pro drafts (owner, 28 Nov 2026: "you should have both options"): a two-step
-        # add-on with its own small decoder on the same model (h3_drafts.py). One 5-second
-        # window each; the take you keep is made again at Standard or High.
+        # The two drafts (owner, 28 Nov 2026: "you should have both options"): a two-step
+        # add-on with its own small decoder on the same model (h3_drafts.py). Supports the
+        # same lengths as normal H3; the take you keep is made again at Standard or High.
         h3_drafts.ULTRA: {
             "key": h3_drafts.ULTRA, "label": h3_drafts.LABELS[h3_drafts.ULTRA], "order": -3,
             "width": h3_drafts.SIZES[h3_drafts.ULTRA][0],
             "height": h3_drafts.SIZES[h3_drafts.ULTRA][1],
-            "blurb": "The quickest look at a shot: a rough 5 seconds to check the framing, "
+            "blurb": "The quickest look at a shot: a rough draft to check the framing, "
                      "the motion and the line. Soft on purpose. Make the take you keep at "
                      "Standard or High.",
             "draft": True, "pro_draft": True, "steps": 3,
@@ -12863,7 +13156,7 @@ def _h3_qualities() -> dict[str, dict]:
             "key": h3_drafts.FAST, "label": h3_drafts.LABELS[h3_drafts.FAST], "order": -2,
             "width": h3_drafts.SIZES[h3_drafts.FAST][0],
             "height": h3_drafts.SIZES[h3_drafts.FAST][1],
-            "blurb": "A quick 5-second draft at Draft's size, with more detail than the "
+            "blurb": "A quick draft at Draft's size, with more detail than the "
                      "Ultra-fast one: good enough to judge faces, motion and timing. Make "
                      "the take you keep at Standard or High.",
             "draft": True, "pro_draft": True, "steps": 3,
@@ -13256,25 +13549,51 @@ def _build_h3_tiers() -> dict[str, dict]:
             eta_i2v = _fmt_eta(eta_min_i2v)
             if q.get("pro_draft"):
                 # Priced from its own pi-H3 1.5 receipt, never from the full-sampler model.
-                # Non-5s lengths scale only the denoise portion per window (keeping fixed
-                # TE/load/audio unscaled) and multiply by windows once (never frames/124 * windows).
-                def _pro_draft_price(table):
+                # Direct measurements come first; unmeasured chained lengths extrapolate from the
+                # measured 5s and 10s receipts (capturing continuation-window context encode), single-pass
+                # lengths scale denoise with packed-row attention cost, and T2V falls back to I2V
+                # minus the measured 5s first-frame overhead so T2V stays aligned with chained windows.
+                def _pro_draft_price(table, *, i2v_fallback=None):
                     h_d = table.get((q["key"], ln["key"]))
                     b_d = table.get((q["key"], "5s"))
                     if h_d:
                         m = h_d[0] * hw
                         return m, (h_d[1] if hw == 1.0 else _fmt_eta(m)), True
+                    if i2v_fallback is not None:
+                        h_i2v = i2v_fallback.get((q["key"], ln["key"]))
+                        b_i2v = i2v_fallback.get((q["key"], "5s"))
+                        if h_i2v and b_d and b_i2v:
+                            kf_delta = max(0.0, b_i2v[0] - b_d[0])
+                            m = max(b_d[0], h_i2v[0] - kf_delta) * hw
+                            return m, _fmt_eta(m), False
                     if b_d:
+                        if windows > 1:
+                            h_10 = table.get((q["key"], "10s"))
+                            if h_10 is None and i2v_fallback is not None:
+                                h_10_i2v = i2v_fallback.get((q["key"], "10s"))
+                                b_i2v = i2v_fallback.get((q["key"], "5s"))
+                                if h_10_i2v and b_i2v:
+                                    h_10 = (max(b_d[0], h_10_i2v[0] - max(0.0, b_i2v[0] - b_d[0])), "")
+                            if h_10 is not None:
+                                cont_win = max(b_d[0], h_10[0] - b_d[0])
+                                m = (b_d[0] + (windows - 1) * cont_win) * hw
+                                return m, _fmt_eta(m), False
                         r_win = _h3_packed_rows(w, h, window_frames)
                         r_5s = max(1, _h3_packed_rows(w, h, 124))
                         fixed_part = min(H3_PRO_DRAFT_FIXED_MIN, b_d[0] * 0.5)
                         denoise_part = max(0.0, b_d[0] - fixed_part)
-                        per_win = fixed_part + denoise_part * (r_win / float(r_5s))
+                        if ln["dense"]:
+                            fwd_scale = (_h3_forward_seconds(r_win)
+                                         / max(0.01, _h3_forward_seconds(r_5s)))
+                            per_win = fixed_part * (window_frames / 124.0) + denoise_part * fwd_scale
+                        else:
+                            per_win = fixed_part + denoise_part * (r_win / float(r_5s))
                         m = per_win * windows * hw
                         return m, _fmt_eta(m), False
                     return eta_min, eta, False
 
-                eta_min, eta, eta_measured = _pro_draft_price(H3_PRO_DRAFT_MEASURED)
+                eta_min, eta, eta_measured = _pro_draft_price(
+                    H3_PRO_DRAFT_MEASURED, i2v_fallback=H3_PRO_DRAFT_MEASURED_I2V)
                 eta_min_i2v, eta_i2v, _ = _pro_draft_price(H3_PRO_DRAFT_MEASURED_I2V)
                 steps, forwards = 3, windows * 2
             spec = f"{w}×{h} · {frames}f"
@@ -13624,8 +13943,8 @@ def h3_cell_gate(cell: dict) -> tuple[bool, str]:
     if cell.get("quality") == "high_720p":
         if not h3_fast_hd_switch_on():
             return (False, "Hailuo H3 720p (1280×704) is off by default.")
-        if cell.get("length") not in H3_FAST_HD_LENGTHS:
-            return (False, "Hailuo H3 720p (1280×704) currently renders 5 s clips.")
+        if cell.get("dense") or cell.get("length") not in H3_FAST_HD_LENGTHS:
+            return (False, "Hailuo H3 720p (1280×704) does not run single-pass 10 s.")
         _ok720, _why720 = h3_fast_hd_fits_ram(quality="high_720p")
         if not _ok720:
             return (False, _why720)
@@ -14123,8 +14442,8 @@ def _ltx_qualities() -> dict[str, dict]:
         # before any clamp below (4.17 Codex EST-13): a clamped cell may only
         # SCALE from that measurement, never claim it.
         q["native_width"], q["native_height"] = q["width"], q["height"]
-        # L282 / B5: 24, 32 and 36 GB Macs' Standard chip shows 1024x576 (ltx_job_canvas_cap);
-        # Quick and Balanced keep 768 on the base tier.
+        # L282 / B5: 24, 32 and 36 GB Macs' Balanced and Standard chips show 1024x576
+        # (ltx_job_canvas_cap); Quick keeps its 640x384 / 768 cap on the base tier.
         _t2v_cap = _t2v_cap_mac
         if _t2v_cap and q.get("pipeline") != "hq":
             _t2v_cap = ltx_job_canvas_cap("t2v", q.get("key"), q["width"], q["height"])
@@ -14447,10 +14766,11 @@ def _build_ltx_tiers() -> dict[str, dict]:
             # Pro speed-up (ltx-faster, Mac app): measured on M4 Max 64 GB (+ltx25.9):
             # 5s Balanced 138.7 s -> 108.6 s (0.783 warm) & 152 s -> 113 s (0.743 fleet);
             # ~20% faster on 10s (pro_speedup.py).
-            if q["key"] == "standard" and pro_speedup.fast_720_enabled():
+            if (q["key"] == "standard" and pro_speedup.is_over_balanced_canvas(w, h)
+                    and pro_speedup.fast_720_enabled()):
                 # Standard 720p uses the single admission check and its own measured wall times
-                # only (Apple M4 Max, 64 GB, Q8, 1280x704, 121f); never borrow Balanced ratios
-                # and never show an estimate on unmeasured Macs (incl. 96/128 GB) or under pressure.
+                # only (Apple M4 Max, 64 GB, Q8, 1280x704 / 704x1280, 121f); never borrow Balanced
+                # ratios and never show an estimate on unmeasured Macs or under pressure.
                 _std_admit = ltx_standard_720_admit_now(
                     quality="standard", width=w, height=h, frames=frames, fps=24.0,
                     mode="t2v", added_styles=False, character=False, hdr=False,
@@ -14479,7 +14799,9 @@ def _build_ltx_tiers() -> dict[str, dict]:
             # for this Mac's class (pro_speedup.py). Computed from eta_min directly (not gated
             # on fleet_range) so Pro Fast draft always shows its measured faster time.
             _dr = pro_speedup.draft_ratio(pro_speedup.mac_class(low_ram_streaming_enabled()), frames)
-            if _dr and q["key"] == "balanced":
+            if _dr and q["key"] in ("quick", "balanced") or (
+                _dr and q["key"] == "standard" and not pro_speedup.is_over_balanced_canvas(w, h)
+            ):
                 _pdr_min = round(eta_min * _dr, 2)
                 tiers[key]["pro_draft_min"] = _pdr_min
                 tiers[key]["pro_draft_eta"] = _fmt_eta(_pdr_min)
@@ -14538,7 +14860,8 @@ def ltx_standard_720_fits_mac() -> bool:
 
 
 def ltx_standard_720_plan_check(memory_plan: dict | None = None, *, frames: int, mode: str = "i2v",
-                                clamped: bool = False) -> tuple[bool, str]:
+                                clamped: bool = False, width: int | None = None,
+                                height: int | None = None) -> tuple[bool, str]:
     """(ok, rule) for Standard 720p memory admission from the lane's strict raw snapshot.
     Does not read plan_memory_policy's verdict; unknown, zero, missing, or malformed raw
     readings always decline. Swap in use must be a valid number but never declines."""
@@ -14547,24 +14870,38 @@ def ltx_standard_720_plan_check(memory_plan: dict | None = None, *, frames: int,
     if pro_speedup._strict_int(frames, positive=True) is None:
         return False, "frames"
     snap = hostinfo.strict_memory_snapshot()
-    return pro_speedup.standard_strict_snapshot_check(snap)
+    floor = pro_speedup.standard_min_headroom_gb(
+        width if width is not None else 1280,
+        height if height is not None else 704,
+        frames,
+    )
+    return pro_speedup.standard_strict_snapshot_check(snap, min_headroom_gb=floor)
 
 
 def ltx_standard_720_plan_ok(memory_plan: dict | None, *, frames: int, mode: str = "i2v",
-                             clamped: bool = False) -> bool:
+                             clamped: bool = False, width: int | None = None,
+                             height: int | None = None) -> bool:
     """Whether this job's own memory plan is plain resident with full decode and valid headroom."""
-    return ltx_standard_720_plan_check(memory_plan, frames=frames, mode=mode, clamped=clamped)[0]
+    return ltx_standard_720_plan_check(
+        memory_plan, frames=frames, mode=mode, clamped=clamped, width=width, height=height,
+    )[0]
 
 
 def ltx_1080_plan_check(memory_plan: dict | None = None, *, frames: int, mode: str = "i2v",
-                        clamped: bool = False) -> tuple[bool, str]:
-    """(ok, rule) for 1080p memory admission from the strict raw snapshot with 1080p's floor."""
+                        clamped: bool = False, width: int | None = None,
+                        height: int | None = None) -> tuple[bool, str]:
+    """(ok, rule) for 1080p memory admission from the strict raw snapshot with 1080p's scaled floor."""
     if clamped:
         return False, "clamped"
     if pro_speedup._strict_int(frames, positive=True) is None:
         return False, "frames"
     snap = hostinfo.strict_memory_snapshot()
-    return pro_speedup.native_1080_strict_snapshot_check(snap)
+    floor = pro_speedup.native_1080_min_headroom_gb(
+        width if width is not None else pro_speedup.NATIVE_1080_WIDTH,
+        height if height is not None else pro_speedup.NATIVE_1080_HEIGHT,
+        frames,
+    )
+    return pro_speedup.native_1080_strict_snapshot_check(snap, min_headroom_gb=floor)
 
 
 def ltx_standard_720_admit_now(*, quality: str = "standard", width: int = 1280, height: int = 704,
@@ -14661,6 +14998,8 @@ def ltx_standard_720_admit_now(*, quality: str = "standard", width: int = 1280, 
                 return _reply_1080(False, "pro_required", "Pro required", pack=hi_pack)
             if not st.get("offered"):
                 return _reply_1080(False, "not_offered", "not available on this install", pack=hi_pack)
+            if st.get("contract_ok") is False:
+                return _reply_1080(False, "engine_contract", "engine contract mismatch", pack=hi_pack)
             if not st.get("ready"):
                 return _reply_1080(False, "not_ready", "one-time Pro setup not finished", pack=hi_pack)
 
@@ -14678,20 +15017,18 @@ def ltx_standard_720_admit_now(*, quality: str = "standard", width: int = 1280, 
             return _reply_1080(False, "character", "not with characters", pack=hi_pack)
         if hdr:
             return _reply_1080(False, "hdr", "not with HDR", pack=hi_pack)
-        if inspire:
-            return _reply_1080(False, "inspire", "not with Inspire", pack=hi_pack)
         if str(accel or "off").strip().lower() != "off":
             return _reply_1080(False, "accel", "not with acceleration overrides", pack=hi_pack)
         if draft or (schedule_preset or "") not in ("", "default"):
             return _reply_1080(False, "schedule_preset", "not with a speed preset", pack=hi_pack)
         if windows or str(temporal_mode or "native").strip().lower() != "native":
-            return _reply_1080(False, "windows", "native 5-second clips only", pack=hi_pack)
+            return _reply_1080(False, "windows", "native clips up to 10 seconds only", pack=hi_pack)
         if fps_v != pro_speedup.FPS:
             return _reply_1080(False, "fps", "24 fps clips only", pack=hi_pack)
-        if f_i != pro_speedup.NATIVE_1080_FRAMES:
-            return _reply_1080(False, "frames", "1080p 5-second clips only", pack=hi_pack)
-        if (w_i, h_i) != (pro_speedup.NATIVE_1080_WIDTH, pro_speedup.NATIVE_1080_HEIGHT):
-            return _reply_1080(False, "canvas", "1080p 1920x1088 landscape only", pack=hi_pack)
+        if not 0 < f_i <= pro_speedup.NATIVE_1080_MAX_FRAMES:
+            return _reply_1080(False, "frames", "1080p clips up to 10 seconds only", pack=hi_pack)
+        if not pro_speedup.native_1080_canvas_ok(w_i, h_i):
+            return _reply_1080(False, "canvas", "1080p landscape or portrait only", pack=hi_pack)
 
         # Explicit non-resident policy/decode fields on the request always decline.
         pol_s = str(memory_policy or "").strip().lower()
@@ -14706,8 +15043,10 @@ def ltx_standard_720_admit_now(*, quality: str = "standard", width: int = 1280, 
         if not mac_ok:
             return _reply_1080(False, mac_rule, "Mac does not meet the 1080p floor", pack=hi_pack)
 
-        # Strict raw memory snapshot with 1080p's measured 38.0 GiB available floor.
-        plan_ok, plan_rule = ltx_1080_plan_check(memory_plan, frames=f_i, mode=m_s, clamped=clamped)
+        # Strict raw memory snapshot with 1080p's token-scaled available floor.
+        plan_ok, plan_rule = ltx_1080_plan_check(
+            memory_plan, frames=f_i, mode=m_s, clamped=clamped, width=w_i, height=h_i,
+        )
         if not plan_ok:
             return _reply_1080(False, plan_rule, "memory reading did not pass", pack=hi_pack)
 
@@ -14734,7 +15073,8 @@ def ltx_standard_720_admit_now(*, quality: str = "standard", width: int = 1280, 
             "pack": pack, "estimate": estimate, "measured": measured, "selection": sel,
         }
 
-    if not pro_speedup.fast_720_enabled():
+    over_bal = pro_speedup.is_over_balanced_canvas(w_i, h_i)
+    if over_bal and not pro_speedup.fast_720_enabled():
         return _reply(False, "switch_off", "Standard 720p switch is off")
 
     std_pack = ltx_standard_model_pack(model_dir)
@@ -14752,12 +15092,16 @@ def ltx_standard_720_admit_now(*, quality: str = "standard", width: int = 1280, 
                 return _reply(False, "not_offered", "not available on this install", pack=std_pack)
         elif not st.get("offered"):
             return _reply(False, "not_offered", "not available on this install", pack=std_pack)
+    if isinstance(base_status, dict) and base_status.get("contract_ok") is False:
+        return _reply(False, "engine_contract", "engine contract mismatch", pack=std_pack)
+    if isinstance(base_status, dict) and base_status.get("contract_state") in ("unknown", "checking"):
+        return _reply(False, "not_ready", "engine compatibility check not complete", pack=std_pack)
 
     if not pro_speedup.toggle_on("on" if draft else toggle):
         return _reply(False, "toggle_off", "switched off for this render", pack=std_pack)
     if ACTIVE_MODEL_VERSION != "ltx25":
         return _reply(False, "version", "LTX-2.5 only", pack=std_pack)
-    if q_s != "standard":
+    if q_s != "standard" and not (q_s == "balanced" and over_bal):
         return _reply(False, "quality", "Standard quality only", pack=std_pack)
     if m_s not in pro_speedup.MODES:
         return _reply(False, "mode", "text or picture to video only", pack=std_pack)
@@ -14767,27 +15111,28 @@ def ltx_standard_720_admit_now(*, quality: str = "standard", width: int = 1280, 
         return _reply(False, "character", "not with characters", pack=std_pack)
     if hdr:
         return _reply(False, "hdr", "not with HDR", pack=std_pack)
-    if inspire:
-        return _reply(False, "inspire", "not with Inspire", pack=std_pack)
     sched = "" if draft else (schedule_preset or "")
     if sched not in ("", "default"):
         return _reply(False, "schedule_preset", "not with a speed preset", pack=std_pack)
-    if windows or fps_v != pro_speedup.FPS:
-        return _reply(False, "windows" if windows else "fps", "single 24 fps clips only", pack=std_pack)
-    if f_i not in pro_speedup.STANDARD_FRAMES:
-        return _reply(False, "frames", "Standard 5-second clips only", pack=std_pack)
-    if (w_i, h_i) not in pro_speedup.STANDARD_CANVASES:
-        return _reply(False, "canvas", "Standard 1280x704 landscape only", pack=std_pack)
+    if fps_v != pro_speedup.FPS:
+        return _reply(False, "fps", "24 fps clips only", pack=std_pack)
+    if not 0 < f_i <= pro_speedup.STANDARD_MAX_FRAMES:
+        return _reply(False, "frames", "Standard clips up to 10 seconds only", pack=std_pack)
+    if over_bal and not pro_speedup.standard_canvas_ok(w_i, h_i):
+        return _reply(False, "canvas", "Standard 720p canvas only", pack=std_pack)
     if std_pack not in pro_speedup.STANDARD_PACKS:
         return _reply(False, "pack", "the measured Standard pack only", pack=std_pack)
 
-    mac_ok, mac_rule = ltx_standard_720_fits_mac_check()
-    if not mac_ok:
-        return _reply(False, mac_rule, "Mac does not meet the Standard 720p floor", pack=std_pack)
+    if over_bal:
+        mac_ok, mac_rule = ltx_standard_720_fits_mac_check()
+        if not mac_ok:
+            return _reply(False, mac_rule, "Mac does not meet the Standard 720p floor", pack=std_pack)
 
-    plan_ok, plan_rule = ltx_standard_720_plan_check(memory_plan, frames=f_i, mode=m_s, clamped=clamped)
-    if not plan_ok:
-        return _reply(False, plan_rule, "memory plan not plain resident", pack=std_pack)
+        plan_ok, plan_rule = ltx_standard_720_plan_check(
+            memory_plan, frames=f_i, mode=m_s, clamped=clamped, width=w_i, height=h_i,
+        )
+        if not plan_ok:
+            return _reply(False, plan_rule, "memory plan not plain resident", pack=std_pack)
 
     ok, why = pro_speedup.wanted(
         toggle="on" if draft else toggle, version=ACTIVE_MODEL_VERSION,
@@ -14841,8 +15186,8 @@ def ltx_1080_quality_cell(pack: str | None = None) -> dict:
         "pipeline": "distilled",
         "preview_every": 1,
         "preview_meaningful_at": 6,
-        "blurb": "Native 1080p (1920×1088) landscape, 5 seconds.",
-        "note": "Landscape 5 s (Text or Image to Video) on Pro Macs with enough free memory.",
+        "blurb": "Native 1080p (1920x1088 landscape or 1088x1920 portrait), up to 10 seconds.",
+        "note": "Landscape or portrait, up to 10 s (Text or Image to Video) on Pro Macs with enough free memory.",
         "offered": True,
         "aspect": _h3_aspect(w, h),
         "canvas": f"{w}×{h}",
@@ -14851,18 +15196,20 @@ def ltx_1080_quality_cell(pack: str | None = None) -> dict:
 
 
 def ltx_1080_tier_cells(estimate: dict | None = None, *, unavailable_reason: str = "") -> list[dict]:
-    """Tier cells for the gated LTX 1080p size (5 s available; other lengths unavailable).
+    """Tier cells for the gated LTX 1080p size (3s to 10s offered; 20s Quick-only unavailable).
     Shows an estimate ONLY when supplied for the exact measured configuration (M4 Max 64 GB, Q8, 5 s);
     other admitted Macs get no number. Carries no step, stage, or evaluation counts."""
     q = ltx_1080_quality_cell()
     w, h = int(q["width"]), int(q["height"])
-    unavail_5s = str(unavailable_reason or "")
+    unavail_1080 = str(unavailable_reason or "")
     out = []
     for ln in sorted(LTX_LENGTHS.values(), key=lambda x: x["order"]):
         frames = int(ln["frames"])
+        restricted = bool(ln.get("qualities")) or frames > pro_speedup.NATIVE_1080_MAX_FRAMES
+        in_range = not restricted
         is_5s = (frames == pro_speedup.NATIVE_1080_FRAMES)
-        avail_cell = bool(is_5s and not unavail_5s)
-        show_est = bool(avail_cell and isinstance(estimate, dict) and estimate.get("pro_min"))
+        avail_cell = bool(in_range and not unavail_1080)
+        show_est = bool(avail_cell and is_5s and isinstance(estimate, dict) and estimate.get("pro_min"))
         eta_min = estimate["pro_min"] if show_est else None
         eta = (estimate.get("pro_eta") or _fmt_eta(eta_min)) if show_est else ""
         notes = [q["note"]] if q.get("note") else []
@@ -14890,10 +15237,10 @@ def ltx_1080_tier_cells(estimate: dict | None = None, *, unavailable_reason: str
             "blurb": f"{q['blurb']} {ln['blurb']}".strip(),
             "notes": notes,
             "note": " ".join(notes),
-            "offered": bool(is_5s and ln.get("offered")),
+            "offered": bool(in_range and ln.get("offered")),
             "available": avail_cell,
             "unavailable_reason": (
-                unavail_5s if is_5s else "1080p is 5 seconds only. Pick 5s or choose Standard (720p) for other lengths."
+                unavail_1080 if in_range else "1080p supports up to 10 seconds. Pick 3s to 10s or choose Quick for 20s."
             ),
         })
     return out
@@ -15694,6 +16041,72 @@ def ltx_tiers_payload() -> dict:
                     f"Standard and Quick run here; High needs "
                     f"{min_ram_gb_for('allows_q8') or 48} GB or more.")
     _ltx_price_delivered_size_and_time_range(tiers)          # VC-28
+    # Buttons tell the truth (install-all Decision 4): Pro time ONLY when Pro is active
+    # on Mac app AND ltx_speedup is installed + verified (contract_state == "ok") and applies.
+    # Otherwise strip Pro ETA fields on the visible copy so Free users and uninstalled Macs
+    # see normal times and the browser stays dumb.
+    _ltx_pro_ready = False
+    try:
+        if _dist.is_mac_app() and pro_is_active():
+            _ltx_st = ltx_speedup_status()
+            _ltx_pro_ready = bool(_ltx_st.get("ready") and _ltx_st.get("contract_state") == "ok")
+    except Exception:  # noqa: BLE001
+        _ltx_pro_ready = False
+    for t in tiers:
+        for _pk in ("pro_eta_min", "pro_eta", "pro_draft_eta_min", "pro_draft_eta_label"):
+            t.pop(_pk, None)
+        if not _ltx_pro_ready:
+            for _pk in ("pro_speed_min", "pro_speed_eta", "pro_draft_min", "pro_draft_eta"):
+                t.pop(_pk, None)
+            continue
+        _q = str(t.get("quality") or "")
+        _ln = str(t.get("length") or "")
+        _fr = t.get("fleet_range") if isinstance(t.get("fleet_range"), dict) else {}
+        _norm_min = _fr.get("p50_min") if isinstance(_fr.get("p50_min"), (int, float)) and _fr.get("p50_min") > 0 else t.get("eta_min")
+        if _q == "balanced":
+            _pm = _pro_cell_eta_min(
+                engine="ltx", quality=_q, length=_ln, speed="speed", mode="t2v",
+                normal_min=_norm_min, perk_id="ltx-faster",
+            )
+            if _pm is not None:
+                t["pro_eta_min"] = _pm
+                t["pro_eta"] = _fmt_eta(_pm)
+                t["pro_speed_min"] = _pm
+                t["pro_speed_eta"] = _fmt_eta(_pm)
+            if t.get("fast_min") is not None:
+                _dm = _pro_cell_eta_min(
+                    engine="ltx", quality=_q, length=_ln, speed="draft", mode="t2v",
+                    normal_min=_norm_min, perk_id="ltx-fast-draft",
+                )
+                if _dm is not None:
+                    t["pro_draft_eta_min"] = _dm
+                    t["pro_draft_min"] = _dm
+                    t["pro_draft_eta"] = _fmt_eta(_dm)
+        elif _q == "standard" and pro_speedup.fast_720_enabled() and int(t.get("frames") or 0) in pro_speedup.STANDARD_FRAMES:
+            # Prefer this Mac's own Pro receipt; otherwise scale normal estimate by measured ratio.
+            _pm = _lookup_pro_receipt_min("ltx", _q, _ln, "speed", "t2v")
+            if _pm is None:
+                _pm = _pro_cell_eta_min(
+                    engine="ltx", quality=_q, length=_ln, speed="speed", mode="t2v",
+                    normal_min=_norm_min, perk_id="ltx-faster",
+                )
+            if _pm is not None:
+                t["pro_eta_min"] = _pm
+                t["pro_eta"] = _fmt_eta(_pm)
+                t["pro_speed_min"] = _pm
+                t["pro_speed_eta"] = _fmt_eta(_pm)
+            if t.get("fast_min") is not None:
+                _dm = _pro_cell_eta_min(
+                    engine="ltx", quality=_q, length=_ln, speed="draft", mode="t2v",
+                    normal_min=_norm_min, perk_id="ltx-standard",
+                )
+                if _dm is not None:
+                    t["pro_draft_eta_min"] = _dm
+                    t["pro_draft_min"] = _dm
+                    t["pro_draft_eta"] = _fmt_eta(_dm)
+        else:
+            for _pk in ("pro_speed_min", "pro_speed_eta", "pro_draft_min", "pro_draft_eta"):
+                t.pop(_pk, None)
     qualities = [dict(q) for q in sorted(
         LTX_QUALITIES.values(), key=lambda x: x["order"]) if q["offered"]]
     _ltx_price_delivered_quality_canvases(qualities)          # VC-28
@@ -15716,6 +16129,16 @@ def ltx_tiers_payload() -> dict:
                 unavailable_reason=pro_speedup.NATIVE_1080_MEMORY_MSG if _mem_blocked_1080 else "",
             )
             _ltx_price_delivered_size_and_time_range(t1080)
+            if _ltx_pro_ready and _admit_1080["admitted"]:
+                _est1080 = _admit_1080.get("estimate") or {}
+                for _c1080 in t1080:
+                    _pm1080 = _lookup_pro_receipt_min("ltx", "1080p", str(_c1080.get("length") or "5s"), "speed", "i2v")
+                    if (_pm1080 is None and isinstance(_est1080.get("pro_min"), (int, float))
+                            and int(_c1080.get("frames") or 0) == int(pro_speedup.NATIVE_1080_FRAMES)):
+                        _pm1080 = round(float(_est1080["pro_min"]), 2)
+                    if _pm1080 is not None:
+                        _c1080["pro_eta_min"] = _pm1080
+                        _c1080["pro_eta"] = _fmt_eta(_pm1080)
             _ltx_price_delivered_quality_canvases([q1080])
             qualities.append(q1080)
             tiers.extend(t1080)
@@ -18665,8 +19088,16 @@ def h3_tristep_status() -> dict:
     }
 
 
-def _h3_tristep_download_bg(target_dir, push_log, asset: dict | None = None,
-                            opener=None) -> None:
+def _h3_tristep_download_bg(
+    target_dir,
+    push_log,
+    asset: dict | None = None,
+    opener=None,
+    *,
+    chunk_step=None,
+    check_disk=None,
+    on_progress=None,
+) -> bool:
     """Fetch the pinned TriStep adapter into the H3 pack, RESUMABLY.
 
     A `.partial` left by an interrupted fetch is continued with an HTTP Range
@@ -18679,17 +19110,20 @@ def _h3_tristep_download_bg(target_dir, push_log, asset: dict | None = None,
     asset = asset or {"file": H3_TRISTEP_FILE, "url": H3_TRISTEP_URL,
                       "sha256": H3_TRISTEP_SHA256, "bytes": H3_TRISTEP_BYTES}
     opener = opener or _hf_urlopen
+    step_ctx = chunk_step if callable(chunk_step) else contextlib.nullcontext
     total = int(asset["bytes"])
     total_mb = total // (1 << 20)
     target_dir = Path(target_dir)
     target = target_dir / asset["file"]
     tmp = target.with_name(target.name + ".partial")
     try:
+        if callable(check_disk):
+            check_disk()
         target_dir.mkdir(parents=True, exist_ok=True)
         if _h3_real_file(target, 1) and target.stat().st_size == total:
             _set_h3_tristep_dl(status="done", mb=total_mb, total_mb=total_mb,
                                error=None)
-            return
+            return True
         h = hashlib.sha256()
         have = 0
         if tmp.is_file():
@@ -18699,8 +19133,12 @@ def _h3_tristep_download_bg(target_dir, push_log, asset: dict | None = None,
                 have = 0
             else:
                 with open(tmp, "rb") as fh:
-                    for chunk in iter(lambda: fh.read(1 << 20), b""):
-                        h.update(chunk)
+                    while True:
+                        with step_ctx():
+                            chunk = fh.read(1 << 20)
+                            if not chunk:
+                                break
+                            h.update(chunk)
         headers = {"User-Agent": "Phosphene"}
         if have:
             headers["Range"] = f"bytes={have}-"
@@ -18711,6 +19149,8 @@ def _h3_tristep_download_bg(target_dir, push_log, asset: dict | None = None,
                      f"{H3_TRISTEP_REPO} @ {H3_TRISTEP_REVISION[:7]}, "
                      f"{H3_TRISTEP_LICENSE})…")
         written = have
+        if callable(on_progress):
+            on_progress(written, total, packing=False)
         last_log = 0.0
         # A .partial that is already whole (killed between the last byte and
         # the rename) needs no request at all — a Range past the end is a 416.
@@ -18726,12 +19166,17 @@ def _h3_tristep_download_bg(target_dir, push_log, asset: dict | None = None,
                 mode = "wb"
             with open(tmp, mode) as fh:
                 while resp is not None:
-                    chunk = resp.read(1 << 20)
-                    if not chunk:
-                        break
-                    fh.write(chunk)
-                    h.update(chunk)
-                    written += len(chunk)
+                    with step_ctx():
+                        if callable(check_disk):
+                            check_disk()
+                        chunk = resp.read(1 << 20)
+                        if not chunk:
+                            break
+                        fh.write(chunk)
+                        h.update(chunk)
+                        written += len(chunk)
+                    if callable(on_progress):
+                        on_progress(written, total, packing=False)
                     now = time.time()
                     if now - last_log > 2.5:
                         _set_h3_tristep_dl(status="downloading",
@@ -18748,19 +19193,32 @@ def _h3_tristep_download_bg(target_dir, push_log, asset: dict | None = None,
             raise RuntimeError("checksum mismatch (download corrupt) — please retry")
         tmp.replace(target)
         push_log(f"[h3:tristep] adapter installed → {target}")
+        if callable(on_progress):
+            on_progress(total, total, packing=True, pack_bytes=0)
         try:
-            # The runner's per-head copy now, so the first Fast render does
-            # not pay for it; a failure here is retried by that render.
-            h3_lora_for_runner(target, push_log)
+            with step_ctx():
+                if callable(check_disk):
+                    check_disk()
+                # The runner's per-head copy now, so the first Fast render does
+                # not pay for it; a failure here is retried by that render.
+                h3_lora_for_runner(target, push_log)
+            if callable(on_progress):
+                on_progress(total, total, packing=True, pack_bytes=total)
         except Exception as e:  # noqa: BLE001
+            if isinstance(e, (pro_install.DiskSpaceError, pro_install.TransferPausedStop)):
+                raise
             push_log(f"[h3:tristep] qkv re-order deferred to the first render: {e}")
         _set_h3_tristep_dl(status="done", mb=total_mb, total_mb=total_mb,
                            error=None)
+        return True
     except Exception as e:  # noqa: BLE001
         # The .partial stays (unless it was corrupt): the next press resumes.
         _set_h3_tristep_dl(status="error", mb=0, total_mb=total_mb,
                            error=str(e)[:200])
         push_log(f"[h3:tristep] FAILED: {e}")
+        if isinstance(e, (pro_install.DiskSpaceError, pro_install.TransferPausedStop)):
+            raise
+        return False
 
 
 def _h3_install_tristep(push_log, download_fn=None) -> dict:
@@ -18953,7 +19411,7 @@ _h3_flex_turbo_dl_state: dict = {"status": "idle", "mb": 0, "total_mb": 0, "erro
 # ---- Hailuo H3 fast drafts: Fast draft and Ultra-fast draft (h3_drafts.py) ---------------
 # Moved from Pro to Free in 5.1. The pinned recipe (files, revision, checksums, step count)
 # lives in h3_drafts.PINNED_SPEC; both Free and Pro run them on Macs with 36 GB or more.
-H3_PRO_DRAFT_LENGTH_REASON = "Fast draft and Ultra-fast draft make clips up to 5 seconds. Pick 3s or 5s."
+H3_PRO_DRAFT_LENGTH_REASON = "Fast draft and Ultra-fast draft support 3s, 5s, 10s, 15s and 10s single pass."
 
 
 def _h3_drafts_raw_spec() -> dict | None:
@@ -18988,7 +19446,7 @@ def h3_drafts_ram_reason(floor: float) -> str:
 
 def h3_drafts_gate(cell: dict) -> tuple[bool, str, str]:
     """(ok, reason, code) for an H3 fast draft cell. code: length | ram."""
-    if str(cell.get("length") or "") not in H3_PRO_DRAFT_LENGTHS or cell.get("dense"):
+    if str(cell.get("length") or "") not in H3_PRO_DRAFT_LENGTHS:
         return (False, H3_PRO_DRAFT_LENGTH_REASON, "length")
     spec = h3_drafts_spec()
     if spec is None:
@@ -19059,7 +19517,7 @@ def h3_flex_turbo_status() -> dict:
                    else "not_downloaded" if not downloaded else "ok"),
         "steps": spec.get("steps"),
         "forwards": spec.get("forwards"),
-        "modes": list(H3_FLEX_MODES),
+        "modes": list(H3_FLEX_TURBO_MODES),
         "download_gb": H3_FLEX_TURBO_DOWNLOAD_GB,
         "disk_need_gb": H3_FLEX_TURBO_DISK_NEED_GB,
         "repo": spec.get("repo"),
@@ -19076,9 +19534,18 @@ def h3_flex_turbo_status() -> dict:
     }
 
 
-def _h3_flex_turbo_fetch_bg(target_dir, push_log, opener=None) -> None:
+def _h3_flex_turbo_fetch_bg(
+    target_dir,
+    push_log,
+    opener=None,
+    *,
+    chunk_step=None,
+    check_disk=None,
+    on_progress=None,
+) -> bool:
     """Download the published file at the pinned revision (resumable .part),
     verify size + sha256, then rename into place. Never re-hosted, never rebuilt."""
+    import contextlib
     import hashlib
     import urllib.request
     target_dir = Path(target_dir)
@@ -19087,34 +19554,61 @@ def _h3_flex_turbo_fetch_bg(target_dir, push_log, opener=None) -> None:
     file_name, want_sha, url = str(spec["file"]), str(spec["sha256"]), str(spec["url"])
     part = target_dir / (file_name + ".part")
     total_mb = want_bytes // (1 << 20)
+    step_ctx = chunk_step if callable(chunk_step) else contextlib.nullcontext
     try:
+        if callable(check_disk):
+            check_disk()
+        target_dir.mkdir(parents=True, exist_ok=True)
         push_log(f"[h3:flex-turbo] fetching {spec['source_file']} from {spec['repo']} @ "
                  f"{str(spec['revision'])[:7]} (~{total_mb} MB, {H3_FLEX_LICENSE})")
         have = part.stat().st_size if part.exists() else 0
         if have > want_bytes:
             part.unlink()
             have = 0
+        if callable(on_progress):
+            on_progress(have, want_bytes, packing=False)
         if have < want_bytes:
-            req = urllib.request.Request(url, headers={"User-Agent": "Phosphene"})
-            if have:
-                req.add_header("Range", f"bytes={have}-")
-            with (opener or _hf_urlopen)(req, timeout=60) as r, open(part, "ab" if have and getattr(r, "status", 200) == 206 else "wb") as fh:
+            with step_ctx():
+                if callable(check_disk):
+                    check_disk()
+                req = urllib.request.Request(url, headers={"User-Agent": "Phosphene"})
+                if have:
+                    req.add_header("Range", f"bytes={have}-")
+                r = (opener or _hf_urlopen)(req, timeout=60)
+            with r, open(part, "ab" if have and getattr(r, "status", 200) == 206 else "wb") as fh:
                 if not (have and getattr(r, "status", 200) == 206):
                     have = 0
                 while True:
-                    b = r.read(1 << 20)
-                    if not b:
-                        break
-                    fh.write(b)
-                    have += len(b)
+                    with step_ctx():
+                        if callable(check_disk):
+                            check_disk()
+                        b = r.read(1 << 20)
+                        if not b:
+                            break
+                        fh.write(b)
+                        have += len(b)
                     with _h3_flex_turbo_dl_lock:
                         _h3_flex_turbo_dl_state.update(status="downloading", mb=have >> 20, total_mb=total_mb, error=None)
+                    if callable(on_progress):
+                        on_progress(have, want_bytes, packing=False)
         if part.stat().st_size != want_bytes:
             raise RuntimeError(f"download stopped at {part.stat().st_size} of {want_bytes} bytes")
         h = hashlib.sha256()
+        hashed = 0
+        if callable(on_progress):
+            on_progress(want_bytes, want_bytes, packing=True, pack_bytes=0)
         with open(part, "rb") as fh:
-            for b in iter(lambda: fh.read(1 << 22), b""):
-                h.update(b)
+            while True:
+                with step_ctx():
+                    if callable(check_disk):
+                        check_disk()
+                    b = fh.read(1 << 22)
+                    if not b:
+                        break
+                    h.update(b)
+                    hashed += len(b)
+                if callable(on_progress):
+                    on_progress(want_bytes, want_bytes, packing=True, pack_bytes=hashed)
         if h.hexdigest() != want_sha:
             part.unlink()
             raise RuntimeError("the downloaded file does not match its checksum - try again")
@@ -19123,11 +19617,15 @@ def _h3_flex_turbo_fetch_bg(target_dir, push_log, opener=None) -> None:
         with _h3_flex_turbo_dl_lock:
             _h3_flex_turbo_dl_state.clear()
             _h3_flex_turbo_dl_state.update(status="done", mb=total_mb, total_mb=total_mb, error=None)
+        return True
     except Exception as e:  # noqa: BLE001
         with _h3_flex_turbo_dl_lock:
             _h3_flex_turbo_dl_state.clear()
             _h3_flex_turbo_dl_state.update(status="error", mb=0, total_mb=total_mb, error=str(e)[:200])
         push_log(f"[h3:flex-turbo] FAILED: {e}")
+        if isinstance(e, (pro_install.DiskSpaceError, pro_install.TransferPausedStop)):
+            raise
+        return False
 
 
 def _h3_install_flex_turbo(push_log, fetch_fn=None) -> dict:
@@ -19578,6 +20076,8 @@ def resolve_h3_fast_hd(
     flex: bool = False,
     flex_turbo: bool = False,
     h3_steps: int = 0,
+    user_loras: list[str] | None = None,
+    low_memory: str | None = None,
     fast_hd_want: bool | None = None,
     fast_hd_queued: bool | None = None,
     at_queue: bool = False,
@@ -19626,6 +20126,8 @@ def resolve_h3_fast_hd(
         "flex": bool(flex),
         "flex_turbo": bool(flex_turbo),
         "h3_steps": int(h3_steps or 0),
+        "user_loras": list(user_loras or ()),
+        "low_memory": str(low_memory or ""),
         "profile_want": fast_hd_want,
         "profile_queued": fast_hd_queued,
         "at_queue": bool(at_queue),
@@ -19735,6 +20237,7 @@ def h3_fast_hd_status() -> dict:
         "pro_active": bool(pro),
         "supported": bool(supported),
         "profile": H3_PRO_PROFILE_ID,
+        "modes": list((pst or {}).get("modes") or H3_FAST_HD_MODES),
         "qualities": list((pst or {}).get("qualities") or H3_FAST_HD_QUALITIES),
         "lengths": list((pst or {}).get("lengths") or H3_FAST_HD_LENGTHS),
         "available": available,
@@ -19754,63 +20257,161 @@ def h3_fast_hd_status() -> dict:
     }
 
 
-def _h3_fast_hd_fetch_bg(models_root, push_log, runner=None, *, total_mb: int = 0) -> None:
-    """Run the sealed Pro component worker (pro_h3_p1 install) with neutral logs and error codes."""
+def _h3_profile_install_sync(
+    profile_id: str,
+    models_root,
+    push_log,
+    runner=None,
+    *,
+    total_bytes: int = 0,
+    coordinator=None,
+    check_disk=None,
+    on_progress=None,
+    auto: bool = False,
+) -> dict:
+    """Run the sealed Pro component worker (pro_h3_p1 install) synchronously with render
+    pause/resume coordination, continuous disk-reserve checks, and neutral error codes."""
+    pid = str(profile_id or H3_PRO_PROFILE_ID).strip()
+    total_mb = max(0, int(total_bytes) // (1 << 20))
     worker = _h3_profile_worker()
     if not h3_fast_hd_allowed() or worker is None:
-        _set_h3_fast_hd_dl(status="error", mb=0, total_mb=total_mb, error_code="pro_setup")
-        push_log(f"[h3:{H3_PRO_PROFILE_ID}] setup unavailable (code=pro_setup)")
-        return
+        if pid == H3_PRO_PROFILE_ID:
+            _set_h3_fast_hd_dl(status="error", mb=0, total_mb=total_mb, error_code="pro_setup")
+        push_log(f"[h3:{pid}] setup unavailable (code=pro_setup)")
+        return {"ok": False, "code": "pro_setup", "error": "pro_setup"}
     cmd = [
         sys.executable, "-c", _H3_PROFILE_BOOT,
         str(worker.parent),
         "install",
-        "--profile", H3_PRO_PROFILE_ID,
+        "--profile", pid,
         "--models-root", str(models_root),
         "--licence-state", str(STATE_DIR),
         "--studio-root", str(ROOT),
     ]
+    if auto:
+        cmd += ["--output-dir", str(OUTPUT), "--auto"]
     env = _h3_v13_fetch_env()
     existing_pp = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = str(ROOT) + (os.pathsep + existing_pp if existing_pp else "")
     err_code = "install_failed"
+    proc = None
+    disk_failed = threading.Event()
+    stop_watch = threading.Event()
     try:
-        push_log(f"[h3:{H3_PRO_PROFILE_ID}] starting component setup")
-        proc = (runner or subprocess.Popen)(
-            cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-            errors="replace", env=env)
+        if callable(check_disk):
+            check_disk()
+        push_log(f"[h3:{pid}] starting component setup")
+        popen_kw = dict(stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                        errors="replace", env=env)
+        if runner is None:
+            popen_kw["start_new_session"] = True
+        proc = (runner or subprocess.Popen)(cmd, **popen_kw)
+        if coordinator is not None:
+            coordinator.register_subproc(pid, proc)
+
+        def _watch_disk() -> None:
+            while not stop_watch.wait(timeout=0.5):
+                if callable(check_disk):
+                    try:
+                        check_disk()
+                    except pro_install.DiskSpaceError:
+                        disk_failed.set()
+                        if coordinator is not None:
+                            coordinator.terminate_subproc(pid)
+                        else:
+                            pro_install._signal_proc(proc, signal.SIGTERM)
+                        return
+
+        if callable(check_disk):
+            threading.Thread(target=_watch_disk, daemon=True, name=f"pro-disk-{pid}").start()
+
+        eff_total = max(int(total_bytes), total_mb * (1 << 20))
+        if callable(on_progress):
+            on_progress(0, eff_total, packing=False)
         for line in proc.stdout:
+            if disk_failed.is_set():
+                raise pro_install.DiskSpaceError("disk space dropped below reserve")
+            if callable(check_disk):
+                try:
+                    check_disk()
+                except pro_install.DiskSpaceError:
+                    disk_failed.set()
+                    if coordinator is not None:
+                        coordinator.terminate_subproc(pid)
+                    else:
+                        pro_install._signal_proc(proc, signal.SIGTERM)
+                    raise
             line = line.rstrip()
             if line.startswith("PROGRESS "):
                 parts = line.split()
                 try:
                     done = int(parts[1])
-                    tot = int(parts[2]) if len(parts) > 2 else total_mb * (1 << 20)
+                    tot = int(parts[2]) if len(parts) > 2 else eff_total
                 except (IndexError, ValueError):
                     continue
-                _set_h3_fast_hd_dl(status="downloading", mb=done // (1 << 20),
-                                   total_mb=max(total_mb, tot // (1 << 20)), error_code=None)
+                eff_total = max(eff_total, tot)
+                if pid == H3_PRO_PROFILE_ID:
+                    _set_h3_fast_hd_dl(status="downloading", mb=done // (1 << 20),
+                                       total_mb=max(total_mb, eff_total // (1 << 20)), error_code=None)
+                if callable(on_progress):
+                    on_progress(done, eff_total, packing=False)
             elif line == "STAGE preparing":
-                _set_h3_fast_hd_dl(status="preparing", mb=total_mb, total_mb=total_mb, error_code=None)
-                push_log(f"[h3:{H3_PRO_PROFILE_ID}] preparing component")
+                if pid == H3_PRO_PROFILE_ID:
+                    _set_h3_fast_hd_dl(status="preparing", mb=max(total_mb, eff_total // (1 << 20)),
+                                       total_mb=max(total_mb, eff_total // (1 << 20)), error_code=None)
+                if callable(on_progress):
+                    on_progress(eff_total, eff_total, packing=True, pack_bytes=0)
+                push_log(f"[h3:{pid}] preparing component")
             elif line == "STAGE ready":
-                push_log(f"[h3:{H3_PRO_PROFILE_ID}] component ready")
+                if callable(on_progress):
+                    on_progress(eff_total, eff_total, packing=True, pack_bytes=eff_total)
+                push_log(f"[h3:{pid}] component ready")
             elif line.startswith("H3_P1_ERR "):
                 parts = line.split()
                 err_code = parts[1] if len(parts) > 1 else "install_failed"
         rc = proc.wait()
+        if disk_failed.is_set():
+            raise pro_install.DiskSpaceError("disk space dropped below reserve")
         if rc != 0:
             if rc == _H3_PROFILE_REFUSED_RC:
                 err_code = "pro_required"
             elif rc == 2:
                 err_code = "licence_required"
-            _set_h3_fast_hd_dl(status="error", mb=0, total_mb=total_mb, error_code=err_code)
-            push_log(f"[h3:{H3_PRO_PROFILE_ID}] setup failed (code={err_code})")
-            return
-        _set_h3_fast_hd_dl(status="done", mb=total_mb, total_mb=total_mb, error_code=None)
+            if pid == H3_PRO_PROFILE_ID:
+                _set_h3_fast_hd_dl(status="error", mb=0, total_mb=total_mb, error_code=err_code)
+            push_log(f"[h3:{pid}] setup failed (code={err_code})")
+            return {"ok": False, "code": err_code, "disk_full": err_code == "disk_full", "error": err_code}
+        if pid == H3_PRO_PROFILE_ID:
+            _set_h3_fast_hd_dl(status="done", mb=max(total_mb, eff_total // (1 << 20)),
+                               total_mb=max(total_mb, eff_total // (1 << 20)), error_code=None)
+        h3_status_invalidate()
+        return {"ok": True, "code": "ok"}
+    except pro_install.DiskSpaceError:
+        if pid == H3_PRO_PROFILE_ID:
+            _set_h3_fast_hd_dl(status="error", mb=0, total_mb=total_mb, error_code="disk_full")
+        push_log(f"[h3:{pid}] setup paused: waiting for disk space")
+        raise
     except Exception:  # noqa: BLE001
-        _set_h3_fast_hd_dl(status="error", mb=0, total_mb=total_mb, error_code=err_code)
-        push_log(f"[h3:{H3_PRO_PROFILE_ID}] setup failed (code={err_code})")
+        if pid == H3_PRO_PROFILE_ID:
+            _set_h3_fast_hd_dl(status="error", mb=0, total_mb=total_mb, error_code=err_code)
+        push_log(f"[h3:{pid}] setup failed (code={err_code})")
+        return {"ok": False, "code": err_code, "error": err_code}
+    finally:
+        stop_watch.set()
+        if coordinator is not None and proc is not None:
+            coordinator.unregister_subproc(pid, proc)
+
+
+def _h3_fast_hd_fetch_bg(models_root, push_log, runner=None, *, total_mb: int = 0) -> None:
+    """Run the sealed Pro component worker (pro_h3_p1 install) with neutral logs and error codes."""
+    _h3_profile_install_sync(
+        H3_PRO_PROFILE_ID,
+        models_root,
+        push_log,
+        runner=runner,
+        total_bytes=int(total_mb) * (1 << 20),
+        coordinator=PRO_PREP_COORDINATOR,
+    )
 
 
 def _h3_install_fast_hd(push_log, fetch_fn=None) -> dict:
@@ -22127,7 +22728,15 @@ def h3_v13_status() -> dict:
     }
 
 
-def _h3_v13_fetch_bg(target_dir, push_log, runner=None) -> None:
+def _h3_v13_fetch_bg(
+    target_dir,
+    push_log,
+    runner=None,
+    *,
+    coordinator=None,
+    check_disk=None,
+    on_progress=None,
+) -> bool:
     """Run scripts/fetch_h3_v13.py (download from LightX2V's repo, verify,
     re-lay out, verify, rename). The script owns every digest and the
     resume; this only relays its progress. Standard library only, so the
@@ -22135,14 +22744,30 @@ def _h3_v13_fetch_bg(target_dir, push_log, runner=None) -> None:
     total_mb = H3_V13_SOURCE_BYTES // (1 << 20)
     cmd = [sys.executable, str(ROOT / "scripts" / "fetch_h3_v13.py"),
            "--dir", str(target_dir)]
+    proc = None
     try:
+        if callable(check_disk):
+            check_disk()
         push_log(f"[h3:v13] fetching {H3_V13_SOURCE_FILE} from {H3_V13_REPO} @ "
                  f"{H3_V13_SOURCE_REVISION[:7]} (~{total_mb} MB, {H3_V13_LICENSE})")
-        proc = (runner or subprocess.Popen)(
-            cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-            errors="replace", env=_h3_v13_fetch_env())
+        popen_kw = dict(stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                        errors="replace", env=_h3_v13_fetch_env())
+        if runner is None:
+            popen_kw["start_new_session"] = True
+        proc = (runner or subprocess.Popen)(cmd, **popen_kw)
+        if coordinator is not None:
+            coordinator.register_subproc("h3_v13", proc)
         tail: list[str] = []
         for line in proc.stdout:
+            if callable(check_disk):
+                try:
+                    check_disk()
+                except pro_install.DiskSpaceError:
+                    if coordinator is not None:
+                        coordinator.terminate_subproc("h3_v13")
+                    else:
+                        pro_install._signal_proc(proc, signal.SIGTERM)
+                    raise
             line = line.rstrip()
             if line.startswith("PROGRESS "):
                 try:
@@ -22151,10 +22776,14 @@ def _h3_v13_fetch_bg(target_dir, push_log, runner=None) -> None:
                     continue
                 _set_h3_v13_dl(status="downloading", mb=done // (1 << 20),
                                total_mb=total_mb, error=None)
+                if callable(on_progress):
+                    on_progress(done, H3_V13_SOURCE_BYTES, packing=False)
                 continue
             if line.startswith("building "):
                 _set_h3_v13_dl(status="building", mb=total_mb, total_mb=total_mb,
                                error=None)
+                if callable(on_progress):
+                    on_progress(H3_V13_SOURCE_BYTES, H3_V13_SOURCE_BYTES, packing=True, pack_bytes=0)
             if line:
                 tail = (tail + [line])[-4:]
                 push_log(f"[h3:v13] {line}")
@@ -22163,9 +22792,16 @@ def _h3_v13_fetch_bg(target_dir, push_log, runner=None) -> None:
             raise RuntimeError(" / ".join(tail[-2:]) or f"exit {rc}")
         push_log(f"[h3:v13] adapter installed -> {Path(target_dir) / H3_V13_FILE}")
         _set_h3_v13_dl(status="done", mb=total_mb, total_mb=total_mb, error=None)
+        return True
     except Exception as e:  # noqa: BLE001
         _set_h3_v13_dl(status="error", mb=0, total_mb=total_mb, error=str(e)[:200])
         push_log(f"[h3:v13] FAILED: {e}")
+        if isinstance(e, (pro_install.DiskSpaceError, pro_install.TransferPausedStop)):
+            raise
+        return False
+    finally:
+        if coordinator is not None and proc is not None:
+            coordinator.unregister_subproc("h3_v13", proc)
 
 
 def _h3_v13_fetch_env() -> dict:
@@ -23916,6 +24552,28 @@ def h3_visible_tiers() -> list[dict]:
     # would drift the first time either sentence is edited.
     per_window = h3_supports_chain_prompts()
     _fh_sw = h3_fast_hd_switch_on()
+    # Buttons tell the truth (install-all Decision 4): stamp Pro button ETAs ONLY when
+    # Pro is active on Mac app AND the corresponding Pro speed-up file is installed + fits.
+    _pro_mac = False
+    _hp1_ready = False
+    _hp3_ready = False
+    _v13_pro_ready = False
+    try:
+        _pro_mac = bool(_dist.is_mac_app() and pro_is_active())
+        if _pro_mac:
+            if _fh_sw:
+                _c_hp1 = _pro_install_check_lane("hp1")
+                _hp1_ready = bool(_c_hp1.get("can_use") and _c_hp1.get("installed") and _h3_profile_worker() is not None)
+                _c_hp3 = _pro_install_check_lane("hp3")
+                _c_ft = _pro_install_check_lane("h3_flex_turbo")
+                _hp3_ready = bool(
+                    _c_hp3.get("can_use") and _c_hp3.get("installed")
+                    and _c_ft.get("installed") and _h3_profile_worker() is not None
+                )
+            _c_v13 = _pro_install_check_lane("h3_v13")
+            _v13_pro_ready = bool(_c_v13.get("can_use") and _c_v13.get("installed"))
+    except Exception:  # noqa: BLE001
+        _hp1_ready = _hp3_ready = _v13_pro_ready = False
     for t in H3_TIERS.values():
         _offered_720 = (_fh_sw and t.get("quality") == "high_720p"
                         and bool(H3_LENGTHS[t["length"]].get("offered")))
@@ -23923,8 +24581,28 @@ def h3_visible_tiers() -> list[dict]:
             continue
         ok, reason = h3_cell_gate(t)
         t = dict(t)
+        # Clear dynamic Pro ETA fields on the visible copy; re-attach below only when earned.
+        for _pk in (
+            "pro_eta_min", "pro_eta", "pro_eta_min_i2v", "pro_eta_i2v", "pro_eta_lane",
+            "pro_flex_turbo_min", "pro_flex_turbo_eta",
+            "pro_best_min_i2v", "pro_best_eta_i2v",
+        ):
+            t.pop(_pk, None)
+        if _pro_mac and not _v13_pro_ready:
+            t.pop("v13_min_i2v_pro", None)
+            t.pop("v13_eta_i2v_pro", None)
         if _offered_720:
             t["offered"] = True
+        if t.get("quality") == "high_720p" and _fh_sw and not pro_is_active():
+            _ok720_ram, _ = h3_fast_hd_fits_ram(quality="high_720p")
+            if _ok720_ram:
+                ok = False
+                reason = (
+                    "Hailuo H3 High 720p (1280x704) is part of Phosphene Pro "
+                    "(5 s clips on Macs with 48 GB or more)."
+                )
+                t["pro_required"] = True
+                t["unavailable_code"] = "pro_required"
         t["available"] = ok
         t["unavailable_reason"] = reason
         # Lets the page show this one reason in the user's language.
@@ -23938,7 +24616,7 @@ def h3_visible_tiers() -> list[dict]:
             t["unavailable_code"] = H3_NATIVE_RAM_CODE
             t["unavailable_gb"] = int(round(SYSTEM_RAM_GB))
         if t.get("pro_draft"):
-            # Included in Free (36 GB+ floor, 3s/5s length): without the add-on file on disk
+            # Included in Free (36 GB+ floor, all H3 lengths): without the add-on file on disk
             # the chip itself is a download offer stating the size.
             _ok, _why, _code = h3_drafts_gate(t)
             t["pro_required"] = False
@@ -23961,6 +24639,62 @@ def h3_visible_tiers() -> list[dict]:
                           if n == H3_TIER_CHAIN_NOTE else n
                           for n in (t.get("notes") or [])]
             t["note"] = " ".join(t["notes"])
+        # Dynamic Pro button times (server-owned so JS stays dumb).
+        if ok and _pro_mac:
+            _q = str(t.get("quality") or "")
+            _ln = str(t.get("length") or "")
+            if _hp1_ready and h3_cell_takes_fast_hd(t):
+                if t.get("tristep_min") is not None:
+                    _norm_t2v = float(t["tristep_min"])
+                    _norm_i2v = float(t.get("tristep_min_i2v") if t.get("tristep_min_i2v") is not None else _norm_t2v)
+                    _pm_t2v = _pro_cell_eta_min(
+                        engine="h3", quality=_q, length=_ln, speed="fast", mode="t2v",
+                        normal_min=_norm_t2v, perk_id="h3-p1",
+                    )
+                    _pm_i2v = _pro_cell_eta_min(
+                        engine="h3", quality=_q, length=_ln, speed="fast", mode="i2v",
+                        normal_min=_norm_i2v, perk_id="h3-p1",
+                    )
+                elif _q == "high_720p":
+                    # High 720p runs exclusively via hp1 when installed; use this Mac's own receipt
+                    # first, otherwise scale the measured M4 Max h3-720p time (538 s) to this Mac.
+                    # The measured time is one 5 s window. 10 s and 15 s are chained 5 s windows
+                    # (same per-window work), so they scale by window count; 3 s has no measured
+                    # anchor yet and stays unpriced unless this Mac has its own receipt.
+                    _p720_s = float((pro_perks.rows("h3-720p") or {}).get("pro_s") or 538.0)
+                    _p720_win = {"5s": 1, "10s": 2, "15s": 3}.get(_ln)
+                    _p720_est = (round((_p720_s / 60.0) * _hw_speed_factor("h3") * _p720_win, 2)
+                                 if _p720_win else None)
+                    _pm_t2v = _lookup_pro_receipt_min("h3", _q, _ln, "fast", "t2v") or _p720_est
+                    _pm_i2v = _lookup_pro_receipt_min("h3", _q, _ln, "fast", "i2v") or _p720_est
+                else:
+                    _pm_t2v = _pm_i2v = None
+                if _pm_t2v is not None:
+                    t["pro_eta_min"] = _pm_t2v
+                    t["pro_eta"] = _fmt_eta(_pm_t2v)
+                    t["pro_eta_lane"] = "hp1"
+                if _pm_i2v is not None:
+                    t["pro_eta_min_i2v"] = _pm_i2v
+                    t["pro_eta_i2v"] = _fmt_eta(_pm_i2v)
+                    t["pro_eta_lane"] = "hp1"
+            if _hp3_ready and _q == "high" and _ln == "5s" and not t.get("fast_hd") and not t.get("pro_draft") and t.get("flex_turbo_min") is not None:
+                _ft_pro = _pro_cell_eta_min(
+                    engine="h3", quality=_q, length=_ln, speed="flex_turbo", mode="t2v",
+                    normal_min=float(t["flex_turbo_min"]), perk_id="h3-flex-turbo-high",
+                )
+                if _ft_pro is not None:
+                    t["pro_flex_turbo_min"] = _ft_pro
+                    t["pro_flex_turbo_eta"] = _fmt_eta(_ft_pro)
+            if _v13_pro_ready and _q == "high" and _ln == "5s" and not t.get("fast_hd") and not t.get("pro_draft") and t.get("v13_min_i2v") is not None:
+                _v13_pro = _pro_cell_eta_min(
+                    engine="h3", quality=_q, length=_ln, speed="best", mode="i2v",
+                    normal_min=float(t["v13_min_i2v"]), perk_id="h3-faster",
+                )
+                if _v13_pro is not None:
+                    t["pro_best_min_i2v"] = _v13_pro
+                    t["pro_best_eta_i2v"] = _fmt_eta(_v13_pro)
+                    t["v13_min_i2v_pro"] = _v13_pro
+                    t["v13_eta_i2v_pro"] = _fmt_eta(_v13_pro)
         out.append(t)
     return out
 
@@ -24010,10 +24744,11 @@ def h3_status() -> dict:
     """Compact H3 snapshot for /status + the page bootstrap (3 s memo, keyed on fast-hd switch)."""
     global _H3_STATUS_CACHE
     _fh_sw = h3_fast_hd_switch_on()
+    _cache_key = (_fh_sw, pro_is_active())
     _entry = _H3_STATUS_CACHE
     _ts, _cached = _entry[0], _entry[1]
     _cached_sw = _entry[2] if len(_entry) > 2 else None
-    if _cached is not None and _cached_sw is _fh_sw and time.time() - _ts < 3.0:
+    if _cached is not None and _cached_sw == _cache_key and time.time() - _ts < 3.0:
         return _cached
     paths = h3_paths()
     verdict = h3_ram_verdict()
@@ -24180,7 +24915,7 @@ def h3_status() -> dict:
                        {"available": False, "supported": False, "downloaded": False, "pro": False,
                         "reason": "h3_" + paths["reason"],
                         "steps": H3_FLEX_TURBO_SPEC["steps"], "forwards": H3_FLEX_TURBO_SPEC["forwards"],
-                        "modes": list(H3_FLEX_MODES), "download_gb": H3_FLEX_TURBO_DOWNLOAD_GB,
+                        "modes": list(H3_FLEX_TURBO_MODES), "download_gb": H3_FLEX_TURBO_DOWNLOAD_GB,
                         "disk_need_gb": H3_FLEX_TURBO_DISK_NEED_GB, "repo": H3_FLEX_TURBO_SPEC["repo"],
                         "license": H3_FLEX_LICENSE, "name": H3_FLEX_TURBO_NAME,
                         "label": H3_FLEX_TURBO_LABEL, "credit": H3_FLEX_TURBO_CREDIT,
@@ -24304,6 +25039,9 @@ def h3_status() -> dict:
     if _fh_sw:
         result["pro_profile"] = (h3_fast_hd_status() if available else
                                  {"enabled": True, "profile": H3_PRO_PROFILE_ID,
+                                  "modes": list(H3_FAST_HD_MODES),
+                                  "qualities": list(H3_FAST_HD_QUALITIES),
+                                  "lengths": list(H3_FAST_HD_LENGTHS),
                                   "available": False, "available_720p": False,
                                   "installed": False,
                                   "ram_ok": h3_fast_hd_fits_ram(quality="high")[0],
@@ -24384,7 +25122,7 @@ def h3_status() -> dict:
                            "root": "", "models": ""})
     else:
         result["preparing"] = False
-    _H3_STATUS_CACHE = (time.time(), result, _fh_sw)
+    _H3_STATUS_CACHE = (time.time(), result, _cache_key)
     return result
 
 
@@ -25441,6 +26179,7 @@ def music_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
     sleep = sleep or time.sleep
     clock = clock or time.monotonic
     t0 = clock()
+    waited = False
     try:
         while True:
             if job is not None and job.get("cancel_requested"):
@@ -25449,7 +26188,10 @@ def music_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
             if check["verdict"] == "cannot":
                 raise RenderRefused("music_ram", "This song needs a Mac with at least 16 GB of memory.")
             if check["verdict"] != "busy":
+                if waited:
+                    _clear_render_start_memory(job)
                 return  # Older runners and unavailable probes keep the existing guard.
+            waited = True
             apps = memory_top_apps()
             need, free = check["need_gib"], check["free_gib"]
             detail = f"this song needs about {need:.0f} GB and {free:.1f} GB is free. "
@@ -25542,6 +26284,7 @@ def run_music_job_inner(job: dict) -> None:
         music_memory_hold(job, cmd, child_env)
         if job.get("cancel_requested"):
             raise JobStopped("Music stopped")
+        _stamp_render_start_memory(job)
         t0 = time.time()
         proc = subprocess.Popen(cmd, cwd=str(MUSIC_ROOT), env=child_env,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -25954,6 +26697,7 @@ def run_speech_job_inner(job: dict) -> None:
         cmd = speech_engine.argv(paths["python"], SPEECH_RUNNER, SPEECH_MODELS, p, text_file,
                                  Path(ref) if ref else None, output)
         job["command"] = shlex.join(cmd)
+        _stamp_render_start_memory(job)
         t0 = time.time()
         est = speech_estimate(p["speech_text"], p.get("speech_speed") or 1.0)
         proc = subprocess.Popen(cmd, cwd=str(ROOT),
@@ -26957,6 +27701,16 @@ def _analytics_clean_props(props: dict) -> dict:
             if _cleaned is not None:
                 out[k] = _cleaned
             continue
+        if k == "render_start_available_gib":
+            _r_gib = m5_receipts.finite_gib(val, allow_zero=True)
+            out[k] = round(_r_gib, 1) if _r_gib is not None else None
+            continue
+        if k == "render_start_memory_pressure_level":
+            out[k] = val if isinstance(val, str) and val in _RENDER_START_PRESSURE_LEVELS else None
+            continue
+        if k == "render_start_memory_source":
+            out[k] = val if isinstance(val, str) and val in _RENDER_START_MEMORY_SOURCES else None
+            continue
         if k == "pro_profile":
             if isinstance(val, str) and val in _ANALYTICS_PRO_PROFILES:
                 out[k] = val
@@ -26969,6 +27723,16 @@ def _analytics_clean_props(props: dict) -> dict:
         if k in ("pro_speedup", "pro_fast_draft"):
             if isinstance(val, bool):
                 out[k] = val
+            continue
+        if k == "pro_speedup_skip_reason":
+            _cleaned_sr = pro_speedup.clean_skip_reason(val)
+            if _cleaned_sr is not None:
+                out[k] = _cleaned_sr
+            continue
+        if k == "pro_install_state":
+            _cleaned_pis = pro_install.clean_install_state_map(val)
+            if _cleaned_pis is not None:
+                out[k] = _cleaned_pis
             continue
         if isinstance(val, bool) or isinstance(val, int) or isinstance(val, float):
             out[k] = val
@@ -28860,7 +29624,7 @@ def _analytics_boot_events() -> None:
         if _prev_ver != running_version():
             _settings_set_internal(analytics_last_version=running_version())
         _analytics_setup_sources()
-        _analytics_capture("app_boot", {
+        _boot_props = {
             "version": running_version(),
             "os_version": _analytics_os_version(),
             "chip_family": _analytics_chip_family(),
@@ -28875,7 +29639,12 @@ def _analytics_boot_events() -> None:
             "model_version": ACTIVE_MODEL_VERSION,
             "packs": packs,
             "h3_chain_supported": bool(packs["h3"] and h3_supports_chain()),
-        })
+        }
+        if _analytics_edition() == "pro":
+            _pis = pro_install_telemetry_states()
+            if _pis:
+                _boot_props["pro_install_state"] = _pis
+        _analytics_capture("app_boot", _boot_props)
         prev = get_settings().get("analytics_last_packs")
         if isinstance(prev, dict):
             for name in sorted(packs):
@@ -29387,8 +30156,11 @@ def pro_hint_fits(params: dict) -> bool:
 
 
 def pro_hint_for_job(job: dict, edition: str, chip: str, ram_gb: float, *, low_memory_mac: bool | None = None,
-                     fleet_p75_sec: float | None = None) -> dict | None:
-    """Pure. {"lane", "pro_sec", "saved_sec", "text"} or None. Free only."""
+                     fleet_p75_sec: float | None = None, mac_app: bool | None = None) -> dict | None:
+    """Pure. {"lane", "pro_sec", "saved_sec", "text"} or None. Free Mac app only."""
+    is_mac = _dist.is_mac_app() if mac_app is None else bool(mac_app)
+    if not is_mac:
+        return None
     if edition != "free" or not isinstance(job, dict) or job.get("status") != "done":
         return None
     if not str(chip or "").startswith("M"):
@@ -29558,8 +30330,20 @@ def pro_window_payload(lang: str | None = None) -> dict:
         # Every Pro perk released in this Studio (pro_perks.json), in the user's language, with its conditions:
         # the window adds the ones its own feature list does not show yet, so a new perk is never missing.
         "perks": [{"id": p["id"], "name": pro_perks._word(p, "name", lang), "now": pro_perks._word(p, "now", lang),
-                   "where": p.get("where") or "", "kind": p.get("kind") or "", **_pro_speed.conditions(p["id"], p, speed)}
+                   "where": p.get("where") or "", "kind": p.get("kind") or "", "since": str(p.get("since") or ""),
+                   **_pro_speed.conditions(p["id"], p, speed)}
                   for p in perks if _pro_speed.released_by(p, running_version())],
+        # Three newest released Pro-only perks (never Free) for the Get Pro window strip.
+        "newest_perks": [
+            {"id": p["id"], "name": pro_perks._word(p, "name", lang),
+             "now": pro_perks._word(p, "now", lang), "since": str(p.get("since") or "")}
+            for _, p in sorted(
+                ((i, p) for i, p in enumerate(perks)
+                 if pro_perks.released(p) and _pro_speed.released_by(p, running_version())),
+                key=lambda ip: (pro_perks._vkey(ip[1].get("since")), ip[0]),
+                reverse=True,
+            )[:3]
+        ],
     }
 
 
@@ -31039,7 +31823,7 @@ _ANALYTICS_PRO_PROFILE_MAP = {
     "h3_high_i2v": "h3_high_i2v",
     "h3_pro_d1": "h3_pro_d1",
     "h3_pro_stacked": "h3_pro_stacked",
-    "hp1": "hp1",
+    **{_pid: _pid for _pid in H3_PRO_PROFILE_IDS},
     "h3_references": "h3_references",
     "ph3image_fast": "ph3image_fast",
     "revoice": "revoice",
@@ -31053,7 +31837,7 @@ _ANALYTICS_PRO_FEATURE_PROFILES = frozenset({"h3_references", "revoice"})
 _ANALYTICS_PRO_PROFILES = frozenset({
     "none", "pro", "pro_fast_draft", "ming_faster",
     "h3_high_i2v", "h3_pro_d1", "h3_pro_stacked",
-    "hp1", "h3_references",
+    *H3_PRO_PROFILE_IDS, "h3_references",
     "ph3image_fast", "revoice",
 })
 _ANALYTICS_NON_LTX_RENDER_MODES = frozenset({
@@ -31073,10 +31857,24 @@ def _analytics_has_pro_speedup_receipt(engine: str, mode: str) -> bool:
     if engine == "ph3image":
         return mode == "image"
     if engine == "h3":
-        return mode in ("t2v", "i2v", "remake")
+        return mode in ("t2v", "i2v", "keyframe", "extend", "a2v", "v2a", "remake")
     if engine == "ltx":
         return mode == "revoice" or mode not in _ANALYTICS_NON_LTX_RENDER_MODES
     return False
+
+
+def _analytics_pro_speedup_skip_props(job: dict, props: dict, *, status: str,
+                                      engine: str, mode: str, edition: str) -> dict:
+    """Closed-vocabulary `pro_speedup_skip_reason` for Pro LTX `render_completed` where
+    the Pro speed-up did not run. Null (absent) on Free, on non-LTX engines, when the
+    speed-up ran, or on failed/refused renders. Reads only server-stamped job state."""
+    if (status != "done" or edition != "pro" or engine != "ltx"
+            or mode == "revoice" or props.get("pro_speedup")):
+        return {}
+    reason = pro_speedup.clean_skip_reason((job or {}).get("pro_speedup_skip_reason"))
+    if not reason:
+        return {}
+    return {"pro_speedup_skip_reason": reason}
 
 
 def _analytics_pro_render_props(job: dict, p: dict) -> dict:
@@ -31134,19 +31932,20 @@ def _analytics_pro_render_props(job: dict, p: dict) -> dict:
     }
 
 
-def _h3_record_pro_receipt(job: dict, p: dict, cmd: list[str], free_runner: str, python: str = "") -> None:
+def _h3_record_pro_receipt(job: dict, p: dict, cmd: list[str], free_runner: str, python: str = "",
+                           *, cache_only: bool = False) -> None:
     """Stamp closed-vocabulary Pro execution receipts after a successful H3 render.
 
     Reads only the actual executed command's script slot (never arbitrary prompt args),
     m5_receipts execution receipts, and real completed References runs —
     never user form toggles. Free-tier options (H3 drafts, Flex Turbo, Remake) never
-    stamp a Pro speed-up or Pro profile."""
+    stamp a Pro speed-up or Pro profile. Cache-only reroutes never stamp h3_high_i2v."""
     speedup = False
     fast_draft = False
     profile = "none"
     active_m5 = set(m5_receipts.clean(job.get("m5_accel"))) - set(m5_receipts.clean(job.get("m5_accel_fallback")))
     routed_runner = False
-    if free_runner and len(cmd) >= 2:
+    if not cache_only and free_runner and len(cmd) >= 2:
         try:
             script_arg = ""
             if python:
@@ -31181,6 +31980,9 @@ def _h3_record_pro_receipt(job: dict, p: dict, cmd: list[str], free_runner: str,
     elif p.get("h3_references") or ("--reference" in cmd and bool(p.get("h3_refs"))):
         speedup = False
         profile = "h3_references"
+    elif cache_only:
+        speedup = False
+        profile = "h3_second_take"
     job["pro_speedup_ran"] = speedup
     job["pro_fast_draft_ran"] = fast_draft
     p["pro_speedup"] = speedup
@@ -31270,6 +32072,15 @@ def _analytics_render_event(job: dict) -> None:
             _h3_pr = m5_receipts.clean_h3_profile_reason(job.get("h3_profile_reason"))
             if _h3_pr:
                 props["h3_profile_reason"] = _h3_pr
+        _sr_props = _analytics_pro_speedup_skip_props(
+            job, props, status=status, engine=engine, mode=mode, edition=_analytics_edition(),
+        )
+        if isinstance(_sr_props, dict):
+            props.update(_sr_props)
+        if status == "done" and _analytics_edition() == "pro":
+            _pis_r = pro_install_telemetry_states()
+            if _pis_r:
+                props["pro_install_state"] = _pis_r
         if mode == "image" and job.get("image_partial"):
             partial = job["image_partial"]
             import image_diagnostics
@@ -31348,6 +32159,27 @@ def _analytics_render_event(job: dict) -> None:
                         b for b in (64, 32, 24, 16, 12, 8, 6, 4, 2, 0) if _av >= b)
             except (TypeError, ValueError):
                 pass
+        # 9 Dec 2026: versioned render-start available memory (one decimal GiB)
+        # and coarse pressure category, sampled immediately before first model
+        # allocation and on admission refusals. Always present on render events
+        # (null by default when no valid reading was taken, never 0).
+        props["render_start_available_gib"] = None
+        props["render_start_memory_pressure_level"] = None
+        props["render_start_memory_source"] = None
+        _rsm = job.get("render_start_memory")
+        if isinstance(_rsm, dict):
+            _r_avail = m5_receipts.finite_gib(_rsm.get("available_gib"), allow_zero=True)
+            props["render_start_available_gib"] = (
+                round(_r_avail, 1) if _r_avail is not None else None
+            )
+            _r_press = _rsm.get("pressure_level")
+            props["render_start_memory_pressure_level"] = (
+                _r_press if isinstance(_r_press, str) and _r_press in _RENDER_START_PRESSURE_LEVELS else None
+            )
+            _r_src = _rsm.get("source")
+            props["render_start_memory_source"] = (
+                _r_src if isinstance(_r_src, str) and _r_src in _RENDER_START_MEMORY_SOURCES else None
+            )
         # 4.19.2: a helper that died from a signal - what its last native
         # line was (closed class) and how far it got. Failures only.
         if status != "done":
@@ -33911,11 +34743,19 @@ def _pro_addon_seal() -> dict | None:
 
 
 def pro_addon_changed() -> None:
-    """New Pro parts arrived (pro_parts): ask the add-on again now, not in 5 s."""
+    """New Pro parts arrived (pro_parts) or Pro updated: refresh memos, re-check contract,
+    and wake the background Pro speed-up installer on Mac app + Pro."""
     _h3_pro_addon_memo.clear()
     _LTX_SPEEDUP_MEMO.clear()
     try:
         h3_status_invalidate()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        if _dist.is_mac_app() and bool(pro_status().get("active")):
+            ltx_speedup_check_contract_async()
+            PRO_INSTALL_MANAGER.reset_session()
+            PRO_INSTALL_MANAGER.ensure_started()
     except Exception:  # noqa: BLE001
         pass
 
@@ -34065,8 +34905,70 @@ def pro_addon_get_ready(need: str | None = None) -> dict:
 # itself). Which renders ask is pro_speedup.wanted(); how a render is sped up is the add-on's
 # business, and nothing about it is in this file, the job or the sidecar.
 _LTX_SPEEDUP_MEMO: dict = {}
-_LTX_SPEEDUP_DL = {"status": "idle", "error": None}
+_LTX_SPEEDUP_DL: dict = {
+    "status": "idle",
+    "error": None,
+    "started_mono": None,
+    "last_progress_mono": None,
+    "bytes_done": 0,
+    "bytes_total": 0,
+    "rate_bps": 0.0,
+    "packing": False,
+    "pack_bytes": 0,
+    "done_event": None,
+}
 _LTX_SPEEDUP_DL_LOCK = threading.Lock()
+_LTX_SPEEDUP_PREFETCH_STATE: dict = {
+    "attempted": False,
+    "armed": False,
+    "last_pro_active": None,
+}
+_LTX_SPEEDUP_CONTRACT_LOCK = threading.Lock()
+_LTX_SPEEDUP_CONTRACT_INFLIGHT: threading.Event | None = None
+_LTX_SPEEDUP_CONTRACT: dict = {
+    "state": "unknown",        # "unknown" | "checking" | "ok" | "mismatch"
+    "checked": False,
+    "ok": None,                # True only when state == "ok"; False when "mismatch"; None otherwise
+    "reason": None,
+    "updating": False,
+    "can_fetch_addon": False,
+    "checked_at": None,
+}
+_LTX_SPEEDUP_LAST_IDLE_EVICT_MONO: float = 0.0
+LTX_SPEEDUP_WAIT_MAX_SEC = pro_speedup.WAIT_FOR_DOWNLOAD_MAX_SEC
+LTX_SPEEDUP_WAIT_POLL_SEC = 0.25
+LTX_SPEEDUP_MEMORY_SETTLE_SEC = 1.5
+LTX_SPEEDUP_STALL_SEC = pro_install.STALL_TIMEOUT_SEC
+_LTX_SPEEDUP_CLOCK = time.monotonic
+
+PRO_PREP_COORDINATOR = pro_install.RenderPrepCoordinator()
+PRO_INSTALL_MANAGER = pro_install.ProInstallManager(coordinator=PRO_PREP_COORDINATOR)
+
+
+def _ltx_speedup_contract_snapshot() -> dict:
+    with _LTX_SPEEDUP_CONTRACT_LOCK:
+        return dict(_LTX_SPEEDUP_CONTRACT)
+
+
+def _ltx_speedup_contract_state(doc: dict | None = None) -> str:
+    """Explicit compatibility state: 'ok' | 'checking' | 'unknown' | 'mismatch'.
+    Unknown/checking is its own non-ready state; only 'ok' allows showing on or dispatching."""
+    if isinstance(doc, dict) and doc.get("contract_ok") is False:
+        return "mismatch"
+    with _LTX_SPEEDUP_CONTRACT_LOCK:
+        st = str(_LTX_SPEEDUP_CONTRACT.get("state") or "")
+        ok = _LTX_SPEEDUP_CONTRACT.get("ok")
+        if st == "mismatch" or ok is False:
+            return "mismatch"
+        if st == "ok" or ok is True:
+            return "ok"
+        if st == "checking":
+            return "checking"
+        return "unknown"
+
+
+def _ltx_speedup_contract_bad(doc: dict | None = None) -> bool:
+    return _ltx_speedup_contract_state(doc) == "mismatch"
 
 
 def _ltx_speedup_ask(op: str):
@@ -34084,10 +34986,15 @@ def _ltx_speedup_ask(op: str):
 
 
 def ltx_speedup_status(selection: dict | None = None) -> dict:
-    """{pro_active, offered, ready, downloading, gb, reason} for the UI and the job builder."""
+    """{pro_active, offered, ready, contract_ok, contract_state, downloading, gb, reason}."""
     pro = bool(pro_status().get("active"))  # the Pro gate of ledger row ltx-faster
+    with _LTX_SPEEDUP_DL_LOCK:
+        _dl_running = (_LTX_SPEEDUP_DL["status"] == "downloading")
+    if not _dl_running:
+        _dl_running = bool(PRO_INSTALL_MANAGER.lane_progress("ltx_speedup").get("active"))
     out = {"pro_active": pro, "offered": False, "ready": False,
-           "downloading": _LTX_SPEEDUP_DL["status"] == "downloading", "gb": None, "reason": "pro_required",
+           "contract_ok": None, "contract_state": "unknown",
+           "downloading": _dl_running, "gb": None, "reason": "pro_required",
            "fast_draft": fast_draft_facts()}
     if not pro:
         return out
@@ -34107,7 +35014,30 @@ def ltx_speedup_status(selection: dict | None = None) -> dict:
         return {**out, "reason": "not_in_this_install"}
     if not doc.get("on"):
         return {**out, "reason": "mac_too_small"}
-    res = {**out, "offered": True, "ready": bool(doc.get("ready")), "gb": doc.get("gb"), "reason": "ok"}
+    _cstate = _ltx_speedup_contract_state(doc)
+    _asset_ready = bool(doc.get("ready"))
+    _ready = _asset_ready and (_cstate == "ok")
+    _contract_ok = True if _cstate == "ok" else (False if _cstate == "mismatch" else None)
+    if _cstate == "mismatch":
+        _reason = "engine_contract"
+    elif not _asset_ready:
+        _reason = "not_ready"
+    elif _cstate == "checking":
+        _reason = "contract_checking"
+    elif _cstate == "unknown":
+        _reason = "contract_unknown"
+    else:
+        _reason = "ok"
+    res = {
+        **out,
+        "offered": True,
+        "asset_ready": _asset_ready,
+        "ready": _ready,
+        "contract_ok": _contract_ok,
+        "contract_state": _cstate,
+        "gb": doc.get("gb"),
+        "reason": _reason,
+    }
     _pack_est = doc.get("estimates") if isinstance(doc.get("estimates"), dict) else None
     if _pack_est is None and _dist.is_mac_app():
         try:
@@ -34121,7 +35051,7 @@ def ltx_speedup_status(selection: dict | None = None) -> dict:
         sel_bound = isinstance(selection, dict)
         sel = selection if sel_bound else {}
         _cw, _ch = pro_speedup.STANDARD_CANVASES[0]
-        _cf = pro_speedup.STANDARD_FRAMES[0]
+        _cf = 121
         admit = ltx_standard_720_admit_now(
             quality=sel.get("quality", "standard"),
             width=sel.get("width", _cw),
@@ -34162,8 +35092,12 @@ def ltx_speedup_status(selection: dict | None = None) -> dict:
         sel = selection if sel_bound else {}
         sel_q = str(sel.get("quality") or "").strip().lower()
         if sel_q and sel_q != pro_speedup.NATIVE_1080_QUALITY:
-            check_w = pro_speedup.NATIVE_1080_WIDTH
-            check_h = pro_speedup.NATIVE_1080_HEIGHT
+            _sw = pro_speedup._strict_int(sel.get("width"), non_negative=True) or 0
+            _sh = pro_speedup._strict_int(sel.get("height"), non_negative=True) or 0
+            if _sh > _sw > 0:
+                check_w, check_h = pro_speedup.NATIVE_1080_HEIGHT, pro_speedup.NATIVE_1080_WIDTH
+            else:
+                check_w, check_h = pro_speedup.NATIVE_1080_WIDTH, pro_speedup.NATIVE_1080_HEIGHT
         else:
             check_w = sel.get("width", pro_speedup.NATIVE_1080_WIDTH)
             check_h = sel.get("height", pro_speedup.NATIVE_1080_HEIGHT)
@@ -34213,7 +35147,9 @@ def ltx_speedup_status(selection: dict | None = None) -> dict:
             "unavailable_reason": pro_speedup.NATIVE_1080_MEMORY_MSG if _mem_blocked_1080 else "",
             "width": pro_speedup.NATIVE_1080_WIDTH,
             "height": pro_speedup.NATIVE_1080_HEIGHT,
+            "canvases": [[w, h] for w, h in pro_speedup.NATIVE_1080_CANVASES],
             "frames": pro_speedup.NATIVE_1080_FRAMES,
+            "max_frames": pro_speedup.NATIVE_1080_MAX_FRAMES,
             "min_ram_gb": pro_speedup.NATIVE_1080_MIN_RAM_GB,
             "pack": admit1080["pack"],
             "measured": admit1080.get("measured") if _est1080 else None,
@@ -34222,7 +35158,7 @@ def ltx_speedup_status(selection: dict | None = None) -> dict:
             "selection": _ret_sel1080,
         }
         if admit1080["admitted"]:
-            res["qualities"] = ["balanced", pro_speedup.NATIVE_1080_QUALITY]
+            res["qualities"] = ["quick", "balanced", "standard", pro_speedup.NATIVE_1080_QUALITY]
     return res
 
 
@@ -34238,24 +35174,724 @@ def fast_draft_facts() -> dict:
             "fits_this_mac": float(SYSTEM_RAM_GB or 0) >= pro_speedup.FAST_DRAFT_MIN_RAM_GB}
 
 
+def _ltx_speedup_sample_disk_bytes(models_dir: Path | None = None) -> tuple[int, bool, int]:
+    """Read in-flight download/packing bytes from the active temp folder under MODELS_DIR/pro.
+    Returns (download_bytes, packing, pack_bytes). Never raises."""
+    pro_dir = (models_dir or MODELS_DIR) / "pro"
+    try:
+        if not pro_dir.is_dir():
+            return 0, False, 0
+        dl_bytes = 0
+        pack_bytes = 0
+        packing = False
+        for entry in pro_dir.iterdir():
+            if not entry.is_dir() or not entry.name.startswith(".w"):
+                continue
+            part_b = entry / "b"
+            if part_b.is_file():
+                packing = True
+                pack_bytes = max(pack_bytes, part_b.stat().st_size)
+            part_a = entry / "a"
+            if part_a.is_file():
+                dl_bytes = max(dl_bytes, part_a.stat().st_size)
+        return dl_bytes, packing, pack_bytes
+    except OSError:
+        return 0, False, 0
+
+
+def ltx_speedup_download_progress(*, gb: float | None = None) -> dict:
+    """Current background download progress and ETA for the one-time Pro speed-up file.
+
+    Enforces strict 10 s no-progress expiry and NEVER revives a rate from lifetime averages.
+    """
+    now_m = float(_LTX_SPEEDUP_CLOCK())
+    with _LTX_SPEEDUP_DL_LOCK:
+        downloading = (_LTX_SPEEDUP_DL["status"] == "downloading")
+        bytes_done = int(_LTX_SPEEDUP_DL.get("bytes_done") or 0)
+        bytes_total = int(_LTX_SPEEDUP_DL.get("bytes_total") or 0)
+        rate_bps = float(_LTX_SPEEDUP_DL.get("rate_bps") or 0.0)
+        last_prog = _LTX_SPEEDUP_DL.get("last_progress_mono")
+        started_mono = _LTX_SPEEDUP_DL.get("started_mono")
+        packing = bool(_LTX_SPEEDUP_DL.get("packing"))
+    if not downloading:
+        mgr_prog = PRO_INSTALL_MANAGER.lane_progress("ltx_speedup")
+        if mgr_prog.get("active"):
+            return {
+                "downloading": bool(mgr_prog.get("downloading")),
+                "bytes_done": int(mgr_prog.get("bytes_done") or 0),
+                "bytes_total": int(mgr_prog.get("bytes_total") or 0),
+                "rate_bps": float(mgr_prog.get("rate_bps") or 0.0),
+                "eta_sec": mgr_prog.get("eta_sec"),
+                "stalled": bool(mgr_prog.get("stalled")),
+                "packing": bool(mgr_prog.get("packing")),
+                "last_progress_mono": mgr_prog.get("last_progress_mono"),
+            }
+        return {
+            "downloading": False, "bytes_done": bytes_done, "bytes_total": bytes_total,
+            "rate_bps": 0.0, "eta_sec": None, "stalled": False, "packing": False,
+            "last_progress_mono": last_prog,
+        }
+    if bytes_total <= 0:
+        bytes_total = int(round(float(gb or 1.2) * 1_028_000_000))
+    ref_mono = last_prog if last_prog is not None else started_mono
+    idle = max(0.0, now_m - float(ref_mono)) if ref_mono is not None else LTX_SPEEDUP_STALL_SEC
+    stalled = idle >= LTX_SPEEDUP_STALL_SEC
+    if stalled:
+        rate_bps = 0.0
+        eta_sec = None
+    elif packing:
+        eta_sec = 0.0
+    else:
+        eta_sec = pro_speedup.download_eta_sec(bytes_done, bytes_total, rate_bps)
+    return {
+        "downloading": True,
+        "bytes_done": bytes_done,
+        "bytes_total": bytes_total,
+        "rate_bps": rate_bps,
+        "eta_sec": eta_sec,
+        "stalled": stalled,
+        "packing": packing,
+        "last_progress_mono": last_prog,
+    }
+
+
+def _ltx_speedup_refresh_addon_async() -> bool:
+    """Reuse today's add-on update check when engine and add-on are out of step.
+
+    On Pinokio, pro_parts fetches the signed Pro pack in the background. On the Mac app, `_ps`
+    is bundled inside the signed Mac app pack installed by the Mac app host (pro_parts does not
+    run on the Mac app), so Studio only refreshes the Mac app's update metadata and records
+    `can_fetch_addon=False` (not automatic in-process repair).
+    """
+    if not bool(pro_status().get("active")):
+        return False
+    if not _dist.is_mac_app() and _pro_parts is not None:
+        try:
+            res = _pro_parts.retry_now()
+            started = bool(isinstance(res, dict) and res.get("started"))
+            with _LTX_SPEEDUP_CONTRACT_LOCK:
+                _LTX_SPEEDUP_CONTRACT["can_fetch_addon"] = True
+                _LTX_SPEEDUP_CONTRACT["updating"] = started or bool((_pro_parts.status() or {}).get("busy"))
+            return started
+        except Exception:  # noqa: BLE001
+            return False
+    with _LTX_SPEEDUP_CONTRACT_LOCK:
+        _LTX_SPEEDUP_CONTRACT["can_fetch_addon"] = False
+        _LTX_SPEEDUP_CONTRACT["updating"] = False
+    try:
+        from panel import app_latest
+        app_latest.info(running_version(), "pro")
+    except Exception:  # noqa: BLE001
+        pass
+    return False
+
+
+def _ltx_speedup_mark_contract_mismatch(reason: str = "engine_contract") -> None:
+    """Record an engine/add-on contract mismatch so the switch stops showing plain 'on'."""
+    with _LTX_SPEEDUP_CONTRACT_LOCK:
+        _LTX_SPEEDUP_CONTRACT.update(
+            state="mismatch", checked=True, ok=False,
+            reason=str(reason or "engine_contract"), checked_at=time.time(),
+        )
+    _LTX_SPEEDUP_MEMO.pop("status", None)
+    _ltx_speedup_refresh_addon_async()
+
+
+def _ltx_speedup_probe_engine_contract() -> tuple[bool | None, str | None]:
+    """Check whether the Pro add-on's LTX contract matches the installed engine.
+
+    Returns (True, None) when positively matched, (False, reason) when positively mismatched,
+    or (None, reason) when inconclusive (import failure, timeout, missing files, malformed).
+    """
+    if not _dist.is_mac_app() or not bool(pro_status().get("active")):
+        return None, "not_applicable"
+    seal = _pro_addon_seal()
+    if seal is not None and seal.get("ok") is not True:
+        return False, "addon_seal"
+    try:
+        import _ps
+    except Exception:  # noqa: BLE001
+        return None, "probe_import_failed"
+    if not callable(getattr(_ps, "confirm_fast_lane", None)):
+        return False, "addon_missing_hook"
+    doc = _ltx_speedup_ask("status")
+    if not doc or not doc.get("on"):
+        return None, "not_offered"
+    if doc.get("contract_ok") is False:
+        return False, "engine_contract"
+    if not doc.get("ready"):
+        return None, "not_ready"
+    mdir = Path(base_model_dir())
+    if not all((mdir / name).is_file() for name in ("config.json", "quantize_config.json", "manifest.json")):
+        return None, "weights_missing"
+    if not HELPER_PYTHON.is_file() or engine_env_busy() or engine_env_fault():
+        return None, "helper_unavailable"
+    probe_code = (
+        "import json, sys, _ps\n"
+        "from ltx_pipelines_mlx import DistilledPipeline\n"
+        "model_dir = sys.argv[1]\n"
+        "msg = {'action': 'generate', 'id': 'contract-probe', 'params': {"
+        "'mode': 't2v', 'pro_speedup': True, 'accel': 'off', "
+        "'width': 1024, 'height': 576, 'frames': 121}}\n"
+        "args = {'width': 1024, 'height': 576, 'num_frames': 121, "
+        "'frame_rate': 24.0, 'stage1_steps': 8}\n"
+        "_ps.admit_request(msg)\n"
+        "pipe = object.__new__(DistilledPipeline)\n"
+        "pipe.model_dir = model_dir\n"
+        "ok = _ps.confirm_fast_lane(msg, pipe=pipe, arguments=args) is True\n"
+        "print(json.dumps({'ok': ok}))\n"
+    )
+    env = os.environ.copy()
+    existing_pp = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{ROOT}:{existing_pp}" if existing_pp else str(ROOT)
+    try:
+        res = subprocess.run(
+            [str(HELPER_PYTHON), "-c", probe_code, str(mdir)],
+            capture_output=True, text=True, errors="replace", timeout=15, env=env, cwd=str(ROOT),
+        )
+    except subprocess.TimeoutExpired:
+        return None, "probe_timeout"
+    except (OSError, subprocess.SubprocessError):
+        return None, "probe_failed"
+    if res.returncode != 0:
+        err_txt = (res.stderr or "") + (res.stdout or "")
+        if "ImportError" in err_txt or "ModuleNotFoundError" in err_txt:
+            return None, "probe_import_failed"
+        return None, "probe_failed"
+    try:
+        lines = [ln.strip() for ln in (res.stdout or "").splitlines() if ln.strip()]
+        payload = json.loads(lines[-1]) if lines else {}
+    except (ValueError, TypeError):
+        return None, "probe_malformed"
+    if payload.get("ok") is True:
+        return True, None
+    if payload.get("ok") is False:
+        return False, "engine_contract"
+    return None, "probe_malformed"
+
+
+def ltx_speedup_check_contract() -> dict | None:
+    """Pro-only contract check between add-on and LTX engine, deduplicated across threads.
+
+    Preserves a known mismatch across inconclusive rechecks; only a positive True check
+    transitions state to 'ok'.
+    """
+    global _LTX_SPEEDUP_CONTRACT_INFLIGHT
+    if not _dist.is_mac_app() or not bool(pro_status().get("active")):
+        return None
+    with _LTX_SPEEDUP_CONTRACT_LOCK:
+        inflight = _LTX_SPEEDUP_CONTRACT_INFLIGHT
+        if inflight is None:
+            evt = threading.Event()
+            _LTX_SPEEDUP_CONTRACT_INFLIGHT = evt
+            if _LTX_SPEEDUP_CONTRACT.get("state") != "mismatch" and _LTX_SPEEDUP_CONTRACT.get("ok") is not False:
+                _LTX_SPEEDUP_CONTRACT["state"] = "checking"
+        else:
+            evt = None
+    if inflight is not None:
+        inflight.wait(timeout=20.0)
+        return _ltx_speedup_contract_snapshot()
+    try:
+        ok, reason = _ltx_speedup_probe_engine_contract()
+        with _LTX_SPEEDUP_CONTRACT_LOCK:
+            was_mismatch = (
+                _LTX_SPEEDUP_CONTRACT.get("state") == "mismatch"
+                or _LTX_SPEEDUP_CONTRACT.get("ok") is False
+            )
+            if ok is True:
+                _LTX_SPEEDUP_CONTRACT.update(
+                    state="ok", checked=True, ok=True, reason=None, checked_at=time.time(),
+                )
+            elif ok is False:
+                _LTX_SPEEDUP_CONTRACT.update(
+                    state="mismatch", checked=True, ok=False,
+                    reason=str(reason or "engine_contract"), checked_at=time.time(),
+                )
+            else:
+                # Inconclusive result NEVER clears a known mismatch.
+                if was_mismatch:
+                    _LTX_SPEEDUP_CONTRACT.update(
+                        state="mismatch", checked=True, ok=False, checked_at=time.time(),
+                    )
+                else:
+                    _LTX_SPEEDUP_CONTRACT.update(
+                        state="unknown", checked=True, ok=None,
+                        reason=str(reason or "contract_unknown"), checked_at=time.time(),
+                    )
+        _LTX_SPEEDUP_MEMO.pop("status", None)
+        if ok is False:
+            _ltx_speedup_refresh_addon_async()
+        return _ltx_speedup_contract_snapshot()
+    finally:
+        with _LTX_SPEEDUP_CONTRACT_LOCK:
+            if _LTX_SPEEDUP_CONTRACT_INFLIGHT is evt:
+                _LTX_SPEEDUP_CONTRACT_INFLIGHT = None
+            if evt is not None:
+                evt.set()
+
+
+def ltx_speedup_check_contract_async() -> bool:
+    if not _dist.is_mac_app() or not bool(pro_status().get("active")):
+        return False
+    with _LTX_SPEEDUP_CONTRACT_LOCK:
+        if _LTX_SPEEDUP_CONTRACT_INFLIGHT is not None:
+            return False
+    threading.Thread(
+        target=ltx_speedup_check_contract, daemon=True, name="pro-speedup-contract",
+    ).start()
+    return True
+
+
+def _ltx_speedup_run_prepare_sync(tracker: pro_install.TransferTracker | None = None,
+                                  check_disk=None) -> dict:
+    """Run the one-time LTX speed-up preparation with render pause/resume coordination and
+    continuous file_size + 15 GB disk enforcement."""
+    size_bytes = int(pro_install.LANE_SPECS["ltx_speedup"]["size_bytes"])
+    pro_dir = Path(MODELS_DIR) / "pro"
+    if callable(check_disk):
+        check_disk()
+    else:
+        ok_d, _, _ = pro_install.disk_space_ok(MODELS_DIR, size_bytes)
+        if not ok_d:
+            raise pro_install.DiskSpaceError("not enough free disk space for LTX speed-up")
+
+    if not PRO_PREP_COORDINATOR.wait_until_allowed("ltx_speedup"):
+        return {"ok": False, "error": "stopped"}
+
+    # When running with a real compiled _ps on disk (not a monkeypatched unit-test stub),
+    # run _ps.ltx_speed('prepare') in an isolated subprocess so renders can SIGSTOP/SIGCONT
+    # both download AND packing immediately and the disk watchdog can abort cleanly.
+    ps_mod = sys.modules.get("_ps")
+    real_ps_file = getattr(ps_mod, "__file__", None) if ps_mod is not None else None
+    use_subproc = (
+        _ltx_speedup_ask is _LTX_SPEEDUP_ASK_ORIG
+        and isinstance(real_ps_file, str)
+        and Path(real_ps_file).is_file()
+        and real_ps_file.endswith(".so")
+    )
+
+    if use_subproc:
+        code = (
+            "import json, sys, _ps\n"
+            "doc = _ps.ltx_speed('prepare', root=sys.argv[1]) or {'ok': False, 'error': 'unavailable'}\n"
+            "print(json.dumps(doc))\n"
+        )
+        env = os.environ.copy()
+        existing_pp = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = f"{ROOT}:{existing_pp}" if existing_pp else str(ROOT)
+        proc = subprocess.Popen(
+            [sys.executable, "-c", code, str(MODELS_DIR)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace",
+            env=env, cwd=str(ROOT), start_new_session=True,
+        )
+        PRO_PREP_COORDINATOR.register_subproc("ltx_speedup", proc)
+        disk_aborted = threading.Event()
+        stop_poll = threading.Event()
+
+        def _poll_subproc() -> None:
+            while not stop_poll.wait(timeout=0.5):
+                if proc.poll() is not None:
+                    return
+                dl_b, packing, pack_b = _ltx_speedup_sample_disk_bytes()
+                if tracker is not None:
+                    tracker.update(dl_b, total_bytes=size_bytes, packing=packing, pack_bytes=pack_b)
+                if callable(check_disk):
+                    try:
+                        check_disk()
+                    except pro_install.DiskSpaceError:
+                        disk_aborted.set()
+                        PRO_PREP_COORDINATOR.terminate_subproc("ltx_speedup")
+                        return
+
+        threading.Thread(target=_poll_subproc, daemon=True, name="ltx-speedup-subproc-poll").start()
+        try:
+            out_s, _ = proc.communicate()
+            if disk_aborted.is_set():
+                # Clean any active temp folder under MODELS_DIR/pro on disk abort.
+                try:
+                    if pro_dir.is_dir():
+                        for entry in pro_dir.iterdir():
+                            if entry.is_dir() and entry.name.startswith(".w"):
+                                shutil.rmtree(entry, ignore_errors=True)
+                except OSError:
+                    pass
+                raise pro_install.DiskSpaceError("disk space dropped below reserve")
+            lines = [ln.strip() for ln in (out_s or "").splitlines() if ln.strip()]
+            doc = json.loads(lines[-1]) if lines else {"ok": False, "error": "unavailable"}
+            return doc if isinstance(doc, dict) else {"ok": False, "error": "unavailable"}
+        except pro_install.DiskSpaceError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "error": type(exc).__name__}
+        finally:
+            stop_poll.set()
+            PRO_PREP_COORDINATOR.unregister_subproc("ltx_speedup", proc)
+
+    with PRO_PREP_COORDINATOR.step("ltx_speedup"):
+        if callable(check_disk):
+            check_disk()
+        return _ltx_speedup_ask("prepare") or {"ok": False, "error": "unavailable"}
+
+
+_LTX_SPEEDUP_ASK_ORIG = _ltx_speedup_ask
+
+
 def ltx_speedup_prepare_async() -> bool:
-    """Start the one-time download in the background. False when one is already running."""
+    """Start the one-time download in the background. False when one is already running,
+    a render is busy, disk space is below file_size + 15 GB, or on Free / Pinokio builds."""
+    if not _dist.is_mac_app() or not bool(pro_status().get("active")):
+        return False
+    # Never start transfer/packing while a render is loading or running (Finding 1).
+    if PRO_PREP_COORDINATOR.is_render_busy() or bool(STATE.get("running")):
+        PRO_INSTALL_MANAGER.trigger_lane("ltx_speedup")
+        return False
+    _hit = _LTX_SPEEDUP_MEMO.get("status")
+    _gb = (_hit[1].get("gb") if (_hit and isinstance(_hit[1], dict)) else None) or 1.2
+    size_bytes = int(pro_install.LANE_SPECS["ltx_speedup"]["size_bytes"])
+    ok_disk, _, _ = pro_install.disk_space_ok(MODELS_DIR, size_bytes)
+    if not ok_disk:
+        return False
     with _LTX_SPEEDUP_DL_LOCK:
         if _LTX_SPEEDUP_DL["status"] == "downloading":
             return False
-        _LTX_SPEEDUP_DL.update(status="downloading", error=None)
+        done_evt = threading.Event()
+        total_est = int(round(float(_gb) * 1_028_000_000))
+        now_m = float(_LTX_SPEEDUP_CLOCK())
+        _LTX_SPEEDUP_DL.update(
+            status="downloading",
+            error=None,
+            started_mono=now_m,
+            last_progress_mono=now_m,
+            bytes_done=0,
+            bytes_total=total_est,
+            rate_bps=0.0,
+            packing=False,
+            pack_bytes=0,
+            done_event=done_evt,
+        )
+
+    def _sample_progress():
+        samples: list[tuple[float, int]] = []
+        last_bytes = 0
+        last_pack_bytes = 0
+        was_packing = False
+        while not done_evt.wait(timeout=0.5):
+            disk_bytes, packing, pack_bytes = _ltx_speedup_sample_disk_bytes()
+            now_m = float(_LTX_SPEEDUP_CLOCK())
+            with _LTX_SPEEDUP_DL_LOCK:
+                if _LTX_SPEEDUP_DL["status"] != "downloading":
+                    break
+                if packing:
+                    progressed = (not was_packing) or (pack_bytes > last_pack_bytes)
+                    was_packing = True
+                    if pack_bytes > last_pack_bytes:
+                        last_pack_bytes = pack_bytes
+                    _LTX_SPEEDUP_DL["packing"] = True
+                    _LTX_SPEEDUP_DL["pack_bytes"] = last_pack_bytes
+                    if progressed:
+                        _LTX_SPEEDUP_DL["last_progress_mono"] = now_m
+                    last_p = _LTX_SPEEDUP_DL.get("last_progress_mono")
+                    if last_p is not None and (now_m - float(last_p)) >= LTX_SPEEDUP_STALL_SEC:
+                        _LTX_SPEEDUP_DL["rate_bps"] = 0.0
+                    continue
+                if disk_bytes > last_bytes:
+                    last_bytes = disk_bytes
+                    _LTX_SPEEDUP_DL["bytes_done"] = disk_bytes
+                    _LTX_SPEEDUP_DL["last_progress_mono"] = now_m
+                    samples.append((now_m, disk_bytes))
+                    cutoff = now_m - 5.0
+                    while len(samples) > 2 and samples[0][0] < cutoff:
+                        samples.pop(0)
+                    if len(samples) >= 2:
+                        dt = samples[-1][0] - samples[0][0]
+                        db = samples[-1][1] - samples[0][1]
+                        if dt >= 0.25 and db > 0:
+                            _LTX_SPEEDUP_DL["rate_bps"] = db / dt
+                else:
+                    # Never revive rate from lifetime averages; expire after 10 s without progress.
+                    last_p = _LTX_SPEEDUP_DL.get("last_progress_mono")
+                    if last_p is None or (now_m - float(last_p)) >= LTX_SPEEDUP_STALL_SEC:
+                        _LTX_SPEEDUP_DL["rate_bps"] = 0.0
+                        samples.clear()
 
     def work():
-        doc = _ltx_speedup_ask("prepare") or {"ok": False, "error": "unavailable"}
+        def _chk_disk() -> None:
+            ok_d, free_b, need_b = pro_install.disk_space_ok(MODELS_DIR, size_bytes)
+            if not ok_d:
+                raise pro_install.DiskSpaceError(f"free={free_b} < need={need_b}")
+
+        try:
+            doc = _ltx_speedup_run_prepare_sync(check_disk=_chk_disk)
+        except pro_install.DiskSpaceError:
+            doc = {"ok": False, "error": "disk_full"}
+        except Exception as exc:  # noqa: BLE001
+            doc = {"ok": False, "error": type(exc).__name__}
         _LTX_SPEEDUP_MEMO.pop("status", None)
+        ok = bool(doc.get("ok"))
+        # Finding 2: run contract verification BEFORE signalling done_evt so any waiter
+        # waking up sees the settled contract result rather than unknown/checking!
+        if ok:
+            try:
+                ltx_speedup_check_contract()
+            except Exception:  # noqa: BLE001
+                pass
         with _LTX_SPEEDUP_DL_LOCK:
-            _LTX_SPEEDUP_DL.update(status="done" if doc.get("ok") else "error",
-                                   error=None if doc.get("ok") else str(doc.get("error") or "failed"))
-        push("Pro speed-up: ready for your next LTX clip." if doc.get("ok")
+            _LTX_SPEEDUP_DL.update(
+                status="done" if ok else "error",
+                error=None if ok else str(doc.get("error") or "failed"),
+                packing=False,
+            )
+            if ok:
+                _LTX_SPEEDUP_DL["bytes_done"] = max(
+                    int(_LTX_SPEEDUP_DL.get("bytes_done") or 0),
+                    int(_LTX_SPEEDUP_DL.get("bytes_total") or 0),
+                )
+            done_evt.set()
+        push("Pro speed-up: ready for your next LTX clip." if ok
              else "Pro speed-up: the one-time download did not finish; it will try again on the next clip.")
 
+    threading.Thread(target=_sample_progress, daemon=True, name="pro-speedup-progress").start()
     threading.Thread(target=work, daemon=True, name="pro-speedup-prepare").start()
     return True
+
+
+def ltx_speedup_prefetch_if_needed(*, force: bool = False) -> bool:
+    """Start the one-time Pro speed-up download ahead of the first render (Mac app + Pro only).
+    Runs once per activation/boot with existing retry behaviour; render-time trigger stays as backstop."""
+    if not _dist.is_mac_app():
+        return False
+    if not bool(pro_status().get("active")):
+        return False
+    if ACTIVE_MODEL_VERSION != "ltx25":
+        return False
+    if PRO_PREP_COORDINATOR.is_render_busy() or bool(STATE.get("running")):
+        PRO_INSTALL_MANAGER.trigger_lane("ltx_speedup")
+        return False
+    with _LTX_SPEEDUP_DL_LOCK:
+        if not force and _LTX_SPEEDUP_PREFETCH_STATE["attempted"]:
+            return False
+        if _LTX_SPEEDUP_DL["status"] == "downloading":
+            return False
+    doc = _ltx_speedup_ask("status")
+    if not doc or not doc.get("on"):
+        return False
+    if doc.get("ready"):
+        with _LTX_SPEEDUP_DL_LOCK:
+            _LTX_SPEEDUP_PREFETCH_STATE["attempted"] = True
+        return False
+    with _LTX_SPEEDUP_DL_LOCK:
+        _LTX_SPEEDUP_PREFETCH_STATE["attempted"] = True
+    return ltx_speedup_prepare_async()
+
+
+def ltx_speedup_on_pro_activated() -> bool:
+    """Hook right after Pro is activated: verify engine contract and install all eligible Pro speed-ups."""
+    if not _dist.is_mac_app() or not bool(pro_status().get("active")):
+        return False
+    _LTX_SPEEDUP_MEMO.pop("status", None)
+    with _LTX_SPEEDUP_DL_LOCK:
+        _LTX_SPEEDUP_PREFETCH_STATE["attempted"] = False
+    ltx_speedup_check_contract_async()
+    PRO_INSTALL_MANAGER.reset_session()
+    started_all = PRO_INSTALL_MANAGER.ensure_started()
+    started_ltx = ltx_speedup_prefetch_if_needed(force=True)
+    return bool(started_ltx or started_all)
+
+
+def ltx_speedup_observe_pro_active(active: bool) -> bool:
+    """Detect Free -> Pro activation transitions after boot and kick off install-all + contract check."""
+    if not _dist.is_mac_app():
+        return False
+    is_active = bool(active)
+    trigger = False
+    with _LTX_SPEEDUP_DL_LOCK:
+        if not _LTX_SPEEDUP_PREFETCH_STATE["armed"]:
+            return False
+        prev = _LTX_SPEEDUP_PREFETCH_STATE["last_pro_active"]
+        _LTX_SPEEDUP_PREFETCH_STATE["last_pro_active"] = is_active
+        if prev is False and is_active:
+            trigger = True
+    if trigger:
+        threading.Thread(
+            target=ltx_speedup_on_pro_activated, daemon=True, name="pro-speedup-activated",
+        ).start()
+    return trigger
+
+
+def ltx_speedup_boot_start() -> bool:
+    """App-start background setup for all Pro speed-ups (Mac app only, never Free/Pinokio downloads)."""
+    if not _dist.is_mac_app():
+        return False
+    pro_install_configure()
+    active = bool(pro_status().get("active"))
+    with _LTX_SPEEDUP_DL_LOCK:
+        _LTX_SPEEDUP_PREFETCH_STATE["armed"] = True
+        _LTX_SPEEDUP_PREFETCH_STATE["last_pro_active"] = active
+
+    def _boot_work():
+        if active:
+            ltx_speedup_check_contract()
+            PRO_INSTALL_MANAGER.reset_session()
+            PRO_INSTALL_MANAGER.ensure_started()
+            return
+        # Mac app booted Free: watch for Pro activation via token file without blocking requests.
+        while True:
+            time.sleep(5.0)
+            try:
+                if bool(pro_status().get("active")):
+                    ltx_speedup_observe_pro_active(True)
+                    return
+            except Exception:  # noqa: BLE001
+                continue
+
+    threading.Thread(target=_boot_work, daemon=True, name="pro-speedup-boot").start()
+    return True
+
+
+def ltx_speedup_wait_if_nearly_ready(*, job: dict | None = None, gb: float | None = None,
+                                     max_wait_sec: float | None = None,
+                                     poll_sec: float | None = None) -> bool:
+    """If the one-time speed-up download is already running, not stalled, and expected to finish
+    within 45 s, wait for it while showing the existing 'Preparing' state.
+    Returns True if the speed-up is now ready AND positively contract-checked, False otherwise."""
+    cap = LTX_SPEEDUP_WAIT_MAX_SEC if max_wait_sec is None else float(max_wait_sec)
+    poll = LTX_SPEEDUP_WAIT_POLL_SEC if poll_sec is None else float(poll_sec)
+    prog = ltx_speedup_download_progress(gb=gb)
+    if not prog["downloading"] or prog.get("stalled"):
+        return False
+    eta = prog.get("eta_sec")
+    if eta is None or eta > cap:
+        return False
+    with _LTX_SPEEDUP_DL_LOCK:
+        done_evt = _LTX_SPEEDUP_DL.get("done_event")
+    if done_evt is None and PRO_INSTALL_MANAGER.lane_progress("ltx_speedup").get("active"):
+        done_evt = PRO_INSTALL_MANAGER._lane_done_events.get("ltx_speedup")
+    active_job = job if isinstance(job, dict) else _thread_job()
+    render_id = str((active_job or {}).get("id") or "ltx-render")
+    PRO_PREP_COORDINATOR.begin_render_wait(render_id, "ltx_speedup")
+    prev_waiting = None
+    if isinstance(active_job, dict):
+        with LOCK:
+            prev_waiting = active_job.get("waiting_note")
+            active_job["waiting_note"] = "Preparing"
+    deadline = float(_LTX_SPEEDUP_CLOCK()) + max(0.0, cap)
+    try:
+        while float(_LTX_SPEEDUP_CLOCK()) < deadline:
+            if isinstance(active_job, dict) and active_job.get("cancel_requested"):
+                break
+            cur_prog = ltx_speedup_download_progress(gb=gb)
+            if not cur_prog.get("downloading"):
+                break
+            if cur_prog.get("stalled"):
+                break
+            cur_eta = cur_prog.get("eta_sec")
+            if cur_eta is None or cur_eta > cap:
+                break
+            rem = max(0.0, deadline - float(_LTX_SPEEDUP_CLOCK()))
+            step = min(poll, rem)
+            if step <= 0:
+                break
+            if isinstance(done_evt, threading.Event):
+                if done_evt.wait(timeout=step):
+                    break
+            else:
+                time.sleep(step)
+    finally:
+        PRO_PREP_COORDINATOR.end_render_wait(render_id)
+        if isinstance(active_job, dict):
+            with LOCK:
+                if prev_waiting is None:
+                    active_job.pop("waiting_note", None)
+                else:
+                    active_job["waiting_note"] = prev_waiting
+    _LTX_SPEEDUP_MEMO.pop("status", None)
+    st = ltx_speedup_status()
+    return bool(st.get("offered") and st.get("ready") and st.get("contract_state") == "ok")
+
+
+def _norm_model_dir(path_val: str | None) -> str:
+    if not path_val:
+        return ""
+    try:
+        return os.path.realpath(str(path_val))
+    except OSError:
+        return str(path_val)
+
+
+def release_idle_warm_models_for_memory(*, needed_engine: str = "ltx",
+                                        needed_model_dir: str | None = None,
+                                        settle_sec: float | None = None) -> list[str]:
+    """Release Phosphene's own idle warm models that the queued render does NOT need.
+
+    Safe idle warm workers:
+      - P-H3-Image (`ph3_image_service.WORKER`)
+      - MiniMax-H3-Image (`ph3_image_service.H3I_WORKER`)
+      - Ming-Image Pro (`ming_image_service.WORKER`)
+      - Idle LTX warm helper (`HELPER`), ONLY when it is not busy and holds a different engine
+        or a different LTX model/pipeline than `needed_model_dir`.
+
+    Music, Speech, Hailuo H3, Train, and Caption are one-shot job subprocesses (never idle
+    warm workers) and are never touched here. External apps are never touched.
+    """
+    need_eng = str(needed_engine or "ltx").strip().lower()
+    need_dir = _norm_model_dir(needed_model_dir)
+    released: list[str] = []
+
+    img_busy = _IMG_STUDIO_LOCK.locked()
+    try:
+        active_img_pids = {
+            getattr(proc, "pid", None)
+            for proc in agent_image_engine.snapshot_active_image_procs()
+            if proc is not None
+        }
+    except Exception:  # noqa: BLE001
+        active_img_pids = set()
+
+    if not img_busy:
+        try:
+            import ph3_image_service
+            for kind, worker in getattr(ph3_image_service, "_BY_KIND", {}).items():
+                if kind == need_eng:
+                    continue
+                proc = getattr(worker, "_proc", None)
+                if proc is not None and proc.poll() is None and getattr(proc, "pid", None) not in active_img_pids:
+                    worker.close()
+                    released.append(kind)
+        except Exception:  # noqa: BLE001
+            pass
+        if need_eng != "ming":
+            try:
+                import ming_image_service
+                mworker = getattr(ming_image_service, "WORKER", None)
+                proc = getattr(mworker, "_proc", None) if mworker is not None else None
+                if proc is not None and proc.poll() is None and getattr(proc, "pid", None) not in active_img_pids:
+                    mworker.close()
+                    released.append("ming")
+            except Exception:  # noqa: BLE001
+                pass
+
+    try:
+        if HELPER.is_alive() and not HELPER.run_lock.locked():
+            kill_helper = False
+            if need_eng != "ltx":
+                kill_helper = True
+            else:
+                helper_action = str(getattr(HELPER, "_last_action", "") or "")
+                helper_dir = _norm_model_dir(HELPER.loaded_model_dir())
+                if helper_action in ("enhance_prompt", "generate_hq", "keyframe", "extend", "upscale"):
+                    kill_helper = True
+                elif need_dir and helper_dir and helper_dir != need_dir:
+                    kill_helper = True
+            if kill_helper:
+                HELPER.kill()
+                released.append("ltx_helper")
+    except Exception:  # noqa: BLE001
+        pass
+
+    wait_s = LTX_SPEEDUP_MEMORY_SETTLE_SEC if settle_sec is None else float(settle_sec)
+    if released and wait_s > 0:
+        time.sleep(wait_s)
+    return released
 
 
 def ltx_speedup_eligible(p: dict, *, mode: str, quality: str, width: int, height: int, frames: int,
@@ -34282,7 +35918,8 @@ def ltx_speedup_eligible(p: dict, *, mode: str, quality: str, width: int, height
         )
         return "on" if admit["admitted"] else ""
     draft = pro_speedup.draft_on(p.get("pro_fast_draft"))
-    if quality == "standard" and pro_speedup.fast_720_enabled():
+    if (quality in ("balanced", "standard") and pro_speedup.is_over_balanced_canvas(width, height)
+            and pro_speedup.fast_720_enabled()):
         admit = ltx_standard_720_admit_now(
             quality=quality, width=width, height=height, frames=frames, fps=fps,
             mode=mode, added_styles=added_styles, character=character,
@@ -34358,20 +35995,54 @@ def ltx_1080_refusal(p: dict, *, memory_plan: dict | None = None, clamped: bool 
 def ltx_speedup_decide(p: dict, *, mode: str, quality: str, width: int, height: int, frames: int,
                        fps: float, added_styles: list, character: bool, windows: bool,
                        memory_plan: dict | None = None, clamped: bool = False,
-                       model_dir: str | None = None) -> str:
+                       model_dir: str | None = None,
+                       job: dict | None = None,
+                       release_idle_for_memory: bool = True) -> str:
     """What this LTX render asks of the Pro add-on: "" (nothing), "on" (the speed-up) or "draft"
-    (the speed-up and Fast draft). Starts the one-time download (and renders this clip the usual
-    way) when the speed-up is on offer but not on disk yet."""
+    (the speed-up and Fast draft). Waits when a running one-time download is expected to finish
+    within 45 s; frees Phosphene's own idle warm models once when Standard 720p declines only
+    for free memory; otherwise renders at normal speed and starts the download as a backstop."""
     draft = pro_speedup.draft_on(p.get("pro_fast_draft"))
-    is_std_lane = (quality == "standard" and pro_speedup.fast_720_enabled())
+    is_std_lane = (
+        quality in ("balanced", "standard")
+        and pro_speedup.is_over_balanced_canvas(width, height)
+        and pro_speedup.fast_720_enabled()
+    )
     std_asked = is_std_lane and (draft or pro_speedup.toggle_on(p.get("pro_speedup_choice")))
     is_hi_lane = (quality == pro_speedup.NATIVE_1080_QUALITY and pro_speedup.fast_1080_enabled())
+    active_job = job if isinstance(job, dict) else _thread_job()
+
+    def _stamp_skip(reason_val: str | None) -> None:
+        if not isinstance(active_job, dict):
+            return
+        if not st.get("pro_active"):
+            active_job.pop("pro_speedup_skip_reason", None)
+            return
+        cleaned = pro_speedup.clean_skip_reason(reason_val)
+        if cleaned:
+            active_job["pro_speedup_skip_reason"] = cleaned
+        else:
+            active_job["pro_speedup_skip_reason"] = "other"
+
+    def _clear_skip() -> None:
+        if isinstance(active_job, dict):
+            active_job.pop("pro_speedup_skip_reason", None)
+
     st = ltx_speedup_status()
     if not st["offered"]:
         if is_hi_lane:
             push(f"Pro speed-up (1080p): declined (rule={st.get('reason') or 'not_offered'})")
         elif std_asked:
             push(f"Pro speed-up (720p): declined (rule={st.get('reason') or 'not_offered'})")
+        _stamp_skip(pro_speedup.classify_skip_reason(
+            rule=str(st.get("reason") or "not_offered"),
+            toggle="on" if draft else p.get("pro_speedup_choice"),
+            quality=quality, mode=mode, added_styles=added_styles,
+            character=character, hdr=bool(p.get("hdr")),
+            inspire=(p.get("i2v_reference_mode") == "inspire"),
+            schedule_preset="" if draft else (p.get("schedule_preset") or ""),
+            windows=windows, frames=frames, fps=fps, width=width, height=height,
+        ))
         return ""
     if is_hi_lane:
         admit = ltx_standard_720_admit_now(
@@ -34381,27 +36052,70 @@ def ltx_speedup_decide(p: dict, *, mode: str, quality: str, width: int, height: 
             windows=windows, schedule_preset=(p.get("schedule_preset") or ""),
             toggle=p.get("pro_speedup_choice"), draft=False,
             memory_plan=memory_plan, clamped=clamped, model_dir=model_dir,
-            check_pro=False, base_status=st, log_decision=True,
+            check_pro=False, base_status=st, log_decision=False,
             accel=str(p.get("accel") or "off"),
             temporal_mode=str(p.get("temporal_mode") or "native"),
             memory_policy=p.get("memory_policy"),
             vae_decode=p.get("vae_decode"),
         )
+        if not admit["admitted"] and admit["rule"] == "not_ready" and st.get("downloading"):
+            if ltx_speedup_wait_if_nearly_ready(job=active_job, gb=st.get("gb")):
+                st = ltx_speedup_status()
+                admit = ltx_standard_720_admit_now(
+                    quality=quality, width=width, height=height, frames=frames, fps=fps,
+                    mode=mode, added_styles=added_styles, character=character,
+                    hdr=bool(p.get("hdr")), inspire=(p.get("i2v_reference_mode") == "inspire"),
+                    windows=windows, schedule_preset=(p.get("schedule_preset") or ""),
+                    toggle=p.get("pro_speedup_choice"), draft=False,
+                    memory_plan=memory_plan, clamped=clamped, model_dir=model_dir,
+                    check_pro=False, base_status=st, log_decision=False,
+                    accel=str(p.get("accel") or "off"),
+                    temporal_mode=str(p.get("temporal_mode") or "native"),
+                    memory_policy=p.get("memory_policy"),
+                    vae_decode=p.get("vae_decode"),
+                )
+        push(f"Pro speed-up (1080p): {'admitted' if admit['admitted'] else 'declined'} (rule={admit['rule']})")
         if not admit["admitted"]:
             if admit["rule"] == "not_ready" and ltx_1080_fits_mac():
                 ltx_speedup_prepare_async()
+            _stamp_skip(pro_speedup.classify_skip_reason(
+                rule=admit["rule"], why=admit["why"],
+                toggle=p.get("pro_speedup_choice"), quality=quality, mode=mode,
+                added_styles=added_styles, character=character, hdr=bool(p.get("hdr")),
+                inspire=(p.get("i2v_reference_mode") == "inspire"),
+                schedule_preset=(p.get("schedule_preset") or ""),
+                windows=windows, frames=frames, fps=fps, width=width, height=height,
+            ))
             return ""
+        _clear_skip()
         return "on"
     if is_std_lane:
-        admit = ltx_standard_720_admit_now(
-            quality=quality, width=width, height=height, frames=frames, fps=fps,
-            mode=mode, added_styles=added_styles, character=character,
-            hdr=bool(p.get("hdr")), inspire=(p.get("i2v_reference_mode") == "inspire"),
-            windows=windows, schedule_preset="" if draft else (p.get("schedule_preset") or ""),
-            toggle="on" if draft else p.get("pro_speedup_choice"), draft=draft,
-            memory_plan=memory_plan, clamped=clamped, model_dir=model_dir,
-            check_pro=False, base_status=st, log_decision=False,
-        )
+        def _admit_std(cur_st):
+            return ltx_standard_720_admit_now(
+                quality=quality, width=width, height=height, frames=frames, fps=fps,
+                mode=mode, added_styles=added_styles, character=character,
+                hdr=bool(p.get("hdr")), inspire=(p.get("i2v_reference_mode") == "inspire"),
+                windows=windows, schedule_preset="" if draft else (p.get("schedule_preset") or ""),
+                toggle="on" if draft else p.get("pro_speedup_choice"), draft=draft,
+                memory_plan=memory_plan, clamped=clamped, model_dir=model_dir,
+                check_pro=False, base_status=cur_st, log_decision=False,
+            )
+
+        admit = _admit_std(st)
+        if (not admit["admitted"] and release_idle_for_memory
+                and pro_speedup.is_standard_free_memory_rule(admit["rule"])):
+            released = release_idle_warm_models_for_memory(
+                needed_engine="ltx", needed_model_dir=model_dir,
+            )
+            recently_evicted = (
+                not released
+                and _LTX_SPEEDUP_LAST_IDLE_EVICT_MONO > 0.0
+                and (time.monotonic() - _LTX_SPEEDUP_LAST_IDLE_EVICT_MONO) < 5.0
+            )
+            if recently_evicted and LTX_SPEEDUP_MEMORY_SETTLE_SEC > 0:
+                time.sleep(LTX_SPEEDUP_MEMORY_SETTLE_SEC)
+            if released or recently_evicted:
+                admit = _admit_std(st)
         ok, why, rule = admit["admitted"], admit["why"], admit["rule"]
     else:
         ok, why = pro_speedup.wanted(
@@ -34421,17 +36135,463 @@ def ltx_speedup_decide(p: dict, *, mode: str, quality: str, width: int, height: 
             push(f"Pro Fast draft: not used for this render ({why}).")
         elif pro_speedup.toggle_on(p.get("pro_speedup_choice")):
             push(f"Pro speed-up: not used for this render ({why}).")
+        _stamp_skip(pro_speedup.classify_skip_reason(
+            rule=rule, why=why,
+            toggle="on" if draft else p.get("pro_speedup_choice"),
+            quality=quality, mode=mode, added_styles=added_styles,
+            character=character, hdr=bool(p.get("hdr")),
+            inspire=(p.get("i2v_reference_mode") == "inspire"),
+            schedule_preset="" if draft else (p.get("schedule_preset") or ""),
+            windows=windows, frames=frames, fps=fps, width=width, height=height,
+        ))
+        return ""
+    if st.get("contract_ok") is False:
+        if std_asked:
+            push("Pro speed-up (720p): declined (rule=engine_contract)")
+        _stamp_skip("engine_contract")
         return ""
     if not st["ready"]:
-        if std_asked:
-            push("Pro speed-up (720p): declined (rule=not_ready)")
-        if ltx_speedup_prepare_async():
-            push(f"Pro speed-up: getting ready, a one-time download of about {st['gb'] or 1.2:g} GB. "
-                 "This clip renders at the usual speed.")
-        return ""
+        waited_ok = False
+        if st.get("downloading"):
+            waited_ok = ltx_speedup_wait_if_nearly_ready(job=active_job, gb=st.get("gb"))
+        if waited_ok:
+            st = ltx_speedup_status()
+            if st.get("contract_ok") is False:
+                if std_asked:
+                    push("Pro speed-up (720p): declined (rule=engine_contract)")
+                _stamp_skip("engine_contract")
+                return ""
+            if is_std_lane:
+                admit = _admit_std(st)
+                if not admit["admitted"]:
+                    if std_asked:
+                        push(f"Pro speed-up (720p): declined (rule={admit['rule'] or 'declined'})")
+                    _stamp_skip(pro_speedup.classify_skip_reason(
+                        rule=admit["rule"], why=admit["why"],
+                        toggle="on" if draft else p.get("pro_speedup_choice"),
+                        quality=quality, mode=mode, added_styles=added_styles,
+                        character=character, hdr=bool(p.get("hdr")),
+                        inspire=(p.get("i2v_reference_mode") == "inspire"),
+                        schedule_preset="" if draft else (p.get("schedule_preset") or ""),
+                        windows=windows, frames=frames, fps=fps, width=width, height=height,
+                    ))
+                    return ""
+        # Asset is on disk but compatibility check has not yet completed positively:
+        # run one bounded deduplicated check now; unknown stays not-ready, never plain on.
+        if not st["ready"] and st.get("asset_ready") and st.get("contract_state") in ("unknown", "checking"):
+            ltx_speedup_check_contract()
+            st = ltx_speedup_status()
+            if st.get("contract_ok") is False:
+                if std_asked:
+                    push("Pro speed-up (720p): declined (rule=engine_contract)")
+                _stamp_skip("engine_contract")
+                return ""
+            if st.get("ready") and is_std_lane:
+                admit = _admit_std(st)
+                if not admit["admitted"]:
+                    if std_asked:
+                        push(f"Pro speed-up (720p): declined (rule={admit['rule'] or 'declined'})")
+                    _stamp_skip(pro_speedup.classify_skip_reason(
+                        rule=admit["rule"], why=admit["why"],
+                        toggle="on" if draft else p.get("pro_speedup_choice"),
+                        quality=quality, mode=mode, added_styles=added_styles,
+                        character=character, hdr=bool(p.get("hdr")),
+                        inspire=(p.get("i2v_reference_mode") == "inspire"),
+                        schedule_preset="" if draft else (p.get("schedule_preset") or ""),
+                        windows=windows, frames=frames, fps=fps, width=width, height=height,
+                    ))
+                    return ""
+        if not st["ready"]:
+            if std_asked:
+                push("Pro speed-up (720p): declined (rule=not_ready)")
+            # Only queue a download when the asset itself is missing (not when compatibility is unknown).
+            if not st.get("asset_ready"):
+                if ltx_speedup_prepare_async():
+                    push(f"Pro speed-up: getting ready, a one-time download of about {st['gb'] or 1.2:g} GB. "
+                         "This clip renders at the usual speed.")
+            _stamp_skip("not_ready")
+            return ""
     if std_asked:
         push("Pro speed-up (720p): admitted (rule=ok)")
+    _clear_skip()
     return "draft" if draft else "on"
+
+
+# ---- Unified Pro speed-up auto-installer (every lane, priority order, 15 GB reserve) -----------
+
+def _ltx_weights_installed_for_pro() -> bool:
+    if ACTIVE_MODEL_VERSION != "ltx25":
+        return False
+    try:
+        mdir = Path(base_model_dir())
+        return (mdir / "config.json").is_file()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _pro_install_check_lane(lane_id: str) -> dict:
+    """Inspect one Pro speed-up lane: {installed, can_use, size_bytes, disk_bytes,
+    min_ram_gb, install_root, contract_state, reason}."""
+    spec = pro_install.LANE_SPECS[lane_id]
+    ram = float(SYSTEM_RAM_GB or 0.0)
+    base = {
+        "installed": False,
+        "can_use": False,
+        "size_bytes": int(spec["size_bytes"]),
+        "disk_bytes": int(spec["disk_bytes"]),
+        "min_ram_gb": float(spec["min_ram_gb"]),
+        "install_root": None,
+        "contract_state": None,
+        "reason": "",
+    }
+    if lane_id in ("hp1", "hp3"):
+        mroot = _h3_profile_models_root()
+        base["install_root"] = mroot
+        h3_ok = bool(h3_available())
+        ps = _h3_profile_ps()
+        worker = _h3_profile_worker()
+        if not h3_ok:
+            return {**base, "reason": "engine_missing"}
+        if ps is None or worker is None:
+            return {**base, "reason": "pro_setup"}
+        try:
+            pst = ps.h3_profile_status(lane_id, str(mroot), ram_gb=SYSTEM_RAM_GB)
+        except Exception:  # noqa: BLE001
+            pst = None
+        if not isinstance(pst, dict):
+            return {**base, "reason": "not_offered"}
+        installed = bool(pst.get("installed"))
+        min_ram = float(pst.get("min_ram_gb") or spec["min_ram_gb"])
+        if lane_id == "hp3":
+            if min_ram < 48.0:
+                min_ram = float(spec["min_ram_gb"])
+            # hp3's h3_profile_status() checks transient live avail_gb (35 GB), which can dip
+            # during background work; install eligibility depends on this Mac's RAM floor (48 GB).
+            ram_ok = ram > 0.0 and ram + 0.5 >= min_ram
+        else:
+            ram_ok = (ram > 0.0 and ram + 0.5 >= min_ram) and bool(pst.get("ram_ok", True))
+        supported = bool(pst.get("supported", True))
+        switch_on = str(pst.get("code") or "") != "switch_off"
+        can_use = bool(
+            h3_ok and ram_ok and supported and switch_on
+            and (installed or pst.get("install_available", True) or (lane_id == "hp3" and pst.get("code") == "ram"))
+        )
+        dl_bytes = int(round(float(pst["download_gb"]) * 1e9)) if pst.get("download_gb") else int(spec["size_bytes"])
+        return {
+            **base,
+            "installed": installed,
+            "can_use": can_use,
+            "size_bytes": max(int(spec["size_bytes"]), dl_bytes) if lane_id == "hp1" else int(spec["size_bytes"]),
+            "min_ram_gb": min_ram,
+            "reason": str(pst.get("code") or ("ok" if installed else "not_installed")),
+        }
+
+    if lane_id == "ltx_speedup":
+        base["install_root"] = Path(MODELS_DIR)
+        ltx_ok = _ltx_weights_installed_for_pro()
+        if not ltx_ok:
+            return {**base, "reason": "engine_missing"}
+        doc = _ltx_speedup_ask("status")
+        if not doc:
+            return {**base, "reason": "not_in_this_install"}
+        if not doc.get("on"):
+            return {**base, "reason": "mac_too_small"}
+        cstate = _ltx_speedup_contract_state(doc)
+        installed = bool(doc.get("ready"))
+        can_use = bool(ltx_ok and doc.get("on") and (ram <= 0 or ram + 0.5 >= float(spec["min_ram_gb"])))
+        return {
+            **base,
+            "installed": installed,
+            "can_use": can_use,
+            "contract_state": cstate,
+            "reason": "ok" if (installed and cstate == "ok") else (cstate if installed else "not_installed"),
+        }
+
+    if lane_id == "h3_drafts":
+        base["install_root"] = Path(H3_MODELS)
+        if h3_paths()["missing"]:
+            return {**base, "reason": "engine_missing"}
+        raw = _h3_drafts_raw_spec()
+        dl_spec = h3_drafts.download_spec(raw)
+        if dl_spec is None:
+            return {**base, "reason": "not_configured"}
+        resolved = h3_drafts.paths(H3_MODELS, dl_spec)
+        min_ram = float(h3_drafts.min_ram_gb(dl_spec))
+        ram_ok = ram <= 0 or ram + 0.5 >= min_ram
+        size_b = int((dl_spec.get("adapter") or {}).get("bytes") or spec["size_bytes"])
+        return {
+            **base,
+            "installed": bool(resolved["files_ok"]),
+            "can_use": bool(ram_ok),
+            "size_bytes": size_b,
+            "disk_bytes": size_b,
+            "min_ram_gb": min_ram,
+            "reason": "ok" if resolved["files_ok"] else ("ram" if not ram_ok else "not_installed"),
+        }
+
+    if lane_id == "h3_flex_turbo":
+        base["install_root"] = Path(H3_MODELS)
+        if h3_paths()["missing"]:
+            return {**base, "reason": "engine_missing"}
+        if not h3_supports_flex_turbo():
+            return {**base, "reason": "runner_too_old"}
+        resolved = h3_flex_turbo_paths()
+        ram_ok = ram <= 0 or ram + 0.5 >= float(spec["min_ram_gb"])
+        return {
+            **base,
+            "installed": bool(resolved["files_ok"]),
+            "can_use": bool(ram_ok),
+            "reason": "ok" if resolved["files_ok"] else ("ram" if not ram_ok else "not_installed"),
+        }
+
+    if lane_id == "h3_tristep":
+        base["install_root"] = Path(H3_MODELS)
+        if h3_paths()["missing"]:
+            return {**base, "reason": "engine_missing"}
+        resolved = h3_tristep_paths()
+        ram_ok = ram <= 0 or ram + 0.5 >= float(spec["min_ram_gb"])
+        return {
+            **base,
+            "installed": bool(resolved["files_ok"]),
+            "can_use": bool(ram_ok),
+            "reason": "ok" if resolved["files_ok"] else ("ram" if not ram_ok else "not_installed"),
+        }
+
+    if lane_id == "h3_v13":
+        base["install_root"] = Path(H3_MODELS)
+        if h3_paths()["missing"]:
+            return {**base, "reason": "engine_missing"}
+        if not h3_supports_v13():
+            return {**base, "reason": "runner_too_old"}
+        resolved = h3_v13_paths()
+        ram_ok = ram <= 0 or ram + 0.5 >= float(spec["min_ram_gb"])
+        return {
+            **base,
+            "installed": bool(resolved["files_ok"]),
+            "can_use": bool(ram_ok),
+            "reason": "ok" if resolved["files_ok"] else ("ram" if not ram_ok else "not_installed"),
+        }
+
+    if lane_id == "crisper_detail":
+        base["install_root"] = _crisper_detail_dir()
+        if not _ltx_weights_installed_for_pro():
+            return {**base, "reason": "engine_missing"}
+        cspec = crisper_detail_spec()
+        if not cspec:
+            return {**base, "reason": "not_in_this_install"}
+        resolved = crisper_detail_paths(cspec)
+        ram_ok = ram <= 0 or ram + 0.5 >= float(spec["min_ram_gb"])
+        size_b = int(cspec.get("bytes") or spec["size_bytes"])
+        return {
+            **base,
+            "installed": bool(resolved["files_ok"]),
+            "can_use": bool(ram_ok),
+            "size_bytes": size_b,
+            "disk_bytes": size_b,
+            "reason": "ok" if resolved["files_ok"] else ("ram" if not ram_ok else "not_installed"),
+        }
+
+    return base
+
+
+def _pro_install_run_lane(lane_id: str, tracker: pro_install.TransferTracker, check_disk) -> dict:
+    """Install one Pro speed-up lane synchronously with coordinator pause/resume and disk guard."""
+    spec = pro_install.LANE_SPECS[lane_id]
+
+    def _on_prog(done: int, total: int, *, packing: bool = False, pack_bytes: int | None = None) -> None:
+        tracker.update(done, total_bytes=total, packing=packing, pack_bytes=pack_bytes)
+
+    def _step():
+        return PRO_PREP_COORDINATOR.step(lane_id)
+
+    if lane_id in ("hp1", "hp3"):
+        mroot = _h3_profile_models_root()
+        return _h3_profile_install_sync(
+            lane_id, mroot, push,
+            total_bytes=int(spec["size_bytes"]),
+            coordinator=PRO_PREP_COORDINATOR,
+            check_disk=check_disk,
+            on_progress=_on_prog,
+            auto=(lane_id == "hp3"),
+        )
+
+    if lane_id == "ltx_speedup":
+        doc = _ltx_speedup_run_prepare_sync(tracker=tracker, check_disk=check_disk)
+        _LTX_SPEEDUP_MEMO.pop("status", None)
+        return {"ok": bool(isinstance(doc, dict) and doc.get("ok")),
+                "error": None if (isinstance(doc, dict) and doc.get("ok")) else str((doc or {}).get("error") or "failed")}
+
+    if lane_id == "h3_drafts":
+        dspec = h3_drafts_download_spec()
+        if dspec is None:
+            return {"ok": False, "error": "not_configured"}
+        ok = h3_drafts.fetch_bg(
+            H3_MODELS, dspec, push, _hf_urlopen,
+            chunk_step=_step, check_disk=check_disk, on_progress=_on_prog,
+        )
+        h3_status_invalidate()
+        return {"ok": bool(ok)}
+
+    if lane_id == "h3_flex_turbo":
+        target = h3_flex_turbo_paths()["dir"]
+        ok = _h3_flex_turbo_fetch_bg(
+            target, push,
+            chunk_step=_step, check_disk=check_disk, on_progress=_on_prog,
+        )
+        h3_status_invalidate()
+        return {"ok": bool(ok)}
+
+    if lane_id == "h3_tristep":
+        target = h3_tristep_paths()["dir"]
+        ok = _h3_tristep_download_bg(
+            target, push,
+            chunk_step=_step, check_disk=check_disk, on_progress=_on_prog,
+        )
+        h3_status_invalidate()
+        return {"ok": bool(ok)}
+
+    if lane_id == "h3_v13":
+        target = h3_v13_paths()["dir"]
+        ok = _h3_v13_fetch_bg(
+            target, push,
+            coordinator=PRO_PREP_COORDINATOR, check_disk=check_disk, on_progress=_on_prog,
+        )
+        h3_status_invalidate()
+        return {"ok": bool(ok)}
+
+    if lane_id == "crisper_detail":
+        target = _crisper_detail_dir()
+        ok = _crisper_detail_fetch_bg(
+            target, push,
+            chunk_step=_step, check_disk=check_disk, on_progress=_on_prog,
+        )
+        return {"ok": bool(ok)}
+
+    return {"ok": False, "error": "unknown_lane"}
+
+
+def _pro_install_on_lane_done(lane_id: str, ok: bool) -> None:
+    """Post-install hook called BEFORE done_event is signalled to waiting renders."""
+    if lane_id == "ltx_speedup":
+        _LTX_SPEEDUP_MEMO.pop("status", None)
+        if ok:
+            try:
+                ltx_speedup_check_contract()
+            except Exception:  # noqa: BLE001
+                pass
+    elif lane_id in ("hp1", "hp3", "h3_drafts", "h3_flex_turbo", "h3_tristep", "h3_v13"):
+        try:
+            h3_status_invalidate()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def pro_install_configure() -> None:
+    """Wire Studio's live host checks and lane installers into PRO_INSTALL_MANAGER."""
+    PRO_INSTALL_MANAGER.configure(
+        is_eligible_host=lambda: bool(_dist.is_mac_app() and pro_status().get("active")),
+        lane_check=_pro_install_check_lane,
+        lane_install=_pro_install_run_lane,
+        on_log=push,
+        on_lane_done=_pro_install_on_lane_done,
+    )
+
+
+pro_install_configure()
+
+
+def pro_install_wait_for_lane(lane_id: str, *, job: dict | None = None,
+                              max_wait_sec: float | None = None,
+                              poll_sec: float | None = None) -> bool:
+    """Render-time trigger + <= 45 s wait for any Pro speed-up lane.
+
+    Triggers background installation if not yet running; waits while ETA <= 45 s and
+    not stalled (showing the existing 'Preparing' queue label); otherwise returns False
+    so the caller pauses preparation before model load and renders at normal speed.
+    """
+    if lane_id not in pro_install.LANE_SPECS:
+        return False
+    if not _dist.is_mac_app() or not bool(pro_status().get("active")):
+        return False
+    info = _pro_install_check_lane(lane_id)
+    if info.get("installed"):
+        if info.get("contract_state") not in (None, "ok"):
+            return False
+        return True
+    if not info.get("can_use"):
+        return False
+    PRO_INSTALL_MANAGER.trigger_lane(lane_id)
+    # Give the background loop a brief moment to start if idle so fast local transfers can report progress.
+    prog = PRO_INSTALL_MANAGER.lane_progress(lane_id)
+    if not prog.get("active"):
+        time.sleep(0.05)
+        prog = PRO_INSTALL_MANAGER.lane_progress(lane_id)
+    if not prog.get("active"):
+        return False
+    active_job = job if isinstance(job, dict) else _thread_job()
+    render_id = str((active_job or {}).get("id") or f"render-{lane_id}")
+    prev_waiting = [None]
+
+    def _on_waiting(entering: bool) -> None:
+        if not isinstance(active_job, dict):
+            return
+        with LOCK:
+            if entering:
+                prev_waiting[0] = active_job.get("waiting_note")
+                active_job["waiting_note"] = "Preparing"
+            else:
+                if prev_waiting[0] is None:
+                    active_job.pop("waiting_note", None)
+                else:
+                    active_job["waiting_note"] = prev_waiting[0]
+
+    def _is_cancelled() -> bool:
+        return bool(isinstance(active_job, dict) and active_job.get("cancel_requested"))
+
+    return PRO_INSTALL_MANAGER.wait_if_nearly_ready(
+        lane_id,
+        render_id=render_id,
+        on_waiting=_on_waiting,
+        is_cancelled=_is_cancelled,
+        max_wait_sec=max_wait_sec,
+        poll_sec=poll_sec,
+    )
+
+
+def pro_install_models_rows() -> list[dict]:
+    """Rows for the Models page showing every Pro speed-up this Mac can use in plain words:
+    Installed / Installing nn% / Waiting for disk space. Empty on Free or Pinokio."""
+    if not _dist.is_mac_app() or not bool(pro_status().get("active")):
+        return []
+    rows = []
+    for st in PRO_INSTALL_MANAGER.all_statuses():
+        if st["state"] == "not_applicable" and not st["installed"]:
+            continue
+        rows.append({
+            "id": "pro_speedup:" + st["id"],
+            "lane": st["id"],
+            "name": st["name"],
+            "base": st["base"],
+            "state": st["state"],
+            "installed": st["installed"],
+            "pct": st["pct"],
+            "status_text": st["status_text"],
+            "bytes": st["size_bytes"],
+            "disk_bytes": st["disk_bytes"] if st["installed"] else 0,
+            "min_ram_gb": int(round(st["min_ram_gb"])),
+            "progress": (
+                {"done": st["bytes_done"], "total": st["bytes_total"], "pct": st["pct"]}
+                if st["state"] == "installing" else None
+            ),
+        })
+    return rows
+
+
+def pro_install_telemetry_states() -> dict[str, str]:
+    """Closed-vocabulary per-lane Pro install states for anonymous analytics. Empty on Free."""
+    if not _dist.is_mac_app() or not bool(pro_status().get("active")):
+        return {}
+    return PRO_INSTALL_MANAGER.telemetry_state_map()
 
 
 # ---- Crisper detail on LTX-2.5 clips (Pro ledger row ltx-crisper-detail) -----------------------
@@ -34577,12 +36737,14 @@ def crisper_detail_install(push_log, fetch_fn=None) -> dict:
     return {"ok": True, "started": True, "dir": str(target)}
 
 
-def _rekey_safetensors(src: Path, dst: Path, rename) -> int:
+def _rekey_safetensors(src: Path, dst: Path, rename, *, chunk_step=None, check_disk=None, on_pack_progress=None) -> int:
     """Rewrite one safetensors file with its tensor names re-spelled by prefix (`rename` is a list of
     [old, new] pairs, first match wins); tensor bytes are copied as they are and the file's own
     metadata is dropped. Streams: nothing bigger than the header is held in memory. Returns the
     tensor count."""
+    import contextlib
     import struct
+    step_ctx = chunk_step if callable(chunk_step) else contextlib.nullcontext
     rules = [(str(a), str(b)) for a, b in (rename or []) if a]
     with open(src, "rb") as fh:
         n = struct.unpack("<Q", fh.read(8))[0]
@@ -34604,21 +36766,42 @@ def _rekey_safetensors(src: Path, dst: Path, rename) -> int:
         out["__metadata__"] = {"format": "pt"}
         hb = json.dumps(out, separators=(",", ":")).encode("utf-8")
         hb += b" " * ((8 - len(hb) % 8) % 8)
+        copied = 0
         with open(dst, "wb") as oh:
             oh.write(struct.pack("<Q", len(hb)))
             oh.write(hb)
-            shutil.copyfileobj(fh, oh, 1 << 22)
+            while True:
+                with step_ctx():
+                    if callable(check_disk):
+                        check_disk()
+                    buf = fh.read(1 << 22)
+                    if not buf:
+                        break
+                    oh.write(buf)
+                    copied += len(buf)
+                if callable(on_pack_progress):
+                    on_pack_progress(copied)
     return len(out) - 1
 
 
-def _crisper_detail_fetch_bg(target_dir, push_log, opener=None) -> None:
+def _crisper_detail_fetch_bg(
+    target_dir,
+    push_log,
+    opener=None,
+    *,
+    chunk_step=None,
+    check_disk=None,
+    on_progress=None,
+) -> bool:
     """Download the published file at its pinned revision (resumable .part), verify size + sha256,
     re-spell its tensor names the way the add-on says, check it against the installed transformer,
     write the receipt and rename into place. Never re-hosted."""
+    import contextlib
     import hashlib
     import urllib.request
     target_dir = Path(target_dir)
     spec = crisper_detail_spec()
+    step_ctx = chunk_step if callable(chunk_step) else contextlib.nullcontext
 
     def _fail(msg: str, total_mb: int = 0) -> None:
         with _crisper_dl_lock:
@@ -34628,7 +36811,7 @@ def _crisper_detail_fetch_bg(target_dir, push_log, opener=None) -> None:
 
     if not spec:
         _fail(f"{CRISPER_DETAIL_NAME} is part of Phosphene Pro.")
-        return
+        return False
     want_bytes = int(spec["bytes"])
     final = target_dir / str(spec["file"])
     part = target_dir / (final.name + ".part")
@@ -34637,39 +36820,70 @@ def _crisper_detail_fetch_bg(target_dir, push_log, opener=None) -> None:
     want_sha, url = str(spec["sha256"]), str(spec["url"])
     total_mb = want_bytes >> 20
     try:
+        if callable(check_disk):
+            check_disk()
+        target_dir.mkdir(parents=True, exist_ok=True)
         push_log(f"[crisper-detail] fetching the adapter (~{total_mb} MB, {spec.get('license') or 'open licence'})")
         have = part.stat().st_size if part.exists() else 0
         if have > want_bytes:
             part.unlink()
             have = 0
+        if callable(on_progress):
+            on_progress(have, want_bytes, packing=False)
         if have < want_bytes:
-            req = urllib.request.Request(url, headers={"User-Agent": "Phosphene"})
-            if have:
-                req.add_header("Range", f"bytes={have}-")
-            with (opener or _hf_urlopen)(req, timeout=60) as r:
+            with step_ctx():
+                if callable(check_disk):
+                    check_disk()
+                req = urllib.request.Request(url, headers={"User-Agent": "Phosphene"})
+                if have:
+                    req.add_header("Range", f"bytes={have}-")
+                r = (opener or _hf_urlopen)(req, timeout=60)
+            with r:
                 resumed = bool(have and getattr(r, "status", 200) == 206)
                 if not resumed:
                     have = 0
                 with open(part, "ab" if resumed else "wb") as fh:
                     while True:
-                        b = r.read(1 << 20)
-                        if not b:
-                            break
-                        fh.write(b)
-                        have += len(b)
+                        with step_ctx():
+                            if callable(check_disk):
+                                check_disk()
+                            b = r.read(1 << 20)
+                            if not b:
+                                break
+                            fh.write(b)
+                            have += len(b)
                         with _crisper_dl_lock:
                             _crisper_dl_state.update(status="downloading", mb=have >> 20,
                                                      total_mb=total_mb, error=None)
+                        if callable(on_progress):
+                            on_progress(have, want_bytes, packing=False)
         if part.stat().st_size != want_bytes:
             raise RuntimeError(f"download stopped at {part.stat().st_size} of {want_bytes} bytes")
         h = hashlib.sha256()
+        hashed = 0
+        if callable(on_progress):
+            on_progress(want_bytes, want_bytes, packing=True, pack_bytes=0)
         with open(part, "rb") as fh:
-            for b in iter(lambda: fh.read(1 << 22), b""):
-                h.update(b)
+            while True:
+                with step_ctx():
+                    if callable(check_disk):
+                        check_disk()
+                    b = fh.read(1 << 22)
+                    if not b:
+                        break
+                    h.update(b)
+                    hashed += len(b)
+                if callable(on_progress):
+                    on_progress(want_bytes, want_bytes, packing=True, pack_bytes=hashed)
         if h.hexdigest() != want_sha:
             part.unlink()
             raise RuntimeError("the downloaded file does not match its checksum - try again")
-        count = _rekey_safetensors(part, rekeyed, spec.get("rekey") or [])
+        count = _rekey_safetensors(
+            part, rekeyed, spec.get("rekey") or [],
+            chunk_step=chunk_step, check_disk=check_disk,
+            on_pack_progress=(lambda c: on_progress(want_bytes, want_bytes, packing=True, pack_bytes=hashed + c))
+            if callable(on_progress) else None,
+        )
         if count < 1:
             raise RuntimeError("the adapter holds no tensors")
         try:
@@ -34689,9 +36903,13 @@ def _crisper_detail_fetch_bg(target_dir, push_log, opener=None) -> None:
         with _crisper_dl_lock:
             _crisper_dl_state.clear()
             _crisper_dl_state.update(status="done", mb=total_mb, total_mb=total_mb, error=None)
+        return True
     except Exception as e:  # noqa: BLE001
         rekeyed.unlink(missing_ok=True)
         _fail(str(e), total_mb)
+        if isinstance(e, (pro_install.DiskSpaceError, pro_install.TransferPausedStop)):
+            raise
+        return False
 
 
 def crisper_detail_decide(p: dict, *, mode: str, quality: str) -> dict | None:
@@ -34711,6 +36929,14 @@ def crisper_detail_decide(p: dict, *, mode: str, quality: str) -> dict | None:
         return None
     paths = crisper_detail_paths(spec)
     if not paths["files_ok"]:
+        if _dist.is_mac_app() and pro_is_active():
+            if pro_install_wait_for_lane("crisper_detail", job=_thread_job()):
+                paths = crisper_detail_paths(spec)
+                if paths["files_ok"]:
+                    return {"path": str(paths["lora"]), "strength": float(spec["strength"]), "kind": "crisper_detail"}
+            push(f"{CRISPER_DETAIL_NAME}: getting ready, a one-time download of about "
+                 f"{float(spec.get('gb') or 1.2):g} GB. This clip renders without it.")
+            return None
         r = crisper_detail_install(push)
         if r.get("started") or r.get("already_running"):
             push(f"{CRISPER_DETAIL_NAME}: getting ready, a one-time download of about "
@@ -34768,36 +36994,67 @@ def pro_receipt(payload: dict) -> dict | None:
 
     if engine == "ltx" and mode != "revoice":
         key = "ltx"
+        _ltx_q = str(params.get("quality") or "").strip().lower()
+        try:
+            _ltx_w = int(params.get("width") or 0)
+            _ltx_h = int(params.get("height") or 0)
+        except (TypeError, ValueError):
+            _ltx_w, _ltx_h = 0, 0
+        # Native 1080p is Pro-only (Free cannot render it): never show a "saved vs Free" figure.
+        if _ltx_q == pro_speedup.NATIVE_1080_QUALITY or max(_ltx_w, _ltx_h) >= 1920:
+            return None
         if prof_key in ltx_draft_profiles or (
             params.get("pro_fast_draft_ran") and prof_key in ltx_profiles
         ):
-            # LTX Fast draft only: measured Free / Fast draft ratio for this Mac's class (pro_speedup.py).
-            cls = pro_speedup.mac_class(low_ram_streaming_enabled())
-            r = pro_speedup.draft_ratio(cls)
-            if not (r and 0 < r < 1):
-                # No measured Fast-draft pair for this class: do not substitute
-                # the unrelated normal LTX speed-up for a saved-time claim.
-                return None
-            ratio = 1.0 / r
-            measured_on = pro_speedup.FAST_DRAFT_MEASURED[cls]["where"]
-            display_profile = "Pro Fast draft"
+            if _ltx_q == "standard":
+                r = pro_perks.ratio("ltx-standard", 0.0)
+                ratio = (r if r > 1.0 else None)
+                measured_on = "M4 Max · 64 GB"
+                display_profile = "Pro Fast draft"
+            else:
+                # LTX Fast draft only: measured Free / Fast draft ratio for this Mac's class (pro_speedup.py).
+                cls = pro_speedup.mac_class(low_ram_streaming_enabled())
+                r = pro_speedup.draft_ratio(cls)
+                if not (r and 0 < r < 1):
+                    # No measured Fast-draft pair for this class: do not substitute
+                    # the unrelated normal LTX speed-up for a saved-time claim.
+                    return None
+                ratio = 1.0 / r
+                measured_on = pro_speedup.FAST_DRAFT_MEASURED[cls]["where"]
+                display_profile = "Pro Fast draft"
         elif prof_key in ltx_profiles:
             ratio = PRO_SPEEDUPS.get("ltx")
     elif engine == "h3" and mode != "remake":
         key = "h3"
+        try:
+            _fh_w = int(params.get("width") or 0)
+            _fh_h = int(params.get("height") or 0)
+            _fh_f = int(params.get("frames") or 0)
+            _fh_cw = int(params.get("h3_chain_windows") or 1)
+        except (TypeError, ValueError):
+            _fh_w = _fh_h = _fh_f = 0
+            _fh_cw = 1
+        _fh_q = str(params.get("h3_quality") or "").strip().lower()
+        _fh_l = str(params.get("h3_length") or "").strip().lower()
         if prof_key in h3_profiles:
+            # Credit h3_high_i2v (1.22x) ONLY for the measured lane: High, 5 s, picture to video, Speed Best.
+            _is_best_speed = not (
+                params.get("h3_tristep")
+                or params.get("h3_turbo")
+                or params.get("h3_flex")
+                or params.get("h3_flex_turbo")
+            )
+            _dims_ok = (_fh_w == 0 and _fh_h == 0) or (_fh_w == 1024 and _fh_h == 576)
+            _frames_ok = (_fh_f == 0) or (_fh_f == 124)
+            if not (mode == "i2v" and _fh_q == "high" and _fh_l == "5s"
+                    and _is_best_speed and _fh_cw == 1 and _dims_ok and _frames_ok):
+                return None
             ratio = PRO_SPEEDUPS.get("h3")
             if prof_key == "h3_high_i2v":
                 display_profile = "Pro"
         elif prof_key == H3_PRO_PROFILE_ID:
             # Show a receipt ONLY for the measured condition (High, 5 s, landscape, picture start);
             # elsewhere no receipt until measured.
-            _fh_w = int(params.get("width") or 0)
-            _fh_h = int(params.get("height") or 0)
-            _fh_f = int(params.get("frames") or 0)
-            _fh_cw = int(params.get("h3_chain_windows") or 1)
-            _fh_q = str(params.get("h3_quality") or "").strip().lower()
-            _fh_l = str(params.get("h3_length") or "").strip().lower()
             if not (mode == "i2v" and _fh_q == "high" and _fh_l == "5s"
                     and _fh_w == 1024 and _fh_h == 576
                     and _fh_f == 124 and _fh_cw == 1):
@@ -34805,6 +37062,17 @@ def pro_receipt(payload: dict) -> dict | None:
             r = pro_perks.ratio("h3-p1", 0.0)
             ratio = (r if r > 1.0 else None)
             measured_on = "estimate from our M4 Max · 64 GB test Mac vs High Fast"
+            display_profile = "Pro"
+        elif prof_key == "hp3":
+            # Faster Flex Turbo at High (698 / 344): credit ONLY for its measured lane
+            # (High, 5 s, landscape 1024x576, picture to video, 1 window).
+            if not (mode == "i2v" and _fh_q == "high" and _fh_l == "5s"
+                    and _fh_w == 1024 and _fh_h == 576
+                    and _fh_f == 124 and _fh_cw == 1):
+                return None
+            r = pro_perks.ratio("h3-flex-turbo-high", 0.0)
+            ratio = (r if r > 1.0 else None)
+            measured_on = "estimate from our M4 Max · 64 GB test Mac vs Flex Turbo High"
             display_profile = "Pro"
     elif engine == "ming":
         key = "image"
@@ -35101,6 +37369,13 @@ class WarmHelper:
         # 4.19.6: how many runs the LIVE helper process has finished (0 = a
         # fresh process). See run(): prompt-encoding aborts follow a warm helper.
         self._jobs_in_proc = 0
+        self._last_model_dir: str | None = None
+        self._last_action: str | None = None
+
+    def loaded_model_dir(self) -> str | None:
+        return self._last_model_dir or (
+            str(self.ready_info.get("model")) if self.ready_info.get("model") else None
+        )
 
     def _ensure(self) -> None:
         with self.lock:
@@ -35674,8 +37949,14 @@ class WarmHelper:
             self._set_gpu_steps(short)
             if job is not None:
                 job["helper_warm"] = bool(self._jobs_in_proc > 0 and self.is_alive())
+                _stamp_render_start_memory(job, overwrite=_attempt > 0)
+            _ltx_render_id = f"ltx:{job['id']}" if job is not None else f"ltx:{id(job_spec)}"
             try:
-                return self._run_once(job_spec, timeout=timeout)
+                PRO_PREP_COORDINATOR.begin_render(_ltx_render_id)
+                try:
+                    return self._run_once(job_spec, timeout=timeout)
+                finally:
+                    PRO_PREP_COORDINATOR.end_render(_ltx_render_id)
             except RuntimeError as exc:
                 watchdog = self._metal_timeout_seen and not self.is_alive()
                 # 4.19.6: a GPU abort that is NOT the watchdog (Metal's
@@ -35843,6 +38124,10 @@ class WarmHelper:
                 if _stopped:
                     raise JobCancelled("Stopped before the render started.")
                 try:
+                    self._last_action = str(job_spec.get("action") or "")
+                    _spec_md = (job_spec.get("params") or {}).get("model_dir")
+                    if _spec_md:
+                        self._last_model_dir = str(_spec_md)
                     self.proc.stdin.write(json.dumps(job_spec) + "\n")
                     self.proc.stdin.flush()
                 except (BrokenPipeError, OSError) as exc:
@@ -36036,6 +38321,8 @@ class WarmHelper:
     def kill(self) -> None:
         with self.lock:
             proc = self.proc
+            self._last_model_dir = None
+            self._last_action = None
             if proc is None:
                 return
             self.proc = None
@@ -36433,7 +38720,7 @@ def sharp_clean_cas_refusal(params: dict | None) -> str | None:
     engine = str(p.get("engine") or "ltx").strip().lower()
     needs_cas = (
         mode == "sharp_export"
-        or (engine == "h3" and str(p.get("h3_upscale") or "off").strip().lower() == "fit_1080p")
+        or (engine == "h3" and str(p.get("h3_upscale") or "off").strip().lower() in ("fit_720p", "fit_1080p"))
         or (
             engine != "h3"
             and str(p.get("upscale") or "off").strip().lower() != "off"
@@ -47642,10 +49929,10 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
             _h3_tier = _fallback
         _h3_refs_on = bool(_h3_refs and mode_in in h3_refs.MODES)
         if H3_TIERS[_h3_tier].get("pro_draft") and h3_available():
-            if _h3_refs_on or mode_in not in ("t2v", "i2v"):
-                # The drafts do not take References pictures, sound, or video in.
+            if _h3_refs_on or mode_in not in H3_PRO_DRAFT_MODES:
+                # The drafts do not take References pictures, Extend, or Add sound.
                 _fb = f"draft_{H3_TIERS[_h3_tier]['length']}"
-                push(f"{H3_TIERS[_h3_tier]['quality_label']} makes Text and Image clips without "
+                push(f"{H3_TIERS[_h3_tier]['quality_label']} does not run in this mode or with "
                      f"References - rendering Draft instead.")
                 _h3_tier = _fb if _fb in H3_TIERS else H3_TIER_DEFAULT
             else:
@@ -47745,8 +50032,8 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
         # (the pin IS the way to ask for the full sampler), never where it
         # was not validated (other canvases, the dense pass, media modes).
         if not _h3_refs_on and _h3_flex_turbo_want and h3_available():
-            if mode_in not in H3_FLEX_MODES or not h3_cell_takes_flex(H3_TIERS[_h3_tier]):
-                push(f"{H3_FLEX_TURBO_NAME} runs Text and Image on 5 s windows - "
+            if mode_in not in H3_FLEX_TURBO_MODES or not h3_cell_takes_flex(H3_TIERS[_h3_tier]):
+                push(f"{H3_FLEX_TURBO_NAME} does not run in this mode or cell - "
                      "this render keeps its own sampler.")
             else:
                 # Preserve the requested Flex Turbo option through admission so a
@@ -48388,7 +50675,7 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                     _normalize_queued_720p_to_high("references")
                     if pro_is_active():
                         job["h3_profile_reason"] = "references"
-                elif _tier_cfg.get("quality") == "high" and pro_is_active():
+                elif _tier_cfg.get("quality") in H3_PRO_PROFILE_QUALITIES and pro_is_active():
                     job["h3_profile_reason"] = "references"
             elif _fh_720_fallback is not None:
                 # 720p requested on a Mac below 48 GB: fall back strictly to today's
@@ -48415,6 +50702,11 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                                          and not _h3_turbo and not _h3_flex and not _h3_flex_turbo
                                          and not _h3_steps)
                                 else _h3_tristep_want)
+                _fh_user_loras = [
+                    str((e or {}).get("path") or "")
+                    for e in (job["params"].get("loras") or [])
+                    if isinstance(e, dict) and (e.get("path") or "")
+                ]
                 _fh_ok, _fh_why, _fh_info = resolve_h3_fast_hd(
                     mode=mode_in,
                     tier=_tier_cfg,
@@ -48435,6 +50727,7 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                     flex=_h3_flex,
                     flex_turbo=_h3_flex_turbo,
                     h3_steps=_h3_steps,
+                    user_loras=_fh_user_loras,
                     fast_hd_want=_fh_want,
                     at_queue=True,
                 )
@@ -48453,7 +50746,7 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                     if _fb_code and pro_is_active():
                         job["h3_profile_reason"] = _fb_code
                 else:
-                    if _tier_cfg.get("quality") == "high":
+                    if _tier_cfg.get("quality") in H3_PRO_PROFILE_QUALITIES:
                         _fb_code = m5_receipts.clean_h3_profile_reason(_fh_why if not _fh_ok else "pro_setup")
                         if _fb_code and pro_is_active():
                             job["h3_profile_reason"] = _fb_code
@@ -49712,6 +52005,7 @@ def run_image_job_inner(job: dict) -> None:
             "another image generation is already in progress "
             "(agent or sync /image/generate request)"
         )
+    _stamp_render_start_memory(job)
     t0 = time.time()
     push(f"Image job: {n} candidate(s) via {engine_override} · "
          f"aspect={aspect} · refs={len(refs_resolved)} · "
@@ -52036,6 +54330,7 @@ def h3_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
     finally:
         if job is not None:
             job.pop("waiting_note", None)
+    _clear_render_start_memory(job)
     if check["verdict"] == "ok":
         push(f"[h3] memory is free now after {clock() - t0:.0f} s - starting.")
 
@@ -52055,8 +54350,13 @@ def run_h3_job_inner(job: dict) -> None:
     helper respawns lazily on the next LTX job (WarmHelper._ensure), so this
     costs one cold start and nothing else.
     """
+    _h3_render_id = f"h3:{job.get('id', id(job))}"
     if job['params'].get('mode') == 'remake':
-        return _remake_jobs.run(job)
+        PRO_PREP_COORDINATOR.begin_render(_h3_render_id)
+        try:
+            return _remake_jobs.run(job)
+        finally:
+            PRO_PREP_COORDINATOR.end_render(_h3_render_id)
     p = job.get("params") or {}
     mode = str(p.get("mode") or "t2v").strip().lower()
     if p.get("h3_refs") and mode in h3_refs.MODES and h3_refs.prompt_missing(p.get("prompt", "")):
@@ -52422,6 +54722,11 @@ def run_h3_job_inner(job: dict) -> None:
                                  * _h3_speed_factor(chain_windows))
 
     if h3_fast_hd_switch_on():
+        _fh_run_loras = [
+            str((e or {}).get("path") or "")
+            for e in (p.get("loras") or [])
+            if isinstance(e, dict) and (e.get("path") or "")
+        ]
         _fh_ok, _fh_why, _fh_info = resolve_h3_fast_hd(
             mode=mode,
             tier=tier,
@@ -52440,9 +54745,40 @@ def run_h3_job_inner(job: dict) -> None:
             flex=bool(p.get("h3_flex")),
             flex_turbo=bool(p.get("h3_flex_turbo")),
             h3_steps=int(p.get("h3_steps") or 0),
+            user_loras=_fh_run_loras,
             fast_hd_queued=_fh_queued_param,
             fresh=False,
         )
+        if (not _fh_ok
+                and _fh_info.get("install_needed")
+                and _fh_info.get("profile") in H3_PRO_PROFILE_IDS
+                and _dist.is_mac_app() and pro_is_active()):
+            # Render-time 45 s wait for missing Pro profile (hp1 / hp3): start or prioritize
+            # installing it; wait up to 45 s if expected to finish in time, otherwise render
+            # at normal speed (and pause the install before H3 loads its model).
+            _hp_pid = str(_fh_info["profile"])
+            if pro_install_wait_for_lane(_hp_pid, job=job):
+                _fh_ok, _fh_why, _fh_info = resolve_h3_fast_hd(
+                    mode=mode,
+                    tier=tier,
+                    width=width,
+                    height=height,
+                    frames=frames,
+                    chain_windows=chain_windows,
+                    window_frames=window_frames,
+                    refs_on=_refs_mode,
+                    h3_reference=str(p.get("h3_reference") or ""),
+                    h3_reference2=str(p.get("h3_reference2") or ""),
+                    h3_reference3=str(p.get("h3_reference3") or ""),
+                    tristep=bool(p.get("h3_tristep")),
+                    turbo=bool(p.get("h3_turbo")),
+                    v13=bool(p.get("h3_v13")),
+                    flex=bool(p.get("h3_flex")),
+                    flex_turbo=bool(p.get("h3_flex_turbo")),
+                    h3_steps=int(p.get("h3_steps") or 0),
+                    fast_hd_queued=_fh_queued_param,
+                    fresh=True,
+                )
         if _fh_ok and _h3_profile_worker() is not None:
             fast_hd = True
             fast_hd_fallback = None
@@ -52454,6 +54790,23 @@ def run_h3_job_inner(job: dict) -> None:
             p["h3_v13"] = False
             p["h3_clean_sound"] = False
         else:
+            _fh_started_bg = False
+            # Mac app with Pro on: the Pro install manager owns these downloads (one at a time,
+            # paused during renders); starting them here too would run two installs at once.
+            _fh_managed = bool(_dist.is_mac_app() and pro_is_active())
+            if (_fh_info.get("install_needed") and _fh_info.get("profile") in H3_PRO_PROFILE_IDS
+                    and not _fh_managed):
+                _fh_started_bg = bool(_h3_profile_prepare_async(
+                    str(_fh_info["profile"]),
+                    push,
+                    output_dir=OUTPUT,
+                    min_free_bytes=_fh_info.get("auto_disk_min_free_bytes"),
+                ))
+            if (not _fh_started_bg and not _fh_managed
+                    and tier.get("quality") == "high_720p"
+                    and (_fh_why == "not_installed" or _fh_info.get("install_needed"))
+                    and h3_fast_hd_allowed()):
+                _h3_install_fast_hd(push)
             if tier.get("quality") == "high_720p" and _fh_why not in ("switch_off", "opted_out"):
                 fast_hd_fallback = {
                     "requested_tier": tier_key,
@@ -52461,14 +54814,7 @@ def run_h3_job_inner(job: dict) -> None:
                     "code": _fh_why if not _fh_ok else "pro_setup",
                     "min_ram_gb": int(H3_FAST_HD_720_MIN_RAM_GB),
                 }
-            elif _fh_info.get("install_needed") and _fh_info.get("profile") in H3_PRO_PROFILE_IDS:
-                _h3_profile_prepare_async(
-                    str(_fh_info["profile"]),
-                    push,
-                    output_dir=OUTPUT,
-                    min_free_bytes=_fh_info.get("auto_disk_min_free_bytes"),
-                )
-            if tier.get("quality") in ("high", "high_720p"):
+            if tier.get("quality") in H3_PRO_PROFILE_QUALITIES:
                 _high_why = (
                     fast_hd_fallback.get("code")
                     if fast_hd_fallback
@@ -52612,13 +54958,23 @@ def run_h3_job_inner(job: dict) -> None:
                     + _h3_runner_behind("--sigma-subset", paths["runner"],
                                         "Or pick Best under Speed."))
             tristep_paths = h3_tristep_paths()
-            if not tristep_paths["files_ok"]:
+            if not tristep_paths["files_ok"] and _dist.is_mac_app() and pro_is_active():
+                if pro_install_wait_for_lane("h3_tristep", job=job):
+                    tristep_paths = h3_tristep_paths()
+                else:
+                    tristep = False
+                    p["h3_tristep"] = False
+                    tristep_paths = {}
+                    steps = int(p.get("h3_steps") or tier["steps"])
+                    push(f"[h3] Fast adapter is still downloading; rendering this clip at normal speed.")
+            if tristep and not tristep_paths["files_ok"]:
                 raise RuntimeError(
                     "Fast's 3-step adapter isn't on disk: "
                     + "; ".join(tristep_paths["missing"])
                     + f". Expected under {tristep_paths['dir']} — pick Best under "
                       f"Speed, or click Fast to install it (180 MB).")
-            steps = H3_TRISTEP_STEPS
+            if tristep:
+                steps = H3_TRISTEP_STEPS
         # Both speed adapters store their qkv rows in the ComfyUI order; the runner
         # gets the per-head copy (h3_speed_adapter_for_runner). User LoRAs take
         # the same per-file decision where their --lora is built, below.
@@ -52652,7 +55008,16 @@ def run_h3_job_inner(job: dict) -> None:
                 push(f"[h3] {H3_V13_NAME} at video shift 12 - this runner has no "
                      f"--video-shift yet (shift {H3_V13_VIDEO_SHIFT} after an H3 runner update).")
             v13_paths = h3_v13_paths()
-            if not v13_paths["files_ok"] and h3_speed_adapter_first_use("v13"):
+            if not v13_paths["files_ok"] and _dist.is_mac_app() and pro_is_active():
+                if pro_install_wait_for_lane("h3_v13", job=job):
+                    v13_paths = h3_v13_paths()
+                else:
+                    v13 = False
+                    p["h3_v13"] = False
+                    v13_paths = {}
+                    steps = int(p.get("h3_steps") or tier["steps"])
+                    push(f"[h3] {H3_V13_NAME} is still downloading; rendering this clip at normal speed.")
+            if v13 and not v13_paths["files_ok"] and h3_speed_adapter_first_use("v13"):
                 # First use: install_h3.js no longer builds v1.3. Fetch it now
                 # (fetch_h3_v13.py, same bytes); a failure renders Best on its own
                 # sampler and says why - this render is still a valid Best.
@@ -52687,10 +55052,10 @@ def run_h3_job_inner(job: dict) -> None:
         flex_turbo_paths = {}
         flex_turbo_spec = {}
         if flex_turbo and (tristep or turbo or v13 or flex or not h3_cell_takes_flex(tier)
-                           or mode not in H3_FLEX_MODES):
+                           or mode not in H3_FLEX_TURBO_MODES):
             flex_turbo = False
             p["h3_flex_turbo"] = False
-            push(f"[h3] {H3_FLEX_TURBO_NAME} runs on Text and Image, alone - "
+            push(f"[h3] {H3_FLEX_TURBO_NAME} does not run in this mode or cell - "
                  f"this render keeps its own sampler.")
         if flex_turbo:
             if not h3_supports_flex_turbo():
@@ -52699,16 +55064,26 @@ def run_h3_job_inner(job: dict) -> None:
                     + _h3_runner_behind(str(((h3_flex_turbo_spec() or {}).get("needs") or ["--lora"])[-1]),
                                         paths["runner"], "Or pick H3 Flex, Fast or Best."))
             flex_turbo_paths = h3_flex_turbo_paths()
-            if not flex_turbo_paths["files_ok"]:
+            if not flex_turbo_paths["files_ok"] and _dist.is_mac_app() and pro_is_active():
+                if pro_install_wait_for_lane("h3_flex_turbo", job=job):
+                    flex_turbo_paths = h3_flex_turbo_paths()
+                else:
+                    flex_turbo = False
+                    p["h3_flex_turbo"] = False
+                    flex_turbo_paths = {}
+                    steps = int(p.get("h3_steps") or tier["steps"])
+                    push(f"[h3] {H3_FLEX_TURBO_NAME} is still downloading; rendering this clip at normal speed.")
+            if flex_turbo and not flex_turbo_paths["files_ok"]:
                 raise RuntimeError(
                     f"The {H3_FLEX_TURBO_NAME} LoRA isn't on disk: "
                     + "; ".join(flex_turbo_paths["missing"])
                     + f". Expected under {flex_turbo_paths['dir']} - pick H3 Flex Turbo "
                       f"again in the engine picker to download it.")
-            flex_turbo_spec = h3_flex_turbo_spec() or {}
-            steps = int(flex_turbo_spec.get("steps") or 0)
-            push(f"[h3] {H3_FLEX_TURBO_NAME}: the faster Pika H3 Flex, running natively on Apple "
-                 f"Silicon (MLX). Powered by MiniMax H3. {h3_flex_turbo_credit(flex_turbo_spec or None)}")
+            if flex_turbo:
+                flex_turbo_spec = h3_flex_turbo_spec() or {}
+                steps = int(flex_turbo_spec.get("steps") or 0)
+                push(f"[h3] {H3_FLEX_TURBO_NAME}: the faster Pika H3 Flex, running natively on Apple "
+                     f"Silicon (MLX). Powered by MiniMax H3. {h3_flex_turbo_credit(flex_turbo_spec or None)}")
         if flex and (tristep or turbo or v13 or not h3_cell_takes_flex(tier)
                      or mode not in H3_FLEX_MODES):
             flex = False
@@ -52950,6 +55325,15 @@ def run_h3_job_inner(job: dict) -> None:
     # The two Pro drafts (h3_drafts.py): the Studio's draft wrapper runs the same pinned runner
     # with the two-step add-on and its own small decoder. Every other speed choice is off.
     _pro_draft = bool(tier.get("pro_draft")) and not refs_pictures
+    if _pro_draft and mode not in H3_PRO_DRAFT_MODES:
+        push(f"[h3] {tier['quality_label']} runs single-window clips up to 5 seconds - "
+             "rendering Draft instead.")
+        _pro_draft = False
+        _fb_key = f"draft_{tier.get('length') or '5s'}"
+        tier = H3_TIERS.get(_fb_key, H3_TIERS[H3_TIER_DEFAULT])
+        tier_key = tier["key"]
+        p["h3_tier"] = tier_key
+        p["h3_quality"] = tier["quality"]
     _draft_spec = _draft_paths = None
     if _pro_draft:
         _d_ok, _d_why, _d_code = h3_drafts_gate(tier)
@@ -52958,6 +55342,9 @@ def run_h3_job_inner(job: dict) -> None:
             # ended, or a stale tab.
             raise RuntimeError(_d_why + " Pick Draft, Standard or High.")
         _draft_spec, _draft_paths = h3_drafts_active()
+        if not _draft_paths["files_ok"] and _dist.is_mac_app() and pro_is_active():
+            if pro_install_wait_for_lane("h3_drafts", job=job):
+                _draft_spec, _draft_paths = h3_drafts_active()
         if not _draft_paths["files_ok"]:
             raise RuntimeError(
                 f"Fast draft and Ultra-fast draft need their add-on first (about {h3_drafts.download_gb(_draft_spec):g} GB, "
@@ -52988,7 +55375,7 @@ def run_h3_job_inner(job: dict) -> None:
                 p[_k] = _fh_ordinary_flags[_k]
             else:
                 p.pop(_k, None)
-        if tier.get("quality") in ("high", "high_720p"):
+        if tier.get("quality") in H3_PRO_PROFILE_QUALITIES:
             job["h3_profile_reason"] = "pack_incompatible"
         if tier.get("quality") == "high_720p":
             fast_hd_fallback = {
@@ -53093,7 +55480,54 @@ def run_h3_job_inner(job: dict) -> None:
             clean_sound = False
             p["h3_clean_sound"] = False
             reference = None
-            p["h3_reference_used"] = ""
+            _prof_spec = H3_PRO_PROFILES.get(active_h3_profile) or {}
+            _prof_prompt = prompt
+            _prof_ref_list: list[str] | None = None
+            _prof_ref_size: int | None = None
+            if _prof_spec.get("allows_face_to_keep") and mode in H3_REFERENCE_MODES:
+                _ref_src_p = str(p.get("h3_reference") or "").strip()
+                if _ref_src_p:
+                    if not Path(_ref_src_p).is_file():
+                        raise RuntimeError(
+                            f"The face to keep ({Path(_ref_src_p).name}) is no longer on disk - "
+                            "pick it again or clear it.")
+                    _ref_err_p = h3_reference_image_error(Path(_ref_src_p))
+                    if _ref_err_p:
+                        raise RuntimeError(_ref_err_p)
+                    reference = Path(_ref_src_p)
+                    _n_p = 2 if first_frame is not None else 1
+                    _prof_ref_list = [str(reference)]
+                    _prof_ref_size = int(H3_REFERENCE_SIZE)
+                    if chain_prompts_path is None:
+                        _prof_prompt = h3_reference_prompt(prompt, _n_p)
+                    elif chain_prompts and emit_notes:
+                        chain_prompts = [h3_reference_prompt(cp, _n_p) for cp in chain_prompts]
+                        chain_prompts_path.write_text(
+                            json.dumps(chain_prompts, ensure_ascii=False), encoding="utf-8")
+                    if emit_notes:
+                        push(f"[h3] face to keep: {reference.name} (<Picture {_n_p}>)")
+            p["h3_reference_used"] = str(reference) if reference is not None else ""
+            _prof_last_frame = None
+            _prof_keyframes: list[str] = []
+            _i_ma = 0
+            while _i_ma < len(mode_argv):
+                if mode_argv[_i_ma] == "--last-frame" and _i_ma + 1 < len(mode_argv):
+                    _prof_last_frame = str(mode_argv[_i_ma + 1])
+                    _i_ma += 2
+                elif mode_argv[_i_ma] == "--keyframe" and _i_ma + 1 < len(mode_argv):
+                    _prof_keyframes.append(str(mode_argv[_i_ma + 1]))
+                    _i_ma += 2
+                else:
+                    _i_ma += 1
+            _prof_extend_from = str(plan["extend_source"]) if (mode == "extend" and plan.get("extend_source")) else None
+            _prof_extend_frames = int(plan["extend_new_frames"]) if (mode == "extend" and plan.get("extend_new_frames") is not None) else None
+            _prof_ctx_frames = int(context_frames) if _prof_spec.get("carried_context") else 0
+            _prof_chain_total = int(frames) if (chain_windows > 1 and mode != "extend") else None
+            _prof_seam_colour = int(H3_SEAM_COLOUR_FRAMES) if (chain_windows > 1 or context_frames) else 12
+            _prof_crf = (
+                0 if h3_extend_lossless
+                else (int(_native_crf) if (_native_crf != 18 and _h3_runner_has_flag("--crf")) else None)
+            )
             h3_preview_on = h3_live_preview_ready()
             _tae = h3_tae_checkpoint() if h3_preview_on else None
             _vae_fp16 = False
@@ -53124,6 +55558,10 @@ def run_h3_job_inner(job: dict) -> None:
                 "chain_windows": int(chain_windows),
                 "frames": int(frames),
                 "window_frames": int(window_frames),
+                "chain_total_frames": _prof_chain_total,
+                "chain_context_frames": _prof_ctx_frames,
+                "seam_colour_frames": _prof_seam_colour,
+                "chain_prompts": str(chain_prompts_path) if chain_prompts_path is not None else None,
                 "width": int(width),
                 "height": int(height),
                 "refs_on": bool(_refs_mode),
@@ -53147,15 +55585,21 @@ def run_h3_job_inner(job: dict) -> None:
                     else ""
                 ),
                 "support_dir": str(STATE_DIR / "support_captures"),
-                "prompt": prompt,
+                "prompt": None if chain_prompts_path is not None else _prof_prompt,
                 "dit": str(_dit_path),
                 "compact_root": str(paths["compact_root"]),
                 "text_config": str(paths["text_config"]),
                 "output": str(out_path),
                 "metrics": str(metrics_path),
                 "seed": int(seed),
-                "crf": (int(_native_crf) if (_native_crf != 18 and _h3_runner_has_flag("--crf")) else None),
+                "crf": _prof_crf,
                 "first_frame": str(first_frame) if first_frame is not None else None,
+                "last_frame": _prof_last_frame,
+                "keyframe": _prof_keyframes or None,
+                "extend_from": _prof_extend_from,
+                "extend_frames": _prof_extend_frames,
+                "reference": _prof_ref_list,
+                "reference_size": _prof_ref_size,
                 "memory_gb": _mem_gb if _mem_gb > 0 else None,
                 "wired_gb": _wired_gb if _mem_gb > 0 else None,
                 "low_memory": _low_mem,
@@ -53678,6 +56122,9 @@ def run_h3_job_inner(job: dict) -> None:
     # Last look before the GPU: a Stop pressed during any of the preparation
     # above (the companion fetch, the reference crop) ends the job here.
     _raise_if_cancelled(job, "the H3 render")
+    # Shared exclusion rule (Finding 1): pause all background Pro downloads and packing
+    # BEFORE memory probing and H3 model load; released in run_h3_job_inner's finally.
+    PRO_PREP_COORDINATOR.begin_render(_h3_render_id)
     # A small Mac whose memory other apps hold right now waits here (Now card
     # says what to quit) instead of failing this job and the queue behind it -
     # unless the person pressed Try anyway on that refusal (h3_try_anyway).
@@ -53712,7 +56159,7 @@ def run_h3_job_inner(job: dict) -> None:
                 "code": why or "verify_failed",
                 "min_ram_gb": int(H3_FAST_HD_720_MIN_RAM_GB),
             }
-        if tier.get("quality") in ("high", "high_720p") and h3_fast_hd_switch_on() and why != "switch_off":
+        if tier.get("quality") in H3_PRO_PROFILE_QUALITIES and h3_fast_hd_switch_on() and why != "switch_off":
             _clean_fb = m5_receipts.clean_h3_profile_reason(why or "verify_failed")
             if _clean_fb and pro_is_active():
                 job["h3_profile_reason"] = _clean_fb
@@ -53788,6 +56235,11 @@ def run_h3_job_inner(job: dict) -> None:
                 flex=bool(_fh_ordinary_flags.get("h3_flex")),
                 flex_turbo=bool(_fh_ordinary_flags.get("h3_flex_turbo")),
                 h3_steps=int(p.get("h3_steps") or 0),
+                user_loras=[
+                    str((e or {}).get("path") or "")
+                    for e in (p.get("loras") or [])
+                    if isinstance(e, dict) and (e.get("path") or "")
+                ],
                 fast_hd_queued=_fh_queued_param,
                 fresh=True,
             )
@@ -53823,6 +56275,7 @@ def run_h3_job_inner(job: dict) -> None:
             }
             if fast_hd and profile_stdin_json is not None:
                 _popen_kw["stdin"] = subprocess.PIPE
+            _stamp_render_start_memory(job, overwrite=_h3_attempt > 0)
             proc = subprocess.Popen(cmd, **_popen_kw)
             if fast_hd and profile_stdin_json is not None and proc.stdin is not None:
                 try:
@@ -54429,7 +56882,9 @@ def run_h3_job_inner(job: dict) -> None:
     if not out_path.is_file():
         raise RuntimeError(
             f"H3 finished but no file landed at {out_path} — check the log.")
-    _h3_record_pro_receipt(job, p, cmd, str(paths.get("runner") or ""), python=str(paths.get("python") or ""))
+    _h3_record_pro_receipt(job, p, cmd, str(paths.get("runner") or ""),
+                           python=str(paths.get("python") or ""),
+                           cache_only=_h3_cache_only_route)
     if _h3_clip_is_blank(out_path):
         # Never report a flat black clip as done (older runners have no
         # integrity guard). The file is kept, only hidden from the gallery.
@@ -54541,7 +56996,7 @@ def run_h3_job_inner(job: dict) -> None:
         # "<stem>_<tag>" replaced an earlier render that already had it.
         upscaled_out = _unique_output_path(
             OUTPUT, f"{out_path.stem}_{upscale_plan['tag']}", out_path.suffix)
-        _h3_use_clean_cas = _sharp_clean_active() and h3_upscale_mode == "fit_1080p"
+        _h3_use_clean_cas = _sharp_clean_active() and h3_upscale_mode in ("fit_720p", "fit_1080p")
         _h3_vf = sharp_clean_vf(upscale_plan["vf"]) if _h3_use_clean_cas else upscale_plan["vf"]
         run_ffmpeg_tracked([
             str(FFMPEG), "-y", "-i", str(out_path),
@@ -54836,6 +57291,7 @@ def run_h3_job_inner(job: dict) -> None:
         _chain_upscale_after_h3(job, p, native_path)
     if p.get("open_when_done"):
         subprocess.run(["open", str(final_target)], check=False)
+    PRO_PREP_COORDINATOR.end_render(_h3_render_id)
 
 
 def ffconcat_line(path) -> str:
@@ -55707,7 +58163,7 @@ def queue_update_job(job_id: str, form: dict) -> dict:
     return {"ok": True, "id": job_id}
 
 
-_SHARP_EXPORT_VIDEO_SUFFIXES = {".mp4"}
+_SHARP_EXPORT_VIDEO_SUFFIXES = {".mp4", ".mov"}
 
 
 def _sharp_export_contained(source_path: str) -> bool:
@@ -56340,17 +58796,47 @@ def run_job_inner(job: dict) -> None:
     # params shape (no width/height/frames, etc.). Dispatch to the
     # image path before any of the video-only validation runs.
     if mode == "music" or p.get("engine") == "music":
-        return run_music_job_inner(job)
+        _rid = f"job:{job.get('id', id(job))}"
+        PRO_PREP_COORDINATOR.begin_render(_rid)
+        try:
+            return run_music_job_inner(job)
+        finally:
+            PRO_PREP_COORDINATOR.end_render(_rid)
     if mode == "speech" or p.get("engine") == "speech":
-        return run_speech_job_inner(job)
+        _rid = f"job:{job.get('id', id(job))}"
+        PRO_PREP_COORDINATOR.begin_render(_rid)
+        try:
+            return run_speech_job_inner(job)
+        finally:
+            PRO_PREP_COORDINATOR.end_render(_rid)
     if mode == "image":
-        return run_image_job_inner(job)
+        _rid = f"job:{job.get('id', id(job))}"
+        PRO_PREP_COORDINATOR.begin_render(_rid)
+        try:
+            return run_image_job_inner(job)
+        finally:
+            PRO_PREP_COORDINATOR.end_render(_rid)
     if mode == "train":
-        return run_train_job_inner(job)
+        _rid = f"job:{job.get('id', id(job))}"
+        PRO_PREP_COORDINATOR.begin_render(_rid)
+        try:
+            return run_train_job_inner(job)
+        finally:
+            PRO_PREP_COORDINATOR.end_render(_rid)
     if mode == "sharp_export":
-        return run_sharp_export_job_inner(job)
+        _rid = f"job:{job.get('id', id(job))}"
+        PRO_PREP_COORDINATOR.begin_render(_rid)
+        try:
+            return run_sharp_export_job_inner(job)
+        finally:
+            PRO_PREP_COORDINATOR.end_render(_rid)
     if mode == "vertical_export":
-        return run_vertical_export_job_inner(job)
+        _rid = f"job:{job.get('id', id(job))}"
+        PRO_PREP_COORDINATOR.begin_render(_rid)
+        try:
+            return run_vertical_export_job_inner(job)
+        finally:
+            PRO_PREP_COORDINATOR.end_render(_rid)
     # Second video engine. H3 is a self-contained subprocess pack with its own
     # geometry rules (17n+5 frames, 32-aligned dims) and no warm helper, so it
     # dispatches BEFORE every LTX-only clamp/validation below — none of which
@@ -56358,7 +58844,11 @@ def run_job_inner(job: dict) -> None:
     if (p.get("engine") or "ltx").strip().lower() == "h3":
         if p.get("take"):
             return run_take_job_inner(job)
-        return run_h3_job_inner(job)
+        _h3_rid = f"h3:{job.get('id', id(job))}"
+        try:
+            return run_h3_job_inner(job)
+        finally:
+            PRO_PREP_COORDINATOR.end_render(_h3_rid)
     # Refuse before generation setup can load a helper or prepare media.
     # Saved jobs and API clients can bypass the browser's generation gate.
     if mode == "ingredients":
@@ -58630,6 +61120,10 @@ def run_job_inner(job: dict) -> None:
                 "vae_full_decode_max_frames": memory_plan["full_decode_max_frames"],
             },
         }
+        if pro_is_active():
+            job["pro_speedup_skip_reason"] = (
+                "switched_off" if not pro_speedup.toggle_on(p.get("pro_speedup_choice")) else "quality"
+            )
         push(f"Run HIGH via helper: id={job['id']} mode={mode} {width}x{height} {frames}f · Q8 two-stage HQ + TeaCache")
     else:
         # Quick / Standard — Q4 one-stage with steps from form.
@@ -58685,7 +61179,7 @@ def run_job_inner(job: dict) -> None:
             fps=model_fps, added_styles=loras, character=bool(p.get("character_id")),
             windows=bool(str(p.get("long_mode") or "native") == "windows"),
             memory_plan=memory_plan, clamped=bool(p.get("generation_clamp_notes")),
-            model_dir=_model_dir)
+            model_dir=_model_dir, job=job)
         if quality == pro_speedup.NATIVE_1080_QUALITY and pro_speedup.fast_1080_enabled() and not _speedup:
             raise RenderRefused(
                 "pro_1080",
@@ -58758,9 +61252,10 @@ def run_job_inner(job: dict) -> None:
                 _dispatch_params["vae_full_decode_max_frames"] = int(model_frames)
             if _speedup == "draft":
                 _dispatch_params["pro_fast_draft"] = True
-            if quality == "standard" and pro_speedup.fast_720_enabled():
+            if (quality in ("balanced", "standard") and pro_speedup.is_over_balanced_canvas(width, height)
+                    and pro_speedup.fast_720_enabled()):
                 # Standard 720p carries the measured resident plan (full decode for
-                # 121 frames), independent of the older planner's swap threshold.
+                # model_frames), independent of the older planner's swap threshold.
                 _dispatch_params["memory_policy"] = "auto"
                 _dispatch_params["vae_full_decode_max_frames"] = int(model_frames)
         job_spec = {
@@ -58768,7 +61263,8 @@ def run_job_inner(job: dict) -> None:
             "id": job["id"],
             "params": _dispatch_params,
         }
-        if _speedup and quality == "standard" and pro_speedup.fast_720_enabled():
+        if (_speedup and quality in ("balanced", "standard") and pro_speedup.is_over_balanced_canvas(width, height)
+                and pro_speedup.fast_720_enabled()):
             # Plain request travels ONLY with Standard 720p jobs so a late runtime refusal runs
             # today's plain request (today's schedule + older planner's memory plan).
             job_spec["plain_request"] = {
@@ -58830,6 +61326,7 @@ def run_job_inner(job: dict) -> None:
     p["pro_fast_draft_ran"] = bool(p["pro_speedup"] and job_spec["params"].get("pro_fast_draft")
                                    and job.get("pro_fast_draft_ran"))
     if p["pro_speedup"]:
+        job.pop("pro_speedup_skip_reason", None)
         p["pro_profile"] = "Pro Fast draft" if p["pro_fast_draft_ran"] else "Pro"
         speedup_sound = h3_loudness.level_clip(FFMPEG, raw_out, ffprobe=FFPROBE)
         push("Pro speed-up: " + h3_loudness.describe(speedup_sound))
@@ -58837,6 +61334,11 @@ def run_job_inner(job: dict) -> None:
             p["pro_speedup_quiet"] = True
             job["warning"] = pro_speedup.QUIET_NOTE
             push("Pro speed-up: " + pro_speedup.QUIET_NOTE)
+    elif job_spec["params"].get("pro_speedup"):
+        _helper_decline = pro_speedup.clean_skip_reason(result.get("pro_speedup_decline_reason"))
+        if _helper_decline == "engine_contract":
+            _ltx_speedup_mark_contract_mismatch("engine_contract")
+        job["pro_speedup_skip_reason"] = _helper_decline or "other"
     if windows_plan:
         windows_plan = _run_windows_chain(job, p, windows_plan,
                                           Path(job_spec["params"]["output_path"]),
@@ -59561,6 +62063,7 @@ def worker_loop() -> None:
                         break
                 QUEUE_COND.wait(timeout=2)
             job = STATE["queue"].pop(next_i)
+            job.pop("render_start_memory", None)
             job["status"] = "running"
             job["started_at"] = iso_now()
             job["started_ts"] = time.time()
@@ -59588,9 +62091,19 @@ def worker_loop() -> None:
                 try:
                     if (job.get("params") or {}).get("mode") != "image":
                         import ph3_image_service
-                        ph3_image_service.evict()
                         import ming_image_service
+                        _had_warm_img = any(
+                            getattr(w, "_proc", None) is not None and getattr(w, "_proc").poll() is None
+                            for w in (
+                                *getattr(ph3_image_service, "_BY_KIND", {}).values(),
+                                getattr(ming_image_service, "WORKER", None),
+                            )
+                            if w is not None
+                        )
+                        ph3_image_service.evict()
                         ming_image_service.evict()
+                        if _had_warm_img:
+                            globals()["_LTX_SPEEDUP_LAST_IDLE_EVICT_MONO"] = time.monotonic()
                     run_job_inner(job)
                     run_job_voice_pass(job)
                     convert_job_voice(job)
@@ -59623,6 +62136,7 @@ def worker_loop() -> None:
                 job["status"] = "cancelled"
                 push("Job cancelled.")
             elif isinstance(exc, RenderRefused) and exc.reason == "pro_1080":
+                _stamp_render_start_memory(job, overwrite=True)
                 job["status"] = "refused"
                 job["refused_reason"] = exc.reason
                 job["refusal"] = str(exc)
@@ -59641,6 +62155,8 @@ def worker_loop() -> None:
                 # copy. See _analytics_render_event.
                 if isinstance(exc, RenderRefused) and exc.reason:
                     job["refused_reason"] = exc.reason
+                if isinstance(exc, RenderRefused) or _analytics_refusal_reason(str(exc)):
+                    _stamp_render_start_memory(job, overwrite=True)
                 push(f"ERROR: {exc}")
                 # CIRCUIT BREAKER (fleet 2026-09-03: one 16 GB install failed
                 # 227 renders in ten minutes on the same incomplete-model
@@ -59725,6 +62241,10 @@ def worker_loop() -> None:
             # Per-install self-calibration (VC-01 / H3-03) — local only,
             # independent of analytics being on. Same never-raise contract.
             _record_eta_calibration_from_job(job)
+            # Per-Mac Pro receipt timings for honest Pro button estimates (install-all).
+            _record_pro_receipt_timing_from_job(job)
+            PRO_PREP_COORDINATOR.end_render(f"h3:{job.get('id', id(job))}")
+            PRO_PREP_COORDINATOR.end_render(f"job:{job.get('id', id(job))}")
             with LOCK:
                 STATE["history"].insert(0, job)
                 STATE["history"] = STATE["history"][:HISTORY_LIMIT]
@@ -59788,13 +62308,20 @@ def gpu_gate_mark(kind: str) -> None:
         ph3_image_service.evict()
         import ming_image_service
         ming_image_service.evict()
+    _prev = _GPU_HOLDER.get("kind")
+    if _prev and _prev != str(kind):
+        PRO_PREP_COORDINATOR.end_render(f"gpu:{_prev}")
     _GPU_HOLDER = {"kind": str(kind), "since": time.time()}
+    PRO_PREP_COORDINATOR.begin_render(f"gpu:{kind}")
 
 
 def gpu_gate_unmark() -> None:
     """Forget the holder (call right before release)."""
     global _GPU_HOLDER
+    _prev = _GPU_HOLDER.get("kind")
     _GPU_HOLDER = {}
+    if _prev:
+        PRO_PREP_COORDINATOR.end_render(f"gpu:{_prev}")
 
 
 def gpu_gate_status() -> dict:
@@ -64978,6 +67505,10 @@ if __name__ == "__main__":
             _pro_parts.start(sys.modules[__name__])
         except Exception as exc:  # noqa: BLE001 - never stop the panel for this
             print(f"[remote] Pro parts check not started: {exc}", flush=True)
+    try:
+        ltx_speedup_boot_start()
+    except Exception as exc:  # noqa: BLE001 - never stop the panel for this
+        print(f"[pro] LTX speed-up boot check not started: {exc}", flush=True)
     # Only a process that loaded the candidate and bound its listener can
     # acknowledge it. Dependency failures survive boot, even without analytics.
     if _root_is_checkout():

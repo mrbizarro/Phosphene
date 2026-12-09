@@ -36,8 +36,8 @@ TABLE_NAME = "pih3_time_table.npz"
 TABLE_KEY = "time_embedder.table"
 TABLE_SHAPE = (1025, 8)
 # The add-on keeps whole layers of the model's last blocks in memory, so the drafts need the model
-# held in memory (not the low-memory streamed mode). Peak measured 27.5-28 GB on a 64 GB Mac; the
-# add-on may name its own floor once a smaller Mac is measured, never lower than this default.
+# held in memory (not the low-memory streamed mode). Kept at 36 GB: measured 27.5-28 GB peak on a
+# 64 GB Mac, and 2026-12-09 memory testing confirmed the H3 prompt reader alone needs about 30 GB.
 MIN_RAM_GB = 36.0
 DOWNLOAD_GB_DEFAULT = 3.8
 DISK_NEED_GB = 5.0
@@ -364,18 +364,40 @@ def fetch_time_table(part: dict, out: Path, urlopen) -> Path:
     return out
 
 
-def fetch_bg(models_root, spec, push_log, urlopen) -> None:
-    """Download the add-on (resumable .part, size + sha256 checked) and the time curve."""
+def fetch_bg(
+    models_root,
+    spec,
+    push_log,
+    urlopen,
+    *,
+    chunk_step=None,
+    check_disk=None,
+    on_progress=None,
+) -> bool:
+    """Download the add-on (resumable .part, size + sha256 checked) and the time curve.
+
+    Optional hooks let the unified Pro installer enforce pause-during-render at every chunk
+    and hash/pack boundary, mid-transfer disk reserve checks, and live progress tracking.
+    Returns True when files are verified and ready on disk.
+    """
+    import contextlib
+
     d = Path(models_root) / DIRNAME
     a = spec["adapter"]
     want = int(a["bytes"])
     total_mb = want >> 20
     dest = d / adapter_filename(a)
     part = dest.with_name(dest.name + ".part")
+    step_ctx = chunk_step if callable(chunk_step) else contextlib.nullcontext
     try:
+        if callable(check_disk):
+            check_disk()
         d.mkdir(parents=True, exist_ok=True)
         if not (d / TABLE_NAME).is_file():
-            fetch_time_table(spec["time_table"], d / TABLE_NAME, urlopen)
+            with step_ctx():
+                if callable(check_disk):
+                    check_disk()
+                fetch_time_table(spec["time_table"], d / TABLE_NAME, urlopen)
         if not (dest.is_file() and dest.stat().st_size == want):
             push_log(f"[h3:drafts] fetching the draft add-on from {a['repo']} @ {str(a['revision'])[:7]} "
                      f"(~{total_mb} MB, MiniMax H3 Community License)")
@@ -383,28 +405,51 @@ def fetch_bg(models_root, spec, push_log, urlopen) -> None:
             if have > want:
                 part.unlink()
                 have = 0
+            if callable(on_progress):
+                on_progress(have, want, packing=False)
             if have < want:
-                req = urllib.request.Request(_url(a), headers={"User-Agent": "Phosphene"})
-                if have:
-                    req.add_header("Range", f"bytes={have}-")
-                with urlopen(req, timeout=60) as r:
+                with step_ctx():
+                    if callable(check_disk):
+                        check_disk()
+                    req = urllib.request.Request(_url(a), headers={"User-Agent": "Phosphene"})
+                    if have:
+                        req.add_header("Range", f"bytes={have}-")
+                    r = urlopen(req, timeout=60)
+                with r:
                     resumed = bool(have) and getattr(r, "status", 200) == 206
                     if not resumed:
                         have = 0
                     with open(part, "ab" if resumed else "wb") as fh:
                         while True:
-                            b = r.read(1 << 20)
-                            if not b:
-                                break
-                            fh.write(b)
-                            have += len(b)
+                            with step_ctx():
+                                if callable(check_disk):
+                                    check_disk()
+                                b = r.read(1 << 20)
+                                if not b:
+                                    break
+                                fh.write(b)
+                                have += len(b)
                             _set(status="downloading", mb=have >> 20, total_mb=total_mb)
+                            if callable(on_progress):
+                                on_progress(have, want, packing=False)
             if part.stat().st_size != want:
                 raise RuntimeError(f"download stopped at {part.stat().st_size} of {want} bytes")
             h = hashlib.sha256()
+            hashed = 0
+            if callable(on_progress):
+                on_progress(want, want, packing=True, pack_bytes=0)
             with open(part, "rb") as fh:
-                for b in iter(lambda: fh.read(1 << 22), b""):
-                    h.update(b)
+                while True:
+                    with step_ctx():
+                        if callable(check_disk):
+                            check_disk()
+                        b = fh.read(1 << 22)
+                        if not b:
+                            break
+                        h.update(b)
+                        hashed += len(b)
+                    if callable(on_progress):
+                        on_progress(want, want, packing=True, pack_bytes=hashed)
             if h.hexdigest() != str(a["sha256"]):
                 part.unlink()
                 raise RuntimeError("the downloaded file does not match its checksum - try again")
@@ -421,9 +466,13 @@ def fetch_bg(models_root, spec, push_log, urlopen) -> None:
                         pass
         push_log(f"[h3:drafts] ready -> {d}")
         _set(status="done", mb=total_mb, total_mb=total_mb)
+        return True
     except Exception as e:  # noqa: BLE001 - one plain line for the Studio
         _set(status="error", total_mb=total_mb, error=str(e)[:200])
         push_log(f"[h3:drafts] FAILED: {e}")
+        if type(e).__name__ in ("DiskSpaceError", "TransferPausedStop"):
+            raise
+        return False
 
 
 def start_download(models_root, spec, push_log, urlopen, *, free_gb=None) -> dict:

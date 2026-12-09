@@ -6888,5 +6888,252 @@
       }
     }
   },
-  "5.2.1": {"free": ["Hailuo H3 installs again in the Mac app. Setting it up had stopped with a download error; it now finishes.", "Train Character: the Download button for Gemma now works instead of showing an error."], "pro": [], "i18n": {"de": {"free": ["Hailuo H3 lässt sich in der Mac-App wieder installieren. Die Einrichtung brach mit einem Download-Fehler ab; jetzt läuft sie durch.", "Charakter trainieren: Der Download-Knopf für Gemma funktioniert jetzt, statt einen Fehler zu zeigen."], "pro": []}, "es": {"free": ["Hailuo H3 vuelve a instalarse en la app para Mac. La instalación se detenía con un error de descarga; ahora termina.", "Entrenar personaje: el botón Download de Gemma ahora funciona en lugar de mostrar un error."], "pro": []}, "fr": {"free": ["Hailuo H3 s'installe de nouveau dans l'app Mac. L'installation s'arrêtait sur une erreur de téléchargement ; elle va maintenant jusqu'au bout.", "Entraîner un personnage : le bouton Download pour Gemma fonctionne désormais au lieu d'afficher une erreur."], "pro": []}, "it": {"free": ["Hailuo H3 si installa di nuovo nell'app per Mac. La configurazione si fermava con un errore di download; ora arriva in fondo.", "Addestra personaggio: il pulsante Download per Gemma ora funziona invece di mostrare un errore."], "pro": []}, "ja": {"free": ["Mac アプリで Hailuo H3 が再びインストールできるようになりました。ダウンロードエラーで止まっていたセットアップが最後まで完了します。", "キャラクターを学習：Gemma の Download ボタンがエラーにならず、使えるようになりました。"], "pro": []}, "ko": {"free": ["Mac 앱에서 Hailuo H3를 다시 설치할 수 있습니다. 다운로드 오류로 멈추던 설정이 이제 끝까지 완료됩니다.", "캐릭터 학습: Gemma의 Download 버튼이 이제 오류 없이 작동합니다."], "pro": []}, "pt": {"free": ["O Hailuo H3 volta a ser instalado no app para Mac. A configuração parava com um erro de download; agora vai até o fim.", "Treinar personagem: o botão Download do Gemma agora funciona em vez de mostrar um erro."], "pro": []}, "ru": {"free": ["Hailuo H3 снова устанавливается в приложении для Mac. Установка останавливалась с ошибкой загрузки; теперь она доходит до конца.", "Обучить персонажа: кнопка Download для Gemma теперь работает и не показывает ошибку."], "pro": []}, "zh-Hans": {"free": ["Mac 应用中的 Hailuo H3 又能安装了。之前设置会因下载错误而停止，现在可以顺利完成。", "训练角色：Gemma 的 Download 按钮现在可以正常使用，不再报错。"], "pro": []}, "tr": {"free": ["Hailuo H3 Mac uygulamasında yeniden kurulabiliyor. Kurulum bir indirme hatasıyla duruyordu; artık sonuna kadar tamamlanıyor.", "Karakter eğit: Gemma için Download düğmesi artık hata göstermeden çalışıyor."], "pro": []}, "ar": {"free": ["يمكن تثبيت Hailuo H3 مجددًا في تطبيق Mac. كان الإعداد يتوقف بسبب خطأ في التنزيل، والآن يكتمل حتى النهاية.", "تدريب شخصية: يعمل زر Download الخاص بـ Gemma الآن بدلًا من إظهار خطأ."], "pro": []}, "zh-Hant": {"free": ["Mac 應用程式中的 Hailuo H3 又能安裝了。之前設定會因下載錯誤而停止，現在可以順利完成。", "訓練角色：Gemma 的 Download 按鈕現在可以正常使用，不再顯示錯誤。"], "pro": []}}, "date": "2026-12-09"}
+  "5.2.1": {
+    "free": [
+      "Hailuo H3 installs again in the Mac app. Setting it up had stopped with a download error; it now finishes.",
+      "Train Character: the Download button for Gemma now works instead of showing an error."
+    ],
+    "pro": [],
+    "i18n": {
+      "de": {
+        "free": [
+          "Hailuo H3 lässt sich in der Mac-App wieder installieren. Die Einrichtung brach mit einem Download-Fehler ab; jetzt läuft sie durch.",
+          "Charakter trainieren: Der Download-Knopf für Gemma funktioniert jetzt, statt einen Fehler zu zeigen."
+        ],
+        "pro": []
+      },
+      "es": {
+        "free": [
+          "Hailuo H3 vuelve a instalarse en la app para Mac. La instalación se detenía con un error de descarga; ahora termina.",
+          "Entrenar personaje: el botón Download de Gemma ahora funciona en lugar de mostrar un error."
+        ],
+        "pro": []
+      },
+      "fr": {
+        "free": [
+          "Hailuo H3 s'installe de nouveau dans l'app Mac. L'installation s'arrêtait sur une erreur de téléchargement ; elle va maintenant jusqu'au bout.",
+          "Entraîner un personnage : le bouton Download pour Gemma fonctionne désormais au lieu d'afficher une erreur."
+        ],
+        "pro": []
+      },
+      "it": {
+        "free": [
+          "Hailuo H3 si installa di nuovo nell'app per Mac. La configurazione si fermava con un errore di download; ora arriva in fondo.",
+          "Addestra personaggio: il pulsante Download per Gemma ora funziona invece di mostrare un errore."
+        ],
+        "pro": []
+      },
+      "ja": {
+        "free": [
+          "Mac アプリで Hailuo H3 が再びインストールできるようになりました。ダウンロードエラーで止まっていたセットアップが最後まで完了します。",
+          "キャラクターを学習：Gemma の Download ボタンがエラーにならず、使えるようになりました。"
+        ],
+        "pro": []
+      },
+      "ko": {
+        "free": [
+          "Mac 앱에서 Hailuo H3를 다시 설치할 수 있습니다. 다운로드 오류로 멈추던 설정이 이제 끝까지 완료됩니다.",
+          "캐릭터 학습: Gemma의 Download 버튼이 이제 오류 없이 작동합니다."
+        ],
+        "pro": []
+      },
+      "pt": {
+        "free": [
+          "O Hailuo H3 volta a ser instalado no app para Mac. A configuração parava com um erro de download; agora vai até o fim.",
+          "Treinar personagem: o botão Download do Gemma agora funciona em vez de mostrar um erro."
+        ],
+        "pro": []
+      },
+      "ru": {
+        "free": [
+          "Hailuo H3 снова устанавливается в приложении для Mac. Установка останавливалась с ошибкой загрузки; теперь она доходит до конца.",
+          "Обучить персонажа: кнопка Download для Gemma теперь работает и не показывает ошибку."
+        ],
+        "pro": []
+      },
+      "zh-Hans": {
+        "free": [
+          "Mac 应用中的 Hailuo H3 又能安装了。之前设置会因下载错误而停止，现在可以顺利完成。",
+          "训练角色：Gemma 的 Download 按钮现在可以正常使用，不再报错。"
+        ],
+        "pro": []
+      },
+      "tr": {
+        "free": [
+          "Hailuo H3 Mac uygulamasında yeniden kurulabiliyor. Kurulum bir indirme hatasıyla duruyordu; artık sonuna kadar tamamlanıyor.",
+          "Karakter eğit: Gemma için Download düğmesi artık hata göstermeden çalışıyor."
+        ],
+        "pro": []
+      },
+      "ar": {
+        "free": [
+          "يمكن تثبيت Hailuo H3 مجددًا في تطبيق Mac. كان الإعداد يتوقف بسبب خطأ في التنزيل، والآن يكتمل حتى النهاية.",
+          "تدريب شخصية: يعمل زر Download الخاص بـ Gemma الآن بدلًا من إظهار خطأ."
+        ],
+        "pro": []
+      },
+      "zh-Hant": {
+        "free": [
+          "Mac 應用程式中的 Hailuo H3 又能安裝了。之前設定會因下載錯誤而停止，現在可以順利完成。",
+          "訓練角色：Gemma 的 Download 按鈕現在可以正常使用，不再顯示錯誤。"
+        ],
+        "pro": []
+      }
+    },
+    "date": "2026-12-09"
+  },
+  "5.2.2": {
+    "date": "2026-12-09",
+    "headline": "Pro speed-ups install themselves and work in portrait; longer H3 drafts and wider Flex Turbo for everyone.",
+    "section": "New for everyone",
+    "free": [
+      "The faster sharpener is now on by default for clips and pictures, including 720p Hailuo H3 and MOV exports.",
+      "Longer Hailuo H3 drafts: Ultra-fast draft and Fast draft now run at 3, 5, 10 and 15 seconds, plus 10-second single pass, and support Keyframes and Lip-sync.",
+      "Hailuo H3 Flex Turbo now works for Keyframes, Extend and Lip-sync.",
+      "Bigger LTX Balanced clips (up to 1024x576) on Macs with 24 to 36 GB of memory."
+    ],
+    "pro": [],
+    "pro_perks": [
+      "pro-speedups-ready",
+      "h3-p1",
+      "h3-720p",
+      "h3-flex-turbo-high",
+      "ltx-standard",
+      "ltx-1080p"
+    ],
+    "i18n": {
+      "ar": {
+        "headline": "تسريعات Pro تتثبّت تلقائيًا وتعمل عموديًا؛ ومسودات H3 أطول وFlex Turbo أوسع للجميع.",
+        "section": "جديد للجميع",
+        "free": [
+          "التوضيح الأسرع يعمل الآن افتراضيًا للمقاطع والصور، بما في ذلك Hailuo H3 بدقة 720p وتصدير MOV.",
+          "مسودات Hailuo H3 أطول: مسودة فائقة السرعة ومسودة سريعة تعمل الآن لمدد 3 و5 و10 و15 ثانية مع تمريرة واحدة لـ 10 ثوانٍ، وتدعم الإطارات المفتاحية ومزامنة الشفاه.",
+          "يعمل Hailuo H3 Flex Turbo الآن مع الإطارات المفتاحية وتمديد ومزامنة الشفاه.",
+          "مقاطع LTX متوازن أكبر (حتى 1024x576) على أجهزة Mac بذاكرة 24 إلى 36 GB."
+        ],
+        "pro": []
+      },
+      "de": {
+        "headline": "Pro-Beschleunigungen installieren sich selbst und laufen im Hochformat; längere H3-Entwürfe und Flex Turbo für alle.",
+        "section": "Neu für alle",
+        "free": [
+          "Der schnellere Schärfer ist jetzt standardmäßig für Clips und Bilder aktiv, auch bei Hailuo H3 in 720p und MOV-Exporten.",
+          "Längere Hailuo-H3-Entwürfe: Ultraschneller Entwurf und Schneller Entwurf laufen jetzt in 3, 5, 10 und 15 Sekunden sowie 10 s in einem Durchgang, auch mit Keyframes und Lippensynchronisation.",
+          "Hailuo H3 Flex Turbo funktioniert jetzt auch für Keyframes, Verlängern und Lippensynchronisation.",
+          "Größere LTX-Clips in Ausgewogen (bis 1024x576) auf Macs mit 24 bis 36 GB Speicher."
+        ],
+        "pro": []
+      },
+      "es": {
+        "headline": "Las aceleraciones Pro se instalan solas y van en vertical; borradores H3 más largos y Flex Turbo para todos.",
+        "section": "Novedades para todos",
+        "free": [
+          "El enfoque más rápido ahora viene activado por defecto en clips e imágenes, incluido Hailuo H3 720p y exportaciones MOV.",
+          "Borradores de Hailuo H3 más largos: Borrador ultrarrápido y Borrador rápido funcionan en 3, 5, 10 y 15 segundos, además de 10 s en una pasada, con Fotogramas clave y Sincronización labial.",
+          "Hailuo H3 Flex Turbo ahora funciona en Fotogramas clave, Extender y Sincronización labial.",
+          "Clips más grandes en LTX Equilibrada (hasta 1024x576) en Macs con 24 a 36 GB de memoria."
+        ],
+        "pro": []
+      },
+      "fr": {
+        "headline": "Les accélérations Pro s'installent seules et marchent en portrait ; brouillons H3 plus longs et Flex Turbo pour tous.",
+        "section": "Nouveau pour tous",
+        "free": [
+          "La netteté plus rapide est maintenant activée par défaut pour les clips et images, y compris Hailuo H3 720p et les exports MOV.",
+          "Brouillons Hailuo H3 plus longs : Brouillon ultra-rapide et Brouillon rapide tournent en 3, 5, 10 et 15 s (et 10 s en une passe), avec Images clés et Synchronisation labiale.",
+          "Hailuo H3 Flex Turbo fonctionne maintenant pour Images clés, Prolonger et Synchronisation labiale.",
+          "Clips LTX Équilibrée plus grands (jusqu'à 1024x576) sur les Mac de 24 à 36 Go de mémoire."
+        ],
+        "pro": []
+      },
+      "it": {
+        "headline": "Accelerazioni Pro auto-installate e in verticale; bozze H3 più lunghe e Flex Turbo più ampio per tutti.",
+        "section": "Novità per tutti",
+        "free": [
+          "La nitidezza più rapida è ora attiva di default per clip e immagini, inclusi Hailuo H3 720p e le esportazioni MOV.",
+          "Bozze Hailuo H3 più lunghe: Bozza ultrarapida e Bozza veloce ora durano 3, 5, 10 e 15 secondi, più 10 s in un passaggio, con Keyframe e Sincronizzazione labiale.",
+          "Hailuo H3 Flex Turbo ora funziona per Keyframe, Estendi e Sincronizzazione labiale.",
+          "Clip LTX Bilanciata più grandi (fino a 1024x576) sui Mac con 24-36 GB di memoria."
+        ],
+        "pro": []
+      },
+      "ja": {
+        "headline": "Pro 高速化が自動インストール＆縦向き対応。全員に長い H3 ドラフトと Flex Turbo 拡張。",
+        "section": "すべての人に新登場",
+        "free": [
+          "高速シャープがクリップと画像で標準オンになりました。720p の Hailuo H3 や MOV 書き出しにも対応します。",
+          "より長い Hailuo H3 ドラフト：超高速ドラフトと高速ドラフトが 3・5・10・15 秒と 10 秒一括に対応し、キーフレームとリップシンクでも使えます。",
+          "Hailuo H3 Flex Turbo がキーフレーム、延長、リップシンクに対応しました。",
+          "24〜36 GB メモリの Mac で LTX バランス画質のサイズ上限が 1024x576 に広がりました。"
+        ],
+        "pro": []
+      },
+      "ko": {
+        "headline": "Pro 가속 자동 설치 및 세로 지원, 모두를 위한 더 긴 H3 초안과 확장된 Flex Turbo.",
+        "section": "모두를 위한 새 기능",
+        "free": [
+          "더 빠른 샤프닝이 클립과 이미지에 기본으로 켜지며, 720p Hailuo H3와 MOV 내보내기도 지원합니다.",
+          "더 긴 Hailuo H3 초안: 초고속 초안과 빠른 초안이 3, 5, 10, 15초와 10초 단일 생성을 지원하며 키프레임과 립싱크에서도 작동합니다.",
+          "Hailuo H3 Flex Turbo가 이제 키프레임, 연장, 립싱크에서 작동합니다.",
+          "24~36 GB 메모리 Mac에서 LTX Balanced 클립 크기가 최대 1024x576으로 커졌습니다."
+        ],
+        "pro": []
+      },
+      "pt": {
+        "headline": "Acelerações Pro se instalam sozinhas e rodam em retrato; rascunhos H3 maiores e Flex Turbo para todos.",
+        "section": "Novidades para todos",
+        "free": [
+          "A nitidez mais rápida agora vem ativada por padrão em clipes e imagens, incluindo Hailuo H3 720p e exportações MOV.",
+          "Rascunhos do Hailuo H3 mais longos: Rascunho ultrarrápido e Rascunho rápido agora rodam em 3, 5, 10 e 15 s (e 10 s direto), com Quadros-chave e Sincronização labial.",
+          "Hailuo H3 Flex Turbo agora funciona em Quadros-chave, Estender e Sincronização labial.",
+          "Clipes maiores em LTX Equilibrada (até 1024x576) em Macs com 24 a 36 GB de memória."
+        ],
+        "pro": []
+      },
+      "ru": {
+        "headline": "Ускорения Pro ставятся сами и работают вертикально; длинные черновики H3 и Flex Turbo для всех.",
+        "section": "Новое для всех",
+        "free": [
+          "Быстрая резкость теперь включена по умолчанию для клипов и картинок, включая Hailuo H3 720p и экспорт MOV.",
+          "Длинные черновики Hailuo H3: Сверхбыстрый и Быстрый черновики теперь работают на 3, 5, 10 и 15 с (и 10 с одним проходом), с Ключевыми кадрами и Синхронизацией губ.",
+          "Hailuo H3 Flex Turbo теперь работает для Ключевых кадров, Продлить и Синхронизации губ.",
+          "Более крупные клипы LTX Сбалансированное (до 1024x576) на Mac с памятью от 24 до 36 ГБ."
+        ],
+        "pro": []
+      },
+      "tr": {
+        "headline": "Pro hızlandırmaları kendiliğinden kurulur ve dikeyde çalışır; herkese uzun H3 taslakları ve geniş Flex Turbo.",
+        "section": "Herkes için yeni",
+        "free": [
+          "Daha hızlı netleştirme artık klipler ve görseller için varsayılan olarak açık; 720p Hailuo H3 ve MOV dışa aktarmaları da dahil.",
+          "Daha uzun Hailuo H3 taslakları: Ultra hızlı taslak ve Hızlı taslak artık 3, 5, 10 ve 15 sn (artı tek geçişli 10 sn) çalışır; Anahtar kareler ve Dudak senkronunu destekler.",
+          "Hailuo H3 Flex Turbo artık Anahtar kareler, Uzat ve Dudak senkronunda çalışır.",
+          "24 ila 36 GB bellekli Mac'lerde daha büyük LTX Dengeli klipleri (1024x576'ya kadar)."
+        ],
+        "pro": []
+      },
+      "zh-Hans": {
+        "headline": "Pro 加速自动安装并支持竖屏；所有人都获得更长 H3 草稿和更多 Flex Turbo 模式。",
+        "section": "所有人的新功能",
+        "free": [
+          "更快锐化现已默认为视频和图片开启，并支持 720p Hailuo H3 和 MOV 导出。",
+          "更长的 Hailuo H3 草稿：极速草稿和快速草稿现支持 3、5、10、15 秒及 10 秒单段，并支持关键帧和对口型。",
+          "Hailuo H3 Flex Turbo 现已支持关键帧、延长和对口型。",
+          "24 至 36 GB 内存的 Mac 上，LTX 均衡画质可生成更大尺寸（最高 1024x576）。"
+        ],
+        "pro": []
+      },
+      "zh-Hant": {
+        "headline": "Pro 加速自動安裝並支援直式；所有人都獲得更長 H3 草稿與更多 Flex Turbo 模式。",
+        "section": "所有人的新功能",
+        "free": [
+          "更快銳化現已預設為影片與圖片開啟，並支援 720p Hailuo H3 與 MOV 匯出。",
+          "更長的 Hailuo H3 草稿：極速草稿與快速草稿現支援 3、5、10、15 秒及 10 秒單段，並支援關鍵影格與對嘴。",
+          "Hailuo H3 Flex Turbo 現已支援關鍵影格、延長與對嘴。",
+          "24 至 36 GB 記憶體的 Mac 上，LTX 均衡畫質可產生更大尺寸（最高 1024x576）。"
+        ],
+        "pro": []
+      }
+    }
+  }
 }

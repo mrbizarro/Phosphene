@@ -103,7 +103,7 @@ def mirror_command(command, lock):
 
 
 def _sharp_clean_active():
-    return os.environ.get('PHOSPHENE_SHARP_CLEAN', '').strip().lower() in ('1', 'true', 'yes', 'on')
+    return os.environ.get('PHOSPHENE_SHARP_CLEAN', '').strip().lower() not in ('0', 'false', 'no', 'off')
 
 
 def install(name, command):

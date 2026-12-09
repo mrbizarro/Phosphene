@@ -4609,7 +4609,7 @@ for line in sys.__stdin__:
                     emit({"event": "log", "line": "Sharper upscale requested but model weights missing — falling back to Lanczos."})
 
             _confirm_1080_route(msg, pipe=pipe, gen_kwargs={**kwargs, "stage1_steps": kwargs.get("num_steps")})
-            p, kwargs, _ = _restore_plain_request_if_unaccepted(msg, p, kwargs, pipe=pipe)
+            p, kwargs, _plain_restored = _restore_plain_request_if_unaccepted(msg, p, kwargs, pipe=pipe)
             _aggressive_cleanup_before_generate()
             if use_model_upscale:
                 emit({"event": "log", "line": f"step:generate mode={mode} {kwargs['width']}x{kwargs['height']} {kwargs['num_frames']}f @{kwargs['frame_rate']:.1f}fps steps={kwargs['num_steps']} accel={accel_mode} upscale=model"})
@@ -4674,6 +4674,8 @@ for line in sys.__stdin__:
             }
             if accel_mode != "off" and _LAST_ACCEL_STATS:
                 done_event["accel_metrics"] = _LAST_ACCEL_STATS
+            if _plain_restored:
+                done_event["pro_speedup_decline_reason"] = "engine_contract"
             # EMIT DONE FIRST — the user's render is complete and the file is
             # on disk. Cleanup below can take 10+ minutes on a 121-frame
             # Balanced render because MLX's deallocator has to walk the

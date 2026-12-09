@@ -30,8 +30,8 @@ SHARP_CLEAN_REFUSAL = "The old comparison is not available in clean Sharp mode."
 
 
 def _sharp_clean_active() -> bool:
-    return os.environ.get("PHOSPHENE_SHARP_CLEAN", "").strip().lower() in (
-        "1", "true", "yes", "on",
+    return os.environ.get("PHOSPHENE_SHARP_CLEAN", "").strip().lower() not in (
+        "0", "false", "no", "off",
     )
 
 

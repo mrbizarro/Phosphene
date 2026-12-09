@@ -16032,20 +16032,23 @@ function sbeCaptionsCurrent() {
 }
 async function sbeCaptionsOpen(path) {
   if (SBE_CAP.busy) { sbeEl('sbeCaptionsDialog').showModal(); return; }
-  const clip = typeof path === 'string' ? path : (SBE.clips.find(c => c.id === SBE.sel) || {}).path;
-  const cut = typeof path !== 'string' && SBE.open;
+  const selClip = (SBE.clips || []).find(c => c && c.id === SBE.sel) || (SBE.clips || []).find(c => c && c.path) || {};
+  const clip = typeof path === 'string' ? path : selClip.path;
+  const isPro = typeof proIsOn === 'function' && proIsOn();
+  const cut = typeof path !== 'string' && SBE.open && (isPro || !clip);
   SBE_CAP = { document: cut ? (SBE.edit || {}).captions || null : null, cut, clip: clip || '', busy: false,
     board: SBE.id, editKey: sbeCaptionEditKey() };
   sbeEl('sbeCaptionTarget').value = cut ? 'cut' : 'clip';
   sbeEl('sbeCaptionTarget').querySelector('[value="cut"]').disabled = !SBE.open || !SBE.clips.length;
   sbeEl('sbeCaptionTarget').querySelector('[value="clip"]').disabled = !clip;
+  sbeEl('sbeCaptionMode').value = cut ? 'smart' : 'plain';
   sbeEl('sbeCaptionFiles').replaceChildren();
   sbeEl('sbeCaptionNote').textContent = T('captions.first_use', 'First use installs captions and downloads about 1.5 GB. Everything runs on your Mac.');
   sbeEl('sbeCaptionsDialog').showModal();
   sbeCaptionForm();
   try {
     const status = await (await fetch('/captions/status')).json();
-    sbeEl('sbeCaptionMode').value = cut || status.smart ? 'smart' : 'plain';
+    sbeEl('sbeCaptionMode').value = (SBE_CAP.cut || (isPro && status.smart)) ? 'smart' : 'plain';
   } catch (e) { sbeEl('sbeCaptionNote').textContent = String(e); }
 }
 function sbeCaptionTargetChange(value) {

@@ -4357,15 +4357,17 @@ function setQuality(q) {
   document.querySelectorAll('#qualityGroup .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.quality === q));
   if (typeof globalThis.proSpeedRender === 'function') globalThis.proSpeedRender();
   // Set canonical dimensions for the preset, respecting the current
-  // aspect choice. Quick is 4:3 only and 1080p is landscape only.
+  // aspect choice. Quick is 4:3 only; 1080p supports landscape and vertical.
   const preset = QUALITY_PRESETS[q];
   const aspectEl = document.getElementById('aspect');
   if (q === '1080p') {
-    if (aspectEl) aspectEl.value = 'landscape';
-    document.querySelectorAll('#aspectGroup .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.aspect === 'landscape'));
+    const curA = (aspectEl && aspectEl.value) || 'landscape';
+    const nextA = (curA === 'vertical') ? 'vertical' : 'landscape';
+    if (aspectEl) aspectEl.value = nextA;
+    document.querySelectorAll('#aspectGroup .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.aspect === nextA));
   }
   const aspect = (aspectEl && aspectEl.value) || 'landscape';
-  if (q === 'quick' || q === '1080p') {
+  if (q === 'quick') {
     document.getElementById('width').value  = preset.w;
     document.getElementById('height').value = preset.h;
   } else {
@@ -4392,9 +4394,9 @@ function setQuality(q) {
   }
   setUpscale(preset.upscale || 'off');
   // Hide the Aspect row when Quick is active (only 4:3 supported); show
-  // it for Standard/High where 16:9 vs 9:16 is a real choice.
+  // it for Balanced/Standard/High/1080p where 16:9 vs 9:16 is a real choice.
   const aspectRow = document.getElementById('aspectRow');
-  if (aspectRow) aspectRow.style.display = (q === 'quick' || q === '1080p') ? 'none' : '';
+  if (aspectRow) aspectRow.style.display = (q === 'quick') ? 'none' : '';
   applyQuality();
   updateAccelAvailability();
   updateTemporalAvailability();
@@ -4612,7 +4614,7 @@ function updateTemporalAvailability() {
 function setAspect(a) {
   if (!ASPECTS[a]) return;
   const q = (document.getElementById('quality') || {}).value;
-  if (q === '1080p') a = 'landscape';
+  if (q === '1080p' && a !== 'vertical') a = 'landscape';
   document.getElementById('aspect').value = a;
   document.querySelectorAll('#aspectGroup .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.aspect === a));
   applyAspect(a);

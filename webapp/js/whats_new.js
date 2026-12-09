@@ -169,7 +169,7 @@ function wnProSec(r, proUser, opts) {
 // ... Let's give them a chance to get into the lander"). Free users only, at the foot of the Now in Pro block: the
 // support line, then a Founding pill and the bright monthly button side by side (20 Nov, Option A), both to the
 // Pro page in the user's language (the site has every Studio language; the Chinese page carries the yuan Founding
-// price, so its line says yuan). Founding always reads "first 100 buyers", never a count, and no other price is
+// price, so its line says yuan). Founding reads "One-time", never a count, and no other price is
 // shown. Both keep the 5.0.65 tags (utm_medium=whats-new, utm_campaign=get-pro, utm_content=<version>, the closed
 // where word whats_new) and say their plan, which boot.js adds to the anonymous Get Pro count.
 const WN_SITE_LANG = {de: 'de', es: 'es', fr: 'fr', it: 'it', ja: 'ja', ko: 'ko', pt: 'pt', ru: 'ru', zh: 'zh', tr: 'tr', ar: 'ar', he: 'he'};
@@ -229,7 +229,7 @@ function wnOffer(url, tag) {
   return `<div class="wn-np-foot wn-np-offer"><p>${wnEsc(WN_ASK)}</p><div class="wn-np-offer-act">`
     + `<a class="wn-np-founding" href="${wnEsc(foundingHref)}" data-plan="${wnEsc(foundingPlan)}" data-utm-campaign="get-pro"${tag}>`
     + `<b>${wnEsc(T('whatsnew.offer_founding_short', 'Founding · $199 / 3 yrs'))}</b>`
-    + `<span>${wnEsc(T('whatsnew.offer_founding_sub', 'One-time · first 100 buyers'))} <span aria-hidden="true">↗</span></span></a>`
+    + `<span>${wnEsc(T('whatsnew.offer_founding_sub', 'One-time'))} <span aria-hidden="true">↗</span></span></a>`
     + `<a class="wn-np-cta" href="${wnEsc(monthlyHref)}" data-plan="monthly" data-utm-campaign="get-pro"${tag}>`
     + `${wnEsc(T('whatsnew.offer_try_pro_15', 'Try Pro · $15/mo'))} <span aria-hidden="true">→</span></a>`
     + '</div></div>';

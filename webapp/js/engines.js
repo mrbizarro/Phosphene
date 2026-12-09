@@ -673,12 +673,24 @@ function _h3SyncCleanSound() {
   }
   if (inp) inp.value = show ? (h3CleanSoundOn(cell) ? '1' : '0') : '';
 }
+function _h3TriStepProOn(cell) {
+  if (!cell || cell.pro_eta_min == null) return false;
+  if (typeof _h3ReferenceExtra === 'function' && _h3ReferenceExtra(cell, true) > 0) return false;
+  return true;
+}
 function _h3TriStepMin(cell) {
   if (!cell || cell.tristep_min == null) return null;
+  if (typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell)) {
+    return (_h3IsI2V() && cell.pro_eta_min_i2v != null) ? cell.pro_eta_min_i2v : cell.pro_eta_min;
+  }
   return (_h3IsI2V() && cell.tristep_min_i2v != null) ? cell.tristep_min_i2v : cell.tristep_min;
 }
 function _h3TriStepEta(cell) {
   if (!cell || cell.tristep_min == null) return '';
+  if (typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell)) {
+    if (_h3IsI2V() && cell.pro_eta_i2v) return cell.pro_eta_i2v;
+    return cell.pro_eta || h3FmtEtaMin(cell.pro_eta_min);
+  }
   if (_h3IsI2V()) return cell.tristep_eta_i2v || cell.tristep_eta;
   // Owner ruling (2026-09-29): real fleet range for Fast, where enough of
   // it exists (fleet_range_fast, priced separately from Best — H3's speed
@@ -732,15 +744,23 @@ function _h3CellEtaMinCore(cell, opts) {
   opts = opts || {};
   const fast = (opts.fast != null) ? opts.fast : h3TriStepOn(cell);
   if (fast && cell.tristep_min != null) {
+    if (typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell) && cell.pro_eta_lane === 'hp1') {
+      return _h3TriStepMin(cell);
+    }
     const clean = (opts.clean != null) ? opts.clean
       : (typeof h3CleanSoundOn === 'function' && h3CleanSoundOn(cell));
     return _h3TriStepMin(cell) + (clean ? (cell.revoice_min || 0) : 0);
+  }
+  if (cell.quality === 'high_720p' && typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell)) {
+    return (_h3IsI2V() && cell.pro_eta_min_i2v != null) ? cell.pro_eta_min_i2v : cell.pro_eta_min;
   }
   if (opts.turbo) return cell.turbo_min;
   const flexOn = (opts.flex != null) ? opts.flex
     : (typeof h3FlexOn === 'function' && h3FlexOn(cell));
   if (flexOn && cell.flex_min != null) return cell.flex_min;
-  if (opts.flex == null && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell) && cell.flex_turbo_min != null) return cell.flex_turbo_min;
+  if (opts.flex == null && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell) && cell.flex_turbo_min != null) {
+    return cell.pro_flex_turbo_min != null ? cell.pro_flex_turbo_min : cell.flex_turbo_min;
+  }
   if (h3V13On(cell, { fast: false, steps: opts.steps, flex: false })) return (typeof _h3V13Min === 'function') ? _h3V13Min(cell) : (((typeof _h3IsI2V === 'function' && _h3IsI2V()) && cell.v13_min_i2v != null) ? cell.v13_min_i2v : cell.v13_min);
   const ov = (opts.steps != null) ? String(opts.steps)
     : ((document.getElementById('h3_steps') || {}).value || 'auto');
@@ -779,17 +799,25 @@ function h3CellEta(cell, opts) {
   const fast = (opts.fast != null) ? opts.fast : h3TriStepOn(cell);
   const refExtra = (typeof _h3ReferenceExtra === 'function') ? _h3ReferenceExtra(cell, fast) : 0;
   if (fast && cell.tristep_min != null) {
+    if (typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell) && cell.pro_eta_lane === 'hp1' && !refExtra) {
+      return _h3TriStepEta(cell);
+    }
     // Clean up sound adds its own pass: price the sum, not the bare Fast receipt.
     const clean = (opts.clean != null) ? opts.clean
       : (typeof h3CleanSoundOn === 'function' && h3CleanSoundOn(cell));
     return (clean || refExtra) ? h3FmtEtaMin(h3CellEtaMin(cell, { fast: true, clean })) : _h3TriStepEta(cell);
+  }
+  if (cell.quality === 'high_720p' && typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell) && !refExtra) {
+    return (_h3IsI2V() && cell.pro_eta_i2v) ? cell.pro_eta_i2v : (cell.pro_eta || h3FmtEtaMin(cell.pro_eta_min));
   }
   if (refExtra && !opts.turbo) return h3FmtEtaMin(h3CellEtaMin(cell, { fast: false }));
   if (opts.turbo) return cell.turbo_eta;
   const flexOn = (opts.flex != null) ? opts.flex
     : (typeof h3FlexOn === 'function' && h3FlexOn(cell));
   if (flexOn && cell.flex_eta) return cell.flex_eta;
-  if (opts.flex == null && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell) && cell.flex_turbo_eta) return cell.flex_turbo_eta;
+  if (opts.flex == null && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell) && cell.flex_turbo_eta) {
+    return cell.pro_flex_turbo_eta || cell.flex_turbo_eta;
+  }
   const ov = (document.getElementById('h3_steps') || {}).value || 'auto';
   if (ov === 'auto' || !/^\d+$/.test(ov)) {
     if (h3V13On(cell, { fast: false, flex: false })) {
@@ -1117,7 +1145,10 @@ function _h3RenderProProfileNote() {
   const q = cell ? cell.quality : '';
   const len = cell ? cell.length : '';
   const qualities = Array.isArray(p.qualities) && p.qualities.length ? p.qualities : ['high', 'high_720p'];
-  const lengths = Array.isArray(p.lengths) && p.lengths.length ? p.lengths : ['5s'];
+  const lengths = Array.isArray(p.lengths) && p.lengths.length ? p.lengths : ['3s', '5s', '10s', '15s'];
+  const modes = Array.isArray(p.modes) && p.modes.length ? p.modes : ['t2v', 'i2v', 'keyframe'];
+  const curMode = (document.getElementById('mode') || {}).value || 't2v';
+  const modeOk = modes.includes(curMode);
   const notFlex = !(typeof h3FlexOn === 'function' && h3FlexOn(cell))
     && h3SpeedPref() !== 'flex' && h3SpeedPref() !== 'flex_turbo';
   const ramOk = q === 'high_720p' ? (p.ram_ok_720p !== false) : (p.ram_ok !== false);
@@ -1126,7 +1157,7 @@ function _h3RenderProProfileNote() {
     cell
     && qualities.includes(q)
     && lengths.includes(len)
-    && _h3V13Mode()
+    && modeOk
     && h3SpeedPref() === 'fast'
     && notFlex
     && ramOk
@@ -2575,18 +2606,21 @@ function _tierChipHtml(engine, kind, item, cell, active) {
   // estimate's tail (" · High detail", " · batch", a note) moves to the tooltip too, so the
   // small line never outgrows the name.
   const footShort = (ok && !needsInstall) ? String(foot || '').split(' · ')[0] : foot;
-  const proTip = (ok && !needsInstall && kind === 'quality' && typeof proEstTip === 'function') ? proEstTip(cell) : '';
+  const proTip = (ok && !needsInstall && kind === 'quality' && typeof proEstTip === 'function') ? proEstTip(cell, engine) : '';
   const tipLines = [`${item.label}: ${spec}`];
   if (ok && foot) tipLines.push(String(foot));
   if (title) tipLines.push(title);
   if (ok && kind === 'quality' && cell && cell.note) tipLines.push(String(cell.note));
   if (proTip) tipLines.push(proTip);
   const fullTitle = tipLines.filter(Boolean).join('\n');
+  const footHtml = (proLocked && !cell.pro_draft)
+    ? `<span class="pro-tag">${escapeHtml(T('topbar.pro', 'Pro'))}</span>`
+    : escapeHtml(footShort);
   return `
     <button type="button" class="${cls}" data-${attr}="${escapeHtml(item.key)}"
             ${ok ? '' : 'aria-disabled="true"'} title="${escapeHtml(fullTitle)}">
       <span class="ql-name">${escapeHtml(String(item.label || '').replace(' · ', ' '))}</span>
-      <span class="ql-tier">${escapeHtml(footShort)}</span>
+      <span class="ql-tier">${footHtml}</span>
     </button>`;
 }
 // The shipped name, kept as a one-line shim so every H3 call site is unchanged.
@@ -2653,7 +2687,10 @@ function renderTierAxes(engine) {
       // pre-render block explained why for ~1.5 s, and the next poll silently
       // moved the form to a bigger, slower canvas nobody asked for.
       if (b.classList.contains('pro-locked')) {
-        if (typeof openProModal === 'function') openProModal(b, 'feature_gate', null, 'chip.h3-drafts');
+        const qKey = b.getAttribute(`data-${qAttr}`);
+        const qItem = (qualities || []).find(x => x.key === qKey);
+        const door = qKey === 'high_720p' ? 'chip.h3-720p' : 'chip.h3-drafts';
+        if (typeof openProModal === 'function') openProModal(b, 'feature_gate', null, door, (qItem && qItem.label) || '');
         return;
       }
       if (b.classList.contains('pro-setup')) {
@@ -2737,7 +2774,7 @@ function ltxCellFor(quality, length) {
       };
       return Object.assign({}, base, { available: false, unavailable_reason: unavail, eta: '', eta_min: null });
     }
-    if (cell && cell.length === '5s'
+    if (cell && cell.offered !== false && cell.length !== '20s'
         && typeof proSpeed1080Matched === 'function' && proSpeed1080Matched(globalThis.proSpeedStatus)) {
       return Object.assign({}, cell, { available: true, unavailable_reason: '' });
     }
@@ -2794,10 +2831,10 @@ function ltxCurrentCell() {
 // is one number; the Pro estimate (a Pro member's own, an estimate until measured) lives in the
 // option's tooltip only. proEstSuffix stays as the shipped name and adds nothing to visible text.
 function proEstSuffix(fr) { return ''; }
-function proEstTip(cell) {
+function proEstTip(cell, engine) {
   try {
     const fr = cell && cell.fleet_range;
-    if (!document.documentElement.dataset.pro || !fr || !fr.pro_est) return '';
+    if (!document.documentElement.dataset.pro || !fr || !fr.pro_est || !_cellAdmitsProSpeedup(cell, engine)) return '';
     return T('engines.pro_est_tip', 'With Pro speed-up: {label}', {label: fr.pro_est.label});
   } catch (e) { return ''; }
 }
@@ -2805,6 +2842,7 @@ function ltxCellEta(cell) {
   if (!cell) return '';
   if (cell.eta === 'custom') return 'custom';
   if (cell.quality === '1080p') {
+    if (cell.pro_eta) return cell.pro_eta;
     const st = globalThis.proSpeedStatus || {};
     if (typeof proSpeed1080Matched !== 'function' || !proSpeed1080Matched(st)) return '';
     const est = st.native_1080 && st.native_1080.estimate_for_this_mac;
@@ -3485,19 +3523,82 @@ function syncH3MediaModeUi() {
 
 
 // ---- Mode & Pro ETA helpers (placed after last T() so en.json line numbers stay stable) ----
+function _cellAdmitsProSpeedup(cell, engine) {
+  try {
+    if (!cell) return false;
+    const eng = engine || ((cell.tristep_min != null || cell.v13_min != null || cell.flex_min != null) ? 'h3' : 'ltx');
+    const mode = ((document.getElementById('mode') || {}).value || 't2v').toLowerCase();
+    if (mode !== 't2v' && mode !== 'i2v') return false;
+    if (eng === 'ltx') {
+      if (typeof isMacApp === 'function' && !isMacApp()) return false;
+      const st = globalThis.proSpeedStatus || {};
+      if (st.offered === false) return false;
+      if (mode === 'i2v' && typeof i2vInspireActive === 'function' && i2vInspireActive()) return false;
+      if (((document.getElementById('character') || {}).value || '').trim()) return false;
+      const hdrEl = document.getElementById('hdr');
+      if (hdrEl && (hdrEl.checked || String(hdrEl.value || '').toLowerCase() === '1')) return false;
+      if (typeof _activeLoras !== 'undefined' && Array.isArray(_activeLoras) && _activeLoras.length) return false;
+      const longMode = ((document.getElementById('long_mode') || {}).value || 'native').toLowerCase();
+      if (longMode && longMode !== 'native') return false;
+      const q = String(cell.quality || '').toLowerCase();
+      if (q === 'balanced') {
+        const f = Number(cell.frames || 0);
+        return f > 0 && f <= 241;
+      }
+      if (q === 'standard') {
+        return (typeof _ltxProCellEstimate === 'function' && _ltxProCellEstimate(cell, 'speed_eta') != null)
+          || cell.pro_eta_min != null;
+      }
+      return false;
+    }
+    if (eng === 'h3') {
+      if (cell.pro_draft || cell.draft) return false;
+      if (String(cell.quality || '').toLowerCase() !== 'high') return false;
+      if (String(cell.length || '').toLowerCase() !== '5s') return false;
+      const w = Number(cell.width || 0), h = Number(cell.height || 0);
+      if (w > 0 && h > 0 && w < h) return false;
+      const aspectEl = document.getElementById('h3_aspect') || document.getElementById('aspect');
+      if (aspectEl) {
+        const av = String(aspectEl.value || '').toLowerCase();
+        if (av === '9:16' || av === 'portrait' || av === '3:4' || av === '4:5') return false;
+      }
+      if (typeof _h3ReferenceExtra === 'function' && _h3ReferenceExtra(cell, false) > 0) return false;
+      if (typeof h3TriStepOn === 'function' && h3TriStepOn(cell)) {
+        if (cell.pro_eta_min != null) return true;
+        const fh = (typeof H3 === 'object' && H3 && H3.fast_hd) || ((typeof BOOT === 'object' && BOOT && BOOT.h3 && BOOT.h3.fast_hd) || null);
+        if (fh && fh.ram_ok === false) return false;
+        const ram = Number((typeof BOOT === 'object' && BOOT && BOOT.ram_gb) || 0);
+        return ram === 0 || ram >= 48;
+      }
+      if (typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell)) {
+        if (cell.pro_flex_turbo_min != null) return true;
+        const ram = Number((typeof BOOT === 'object' && BOOT && BOOT.ram_gb) || 0);
+        const macOk = (typeof isMacApp !== 'function') || isMacApp();
+        return macOk && _h3IsI2V() && (ram === 0 || ram >= 48);
+      }
+      if (typeof h3FlexOn === 'function' && h3FlexOn(cell)) return false;
+      if (typeof globalThis.h3TurboOn === 'function' && globalThis.h3TurboOn(cell)) return false;
+      if (!_h3IsI2V()) return false;
+      const macOk = (typeof isMacApp !== 'function') || isMacApp();
+      return macOk && (cell.pro_best_min_i2v != null || cell.v13_min_i2v_pro != null);
+    }
+    return false;
+  } catch (e) { return false; }
+}
 function _h3ProHighI2VOn(cell) {
-  if (!cell || !_h3IsI2V() || cell.v13_min_i2v_pro == null) return false;
+  if (!cell || !_h3IsI2V()) return false;
+  if (cell.pro_best_min_i2v == null) return false;
   if (!document.documentElement.dataset.pro) return false;
   return (typeof isMacApp === 'function' && isMacApp()) || !!(typeof BOOT === 'object' && BOOT && BOOT.ui_preview);
 }
 function _h3V13Min(cell) {
   if (!cell || cell.v13_min == null) return null;
-  if (_h3ProHighI2VOn(cell)) return cell.v13_min_i2v_pro;
+  if (_h3ProHighI2VOn(cell)) return cell.pro_best_min_i2v ?? cell.v13_min_i2v_pro;
   return (_h3IsI2V() && cell.v13_min_i2v != null) ? cell.v13_min_i2v : cell.v13_min;
 }
 function _h3V13Eta(cell) {
   if (!cell || cell.v13_min == null) return '';
-  if (_h3ProHighI2VOn(cell) && cell.v13_eta_i2v_pro) return cell.v13_eta_i2v_pro;
+  if (_h3ProHighI2VOn(cell) && (cell.pro_best_eta_i2v || cell.v13_eta_i2v_pro)) return cell.pro_best_eta_i2v || cell.v13_eta_i2v_pro;
   if (_h3IsI2V()) return cell.v13_eta_i2v || cell.v13_eta;
   return cell.fleet_range_v13 ? cell.fleet_range_v13.eta_range : cell.v13_eta;
 }
@@ -3514,6 +3615,10 @@ function _ltxProCellEstimate(cell, kind) {
     if (typeof proSpeedStd720Matched !== 'function' || !proSpeedStd720Matched(st)) return null;
     const s720 = st.standard_720;
     if (!s720.selection || Number(cell.frames) !== Number(s720.selection.frames)) return null;
+    if (kind === 'speed_eta' && cell.pro_eta) return cell.pro_eta;
+    if (kind === 'speed_min' && cell.pro_eta_min != null) return cell.pro_eta_min;
+    if (kind === 'draft_eta' && cell.pro_draft_eta) return cell.pro_draft_eta;
+    if (kind === 'draft_min' && cell.pro_draft_eta_min != null) return cell.pro_draft_eta_min;
     const est = s720.estimate_for_this_mac || null;
     if (!est) return null;
     if (kind === 'speed_eta') return est.faster_eta || null;
@@ -3522,10 +3627,10 @@ function _ltxProCellEstimate(cell, kind) {
     if (kind === 'draft_min') return est.draft_min != null ? est.draft_min : null;
     return null;
   }
-  if (kind === 'speed_eta') return cell.pro_speed_eta || null;
+  if (kind === 'speed_eta') return cell.pro_eta || cell.pro_speed_eta || null;
   if (kind === 'draft_eta') return cell.pro_draft_eta || null;
-  if (kind === 'speed_min') return cell.pro_speed_min ?? null;
-  if (kind === 'draft_min') return cell.pro_draft_min ?? null;
+  if (kind === 'speed_min') return cell.pro_eta_min ?? cell.pro_speed_min ?? null;
+  if (kind === 'draft_min') return cell.pro_draft_eta_min ?? cell.pro_draft_min ?? null;
   return null;
 }
 function _ltxProRecipeEligible(cell) {
@@ -3533,20 +3638,25 @@ function _ltxProRecipeEligible(cell) {
     if (!document.documentElement.dataset.pro) return false;
     const st = globalThis.proSpeedStatus || {};
     if (!st.offered || !st.ready) return false;
+    if (st.contract_state && st.contract_state !== 'ok') return false;
+    if (st.contract_ok === false || st.contract_ok === null) return false;
     const mode = ((document.getElementById('mode') || {}).value || 't2v').toLowerCase();
-    if (mode !== 't2v' && mode !== 'i2v') return false;
-    if (mode === 'i2v' && typeof i2vInspireActive === 'function' && i2vInspireActive()) return false;
+    if (mode !== 't2v' && mode !== 'i2v' && mode !== 'i2v_clean_audio') return false;
     if (((document.getElementById('character') || {}).value || '').trim()) return false;
     const hdrEl = document.getElementById('hdr');
     if (hdrEl && (hdrEl.checked || String(hdrEl.value || '').toLowerCase() === '1')) return false;
     if (typeof _activeLoras !== 'undefined' && Array.isArray(_activeLoras) && _activeLoras.length) return false;
     const longMode = ((document.getElementById('long_mode') || {}).value || 'native').toLowerCase();
-    if (longMode && longMode !== 'native') return false;
+    if (cell && cell.quality === '1080p' && longMode && longMode !== 'native') return false;
     if (cell && cell.quality === 'standard' && st.standard_720) {
-      if (typeof proSpeedStd720Matched !== 'function' || !proSpeedStd720Matched(st)) return false;
-      const s720 = st.standard_720;
-      if (!s720.estimate_for_this_mac || !s720.selection) return false;
-      if (Number(cell.frames) !== Number(s720.selection.frames)) return false;
+      const _cw = Number(cell.width || 0), _ch = Number(cell.height || 0);
+      const _compactStd = _cw > 0 && _ch > 0 && (_cw * _ch <= 1024 * 576) && Math.max(_cw, _ch) <= 1024;
+      if (!_compactStd) {
+        if (typeof proSpeedStd720Matched !== 'function' || !proSpeedStd720Matched(st)) return false;
+        const s720 = st.standard_720;
+        if (!s720.estimate_for_this_mac || !s720.selection) return false;
+        if (Number(cell.frames) !== Number(s720.selection.frames)) return false;
+      }
     }
     return true;
   } catch (e) { return false; }
@@ -3564,6 +3674,7 @@ function _ltxProSpeedActive(cell) {
 function ltxCellEtaMin(cell) {
   if (!cell) return 0;
   if (cell.quality === '1080p') {
+    if (cell.pro_eta_min != null) return Number(cell.pro_eta_min) || 0;
     const st = globalThis.proSpeedStatus || {};
     if (typeof proSpeed1080Matched !== 'function' || !proSpeed1080Matched(st)) return 0;
     const est = st.native_1080 && st.native_1080.estimate_for_this_mac;

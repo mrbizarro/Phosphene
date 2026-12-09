@@ -12,8 +12,8 @@ References and Restyle wrappers). The add-on's loader and decoder live beside th
 `h3_drafts_lib/` and are loaded by path, never ahead of the engine's own modules.
 
 Refused here, before any model loads: References pictures, the tiny draft decoder and the live
-preview (the add-on comes out posterised through the tiny decoder), chained clips (the drafts
-are one window), Clean up sound, other samplers, and the low-memory streamed model (the add-on
+preview (the add-on comes out posterised through the tiny decoder), extend/video-to-audio,
+Clean up sound, other samplers, and the low-memory streamed model (the add-on
 replaces whole layers of the last blocks, which a streamed block would overwrite).
 """
 from __future__ import annotations
@@ -30,9 +30,6 @@ REFUSED = (
     ("--reference", "the drafts do not take References pictures"),
     ("--draft-decode", "the drafts use their own decoder"),
     ("--live-preview", "the drafts have no live preview"),
-    ("--chain-windows", "the drafts are one 5-second window"),
-    ("--chain-total-frames", "the drafts are one 5-second window"),
-    ("--chain-prompts", "the drafts are one 5-second window"),
     ("--extend-from", "the drafts make one new clip"),
     ("--video-to-audio", "the drafts make one new clip"),
     ("--revoice-steps", "Clean up sound does not run on a draft"),
@@ -160,8 +157,10 @@ def install(
         pt, ph, pw = patch
         grid = (latent_frames // pt, latent_h // ph, latent_w // pw)
         n_gen = grid[0] * grid[1] * grid[2]
-        video = model.decode(feats[:, -n_gen:, :], grid, target_frames=frames)
-        state["features"] = None
+        try:
+            video = model.decode(feats[:, -n_gen:, :], grid, target_frames=frames)
+        finally:
+            state["features"] = None
         state["decoded_with"] = "draft"
         return video
 

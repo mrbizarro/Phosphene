@@ -326,8 +326,9 @@
       "now": "LTX Fast draft in about half the time: 76 s instead of 150 s for a 5-second clip (M4 Max 64 GB lab measurement). Runs on Macs from 16 GB.",
       "gain": "about 2x faster",
       "moment": "Pro would have made this clip in about {pro} instead of {free}, with Fast draft. Pro keeps Phosphene free.",
-      "where": "Speed row, Fast draft, on LTX-2.5 Balanced",
+      "where": "Speed row, Fast draft, on LTX-2.5 Quick, Balanced and Standard (landscape and portrait)",
       "min_ram_gb": 16,
+      "mac_app_only": true,
       "since": "5.0.33",
       "measured": {
         "machine": "M4 Max 64 GB",
@@ -409,9 +410,9 @@
       "id": "ltx-standard",
       "kind": "speed-up",
       "name": "Faster 720p LTX video",
-      "now": "Faster Standard (720p) LTX clips on Phosphene Pro on Macs with enough free memory. Only in the Phosphene Mac app.",
+      "now": "Faster Standard (720p) LTX clips in landscape and portrait (3 to 10 s) on Phosphene Pro on Macs with enough free memory. Only in the Phosphene Mac app.",
       "gain": "faster 720p",
-      "where": "Video, LTX, Standard (720p)",
+      "where": "Video, LTX, Standard (720p, landscape and portrait, 3 to 10 s)",
       "min_ram_gb": 48,
       "since": "5.2.0",
       "bench_jobs": [
@@ -420,62 +421,62 @@
       "i18n": {
         "ar": {
           "name": "فيديو LTX بدقة 720p أسرع",
-          "now": "مقاطع LTX Standard (720p) أسرع في Phosphene Pro على أجهزة Mac التي تملك ذاكرة كافية. في تطبيق Phosphene لنظام Mac فقط.",
+          "now": "مقاطع LTX Standard (720p) أسرع بالوضع الأفقي والعمودي (3 إلى 10 ثوانٍ) في Phosphene Pro على أجهزة Mac بذاكرة كافية. في تطبيق Mac فقط.",
           "gain": "720p أسرع"
         },
         "de": {
           "name": "Schnelleres 720p LTX Video",
-          "now": "Schnellere Standard-Clips (720p) in LTX mit Phosphene Pro auf Macs mit genug freiem Speicher. Nur in der Phosphene Mac App.",
+          "now": "Schnellere Standard-Clips (720p) in LTX im Quer- und Hochformat (3 bis 10 s) mit Phosphene Pro auf Macs mit genug freiem Speicher. Nur in der Mac App.",
           "gain": "schnelleres 720p"
         },
         "es": {
           "name": "Video LTX 720p más rápido",
-          "now": "Clips LTX Standard (720p) más rápidos en Phosphene Pro en Macs con suficiente memoria libre. Solo en la app de Phosphene para Mac.",
+          "now": "Clips LTX Standard (720p) más rápidos en horizontal y vertical (3 a 10 s) en Phosphene Pro en Macs con suficiente memoria libre. Solo en la app para Mac.",
           "gain": "720p más rápido"
         },
         "fr": {
           "name": "Vidéo LTX 720p plus rapide",
-          "now": "Clips LTX Standard (720p) plus rapides dans Phosphene Pro sur les Mac disposant d'assez de mémoire libre. Uniquement dans l'app Mac Phosphene.",
+          "now": "Clips LTX Standard (720p) plus rapides en paysage et portrait (3 à 10 s) dans Phosphene Pro sur les Mac avec assez de mémoire libre. App Mac uniquement.",
           "gain": "720p plus rapide"
         },
         "it": {
           "name": "Video LTX 720p più veloce",
-          "now": "Clip LTX Standard (720p) più veloci in Phosphene Pro sui Mac con abbastanza memoria libera. Solo nell'app Phosphene per Mac.",
+          "now": "Clip LTX Standard (720p) più veloci in orizzontale e verticale (3-10 s) in Phosphene Pro sui Mac con abbastanza memoria libera. Solo nell'app per Mac.",
           "gain": "720p più veloce"
         },
         "ja": {
           "name": "より速い 720p LTX 動画",
-          "now": "十分な空きメモリがある Mac で Phosphene Pro の LTX Standard (720p) 動画がより速く仕上がります。 Phosphene Macアプリのみ。",
+          "now": "十分な空きメモリがある Mac で Phosphene Pro の LTX Standard (720p、横・縦、3〜10 秒) がより速く仕上がります。Phosphene Mac アプリのみ。",
           "gain": "より速い 720p"
         },
         "ko": {
           "name": "더 빠른 720p LTX 비디오",
-          "now": "여유 메모리가 충분한 Mac에서 Phosphene Pro의 LTX Standard (720p) 클립이 더 빠르게 완성됩니다. Phosphene Mac 앱 전용.",
+          "now": "여유 메모리가 충분한 Mac에서 Phosphene Pro의 LTX Standard (720p, 가로·세로, 3~10초) 클립이 더 빠르게 완성됩니다. Phosphene Mac 앱 전용.",
           "gain": "더 빠른 720p"
         },
         "pt": {
           "name": "Vídeo LTX 720p mais rápido",
-          "now": "Clipes LTX Standard (720p) mais rápidos no Phosphene Pro em Macs com memória livre suficiente. Só no app Phosphene para Mac.",
+          "now": "Clipes LTX Standard (720p) mais rápidos em paisagem e retrato (3 a 10 s) no Phosphene Pro em Macs com memória livre suficiente. Só no app para Mac.",
           "gain": "720p mais rápido"
         },
         "ru": {
           "name": "Более быстрое 720p видео LTX",
-          "now": "Клипы LTX Standard (720p) в Phosphene Pro создаются быстрее на Mac с достаточной свободной памятью. Только в приложении Phosphene для Mac.",
+          "now": "Клипы LTX Standard (720p) в Phosphene Pro создаются быстрее в горизонтальном и вертикальном формате (3-10 с) при достаточной памяти. Только в приложении для Mac.",
           "gain": "быстрее 720p"
         },
         "tr": {
           "name": "Daha hızlı 720p LTX video",
-          "now": "Yeterli boş belleği olan Mac'lerde Phosphene Pro ile daha hızlı LTX Standard (720p) klipler. Yalnızca Phosphene Mac uygulamasında.",
+          "now": "Yeterli boş belleği olan Mac'lerde Phosphene Pro ile yatay ve dikeyde (3-10 sn) daha hızlı LTX Standard (720p) klipler. Yalnızca Phosphene Mac uygulamasında.",
           "gain": "daha hızlı 720p"
         },
         "zh-Hans": {
           "name": "更快的 720p LTX 视频",
-          "now": "在可用内存充足的 Mac 上，Phosphene Pro 的 LTX Standard (720p) 视频生成更快。 仅限 Phosphene Mac 应用。",
+          "now": "在可用内存充足的 Mac 上，Phosphene Pro 的 LTX Standard (720p，横屏与竖屏，3 到 10 秒) 视频生成更快。仅限 Phosphene Mac 应用。",
           "gain": "更快 720p"
         },
         "zh-Hant": {
           "name": "更快的 720p LTX 影片",
-          "now": "在可用記憶體充足的 Mac 上，Phosphene Pro 的 LTX Standard (720p) 影片生成更快。 僅限 Phosphene Mac 應用程式。",
+          "now": "在可用記憶體充足的 Mac 上，Phosphene Pro 的 LTX Standard (720p，橫式與直式，3 到 10 秒) 影片生成更快。僅限 Phosphene Mac 應用程式。",
           "gain": "更快 720p"
         }
       },
@@ -494,10 +495,11 @@
       "id": "ltx-faster",
       "kind": "speed-up",
       "name": "Faster LTX clips",
-      "now": "LTX clips with about a quarter less waiting: 113 s instead of 152 s for a 5-second clip, on by default.",
+      "now": "LTX clips with about a quarter less waiting across Quick, Balanced and Standard (landscape and portrait): 5 s in 113 s instead of 152 s, on by default.",
       "gain": "about 1.3x faster",
-      "where": "Beside Quality, on LTX-2.5 Balanced",
+      "where": "Beside Quality, on LTX-2.5 Quick, Balanced and Standard (landscape, portrait and square)",
       "min_ram_gb": 16,
+      "mac_app_only": true,
       "since": "5.0.18",
       "ratio": 1.29,
       "measured": {
@@ -512,62 +514,62 @@
       "i18n": {
         "de": {
           "name": "Schnellere LTX-Clips",
-          "now": "LTX-Clips mit etwa einem Viertel weniger Wartezeit: 113 s statt 152 s für einen 5-Sekunden-Clip, standardmäßig an.",
+          "now": "LTX-Clips mit etwa einem Viertel weniger Wartezeit in Schnell, Ausgewogen und Standard (Quer- und Hochformat): 5 s in 113 s statt 152 s, standardmäßig an.",
           "gain": "etwa 1,3× schneller"
         },
         "es": {
           "name": "Clips de LTX más rápidos",
-          "now": "Clips de LTX con casi una cuarta parte menos de espera: 113 s en lugar de 152 s para un clip de 5 segundos, activado por defecto.",
+          "now": "Clips de LTX con casi un cuarto menos de espera en Rápida, Equilibrada y Estándar (horizontal y vertical): 5 s en 113 s en lugar de 152 s, activado por defecto.",
           "gain": "cerca de 1.3× más rápido"
         },
         "fr": {
           "name": "Clips LTX plus rapides",
-          "now": "Clips LTX avec environ un quart d'attente en moins : 113 s au lieu de 152 s pour un clip de 5 secondes, activé par défaut.",
+          "now": "Clips LTX avec environ un quart d'attente en moins en Rapide, Équilibrée et Standard (paysage et portrait) : 5 s en 113 s au lieu de 152 s, activé par défaut.",
           "gain": "environ 1,3× plus rapide"
         },
         "it": {
           "name": "Clip LTX più veloci",
-          "now": "Clip LTX con circa un quarto di attesa in meno: 113 s invece di 152 s per una clip di 5 secondi, attivo in automatico.",
+          "now": "Clip LTX con circa un quarto di attesa in meno in Rapida, Bilanciata e Standard (orizzontale e verticale): 5 s in 113 s invece di 152 s, attivo in automatico.",
           "gain": "circa 1,3× più veloce"
         },
         "ja": {
           "name": "LTXクリップを高速化",
-          "now": "LTXクリップの待ち時間が約4分の1短縮。5秒のクリップで152秒が113秒に。最初からオンです。",
+          "now": "クイック・バランス・標準（横・縦）のLTXクリップの待ち時間が約4分の1短縮：5秒で152秒が113秒に。最初からオンです。",
           "gain": "約1.3倍高速"
         },
         "ko": {
           "name": "더 빠른 LTX 클립",
-          "now": "LTX 클립 대기 시간이 약 4분의 1 줄어요: 5초 클립 기준 152초 대신 113초, 기본으로 켜져 있어요.",
+          "now": "Quick, Balanced, Standard(가로·세로)에서 LTX 클립 대기 시간이 약 4분의 1 줄어요: 5초 기준 152초 대신 113초, 기본으로 켜져 있어요.",
           "gain": "약 1.3배 빠름"
         },
         "pt": {
           "name": "Clipes LTX mais rápidos",
-          "now": "Clipes LTX com cerca de um quarto a menos de espera: 113 s em vez de 152 s para um clipe de 5 segundos, ativado por padrão.",
+          "now": "Clipes LTX com cerca de um quarto a menos de espera em Rápida, Equilibrada e Padrão (paisagem e retrato): 5 s em 113 s em vez de 152 s, ativado por padrão.",
           "gain": "cerca de 1,3× mais rápido"
         },
         "ru": {
           "name": "Ускоренные клипы LTX",
-          "now": "Клипы LTX примерно на четверть быстрее: 113 с вместо 152 с для 5-секундного клипа, включено по умолчанию.",
+          "now": "Клипы LTX примерно на четверть быстрее в Быстром, Сбалансированном и Стандартном качестве (горизонтально и вертикально): 5 с за 113 с вместо 152 с, включено по умолчанию.",
           "gain": "примерно в 1,3 раза быстрее"
         },
         "zh-Hans": {
           "name": "更快的 LTX 片段",
-          "now": "LTX 片段等待时间减少约四分之一：5 秒片段从 152 秒降到 113 秒，默认开启。",
+          "now": "快速、均衡和标准画质（横屏与竖屏）的 LTX 片段等待时间减少约四分之一：5 秒从 152 秒降到 113 秒，默认开启。",
           "gain": "约快 1.3 倍"
         },
         "tr": {
           "name": "Daha hızlı LTX klipleri",
-          "now": "Yaklaşık dörtte bir daha az beklemeyle LTX klipleri: 5 saniyelik bir klip için 152 sn yerine 113 sn, varsayılan olarak açık.",
+          "now": "Hızlı, Dengeli ve Standart'ta (yatay ve dikey) yaklaşık dörtte bir daha az beklemeyle LTX klipleri: 5 sn için 152 sn yerine 113 sn, varsayılan olarak açık.",
           "gain": "yaklaşık 1,3× daha hızlı"
         },
         "ar": {
           "name": "مقاطع LTX أسرع",
-          "now": "مقاطع LTX بانتظار أقل بنحو الربع: 113 ثانية بدلًا من 152 لمقطع مدته 5 ثوانٍ، ومفعّلة افتراضيًا.",
+          "now": "مقاطع LTX بانتظار أقل بنحو الربع في سريع ومتوازن وقياسي (أفقي وعمودي): 5 ثوانٍ في 113 ثانية بدلًا من 152، ومفعّلة افتراضيًا.",
           "gain": "أسرع بنحو 1.3×"
         },
         "zh-Hant": {
           "name": "更快的 LTX 片段",
-          "now": "LTX 片段等待時間減少約四分之一：5 秒片段從 152 秒降到 113 秒，預設開啟。",
+          "now": "快速、均衡與標準畫質（橫式與直式）的 LTX 片段等待時間減少約四分之一：5 秒從 152 秒降到 113 秒，預設開啟。",
           "gain": "約快 1.3 倍"
         }
       }
@@ -651,6 +653,7 @@
       "gain": "about 1.2x faster",
       "where": "Hailuo H3 High, picture to video, 5 seconds (text to video runs at Free speed)",
       "min_ram_gb": 36,
+      "mac_app_only": true,
       "since": "5.0.0",
       "ratio": 1.22,
       "measured": {
@@ -1208,7 +1211,7 @@
       "name": "References on Hailuo H3",
       "now": "References on Hailuo H3: build a shot around up to 3 pictures of people, things or places, and they keep their look.",
       "gain": "up to 3 pictures",
-      "where": "Hailuo H3, Text, under Face to keep",
+      "where": "Hailuo H3, Text, Pictures: add a second picture or a place",
       "min_ram_gb": 32,
       "since": "5.0.61",
       "measured": {
@@ -1361,6 +1364,7 @@
       "now": "Re-voice: give any line in a finished video or audio file a saved voice. The picture and the rest of the sound stay as they are.",
       "gain": "new voices on finished clips",
       "where": "More, on any finished clip",
+      "min_ram_gb": 24,
       "since": "5.0.78",
       "i18n": {
         "de": {
@@ -1593,9 +1597,9 @@
       "id": "h3-p1",
       "kind": "speed-up",
       "name": "Faster Hailuo H3 High",
-      "now": "Hailuo H3 High (Speed Fast, 5 s) in 5:33 instead of 8:25 on Phosphene Pro (M4 Max 64 GB, Macs with 48 GB or more). Your Mac will differ.",
+      "now": "Hailuo H3 High (Speed Fast, landscape and portrait, 3 to 15 s): 5 s in 5:33 instead of 8:25 on Phosphene Pro (M4 Max 64 GB, 48 GB+). Your Mac will differ.",
       "gain": "5:33 instead of 8:25",
-      "where": "Video, Hailuo H3, High, Speed Fast, 5 s",
+      "where": "Video, Hailuo H3, High, Speed Fast (landscape and portrait, 3 to 15 s)",
       "min_ram_gb": 48,
       "since": "5.1.0",
       "measured": {
@@ -1610,62 +1614,62 @@
       "i18n": {
         "de": {
           "name": "Schnelleres Hailuo H3 Hoch",
-          "now": "Hailuo H3 Hoch (Geschwindigkeit Schnell, 5 s) in 5:33 statt 8:25 mit Phosphene Pro (M4 Max 64 GB, Macs ab 48 GB). Dein Mac weicht ab.",
+          "now": "Hailuo H3 Hoch (Schnell, Quer- und Hochformat, 3 bis 15 s): 5 s in 5:33 statt 8:25 mit Phosphene Pro (M4 Max 64 GB, ab 48 GB). Dein Mac weicht ab.",
           "gain": "5:33 statt 8:25"
         },
         "es": {
           "name": "Hailuo H3 Alta más rápido",
-          "now": "Hailuo H3 Alta (Velocidad Rápida, 5 s) en 5:33 en lugar de 8:25 con Phosphene Pro (M4 Max 64 GB, Macs con 48 GB o más). Tu Mac variará.",
+          "now": "Hailuo H3 Alta (Rápida, horizontal y vertical, 3 a 15 s): 5 s en 5:33 en lugar de 8:25 con Phosphene Pro (M4 Max 64 GB, 48 GB+). Tu Mac variará.",
           "gain": "5:33 en lugar de 8:25"
         },
         "fr": {
           "name": "Hailuo H3 Haute plus rapide",
-          "now": "Hailuo H3 Haute (Vitesse Rapide, 5 s) en 5:33 au lieu de 8:25 avec Phosphene Pro (M4 Max 64 GB, Mac dès 48 GB). Votre Mac peut différer.",
+          "now": "Hailuo H3 Haute (Rapide, paysage et portrait, 3 à 15 s) : 5 s en 5:33 au lieu de 8:25 avec Phosphene Pro (M4 Max 64 GB, dès 48 GB). Votre Mac peut différer.",
           "gain": "5:33 au lieu de 8:25"
         },
         "it": {
           "name": "Hailuo H3 Alta più veloce",
-          "now": "Hailuo H3 Alta (Velocità Veloce, 5 s) in 5:33 invece di 8:25 con Phosphene Pro (M4 Max 64 GB, Mac con 48 GB o più). Il tuo Mac può variare.",
+          "now": "Hailuo H3 Alta (Veloce, orizzontale e verticale, 3-15 s): 5 s in 5:33 invece di 8:25 con Phosphene Pro (M4 Max 64 GB, 48 GB+). Il tuo Mac può variare.",
           "gain": "5:33 invece di 8:25"
         },
         "ja": {
           "name": "Hailuo H3 高画質を高速化",
-          "now": "Phosphene Pro で Hailuo H3 高画質（Speed Fast、5 秒）が 8:25 から 5:33 に（M4 Max 64 GB、48 GB 以上の Mac）。お使いの Mac により異なります。",
+          "now": "Phosphene Pro で Hailuo H3 高画質（Speed Fast、横・縦、3〜15 秒）：5 秒が 8:25 から 5:33 に（M4 Max 64 GB、48 GB 以上）。お使いの Mac により異なります。",
           "gain": "8:25 から 5:33"
         },
         "ko": {
           "name": "더 빠른 Hailuo H3 고화질",
-          "now": "Phosphene Pro에서 Hailuo H3 고화질(Speed Fast, 5초)이 8:25 대신 5:33에 완성돼요(M4 Max 64 GB, 48 GB 이상 Mac). 사용 중인 Mac에 따라 달라져요.",
+          "now": "Phosphene Pro에서 Hailuo H3 고화질(Speed Fast, 가로·세로, 3~15초): 5초가 8:25 대신 5:33에 완성돼요(M4 Max 64 GB, 48 GB+). 사용 중인 Mac에 따라 달라져요.",
           "gain": "8:25 대신 5:33"
         },
         "pt": {
           "name": "Hailuo H3 Alta mais rápido",
-          "now": "Hailuo H3 Alta (Velocidade Rápida, 5 s) em 5:33 em vez de 8:25 no Phosphene Pro (M4 Max 64 GB, Macs com 48 GB ou mais). Seu Mac pode variar.",
+          "now": "Hailuo H3 Alta (Rápida, paisagem e retrato, 3 a 15 s): 5 s em 5:33 em vez de 8:25 no Phosphene Pro (M4 Max 64 GB, 48 GB+). Seu Mac pode variar.",
           "gain": "5:33 em vez de 8:25"
         },
         "ru": {
           "name": "Ускоренный Hailuo H3 Высокое",
-          "now": "Hailuo H3 Высокое (Скорость Быстро, 5 с) за 5:33 вместо 8:25 в Phosphene Pro (M4 Max 64 GB, Mac от 48 GB). На вашем Mac время отличается.",
+          "now": "Hailuo H3 Высокое (Быстро, горизонтально и вертикально, 3-15 с): 5 с за 5:33 вместо 8:25 в Phosphene Pro (M4 Max 64 GB, от 48 GB). На вашем Mac время отличается.",
           "gain": "5:33 вместо 8:25"
         },
         "zh-Hans": {
           "name": "更快的 Hailuo H3 高画质",
-          "now": "在 Phosphene Pro 中，Hailuo H3 高画质（Speed Fast，5 秒）从 8:25 缩至 5:33（M4 Max 64 GB，48 GB 及以上 Mac）。不同 Mac 耗时不同。",
+          "now": "在 Phosphene Pro 中，Hailuo H3 高画质（Speed Fast，横屏与竖屏，3 到 15 秒）：5 秒从 8:25 缩至 5:33（M4 Max 64 GB，48 GB+）。不同 Mac 耗时不同。",
           "gain": "5:33 对比 8:25"
         },
         "tr": {
           "name": "Daha hızlı Hailuo H3 Yüksek",
-          "now": "Phosphene Pro ile Hailuo H3 Yüksek (Hız Hızlı, 5 sn) 8:25 yerine 5:33 sürer (M4 Max 64 GB, 48 GB ve üzeri Mac). Mac’inizde süre değişebilir.",
+          "now": "Phosphene Pro ile Hailuo H3 Yüksek (Hızlı, yatay ve dikey, 3-15 sn): 5 sn 8:25 yerine 5:33 sürer (M4 Max 64 GB, 48 GB+). Mac'inizde değişebilir.",
           "gain": "8:25 yerine 5:33"
         },
         "ar": {
           "name": "Hailuo H3 عالي أسرع",
-          "now": "ينجز Phosphene Pro جودة Hailuo H3 عالي (السرعة سريع، 5 ثوانٍ) في 5:33 بدلًا من 8:25 (M4 Max بذاكرة 64 GB، لأجهزة Mac بذاكرة 48 GB فأكثر). يختلف الوقت حسب جهازك.",
+          "now": "ينجز Phosphene Pro جودة Hailuo H3 عالي (سريع، أفقي وعمودي، 3 إلى 15 ثانية): 5 ثوانٍ في 5:33 بدلًا من 8:25 (M4 Max 64 GB، 48 GB فأكثر). يختلف الوقت حسب جهازك.",
           "gain": "5:33 بدلًا من 8:25"
         },
         "zh-Hant": {
           "name": "更快的 Hailuo H3 高畫質",
-          "now": "在 Phosphene Pro 中，Hailuo H3 高畫質（Speed Fast，5 秒）從 8:25 縮短至 5:33（M4 Max 64 GB，48 GB 以上 Mac）。不同 Mac 耗時不同。",
+          "now": "在 Phosphene Pro 中，Hailuo H3 高畫質（Speed Fast，橫式與直式，3 到 15 秒）：5 秒從 8:25 縮短至 5:33（M4 Max 64 GB，48 GB+）。不同 Mac 耗時不同。",
           "gain": "5:33 對比 8:25"
         }
       }
@@ -1674,9 +1678,9 @@
       "id": "h3-720p",
       "kind": "feature",
       "name": "Hailuo H3 High · 720p",
-      "now": "New High · 720p on Hailuo H3: renders 5 s clips at 1280x704 (real 720p detail, not scaled up) in 8:58 on Phosphene Pro (Speed Fast, M4 Max 64 GB, 48 GB+). Your Mac will differ.",
+      "now": "High · 720p on Hailuo H3 (landscape and portrait, 3 to 15 s): real 720p detail, 5 s in 8:58 on Phosphene Pro (Speed Fast, M4 Max 64 GB, 48 GB+). Your Mac will differ.",
       "gain": "real 720p (1280x704)",
-      "where": "Video, Hailuo H3, High · 720p, Speed Fast, 5 s",
+      "where": "Video, Hailuo H3, High · 720p, Speed Fast (landscape and portrait, 3 to 15 s)",
       "min_ram_gb": 48,
       "since": "5.1.0",
       "measured": {
@@ -1690,62 +1694,62 @@
       "i18n": {
         "de": {
           "name": "Hailuo H3 Hoch · 720p",
-          "now": "Neu: Hoch · 720p in Hailuo H3 rendert 5-s-Clips in 1280x704 (echtes 720p, nicht hochskaliert) in 8:58 mit Phosphene Pro (Schnell, M4 Max 64 GB, ab 48 GB). Dein Mac weicht ab.",
+          "now": "Hoch · 720p in Hailuo H3 (Quer- und Hochformat, 3 bis 15 s): echtes 720p, 5 s in 8:58 mit Phosphene Pro (Schnell, M4 Max 64 GB, ab 48 GB). Dein Mac weicht ab.",
           "gain": "echtes 720p (1280x704)"
         },
         "es": {
           "name": "Hailuo H3 Alta · 720p",
-          "now": "Nuevo Alta · 720p en Hailuo H3: renderiza clips de 5 s en 1280x704 (720p real, sin reescalar) en 8:58 con Phosphene Pro (Rápida, M4 Max 64 GB, 48 GB+). Tu Mac variará.",
+          "now": "Alta · 720p en Hailuo H3 (horizontal y vertical, 3 a 15 s): 720p real, 5 s en 8:58 con Phosphene Pro (Rápida, M4 Max 64 GB, 48 GB+). Tu Mac variará.",
           "gain": "720p real (1280x704)"
         },
         "fr": {
           "name": "Hailuo H3 Haute · 720p",
-          "now": "Nouveau Haute · 720p sur Hailuo H3 : rend des clips de 5 s en 1280x704 (vrai 720p, non agrandi) en 8:58 avec Phosphene Pro (Rapide, M4 Max 64 GB, 48 GB+). Votre Mac peut différer.",
+          "now": "Haute · 720p sur Hailuo H3 (paysage et portrait, 3 à 15 s) : vrai 720p, 5 s en 8:58 avec Phosphene Pro (Rapide, M4 Max 64 GB, 48 GB+). Votre Mac peut différer.",
           "gain": "vrai 720p (1280x704)"
         },
         "it": {
           "name": "Hailuo H3 Alta · 720p",
-          "now": "Nuovo Alta · 720p su Hailuo H3: renderizza clip di 5 s a 1280x704 (vero 720p, non ingrandito) in 8:58 con Phosphene Pro (Veloce, M4 Max 64 GB, 48 GB+). Il tuo Mac può variare.",
+          "now": "Alta · 720p su Hailuo H3 (orizzontale e verticale, 3-15 s): vero 720p, 5 s in 8:58 con Phosphene Pro (Veloce, M4 Max 64 GB, 48 GB+). Il tuo Mac può variare.",
           "gain": "vero 720p (1280x704)"
         },
         "ja": {
           "name": "Hailuo H3 高画質 · 720p",
-          "now": "新機能 Hailuo H3 高画質 · 720p：5 秒クリップを 1280x704（拡大ではない本来の 720p）で 8:58（Phosphene Pro、Speed Fast、M4 Max 64 GB、48 GB 以上）。お使いの Mac により異なります。",
+          "now": "Hailuo H3 高画質 · 720p（横・縦、3〜15 秒）：本来の 720p、5 秒を 8:58（Phosphene Pro、Speed Fast、M4 Max 64 GB、48 GB 以上）。お使いの Mac により異なります。",
           "gain": "本来の 720p（1280x704）"
         },
         "ko": {
           "name": "Hailuo H3 고화질 · 720p",
-          "now": "새 기능 Hailuo H3 고화질 · 720p: 5초 클립을 1280x704(확대 없는 실제 720p)로 8:58에 완성해요(Phosphene Pro, Speed Fast, M4 Max 64 GB, 48 GB+). Mac에 따라 달라져요.",
+          "now": "Hailuo H3 고화질 · 720p(가로·세로, 3~15초): 실제 720p, 5초를 8:58에 완성해요(Phosphene Pro, Speed Fast, M4 Max 64 GB, 48 GB+). Mac에 따라 달라져요.",
           "gain": "실제 720p (1280x704)"
         },
         "pt": {
           "name": "Hailuo H3 Alta · 720p",
-          "now": "Novo Alta · 720p no Hailuo H3: renderiza clipes de 5 s em 1280x704 (720p real, sem ampliação) em 8:58 no Phosphene Pro (Rápida, M4 Max 64 GB, 48 GB+). Seu Mac pode variar.",
+          "now": "Alta · 720p no Hailuo H3 (paisagem e retrato, 3 a 15 s): 720p real, 5 s em 8:58 no Phosphene Pro (Rápida, M4 Max 64 GB, 48 GB+). Seu Mac pode variar.",
           "gain": "720p real (1280x704)"
         },
         "ru": {
           "name": "Hailuo H3 Высокое · 720p",
-          "now": "Новое Высокое · 720p в Hailuo H3: клипы 5 с в 1280x704 (настоящее 720p без увеличения) за 8:58 в Phosphene Pro (Быстро, M4 Max 64 GB, от 48 GB). На вашем Mac время отличается.",
+          "now": "Высокое · 720p в Hailuo H3 (горизонтально и вертикально, 3-15 с): настоящее 720p, 5 с за 8:58 в Phosphene Pro (Быстро, M4 Max 64 GB, от 48 GB). Время отличается.",
           "gain": "настоящее 720p (1280x704)"
         },
         "zh-Hans": {
           "name": "Hailuo H3 高画质 · 720p",
-          "now": "新增 Hailuo H3 高画质 · 720p：直接渲染 1280x704（真实 720p 细节，非放大），5 秒约 8:58（Phosphene Pro，Speed Fast，M4 Max 64 GB，48 GB+）。不同 Mac 耗时不同。",
+          "now": "Hailuo H3 高画质 · 720p（横屏与竖屏，3 到 15 秒）：真实 720p 细节，5 秒约 8:58（Phosphene Pro，Speed Fast，M4 Max 64 GB，48 GB+）。不同 Mac 耗时不同。",
           "gain": "真实 720p（1280x704）"
         },
         "tr": {
           "name": "Hailuo H3 Yüksek · 720p",
-          "now": "Yeni Hailuo H3 Yüksek · 720p: 5 sn klipleri 1280x704 (gerçek 720p, büyütülmemiş) olarak 8:58’de oluşturur (Phosphene Pro, Hızlı, M4 Max 64 GB, 48 GB+). Mac’inizde değişebilir.",
+          "now": "Hailuo H3 Yüksek · 720p (yatay ve dikey, 3-15 sn): gerçek 720p, 5 sn 8:58'de (Phosphene Pro, Hızlı, M4 Max 64 GB, 48 GB+). Mac'inizde değişebilir.",
           "gain": "gerçek 720p (1280x704)"
         },
         "ar": {
           "name": "Hailuo H3 عالي · 720p",
-          "now": "جديد في Hailuo H3: جودة عالي · 720p بدقة 1280x704 (تفاصيل 720p حقيقية دون تكبير) لمقاطع 5 ثوانٍ في 8:58 على Phosphene Pro (سريع، M4 Max 64 GB، 48 GB فأكثر). يختلف الوقت حسب جهازك.",
+          "now": "جودة عالي · 720p في Hailuo H3 (أفقي وعمودي، 3 إلى 15 ثانية): تفاصيل 720p حقيقية، 5 ثوانٍ في 8:58 على Phosphene Pro (سريع، M4 Max 64 GB، 48 GB فأكثر). يختلف الوقت حسب جهازك.",
           "gain": "720p حقيقي (1280x704)"
         },
         "zh-Hant": {
           "name": "Hailuo H3 高畫質 · 720p",
-          "now": "新增 Hailuo H3 高畫質 · 720p：直接算圖 1280x704（真實 720p 細節，非放大），5 秒約 8:58（Phosphene Pro，Speed Fast，M4 Max 64 GB，48 GB+）。不同 Mac 耗時不同。",
+          "now": "Hailuo H3 高畫質 · 720p（橫式與直式，3 到 15 秒）：真實 720p 細節，5 秒約 8:58（Phosphene Pro，Speed Fast，M4 Max 64 GB，48 GB+）。不同 Mac 耗時不同。",
           "gain": "真實 720p（1280x704）"
         }
       }
@@ -1754,71 +1758,71 @@
       "id": "ltx-1080p",
       "kind": "feature",
       "name": "Native 1080p LTX video",
-      "now": "Native 1080p on LTX: render sharp full-HD clips directly at 1080p on Macs with enough free memory. Only in the Phosphene Mac app.",
+      "now": "Native 1080p on LTX: render sharp full-HD clips in landscape and portrait (3 to 10 s) directly at 1080p on Macs with enough free memory. Only in the Phosphene Mac app.",
       "gain": "native 1080p",
-      "where": "Video, LTX, 1080p",
+      "where": "Video, LTX, 1080p (landscape and portrait, 3 to 10 s)",
       "min_ram_gb": 48,
       "since": "5.2.0",
       "bench_jobs": [],
       "i18n": {
         "ar": {
           "name": "فيديو LTX بدقة 1080p أصلية",
-          "now": "دقة 1080p أصلية في LTX: أنشئ مقاطع حادة بدقة Full HD مباشرة على أجهزة Mac التي تملك ذاكرة كافية. في تطبيق Phosphene لنظام Mac فقط.",
+          "now": "دقة 1080p أصلية في LTX: أنشئ مقاطع حادة بالوضع الأفقي والعمودي (3 إلى 10 ثوانٍ) مباشرة بدقة 1080p على أجهزة Mac بذاكرة كافية. في تطبيق Mac فقط.",
           "gain": "1080p أصلية"
         },
         "de": {
           "name": "Natives 1080p LTX Video",
-          "now": "Natives 1080p in LTX: erstelle scharfe Full-HD-Clips direkt in 1080p auf Macs mit genug freiem Speicher. Nur in der Phosphene Mac App.",
+          "now": "Natives 1080p in LTX: scharfe Full-HD-Clips im Quer- und Hochformat (3 bis 10 s) direkt in 1080p auf Macs mit genug freiem Speicher. Nur in der Mac App.",
           "gain": "natives 1080p"
         },
         "es": {
           "name": "Video LTX 1080p nativo",
-          "now": "1080p nativo en LTX: genera clips nítidos directamente en 1080p en Macs con suficiente memoria libre. Solo en la app de Phosphene para Mac.",
+          "now": "1080p nativo en LTX: genera clips nítidos en horizontal y vertical (3 a 10 s) directamente en 1080p en Macs con suficiente memoria libre. Solo en la app para Mac.",
           "gain": "1080p nativo"
         },
         "fr": {
           "name": "Vidéo LTX 1080p natif",
-          "now": "1080p natif sur LTX : créez des clips nets directement en 1080p sur les Mac disposant d'assez de mémoire libre. Uniquement dans l'app Mac Phosphene.",
+          "now": "1080p natif sur LTX : créez des clips nets en paysage et portrait (3 à 10 s) directement en 1080p sur les Mac avec assez de mémoire libre. App Mac uniquement.",
           "gain": "1080p natif"
         },
         "it": {
           "name": "Video LTX 1080p nativo",
-          "now": "1080p nativo su LTX: crea clip nitidi direttamente in 1080p sui Mac con abbastanza memoria libera. Solo nell'app Phosphene per Mac.",
+          "now": "1080p nativo su LTX: crea clip nitidi in orizzontale e verticale (3-10 s) direttamente in 1080p sui Mac con abbastanza memoria libera. Solo nell'app per Mac.",
           "gain": "1080p nativo"
         },
         "ja": {
           "name": "ネイティブ 1080p LTX 動画",
-          "now": "LTX のネイティブ 1080p：十分な空きメモリがある Mac で 1080p 動画を直接作成できます。 Phosphene Macアプリのみ。",
+          "now": "LTX のネイティブ 1080p：十分な空きメモリがある Mac で横・縦（3〜10 秒）の 1080p 動画を直接作成できます。Phosphene Mac アプリのみ。",
           "gain": "ネイティブ 1080p"
         },
         "ko": {
           "name": "네이티브 1080p LTX 비디오",
-          "now": "LTX 네이티브 1080p: 여유 메모리가 충분한 Mac에서 1080p 클립을 바로 만들 수 있습니다. Phosphene Mac 앱 전용.",
+          "now": "LTX 네이티브 1080p: 여유 메모리가 충분한 Mac에서 가로·세로(3~10초) 1080p 클립을 바로 만들 수 있습니다. Phosphene Mac 앱 전용.",
           "gain": "네이티브 1080p"
         },
         "pt": {
           "name": "Vídeo LTX 1080p nativo",
-          "now": "1080p nativo no LTX: crie clipes nítidos diretamente em 1080p em Macs com memória livre suficiente. Só no app Phosphene para Mac.",
+          "now": "1080p nativo no LTX: crie clipes nítidos em paisagem e retrato (3 a 10 s) diretamente em 1080p em Macs com memória livre suficiente. Só no app para Mac.",
           "gain": "1080p nativo"
         },
         "ru": {
           "name": "Нативное 1080p видео LTX",
-          "now": "Нативное 1080p в LTX: создавайте чёткие ролики сразу в 1080p на Mac с достаточной свободной памятью. Только в приложении Phosphene для Mac.",
+          "now": "Нативное 1080p в LTX: чёткие ролики в горизонтальном и вертикальном формате (3-10 с) сразу в 1080p при достаточной свободной памяти. Только в приложении для Mac.",
           "gain": "нативное 1080p"
         },
         "tr": {
           "name": "Doğal 1080p LTX video",
-          "now": "LTX'te doğal 1080p: yeterli boş belleği olan Mac'lerde doğrudan 1080p keskin klipler oluşturun. Yalnızca Phosphene Mac uygulamasında.",
+          "now": "LTX'te doğal 1080p: yeterli boş belleği olan Mac'lerde yatay ve dikey (3-10 sn) doğrudan 1080p keskin klipler oluşturun. Yalnızca Phosphene Mac uygulamasında.",
           "gain": "doğal 1080p"
         },
         "zh-Hans": {
           "name": "原生 1080p LTX 视频",
-          "now": "LTX 原生 1080p：在可用内存充足的 Mac 上直接生成清晰 1080p 视频。 仅限 Phosphene Mac 应用。",
+          "now": "LTX 原生 1080p：在可用内存充足的 Mac 上直接生成横屏与竖屏（3 到 10 秒）清晰 1080p 视频。仅限 Phosphene Mac 应用。",
           "gain": "原生 1080p"
         },
         "zh-Hant": {
           "name": "原生 1080p LTX 影片",
-          "now": "LTX 原生 1080p：在可用記憶體充足的 Mac 上直接生成清晰 1080p 影片。 僅限 Phosphene Mac 應用程式。",
+          "now": "LTX 原生 1080p：在可用記憶體充足的 Mac 上直接生成橫式與直式（3 到 10 秒）清晰 1080p 影片。僅限 Phosphene Mac 應用程式。",
           "gain": "原生 1080p"
         }
       },
@@ -1838,7 +1842,7 @@
       "name": "Faster second takes",
       "now": "In the Phosphene Mac app, another take of the same Hailuo H3 prompt and picture starts sooner: 3 and 5 s clips, Full quality H3 install (not Compact or Smallest).",
       "gain": "faster second takes",
-      "where": "Video, Hailuo H3, another take of the same prompt and picture (3 or 5 s, Full quality install)",
+      "where": "Video, Hailuo H3, another take of the same prompt and picture (landscape and portrait, 3 or 5 s, Full quality install)",
       "min_ram_gb": 36,
       "since": "5.2.0",
       "bench_jobs": [],
@@ -1919,71 +1923,71 @@
       "id": "h3-flex-turbo-high",
       "kind": "speed-up",
       "name": "Faster Flex Turbo at High",
-      "now": "Hailuo H3 Flex Turbo at High finishes sooner in Phosphene Pro on Macs with enough free memory. Only in the Phosphene Mac app.",
+      "now": "Hailuo H3 Flex Turbo at High finishes sooner in landscape and portrait (3 to 15 s) in Phosphene Pro on Macs with enough free memory. Only in the Phosphene Mac app.",
       "gain": "faster Flex Turbo at High",
-      "where": "Video, Hailuo H3, High, Flex Turbo",
+      "where": "Video, Hailuo H3, High, Flex Turbo (landscape and portrait, 3 to 15 s)",
       "min_ram_gb": 48,
       "since": "5.2.0",
       "bench_jobs": [],
       "i18n": {
         "ar": {
           "name": "Flex Turbo أسرع في High",
-          "now": "ينتهي Hailuo H3 Flex Turbo بجودة High أسرع في Phosphene Pro على أجهزة Mac التي تملك ذاكرة كافية. في تطبيق Phosphene لنظام Mac فقط.",
+          "now": "ينتهي Hailuo H3 Flex Turbo بجودة High أسرع بالوضع الأفقي والعمودي (3 إلى 15 ثانية) في Phosphene Pro على أجهزة Mac بذاكرة كافية. في تطبيق Mac فقط.",
           "gain": "Flex Turbo أسرع في High"
         },
         "de": {
           "name": "Schnelleres Flex Turbo in High",
-          "now": "Hailuo H3 Flex Turbo in High ist in Phosphene Pro auf Macs mit genug freiem Speicher schneller fertig. Nur in der Phosphene Mac App.",
+          "now": "Hailuo H3 Flex Turbo in High ist im Quer- und Hochformat (3 bis 15 s) in Phosphene Pro auf Macs mit genug freiem Speicher schneller fertig. Nur in der Mac App.",
           "gain": "schnelleres Flex Turbo in High"
         },
         "es": {
           "name": "Flex Turbo más rápido en High",
-          "now": "Hailuo H3 Flex Turbo en High termina antes en Phosphene Pro en Macs con suficiente memoria libre. Solo en la app de Phosphene para Mac.",
+          "now": "Hailuo H3 Flex Turbo en High termina antes en horizontal y vertical (3 a 15 s) en Phosphene Pro en Macs con suficiente memoria libre. Solo en la app para Mac.",
           "gain": "Flex Turbo más rápido en High"
         },
         "fr": {
           "name": "Flex Turbo plus rapide en High",
-          "now": "Hailuo H3 Flex Turbo en High se termine plus vite dans Phosphene Pro sur les Mac disposant d'assez de mémoire libre. Uniquement dans l'app Mac Phosphene.",
+          "now": "Hailuo H3 Flex Turbo en High se termine plus vite en paysage et portrait (3 à 15 s) dans Phosphene Pro sur les Mac avec assez de mémoire libre. App Mac uniquement.",
           "gain": "Flex Turbo plus rapide en High"
         },
         "it": {
           "name": "Flex Turbo più veloce su High",
-          "now": "Hailuo H3 Flex Turbo su High termina prima in Phosphene Pro sui Mac con abbastanza memoria libera. Solo nell'app Phosphene per Mac.",
+          "now": "Hailuo H3 Flex Turbo su High termina prima in orizzontale e verticale (3-15 s) in Phosphene Pro sui Mac con abbastanza memoria libera. Solo nell'app per Mac.",
           "gain": "Flex Turbo più veloce su High"
         },
         "ja": {
           "name": "High でのより速い Flex Turbo",
-          "now": "十分な空きメモリがある Mac で Phosphene Pro の Hailuo H3 Flex Turbo (High) がより速く仕上がります。 Phosphene Macアプリのみ。",
+          "now": "十分な空きメモリがある Mac で Phosphene Pro の Hailuo H3 Flex Turbo（High、横・縦、3〜15 秒）がより速く仕上がります。Phosphene Mac アプリのみ。",
           "gain": "High でより速く"
         },
         "ko": {
           "name": "High에서 더 빠른 Flex Turbo",
-          "now": "여유 메모리가 충분한 Mac에서 Phosphene Pro의 Hailuo H3 Flex Turbo High가 더 빨리 끝납니다. Phosphene Mac 앱 전용.",
+          "now": "여유 메모리가 충분한 Mac에서 Phosphene Pro의 Hailuo H3 Flex Turbo High(가로·세로, 3~15초)가 더 빨리 끝납니다. Phosphene Mac 앱 전용.",
           "gain": "High에서 더 빠르게"
         },
         "pt": {
           "name": "Flex Turbo mais rápido em High",
-          "now": "O Hailuo H3 Flex Turbo em High termina antes no Phosphene Pro em Macs com memória livre suficiente. Só no app Phosphene para Mac.",
+          "now": "O Hailuo H3 Flex Turbo em High termina antes em paisagem e retrato (3 a 15 s) no Phosphene Pro em Macs com memória livre suficiente. Só no app para Mac.",
           "gain": "Flex Turbo mais rápido em High"
         },
         "ru": {
           "name": "Более быстрый Flex Turbo в High",
-          "now": "Hailuo H3 Flex Turbo в качестве High завершается быстрее в Phosphene Pro на Mac с достаточной свободной памятью. Только в приложении Phosphene для Mac.",
+          "now": "Hailuo H3 Flex Turbo в качестве High работает быстрее в горизонтальном и вертикальном формате (3-15 с) в Phosphene Pro при достаточной памяти. Только в приложении для Mac.",
           "gain": "быстрее Flex Turbo в High"
         },
         "tr": {
           "name": "High'da daha hızlı Flex Turbo",
-          "now": "Yeterli boş belleği olan Mac'lerde Phosphene Pro ile Hailuo H3 Flex Turbo High daha çabuk biter. Yalnızca Phosphene Mac uygulamasında.",
+          "now": "Yeterli boş belleği olan Mac'lerde Phosphene Pro ile Hailuo H3 Flex Turbo High yatay ve dikeyde (3-15 sn) daha çabuk biter. Yalnızca Phosphene Mac uygulamasında.",
           "gain": "High'da daha hızlı Flex Turbo"
         },
         "zh-Hans": {
           "name": "High 下更快的 Flex Turbo",
-          "now": "在可用内存充足的 Mac 上，Phosphene Pro 的 Hailuo H3 Flex Turbo（High）生成更快。 仅限 Phosphene Mac 应用。",
+          "now": "在可用内存充足的 Mac 上，Phosphene Pro 的 Hailuo H3 Flex Turbo（High，横屏与竖屏，3 到 15 秒）生成更快。仅限 Phosphene Mac 应用。",
           "gain": "High 下更快"
         },
         "zh-Hant": {
           "name": "High 下更快的 Flex Turbo",
-          "now": "在可用記憶體充足的 Mac 上，Phosphene Pro 的 Hailuo H3 Flex Turbo（High）生成更快。 僅限 Phosphene Mac 應用程式。",
+          "now": "在可用記憶體充足的 Mac 上，Phosphene Pro 的 Hailuo H3 Flex Turbo（High，橫式與直式，3 到 15 秒）生成更快。僅限 Phosphene Mac 應用程式。",
           "gain": "High 下更快"
         }
       },
@@ -2077,6 +2081,79 @@
         }
       },
       "mac_app_only": true
+    },
+    {
+      "id": "pro-speedups-ready",
+      "kind": "feature",
+      "name": "Pro speed-ups ready by themselves",
+      "now": "Pro speed-ups now install themselves, work in portrait and at every length, and show your Mac's real Pro times on the buttons.",
+      "gain": "auto-installed, every shape",
+      "where": "Models page and Video speed buttons",
+      "since": "5.2.2",
+      "measured": null,
+      "mac_app_only": true,
+      "i18n": {
+        "ar": {
+          "name": "تسريعات Pro جاهزة تلقائيًا",
+          "now": "تتثبّت تسريعات Pro تلقائيًا الآن، وتعمل بالوضع العمودي وبكل المدد، وتعرض أوقات Pro الحقيقية لجهازك على الأزرار.",
+          "gain": "تثبيت تلقائي، لكل المقاسات"
+        },
+        "de": {
+          "name": "Pro-Beschleunigungen automatisch bereit",
+          "now": "Pro-Beschleunigungen installieren sich jetzt selbst, laufen im Hochformat und bei jeder Länge und zeigen die echten Pro-Zeiten deines Macs auf den Tasten.",
+          "gain": "automatisch, jedes Format"
+        },
+        "es": {
+          "name": "Aceleraciones Pro listas solas",
+          "now": "Las aceleraciones Pro ahora se instalan solas, funcionan en vertical y en cualquier duración, y muestran los tiempos reales de Pro de tu Mac en los botones.",
+          "gain": "autoinstaladas, todo formato"
+        },
+        "fr": {
+          "name": "Accélérations Pro prêtes d'elles-mêmes",
+          "now": "Les accélérations Pro s'installent toutes seules, marchent en portrait et pour toutes les durées, et affichent les vrais temps Pro de votre Mac sur les boutons.",
+          "gain": "auto-installées, tous formats"
+        },
+        "it": {
+          "name": "Accelerazioni Pro pronte da sole",
+          "now": "Le accelerazioni Pro ora si installano da sole, funzionano in verticale e a ogni durata, e mostrano sui pulsanti i tempi Pro reali del tuo Mac.",
+          "gain": "auto-installate, ogni formato"
+        },
+        "ja": {
+          "name": "Pro 高速化が自動で準備完了",
+          "now": "Pro 高速化は自動でインストールされ、縦向きやどの長さでも動き、ボタンにはお使いの Mac の実際の Pro 時間が表示されます。",
+          "gain": "自動インストール・全サイズ対応"
+        },
+        "ko": {
+          "name": "Pro 가속 자동 준비",
+          "now": "Pro 가속이 이제 스스로 설치되고, 세로 화면과 모든 길이에서 작동하며, 버튼에 내 Mac의 실제 Pro 시간이 표시됩니다.",
+          "gain": "자동 설치, 모든 비율"
+        },
+        "pt": {
+          "name": "Acelerações Pro prontas sozinhas",
+          "now": "As acelerações Pro agora se instalam sozinhas, funcionam em retrato e em todas as durações, e mostram nos botões os tempos reais de Pro do seu Mac.",
+          "gain": "autoinstaladas, todo formato"
+        },
+        "ru": {
+          "name": "Ускорения Pro устанавливаются сами",
+          "now": "Ускорения Pro теперь устанавливаются сами, работают в вертикальном формате и на любой длине, а на кнопках показано реальное время Pro для вашего Mac.",
+          "gain": "автоустановка, любой формат"
+        },
+        "tr": {
+          "name": "Pro hızlandırmaları kendiliğinden hazır",
+          "now": "Pro hızlandırmaları artık kendiliğinden kurulur, dikeyde ve her uzunlukta çalışır, düğmelerde Mac'inizin gerçek Pro sürelerini gösterir.",
+          "gain": "otomatik kurulum, her boyut"
+        },
+        "zh-Hans": {
+          "name": "Pro 加速自动就绪",
+          "now": "Pro 加速现已自动安装，支持竖屏和各种时长，并在按钮上显示你这台 Mac 真实的 Pro 用时。",
+          "gain": "自动安装，全尺寸支持"
+        },
+        "zh-Hant": {
+          "name": "Pro 加速自動就緒",
+          "now": "Pro 加速現已自動安裝，支援直式與各種長度，並在按鈕上顯示你這台 Mac 真實的 Pro 時間。",
+          "gain": "自動安裝，全尺寸支援"
+        }
+      }
     }
   ]
 }

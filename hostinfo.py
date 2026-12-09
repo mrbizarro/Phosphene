@@ -8,6 +8,7 @@ fail-open contract the sysctl calls had.
 
 from __future__ import annotations
 
+import ctypes
 import math
 import os
 import platform
@@ -17,6 +18,15 @@ import sys
 from pathlib import Path
 
 IS_MAC = sys.platform == "darwin"
+
+RENDER_START_MEMORY_SOURCE = "macos_memorystatus_v1"
+RENDER_START_PRESSURE_LEVELS = {
+    1: "normal",
+    2: "warn",
+    4: "critical",
+}
+_LIBSYSTEM = None
+_LIBSYSTEM_TRIED = False
 
 # Device-tree SoC -> marketing name, for the chips Linux runs on today.
 _APPLE_SOCS = {
@@ -279,6 +289,103 @@ def strict_memory_snapshot() -> dict | None:
         "level": level,
         "avail_bytes": avail_bytes,
         "avail_gb": avail_gb,
+    }
+
+
+def _get_libsystem():
+    global _LIBSYSTEM, _LIBSYSTEM_TRIED
+    if not _LIBSYSTEM_TRIED:
+        _LIBSYSTEM_TRIED = True
+        if IS_MAC:
+            try:
+                lib = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
+                lib.sysctlbyname.argtypes = [
+                    ctypes.c_char_p,
+                    ctypes.c_void_p,
+                    ctypes.POINTER(ctypes.c_size_t),
+                    ctypes.c_void_p,
+                    ctypes.c_size_t,
+                ]
+                lib.sysctlbyname.restype = ctypes.c_int
+                _LIBSYSTEM = lib
+            except Exception:                              # noqa: BLE001
+                _LIBSYSTEM = None
+    return _LIBSYSTEM
+
+
+def _sysctlbyname_int(name: str, *, unsigned64: bool = False) -> int | None:
+    """Read one integer sysctl directly in-process via libSystem (zero spawns)."""
+    lib = _get_libsystem()
+    if lib is None:
+        return None
+    try:
+        buf = ctypes.c_uint64(0) if unsigned64 else ctypes.c_int32(0)
+        size = ctypes.c_size_t(ctypes.sizeof(buf))
+        rc = lib.sysctlbyname(name.encode("ascii"), ctypes.byref(buf), ctypes.byref(size), None, 0)
+        if rc != 0 or size.value != ctypes.sizeof(buf):
+            return None
+        return int(buf.value)
+    except Exception:                                      # noqa: BLE001
+        return None
+
+
+def _read_macos_memorystatus() -> tuple[int | None, int | None, int | None]:
+    """Read (hw.memsize, kern.memorystatus_level, kern.memorystatus_vm_pressure_level)
+    directly in-process via libSystem sysctlbyname (zero subprocesses).
+
+    Returns (None, None, None) if libSystem cannot be loaded. Never starts a
+    process and never falls back to vm_stat."""
+    if _get_libsystem() is None:
+        return None, None, None
+    return (
+        _sysctlbyname_int("hw.memsize", unsigned64=True),
+        _sysctlbyname_int("kern.memorystatus_level", unsigned64=False),
+        _sysctlbyname_int("kern.memorystatus_vm_pressure_level", unsigned64=False),
+    )
+
+
+def render_start_memory_snapshot() -> dict:
+    """Single versioned render-start memory telemetry sample. Never raises.
+
+    Definition (`macos_memorystatus_v1`):
+      - available_gib: round(hw.memsize * kern.memorystatus_level / 100 / 2**30, 1)
+      - pressure_level: kern.memorystatus_vm_pressure_level mapped strictly from
+        {1: "normal", 2: "warn", 4: "critical"}
+      - source: "macos_memorystatus_v1" when a direct macOS reading was obtained,
+        None on non-macOS or when the direct reader is unavailable / returns no
+        valid reading
+
+    Any unreadable, missing, or out-of-range value is None (never 0, never mixed
+    with vm_stat, and never starts a subprocess)."""
+    if not IS_MAC:
+        return {"available_gib": None, "pressure_level": None, "source": None}
+    try:
+        total_bytes, level_pct, pressure_raw = _read_macos_memorystatus()
+    except Exception:                                      # noqa: BLE001
+        total_bytes = level_pct = pressure_raw = None
+
+    avail_gib: float | None = None
+    if (isinstance(total_bytes, int) and not isinstance(total_bytes, bool) and total_bytes > 0
+            and isinstance(level_pct, int) and not isinstance(level_pct, bool)
+            and 0 <= level_pct <= 100):
+        val = round((total_bytes * (level_pct / 100.0)) / (1024 ** 3), 1)
+        if math.isfinite(val) and val >= 0.0:
+            avail_gib = val
+
+    pressure_str: str | None = (
+        RENDER_START_PRESSURE_LEVELS.get(pressure_raw)
+        if isinstance(pressure_raw, int) and not isinstance(pressure_raw, bool)
+        else None
+    )
+    source = (
+        RENDER_START_MEMORY_SOURCE
+        if (avail_gib is not None or pressure_str is not None)
+        else None
+    )
+    return {
+        "available_gib": avail_gib,
+        "pressure_level": pressure_str,
+        "source": source,
     }
 
 

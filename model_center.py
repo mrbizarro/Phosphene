@@ -754,6 +754,11 @@ def inventory(p, plan):
         row['fit_row'] = model_choices.row_fit(p, table, rid, installed=row.get('state') == 'installed',
                                                need_disk=size_b + model_choices.RESERVE, free=free)
     plan['community'] = community_rows(p, table, free, plan.get('cards'))
+    _pro_rows_fn = getattr(p, 'pro_install_models_rows', None)
+    try:
+        plan['pro_speedups'] = list(_pro_rows_fn()) if callable(_pro_rows_fn) else []
+    except Exception:                                              # noqa: BLE001
+        plan['pro_speedups'] = []
     import model_community
     plan['community_ack'] = model_community.acknowledged(p)
     plan['storage'] = storage(p)

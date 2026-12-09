@@ -23,6 +23,7 @@ P = None  # the running mlx_ltx_panel module; assigned at wiring time
 def get_pro_status(h, parsed) -> None:
     from urllib.parse import parse_qs
     doc = P.pro_status()
+    P.ltx_speedup_observe_pro_active(bool(doc.get("active")))
     selection = None
     if parsed and parsed.query:
         qs = parse_qs(parsed.query)
@@ -51,6 +52,14 @@ def get_pro_status(h, parsed) -> None:
                     selection[bk] = _qbool(bk)
     # The LTX Pro speed-up beside Quality: on offer / ready / downloading, and why not (no "how").
     doc["ltx_speedup"] = P.ltx_speedup_status(selection=selection) if selection is not None else P.ltx_speedup_status()
+    # Background Pro speed-up installer state and refreshed LTX tier prices (server-owned).
+    if hasattr(P, "pro_install_models_rows"):
+        doc["pro_install"] = P.pro_install_models_rows()
+    if hasattr(P, "ltx_tiers_payload"):
+        try:
+            doc["ltx_tiers"] = P.ltx_tiers_payload().get("tiers")
+        except Exception:
+            pass
     # Crisper detail (Pro ledger row ltx-crisper-detail): offered / downloaded / downloading, and why not.
     doc["crisper_detail"] = P.crisper_detail_status()
     # Ming-Image Faster (Pro): offered / available on this Mac, and why not (no "how").
@@ -98,7 +107,8 @@ def _whats_new_doc(force: bool, lang: str | None = None) -> dict:
         whats_new.mark_seen(Path(P.STATE_DIR), version)
         return {"show": False}
     return whats_new.card(root, Path(P.STATE_DIR), version, pro, force=force,
-                          pack_json=root / "pro_engine" / "whats_new_pro.json", lang=lang)
+                          pack_json=root / "pro_engine" / "whats_new_pro.json", lang=lang,
+                          mac_app=P._dist.is_mac_app())
 
 
 @get("/whats-new")
@@ -148,6 +158,8 @@ def _licence_call(h, name: str, with_key: bool = False) -> None:
         print("[pro] licence check failed: %s" % type(exc).__name__, flush=True)
         doc = {"ok": False, "message": "Could not check your licence just now. Check your internet connection, then try again."}
     doc["pro_status"] = P.pro_status()
+    if name in ("activate", "validate") and doc.get("ok") and doc["pro_status"].get("active"):
+        P.ltx_speedup_on_pro_activated()
     h._json(doc)
 
 

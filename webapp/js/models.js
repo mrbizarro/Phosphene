@@ -665,8 +665,8 @@ function modelsMoving(plan) {
   if (!plan || M.moving !== null) return true;
   if (plan.running || modelsActive(plan)) return true;
   if (M.depth === 'all' && !plan.storage) return true;
-  const busy = r => ['downloading', 'waiting'].includes(r?.state);
-  return [...(plan.cards || []), ...(plan.features || []), ...(plan.library || []), ...(plan.community || [])].some(busy);
+  const busy = r => ['downloading', 'waiting', 'installing'].includes(r?.state);
+  return [...(plan.cards || []), ...(plan.features || []), ...(plan.library || []), ...(plan.community || []), ...(plan.pro_speedups || [])].some(busy);
 }
 function modelsDefaultSel(plan) {
   const ids = Array.isArray(plan.recommended_ids) ? plan.recommended_ids : [];
@@ -1809,6 +1809,10 @@ function modelsRenderCatalog(container, catalog, plan) {
   }
 
   if (M.tab === 'all' || M.tab === 'addons') {
+    const proSp = (plan.pro_speedups || []).filter(r => modelsMatchesSearch([r.name, r.status_text, r.engine], q));
+    if (proSp.length) {
+      parts.push(modelsProSpeedups(proSp, plan));
+    }
     const addons = catalog.addons.filter(r => {
       if (M.fitOnly && modelsRowStatus(r) === 'no') return false;
       return modelsMatchesSearch([r.name, r.line, r.base === 'h3' ? MODELS_NAME.h3 : MODELS_NAME.ltx], q);
@@ -2992,4 +2996,44 @@ function _modelsSwitchToReadyH3() {
       else if (typeof poll === 'function') poll();
     }
   } catch (_) {}
+}
+
+function modelsProSpeedups(rows, plan) {
+  const sec = modelsEl('section', 'mdl-group mdl-ctrl-sec is-pro-speedups');
+  sec.dataset.group = 'pro_speedups';
+  const h = modelsEl('h2', 'mdl-group-title', T('models.pro_speedups', 'Pro speed-ups'));
+  h.id = 'mdlGroup-pro-speedups';
+  sec.setAttribute('aria-labelledby', h.id);
+  const head = modelsEl('div', 'mdl-group-head');
+  const installedN = rows.filter(r => r.state === 'installed').length;
+  head.append(h, modelsEl('span', 'mdl-group-count', installedN + ' / ' + rows.length));
+  sec.append(head, modelsEl('p', 'mdl-group-note', T('models.pro_speedups_note', 'Installed in the background while no render is running.')));
+  const list = modelsEl('div', 'mdl-ctrl-list');
+  list.append(modelsCtrlColumns(false));
+  for (const r of rows) {
+    const el = modelsEl('div', 'mdl-ctrl-row is-flat is-addon is-pro-speedup');
+    el.dataset.id = r.id || ('pro_speedup:' + r.lane);
+    el.dataset.state = r.state || 'not_installed';
+    const ident = modelsEl('div', 'mdl-ctrl-ident is-compact');
+    const copy = modelsEl('div', 'mdl-ctrl-copy');
+    const title = modelsEl('div', 'mdl-ctrl-title');
+    title.append(modelsEl('strong', 'mdl-ctrl-name', r.name || r.lane || r.id));
+    copy.append(title);
+    ident.append(copy);
+    const sizeCol = modelsEl('div', 'mdl-ctrl-num');
+    const bytes = Number(r.state === 'installed' ? (r.disk_bytes || r.bytes || 0) : (r.bytes || 0));
+    if (bytes > 0) sizeCol.append(modelsEl('span', 'mdl-num-main', modelChoiceBytes(bytes)));
+    const memCol = modelsEl('div', 'mdl-ctrl-num');
+    if (r.min_ram_gb) memCol.append(modelsEl('span', 'mdl-num-main', Math.round(Number(r.min_ram_gb)) + ' GB'));
+    const actCol = modelsEl('div', 'mdl-ctrl-act');
+    const cls = r.state === 'installed' ? 'mdl-st is-ok'
+      : r.state === 'installing' ? 'mdl-st is-busy'
+      : r.state === 'waiting_disk' ? 'mdl-st is-warn'
+      : 'mdl-st is-off';
+    actCol.append(modelsEl('span', cls, r.status_text || ''));
+    el.append(ident, sizeCol, memCol, actCol);
+    list.append(el);
+  }
+  sec.append(list);
+  return sec;
 }

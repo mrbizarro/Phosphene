@@ -65,7 +65,7 @@ function imgStudioUpdateValidity() {
     // 0.18+, so its "missing" case is really "update mflux", not a Qwen hint.
     invalidReason = (eng.value === 'ideogram4_inline')
       ? T('stage.ideogram_4_needs_newer_picture', 'Ideogram 4 needs newer picture tools. Press Update in Pinokio, then come back and press Generate.')
-      : distText(T('stage.the_qwen_image_edit_engine', 'The Qwen-Image-Edit engine isn\'t installed. It ships with the image-engine pack: click Update in Pinokio\'s Phosphene sidebar (NOT in this panel), then come back and Generate. If it\'s still missing after Update, the sidebar also shows "Reinstall image engines (Ideogram 4 + Qwen-Edit)" — ~30 s, ~150 MB.'),
+      : distText(T('stage.the_qwen_image_edit_engine', 'The Qwen-Image-Edit engine isn\'t installed. It ships with the image-engine pack: click Update in Pinokio\'s Phosphene sidebar (NOT in this panel), then come back and Generate. If it\'s still missing after Update, the sidebar also shows "Install/repair image engines (Ideogram 4 + Qwen-Edit)" (~30 s, ~150 MB).'),
                  T('stage.qwen_edit_not_installed_mac', 'Qwen-Edit is not installed, and the Mac app cannot install it yet. Pick another picture model.'));
   } else if (engInfo && engInfo.fits_mac === false) {
     invalidReason = T('stage.this_engine_needs_a', 'This engine needs a ') + engInfo.mac_gb_needed + T('stage.gb_mac_this_one_has', ' GB Mac — this one has ')
@@ -865,7 +865,7 @@ function imgStudioRenderEnginePill() {
                    T('stage.this_pill_is_a_status', 'This pill is a status indicator — the action is in Pinokio\'s\n') +
                    T('stage.phosphene_sidebar_not_in_this', 'Phosphene sidebar, not in this panel: click Update there.\n') +
                    T('stage.if_it_s_still_missing', 'If it\'s still missing afterwards, the sidebar also shows\n') +
-                   T('stage.reinstall_image_engines_ideogram_4', '"Reinstall image engines (Ideogram 4 + Qwen-Edit)" — ~30 s, ~150 MB.');
+                   T('stage.reinstall_image_engines_ideogram_4', '"Install/repair image engines (Ideogram 4 + Qwen-Edit)" (~30 s, ~150 MB).');
     }
     return;
   }

@@ -2407,6 +2407,24 @@ function proNewDecorate() {
   });
   const k = document.getElementById('proNewKicker');
   if (k) k.textContent = T('whatsnew.new_in_pro', 'New in Pro');
+  proNewStripRender((typeof proWindowDoc !== 'undefined' && proWindowDoc && proWindowDoc.newest_perks) || null);
+}
+function proNewStripRender(perks) {
+  const strip = document.getElementById('proNew');
+  if (!strip) return;
+  const list = Array.isArray(perks) ? perks.filter(p => p && p.id && p.name).slice(0, 3) : [];
+  if (!list.length) {
+    strip.hidden = true;
+    return;
+  }
+  const proWord = T('topbar.pro', 'Pro');
+  strip.innerHTML = list.map(p => (
+    `<button type="button" class="pro-new-tile pro-new-perk-tile" data-new="${escapeHtml(p.id)}" data-perk="${escapeHtml(p.id)}"`
+    + ` title="${escapeHtml(p.now || p.name)}" onclick="proShowNew('${escapeHtml(p.id)}')">`
+    + `<span class="pro-new-txt"><span class="pro-new-name">${escapeHtml(p.name)}</span>`
+    + `<span class="pro-new-ed" data-ed="pro">${escapeHtml(proWord)}</span></span></button>`
+  )).join('');
+  strip.hidden = false;
 }
 function proNewMediaCheck(still = false) {
   document.querySelectorAll('#proModal .pro-new-media').forEach(fig => {
@@ -2440,8 +2458,9 @@ function proShowNew(key) {
     if (btn) { btn.setAttribute('aria-expanded', 'true'); btn.closest('.pro-more-open').hidden = true; }
   }
   const sel = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(key) : key;
+  const perkEl = document.querySelector(`#proMore [data-perk="${sel}"]`);
   const card = document.querySelector(`#proNewMore .pro-new-card[data-new="${sel}"]`);
-  const target = card || document.getElementById('proNewMore');
+  const target = perkEl || card || document.getElementById('proValue') || document.getElementById('proNewMore');
   if (!target) return;
   requestAnimationFrame(() => {
     target.scrollIntoView({behavior: 'auto', block: 'start'});
@@ -2508,6 +2527,9 @@ async function proStatusRefresh() {
     }
   }
   globalThis.proSpeedStatus = mergedSpeed;
+  if (st && Array.isArray(st.ltx_tiers) && typeof BOOT === 'object' && BOOT && BOOT.ltx) {
+    BOOT.ltx.tiers = st.ltx_tiers;
+  }
   globalThis.proCrisperStatus = (st && st.crisper_detail) || null;
   globalThis.proMingSpeedStatus = (st && st.ming_speed) || null;
   proRenewalNoticeRender(globalThis.proRenewalNotice);
@@ -2741,7 +2763,8 @@ function proSpeedSelectionMatches(returnedSel, currentSel) {
 }
 function proSpeedStd720Matched(st) {
   const sel = proSpeedCurrentSelection();
-  if (sel.quality !== 'standard') return false;
+  const overBal = sel.width > 0 && sel.height > 0 && ((sel.width * sel.height > 1024 * 576) || Math.max(sel.width, sel.height) > 1024);
+  if (sel.quality !== 'standard' && !(sel.quality === 'balanced' && overBal)) return false;
   const s720 = st && st.standard_720;
   if (!s720 || !s720.offered || s720.admitted !== true || s720.selection_bound === false) return false;
   return proSpeedSelectionMatches(s720.selection, sel);
@@ -2759,9 +2782,16 @@ function proSpeed1080UnavailableReason(st) {
 }
 function proSpeedSelectionFits(st) {
   const sel = proSpeedCurrentSelection();
-  if (sel.quality === 'balanced') return true;
+  if (sel.quality === 'quick') return true;
   if (sel.quality === '1080p') return proSpeed1080Matched(st);
-  return proSpeedStd720Matched(st);
+  if (sel.quality === 'balanced' || sel.quality === 'standard') {
+    if (sel.width <= 0 || sel.height <= 0) return sel.quality === 'balanced';
+    if ((sel.width * sel.height <= 1024 * 576) && Math.max(sel.width, sel.height) <= 1024) {
+      return true;
+    }
+    return proSpeedStd720Matched(st);
+  }
+  return false;
 }
 function _proSpeedInvalidateStd720() {
   const cur = globalThis.proSpeedStatus;
@@ -2862,15 +2892,18 @@ function proSpeedRender() {
   if (field) field.value = box.checked ? 'on' : 'off';
   const fits = proSpeedSelectionFits(st);
   const state = document.getElementById('proSpeedState');
+  const contractNotOk = (st.contract_ok === false || st.contract_ok === null
+    || (st.contract_state && st.contract_state !== 'ok'));
   state.textContent = !box.checked ? 'off'
-    : !fits ? T('settings.on_for_balanced_only', 'on for Balanced only')
+    : contractNotOk ? T('engines.getting_ready', 'getting ready')
+    : !fits ? T('settings.on_for_supported_sizes', 'on for Quick, Balanced and Standard')
     : st.downloading ? T('settings.getting_ready_one_time_download', 'getting ready (one-time download)')
     : !st.ready ? T('settings.on_first_use_downloads', 'on · first use downloads ') + (st.gb || 1.2) + T('settings.gb_once', ' GB once')
     : 'on';
   sw.title = T('settings.about_a_quarter_less_waiting', 'About a quarter less waiting on a 5-second LTX-2.5 clip, about a fifth on a 10-second one. Switch it off to render this clip the usual way.');
   sw.hidden = false; row.hidden = false;
-  // Until the one-time download is done, look again every 20 s so the line moves on by itself.
-  if (!st.ready && !globalThis._proSpeedTimer) {
+  // Until the one-time download and positive compatibility check are done, look again every 20 s.
+  if ((!st.ready || contractNotOk) && !globalThis._proSpeedTimer) {
     globalThis._proSpeedTimer = setTimeout(() => { globalThis._proSpeedTimer = null; proStatusRefresh(); }, 20000);
   }
 }
@@ -2909,7 +2942,7 @@ function proDraftRender() {
   } else if (!st.offered) {
     note.hidden = true; return;                    // not in this install: the pill is the Free fast schedule
   } else if (!fits) {
-    text = T('settings.on_with_your_pro_fast_draft_runs_on', 'On with your Pro: Fast draft runs on Balanced. At this quality the pill uses the usual fast schedule.');
+    text = T('settings.on_with_your_pro_fast_draft_runs_on', 'On with your Pro: Fast draft runs on Quick, Balanced and Standard. At this quality the pill uses the usual fast schedule.');
   } else {
     text = T('settings.on_with_your_pro_fast_draft_about_half', 'On with your Pro: Fast draft, about half the time of a usual clip, a different take of the same scene.')
       + (st.ready ? '' : T('settings.first_use_downloads_gb_once', ' First use downloads {gb} GB once.', {gb: st.gb || 1.2}));
@@ -3199,7 +3232,7 @@ function proOnlyListHtml() {
       + `<figcaption>${escapeHtml(m.cap)}</figcaption></figure>`
       + `<div class="pro-tile-text"><p class="pro-feature-name">${escapeHtml(f.name)}</p><p class="pro-feature-line">${escapeHtml(f.line)}</p></div></li>`;
   };
-  const item = f => `<li><p class="pro-feature-name">${escapeHtml(f.name)}</p><p class="pro-feature-line">${escapeHtml(f.line)}</p></li>`;
+  const item = f => `<li${f.id ? ` data-perk="${escapeHtml(f.id)}"` : ''}><p class="pro-feature-name">${escapeHtml(f.name)}</p><p class="pro-feature-line">${escapeHtml(f.line)}</p></li>`;
   return '<ul class="pro-gallery">' + withMedia.map(tile).join('') + '</ul>'
     + '<ul class="pro-feature-list pro-only-list">' + textOnly.map(item).join('') + '</ul>';
 }
@@ -3500,6 +3533,7 @@ async function proWindowLoad() {
   proValueRender(d);
   proCnyApply();
   proFeatureListRender();
+  proNewStripRender(d.newest_perks);
 }
 // Opened from a Founding door (opener data-pro-plan="founding", or the plan named): the Founding card glows.
 function proFoundingRing(on) {

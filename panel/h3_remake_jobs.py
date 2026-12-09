@@ -274,6 +274,7 @@ def run(job):
     why = refusal(p)
     if why: raise P.RenderRefused('h3_remake', why)
     P.h3_memory_hold(job, cmd, env, str(P.H3_ROOT))
+    P._stamp_render_start_memory(job)
     started = time.time(); proc = None
     last_output = started
     try:
