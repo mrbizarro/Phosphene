@@ -4331,7 +4331,7 @@ globalThis.QUALITY_PRESETS = {
   '1080p':   { w: 1920, h: 1088, upscale: 'off' },
 };
 
-function _ltxQualityOffered(q) {
+function _ltxQualityOffered(q, opts) {
   if (q !== '1080p') return true;
   const cells = (typeof BOOT !== 'undefined' && BOOT && BOOT.ltx && BOOT.ltx.qualities) || null;
   if (!cells) return false;
@@ -4341,17 +4341,25 @@ function _ltxQualityOffered(q) {
   if (!inBoot) return false;
   const st = globalThis.proSpeedStatus || null;
   if (typeof globalThis.proSpeed1080Matched === 'function') {
-    return globalThis.proSpeed1080Matched(st);
+    if (globalThis.proSpeed1080Matched(st)) return true;
+    if (opts && opts.allowLengthChange
+        && typeof globalThis.proSpeed1080LengthChangePending === 'function'
+        && globalThis.proSpeed1080LengthChangePending(st)) {
+      return true;
+    }
+    return false;
   }
   const n1080 = st && st.native_1080;
   return !!(n1080 && n1080.offered && n1080.admitted === true && n1080.selection_bound === true);
 }
 
-function setQuality(q) {
+function setQuality(q, opts) {
   // Tolerate legacy values from old sidecars: 'draft' → 'standard'.
   // Validate 1080p against the sizes the server currently offers so a stored
   // or restored 1080p becomes Standard visibly when no longer offered.
-  const _withdrawn1080 = (q === '1080p' && !_ltxQualityOffered('1080p'));
+  const _withdrawn1080 = (q === '1080p' && !_ltxQualityOffered('1080p', {
+    allowLengthChange: !!(opts && opts.keep1080LengthPending),
+  }));
   if (q === 'draft' || !QUALITY_PRESETS[q] || _withdrawn1080) q = 'standard';
   document.getElementById('quality').value = q;
   document.querySelectorAll('#qualityGroup .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.quality === q));
@@ -4384,7 +4392,15 @@ function setQuality(q) {
     const note = document.getElementById('engineRowNote');
     if (note && (!note.dataset || note.dataset.packNote !== '1')) {
       note.textContent = T('characters.1080p_switched_standard', '1080p is not available right now. Switched to Standard (720p).');
+      if (note.dataset) note.dataset.ltx1080Note = '1';
       note.hidden = false;
+    }
+  } else {
+    const note = document.getElementById('engineRowNote');
+    if (note && note.dataset && note.dataset.ltx1080Note === '1') {
+      note.textContent = '';
+      note.hidden = true;
+      delete note.dataset.ltx1080Note;
     }
   }
   if (globalThis.proSpeedStatus
@@ -4662,10 +4678,17 @@ function updateShotSetupSummary() {
       parts.push('9:16');
     }
     let fast = false;
-    try { fast = h3TriStepOn(cell); } catch (_) {}
+    try { fast = h3TriStepOn(cell) || !!(cell && cell.quality === 'high_720p'); } catch (_) {}
     let flex = false;
     try { flex = !fast && typeof h3FlexOn === 'function' && h3FlexOn(cell); } catch (_) {}
-    parts.push(fast ? T('characters.fast', 'Fast') : (flex ? T('characters.pika_h3_flex', 'Pika H3 Flex') : T('characters.best', 'Best')));
+    let flexTurbo = false;
+    try { flexTurbo = !fast && !flex && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell); } catch (_) {}
+    parts.push(
+      fast ? T('characters.fast', 'Fast')
+      : flex ? T('characters.pika_h3_flex', 'Pika H3 Flex')
+      : flexTurbo ? T('characters.flex_turbo', 'Flex Turbo')
+      : T('characters.best', 'Best')
+    );
     const st = (document.getElementById('h3_steps') || {}).value || 'auto';
     if (st !== 'auto') parts.push(st + ' steps');
     // Priced by the engine module's own helper, so the line can never

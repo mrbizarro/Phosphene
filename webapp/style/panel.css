@@ -15352,7 +15352,8 @@ html[data-theme="light"] select option.pro-option { background-color: #e7d2ff; c
 #proModal .lights-on-copy .lights-on-eyebrow { display: none; }   /* the dialog head already says Phosphene Pro */
 /* In a gallery card the receipt is its own quiet mono line under the mode chip (the chip row is one ellipsised line otherwise). */
 .card-chip-row:has(.pro-chip) { white-space: normal; overflow: visible; }
-.card-chip-row .pro-chip { display: flex; width: fit-content; max-width: 100%; margin: 3px 0 0; padding: 0; background: none; box-shadow: none; color: #c99bff; font: inherit; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-chip-row .pro-chip { display: block; width: auto; max-width: 100%; margin: 3px 0 0; padding: 0; background: none; box-shadow: none; color: #c99bff; font: inherit; letter-spacing: 0; line-height: 1.35; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+.card-chip-row .pro-chip::before { display: inline-block; vertical-align: middle; margin: -1px 5px 0 0; }
 
 /* Now card (2026-10-27): when an action (Stop early, Retry/Close) is pinned top-right, the title and the progress
    bar end before it instead of running underneath the button. */

@@ -11561,6 +11561,162 @@ def _pro_cell_eta_min(
     return round(float(normal_min) * ratio, 2)
 
 
+def _h3_720p_pro_eta_min(length: str, mode: str = "t2v") -> float | None:
+    """Pro estimate in minutes for Hailuo H3 High 720p (hp1) across 3s/5s/10s/15s.
+    Uses this Mac's own receipt first; otherwise scales the measured M4 Max 5 s anchor
+    to this Mac and length (3 s by the 3 s / 5 s H3 cost-model ratio; 10 s / 15 s by
+    chained 5 s window count)."""
+    ln = str(length or "").strip().lower()
+    own = _lookup_pro_receipt_min("h3", "high_720p", ln, "fast", mode)
+    if own is not None:
+        return own
+    _p720_s = float((pro_perks.rows("h3-720p") or {}).get("pro_s") or 538.0)
+    _base_5s = (_p720_s / 60.0) * _hw_speed_factor("h3")
+    _scale: float | None = {"5s": 1.0, "10s": 2.0, "15s": 3.0}.get(ln)
+    if _scale is None and ln == "3s":
+        _t3 = H3_TIERS.get("high_720p_3s") or {}
+        _t5 = H3_TIERS.get("high_720p_5s") or {}
+        _e3, _e5 = _t3.get("eta_min"), _t5.get("eta_min")
+        if isinstance(_e3, (int, float)) and isinstance(_e5, (int, float)) and _e3 > 0 and _e5 > 0:
+            _scale = float(_e3) / float(_e5)
+        else:
+            _scale = 73.0 / 124.0
+    if _scale is None:
+        return None
+    return round(_base_5s * _scale, 2)
+
+
+def _h3_flex_turbo_pro_eta_min(cell: dict, mode: str = "t2v") -> float | None:
+    """Pro estimate in minutes for Hailuo H3 Flex Turbo High (hp3) across 3s/5s/10s/15s.
+    10 s and 15 s are chained 5 s windows (2x and 3x of 5 s Pro)."""
+    if not isinstance(cell, dict):
+        return None
+    q = str(cell.get("quality") or "").strip().lower()
+    ln = str(cell.get("length") or "").strip().lower()
+    if (q != "high" or ln not in H3_PRO_PROFILES["hp3"]["lengths"]
+            or cell.get("dense") or cell.get("fast_hd") or cell.get("pro_draft")):
+        return None
+    own = _lookup_pro_receipt_min("h3", q, ln, "flex_turbo", mode)
+    if own is not None:
+        return own
+    _win = {"5s": 1, "10s": 2, "15s": 3}.get(ln)
+    if _win and _win > 1:
+        _own_5s = _lookup_pro_receipt_min("h3", q, "5s", "flex_turbo", mode)
+        if _own_5s is not None:
+            return round(_own_5s * _win, 2)
+    _ft_norm = cell.get("flex_turbo_min")
+    if not isinstance(_ft_norm, (int, float)) or not math.isfinite(_ft_norm) or _ft_norm <= 0:
+        return None
+    return _pro_cell_eta_min(
+        engine="h3", quality=q, length=ln, speed="flex_turbo", mode=mode,
+        normal_min=float(_ft_norm), perk_id="h3-flex-turbo-high",
+    )
+
+
+def _ltx_1080p_pro_eta_min(length: str, mode: str = "i2v", *, base_5s_min: float | None = None) -> float | None:
+    """Per-length Pro estimate in minutes for LTX 1080p (3s/5s/7s/10s).
+    Prefers this Mac's own receipt; otherwise scales the measured 5 s 1080p anchor
+    by the LTX distilled cost model for this length's frame count."""
+    ln = str(length or "").strip().lower()
+    ln_cfg = LTX_LENGTHS.get(ln)
+    if not ln_cfg or ln_cfg.get("qualities"):
+        return None
+    frames = int(ln_cfg.get("frames") or 0)
+    if not (0 < frames <= pro_speedup.NATIVE_1080_MAX_FRAMES):
+        return None
+    own = (_lookup_pro_receipt_min("ltx", "1080p", ln, "speed", mode)
+           or _lookup_pro_receipt_min("ltx", "1080p", ln, "speed", "t2v" if mode == "i2v" else "i2v"))
+    if own is not None:
+        return own
+    anchor = base_5s_min
+    if not (isinstance(anchor, (int, float)) and math.isfinite(anchor) and anchor > 0):
+        _p1080_s = float((pro_perks.rows("ltx-1080p") or {}).get("pro_s") or 305.8)
+        anchor = (_p1080_s / 60.0) * _hw_speed_factor("ltx")
+    if frames == int(pro_speedup.NATIVE_1080_FRAMES):
+        return round(float(anchor), 2)
+    q_std = LTX_QUALITIES.get("standard") or {}
+    s1 = int(q_std.get("stage1") or 8)
+    s2 = int(q_std.get("stage2") or 0)
+    ev = int(q_std.get("stage2_evals") or 1)
+    w, h = pro_speedup.NATIVE_1080_WIDTH, pro_speedup.NATIVE_1080_HEIGHT
+    ref_m = ltx_estimate_minutes(w, h, int(pro_speedup.NATIVE_1080_FRAMES), s1, s2, ev)
+    here_m = ltx_estimate_minutes(w, h, frames, s1, s2, ev)
+    if not (ref_m > 0 and here_m > 0):
+        return round(float(anchor) * (float(frames) / float(pro_speedup.NATIVE_1080_FRAMES)), 2)
+    return round(float(anchor) * (here_m / ref_m), 2)
+
+
+def _h3_live_eta_seed_min(
+    tier: dict,
+    *,
+    mode: str = "t2v",
+    fast_hd: bool = False,
+    active_profile: str = "",
+    tristep: bool = False,
+    v13: bool = False,
+    flex: bool = False,
+    flex_turbo: bool = False,
+    pro_v13_routed: bool = False,
+) -> float:
+    """Seed minutes for a live H3 render's progress bar — uses the Pro time when
+    a Pro speed-up profile (hp1/hp3/hp2/v13 Pro) is active, never Free 25-step Best."""
+    if not isinstance(tier, dict):
+        return 0.0
+    m = str(mode or "t2v").strip().lower()
+    is_i2v = (m == "i2v")
+    q = str(tier.get("quality") or "").strip().lower()
+    ln = str(tier.get("length") or "").strip().lower()
+    if fast_hd:
+        prof = str(active_profile or "").strip().lower()
+        if prof == "hp1":
+            if q == "high_720p":
+                est = _h3_720p_pro_eta_min(ln, m)
+                if est is not None and est > 0:
+                    return float(est)
+            elif tier.get("tristep_min") is not None:
+                norm_tri = (float(tier["tristep_min_i2v"])
+                            if is_i2v and tier.get("tristep_min_i2v") is not None
+                            else float(tier["tristep_min"]))
+                est = _pro_cell_eta_min(
+                    engine="h3", quality=q, length=ln, speed="fast", mode=m,
+                    normal_min=norm_tri, perk_id="h3-p1",
+                )
+                if est is not None and est > 0:
+                    return float(est)
+        elif prof == "hp3":
+            est = _h3_flex_turbo_pro_eta_min(tier, m)
+            if est is not None and est > 0:
+                return float(est)
+        elif prof == "hp2":
+            est = _lookup_pro_receipt_min("h3", q, ln, "fast", m)
+            if est is not None and est > 0:
+                return float(est)
+            if tier.get("tristep_min") is not None:
+                return float(tier["tristep_min_i2v"] if is_i2v and tier.get("tristep_min_i2v") is not None
+                             else tier["tristep_min"])
+    if tristep and tier.get("tristep_min") is not None:
+        return float(tier["tristep_min_i2v"] if is_i2v and tier.get("tristep_min_i2v") is not None
+                     else tier["tristep_min"])
+    if v13 and tier.get("v13_min") is not None:
+        if pro_v13_routed and is_i2v:
+            if tier.get("v13_min_i2v_pro") is not None:
+                return float(tier["v13_min_i2v_pro"])
+            est = _pro_cell_eta_min(
+                engine="h3", quality=q, length=ln, speed="best", mode="i2v",
+                normal_min=float(tier.get("v13_min_i2v") or tier["v13_min"]), perk_id="h3-faster",
+            )
+            if est is not None and est > 0:
+                return float(est)
+        return float(tier["v13_min_i2v"] if is_i2v and tier.get("v13_min_i2v") is not None
+                     else tier["v13_min"])
+    if flex and tier.get("flex_min") is not None:
+        return float(tier["flex_min"])
+    if flex_turbo and tier.get("flex_turbo_min") is not None:
+        return float(tier["flex_turbo_min"])
+    val = tier.get("eta_min_i2v") if is_i2v and tier.get("eta_min_i2v") is not None else tier.get("eta_min")
+    return max(0.0, float(val or 0.0))
+
+
 # The calibration factor each engine's tier table was PRICED with, captured
 # right after the table is built at import (4.17 Codex H3-5). The table is not
 # re-priced mid-session, so the baseline must divide by THIS factor — dividing
@@ -15769,7 +15925,12 @@ def job_recipe_minutes(params: dict, *, calibration: bool = False) -> tuple[str,
             pinned = int(p.get("h3_steps") or 0)
         except (TypeError, ValueError):
             return None
-        # make_job's own precedence: Fast, then Turbo, then a pinned count.
+        # make_job's own precedence: Pro profile, Fast, Turbo, Flex, Flex Turbo, Best.
+        _h3_prof = str(p.get("h3_profile") or "").strip().lower()
+        if not calibration and _h3_prof in H3_PRO_PROFILE_IDS:
+            _pro_m = _h3_live_eta_seed_min(cell, mode=mode, fast_hd=True, active_profile=_h3_prof)
+            if _pro_m > 0:
+                return ("h3", float(_pro_m))
         fast = bool(p.get("h3_tristep")) and cell.get("tristep_min") is not None
         if fast:
             # Fast is priced by its OWN number (Codex H3-4), per mode where a
@@ -15837,6 +15998,10 @@ def job_recipe_minutes(params: dict, *, calibration: bool = False) -> tuple[str,
     if mode not in ("t2v", "i2v", "i2v_clean_audio"):
         return None                # retake, restore, ingredients, control, ...
     length_key = _ltx_length_key_for_frames(frames)
+    _req_q = str(p.get("quality") or "").strip().lower()
+    if not calibration and _req_q == pro_speedup.NATIVE_1080_QUALITY and length_key:
+        _m1080 = _ltx_1080p_pro_eta_min(length_key, mode=mode)
+        return ("ltx", float(_m1080)) if _m1080 and _m1080 > 0 else None
     key = ltx_compose_tier(p.get("quality"), length_key) if length_key else None
     cell = LTX_TIERS.get(key) if key else None
     if not cell or not cell.get("eta_min"):
@@ -15847,7 +16012,7 @@ def job_recipe_minutes(params: dict, *, calibration: bool = False) -> tuple[str,
         if cell.get("fast_min") is None:
             return None
         minutes = float(cell["fast_min"])
-        if not calibration and cell.get("pro_draft_min") is not None:
+        if not calibration and (cell.get("pro_draft_min") is not None or _req_q == "standard"):
             elig = ltx_speedup_eligible(
                 p, mode=mode, quality=str(cell.get("quality") or ""),
                 width=int(width or cell["width"]), height=int(height or cell["height"]),
@@ -15857,8 +16022,17 @@ def job_recipe_minutes(params: dict, *, calibration: bool = False) -> tuple[str,
                 windows=str(p.get("long_mode") or "native") != "native",
             )
             if elig == "draft":
-                minutes = float(cell["pro_draft_min"])
-    elif not calibration and cell.get("pro_speed_min") is not None:
+                if cell.get("pro_draft_min") is not None:
+                    minutes = float(cell["pro_draft_min"])
+                else:
+                    _dm = _pro_cell_eta_min(
+                        engine="ltx", quality=_req_q, length=str(length_key or ""),
+                        speed="draft", mode=mode, normal_min=float(cell["eta_min"]),
+                        perk_id="ltx-standard",
+                    )
+                    if _dm is not None:
+                        minutes = float(_dm)
+    elif not calibration and (cell.get("pro_speed_min") is not None or _req_q == "standard"):
         elig = ltx_speedup_eligible(
             p, mode=mode, quality=str(cell.get("quality") or ""),
             width=int(width or cell["width"]), height=int(height or cell["height"]),
@@ -15868,7 +16042,16 @@ def job_recipe_minutes(params: dict, *, calibration: bool = False) -> tuple[str,
             windows=str(p.get("long_mode") or "native") != "native",
         )
         if elig == "on":
-            minutes = float(cell["pro_speed_min"])
+            if cell.get("pro_speed_min") is not None:
+                minutes = float(cell["pro_speed_min"])
+            else:
+                _sm = _pro_cell_eta_min(
+                    engine="ltx", quality=_req_q, length=str(length_key or ""),
+                    speed="speed", mode=mode, normal_min=float(cell["eta_min"]),
+                    perk_id="ltx-faster",
+                )
+                if _sm is not None:
+                    minutes = float(_sm)
     if calibration:
         if (str(p.get("long_mode") or "native") != "native"
                 or str(p.get("temporal_mode") or "native") != "native"
@@ -16082,7 +16265,7 @@ def ltx_tiers_payload() -> dict:
                     t["pro_draft_eta_min"] = _dm
                     t["pro_draft_min"] = _dm
                     t["pro_draft_eta"] = _fmt_eta(_dm)
-        elif _q == "standard" and pro_speedup.fast_720_enabled() and int(t.get("frames") or 0) in pro_speedup.STANDARD_FRAMES:
+        elif _q == "standard" and pro_speedup.fast_720_enabled() and ltx_standard_720_fits_mac() and int(t.get("frames") or 0) in pro_speedup.STANDARD_FRAMES:
             # Prefer this Mac's own Pro receipt; otherwise scale normal estimate by measured ratio.
             _pm = _lookup_pro_receipt_min("ltx", _q, _ln, "speed", "t2v")
             if _pm is None:
@@ -16131,11 +16314,17 @@ def ltx_tiers_payload() -> dict:
             _ltx_price_delivered_size_and_time_range(t1080)
             if _ltx_pro_ready and _admit_1080["admitted"]:
                 _est1080 = _admit_1080.get("estimate") or {}
+                _base1080 = (float(_est1080["pro_min"])
+                             if isinstance(_est1080.get("pro_min"), (int, float))
+                             else None)
                 for _c1080 in t1080:
-                    _pm1080 = _lookup_pro_receipt_min("ltx", "1080p", str(_c1080.get("length") or "5s"), "speed", "i2v")
-                    if (_pm1080 is None and isinstance(_est1080.get("pro_min"), (int, float))
-                            and int(_c1080.get("frames") or 0) == int(pro_speedup.NATIVE_1080_FRAMES)):
-                        _pm1080 = round(float(_est1080["pro_min"]), 2)
+                    if not _c1080.get("available"):
+                        continue
+                    _pm1080 = _ltx_1080p_pro_eta_min(
+                        str(_c1080.get("length") or "5s"),
+                        mode="i2v",
+                        base_5s_min=_base1080,
+                    )
                     if _pm1080 is not None:
                         _c1080["pro_eta_min"] = _pm1080
                         _c1080["pro_eta"] = _fmt_eta(_pm1080)
@@ -24657,16 +24846,9 @@ def h3_visible_tiers() -> list[dict]:
                     )
                 elif _q == "high_720p":
                     # High 720p runs exclusively via hp1 when installed; use this Mac's own receipt
-                    # first, otherwise scale the measured M4 Max h3-720p time (538 s) to this Mac.
-                    # The measured time is one 5 s window. 10 s and 15 s are chained 5 s windows
-                    # (same per-window work), so they scale by window count; 3 s has no measured
-                    # anchor yet and stays unpriced unless this Mac has its own receipt.
-                    _p720_s = float((pro_perks.rows("h3-720p") or {}).get("pro_s") or 538.0)
-                    _p720_win = {"5s": 1, "10s": 2, "15s": 3}.get(_ln)
-                    _p720_est = (round((_p720_s / 60.0) * _hw_speed_factor("h3") * _p720_win, 2)
-                                 if _p720_win else None)
-                    _pm_t2v = _lookup_pro_receipt_min("h3", _q, _ln, "fast", "t2v") or _p720_est
-                    _pm_i2v = _lookup_pro_receipt_min("h3", _q, _ln, "fast", "i2v") or _p720_est
+                    # first, otherwise scale the measured M4 Max 5 s anchor across 3s/5s/10s/15s.
+                    _pm_t2v = _h3_720p_pro_eta_min(_ln, "t2v")
+                    _pm_i2v = _h3_720p_pro_eta_min(_ln, "i2v")
                 else:
                     _pm_t2v = _pm_i2v = None
                 if _pm_t2v is not None:
@@ -24677,11 +24859,8 @@ def h3_visible_tiers() -> list[dict]:
                     t["pro_eta_min_i2v"] = _pm_i2v
                     t["pro_eta_i2v"] = _fmt_eta(_pm_i2v)
                     t["pro_eta_lane"] = "hp1"
-            if _hp3_ready and _q == "high" and _ln == "5s" and not t.get("fast_hd") and not t.get("pro_draft") and t.get("flex_turbo_min") is not None:
-                _ft_pro = _pro_cell_eta_min(
-                    engine="h3", quality=_q, length=_ln, speed="flex_turbo", mode="t2v",
-                    normal_min=float(t["flex_turbo_min"]), perk_id="h3-flex-turbo-high",
-                )
+            if _hp3_ready and _q == "high" and _ln in H3_PRO_PROFILES["hp3"]["lengths"] and not t.get("dense") and not t.get("fast_hd") and not t.get("pro_draft") and t.get("flex_turbo_min") is not None:
+                _ft_pro = _h3_flex_turbo_pro_eta_min(t, "t2v")
                 if _ft_pro is not None:
                     t["pro_flex_turbo_min"] = _ft_pro
                     t["pro_flex_turbo_eta"] = _fmt_eta(_ft_pro)
@@ -34423,6 +34602,7 @@ def list_outputs(
         clip_title_text = ""
         out_mode = None        # t2v / i2v / image / music / ... — the card's "mode" chip
         pro_receipt_meta = None   # the Pro speed receipt from the sidecar, None on Free renders
+        finish_recipe = None      # source clip's recipe choices for Finish ETA pricing
         # Which film this clip is a shot of, if any — {"id": ..., "n": 3} or None.
         # Derived from the sidecar read already happening below, so it costs
         # nothing, and it is what puts an S03 badge on a gallery card. None for
@@ -34534,6 +34714,37 @@ def list_outputs(
                 _tier = h3_resolve_tier(_sc_params.get("h3_tier"))
                 if _tier:
                     h3_tier = _tier
+                if engine == "h3" and h3_tier:
+                    _h3_prof = str(_sc_params.get("h3_profile") or "").strip().lower()
+                    if (_h3_prof in ("hp1", "hp2", "hp3")
+                            or _sc_params.get("h3_fast_hd") is True
+                            or _sc_params.get("h3_tristep")
+                            or _sc_params.get("h3_turbo")):
+                        _h3_spd = "fast"
+                    elif _sc_params.get("h3_flex"):
+                        _h3_spd = "flex"
+                    elif _sc_params.get("h3_flex_turbo"):
+                        _h3_spd = "flex_turbo"
+                    else:
+                        _h3_spd = "best"
+                    _h3_st_raw = _sc_params.get("h3_steps")
+                    try:
+                        _h3_st_i = int(_h3_st_raw) if _h3_st_raw not in (None, "", "auto") else 0
+                    except (TypeError, ValueError):
+                        _h3_st_i = 0
+                    _h3_cs_raw = _sc_params.get("h3_clean_sound")
+                    _h3_refs_on = _sc_params.get("h3_refs") is True
+                    finish_recipe = {
+                        "mode": "i2v" if _sc_params.get("mode") == "i2v" else "t2v",
+                        "h3_speed": _h3_spd,
+                        "h3_steps": str(_h3_st_i) if 4 <= _h3_st_i <= 30 else "auto",
+                        "h3_clean_sound": _h3_cs_raw if isinstance(_h3_cs_raw, bool) else None,
+                        "h3_reference": bool(_sc_params.get("h3_reference")),
+                        "h3_refs": _h3_refs_on,
+                        "h3_refs_count": (
+                            1 + int(bool(_sc_params.get("h3_reference2"))) + int(bool(_sc_params.get("h3_reference3")))
+                        ) if _h3_refs_on else 0,
+                    }
                 # LTX's own two axes, lifted only when this clip actually IS
                 # an LTX render (engine None or "ltx") — an H3 clip's sidecar
                 # has no `quality` key in this sense (h3_tier already covers
@@ -34546,6 +34757,28 @@ def list_outputs(
                     _fr2 = _sc_params.get("frames")
                     if isinstance(_fr2, (int, float)):
                         ltx_frames = int(_fr2)
+                    if ltx_quality and ltx_frames:
+                        try:
+                            _sw = int(_sc_params.get("width") or 0)
+                            _sh = int(_sc_params.get("height") or 0)
+                        except (TypeError, ValueError):
+                            _sw = _sh = 0
+                        _ltx_aspect = (
+                            "" if not (_sw > 0 and _sh > 0)
+                            else "square" if _sw == _sh
+                            else ("portrait_4_5" if abs(_sw / _sh - 0.8) < 0.02 else "vertical") if _sh > _sw
+                            else "landscape"
+                        )
+                        _sc_loras = _sc_params.get("loras")
+                        finish_recipe = {
+                            "mode": "i2v" if _sc_params.get("mode") == "i2v" else "t2v",
+                            "aspect": _ltx_aspect,
+                            "has_loras": bool(
+                                isinstance(_sc_loras, list)
+                                and any(isinstance(x, dict) and x.get("path") for x in _sc_loras)
+                            ),
+                            "accel": str(_sc_params.get("accel") or "off"),
+                        }
                 # VC-36: prompt snippet, engine-agnostic (works for LTX, H3,
                 # One Shot alike — all three write `prompt` under params).
                 _pr = _sc_params.get("prompt") or meta.get("prompt")
@@ -34635,6 +34868,8 @@ def list_outputs(
             "mode": out_mode,
             # The Pro speed receipt (write_sidecar stamps it only when a Pro profile ran); None on Free renders.
             "pro": pro_receipt_meta,
+            # Source clip's recipe choices so Finish prices the clip's own recipe, not the current form.
+            "finish_recipe": finish_recipe,
             # Make it vertical: which fill made this copy ("blur" / "ai"), None for every other clip.
             "vertical": vertical_fill,
             # Pro speed-up: a clip that asked for sound and came out near silent
@@ -35073,10 +35308,43 @@ def ltx_speedup_status(selection: dict | None = None) -> dict:
             pack_estimates=_pack_est,
         )
         _std_est = admit["estimate"] if admit["admitted"] else None
+        _std_sel_q = str(sel.get("quality") or "").strip().lower()
+        if sel_bound and _std_sel_q and _std_sel_q != "standard":
+            _sw7 = pro_speedup._strict_int(sel.get("width"), non_negative=True) or 0
+            _sh7 = pro_speedup._strict_int(sel.get("height"), non_negative=True) or 0
+            if _sh7 > _sw7 > 0:
+                _chip_w7, _chip_h7 = pro_speedup.STANDARD_CANVASES[1]
+            else:
+                _chip_w7, _chip_h7 = pro_speedup.STANDARD_CANVASES[0]
+            _admit_std_chip = ltx_standard_720_admit_now(
+                quality="standard",
+                width=_chip_w7,
+                height=_chip_h7,
+                frames=sel.get("frames", _cf),
+                fps=sel.get("fps", pro_speedup.FPS),
+                mode=sel.get("mode", "i2v"),
+                added_styles=bool(sel.get("styles", False)),
+                character=bool(sel.get("character", False)),
+                hdr=bool(sel.get("hdr", False)),
+                inspire=bool(sel.get("inspire", False)),
+                windows=bool(sel.get("windows", False)),
+                schedule_preset=str(sel.get("schedule_preset") or ""),
+                draft=bool(sel.get("draft", False)),
+                toggle="on",
+                clamped=bool(sel.get("clamped", False)),
+                check_pro=False,
+                base_status=res,
+                log_decision=False,
+                pack_estimates=_pack_est,
+            )
+            _std_chip_admitted = bool(_admit_std_chip["admitted"])
+        else:
+            _std_chip_admitted = bool(admit["admitted"])
         res["standard_720"] = {
             "enabled": True,
             "offered": bool(admit["admitted"]),
             "admitted": bool(admit["admitted"]),
+            "chip_admitted": _std_chip_admitted,
             "reason": admit["rule"],
             "canvases": [[w, h] for w, h in pro_speedup.STANDARD_CANVASES],
             "frames": list(pro_speedup.STANDARD_FRAMES),
@@ -35139,12 +35407,46 @@ def ltx_speedup_status(selection: dict | None = None) -> dict:
             not admit1080["admitted"]
             and admit1080["rule"] in pro_speedup.NATIVE_1080_MEM_RULES
         )
+        _by_frames_1080: dict[str, dict] = {}
+        _sel_f1080 = int(admit1080["selection"].get("frames") or 0)
+        for _lf in pro_speedup.STANDARD_FRAMES:
+            if _lf == _sel_f1080:
+                _la = admit1080
+            else:
+                _la = ltx_standard_720_admit_now(
+                    quality=pro_speedup.NATIVE_1080_QUALITY,
+                    width=check_w,
+                    height=check_h,
+                    frames=_lf,
+                    fps=sel.get("fps", pro_speedup.FPS),
+                    mode=sel.get("mode", "i2v"),
+                    added_styles=bool(sel.get("styles", False)),
+                    character=bool(sel.get("character", False)),
+                    hdr=bool(sel.get("hdr", False)),
+                    inspire=bool(sel.get("inspire", False)),
+                    windows=bool(sel.get("windows", False)),
+                    schedule_preset=str(sel.get("schedule_preset") or ""),
+                    draft=bool(sel.get("draft", False)),
+                    toggle="on",
+                    clamped=bool(sel.get("clamped", False)),
+                    check_pro=False,
+                    base_status=res,
+                    log_decision=False,
+                    pack_estimates=_pack_est,
+                )
+            _lmem = (not _la["admitted"]) and (_la["rule"] in pro_speedup.NATIVE_1080_MEM_RULES)
+            _by_frames_1080[str(_lf)] = {
+                "admitted": bool(_la["admitted"]),
+                "reason": _la["rule"],
+                "unavailable_reason": pro_speedup.NATIVE_1080_MEMORY_MSG if _lmem else "",
+            }
         res["native_1080"] = {
             "enabled": True,
             "offered": bool(admit1080["admitted"]),
             "admitted": bool(admit1080["admitted"]),
             "reason": admit1080["rule"],
             "unavailable_reason": pro_speedup.NATIVE_1080_MEMORY_MSG if _mem_blocked_1080 else "",
+            "by_frames": _by_frames_1080,
             "width": pro_speedup.NATIVE_1080_WIDTH,
             "height": pro_speedup.NATIVE_1080_HEIGHT,
             "canvases": [[w, h] for w, h in pro_speedup.NATIVE_1080_CANVASES],
@@ -36558,6 +36860,142 @@ def pro_install_wait_for_lane(lane_id: str, *, job: dict | None = None,
     )
 
 
+_PANEL_BOOT_MONO = time.monotonic()
+H3_DRAFT_BOOT_PRO_WAIT_SEC = 15.0
+H3_DRAFT_INSTALL_WAIT_SEC = 300.0
+H3_DRAFT_STALL_WAIT_SEC = 30.0
+
+
+def _h3_drafts_wait_for_addon(
+    job: dict | None,
+    *,
+    pro_wait_sec: float | None = None,
+    install_wait_sec: float | None = None,
+    poll_sec: float | None = None,
+) -> tuple[dict | None, dict]:
+    """Ensure a Mac-app Pro draft job (especially one restored at boot) waits for Pro status
+    and the h3_drafts add-on lane before refusing. Free / Pinokio behavior is unchanged."""
+    spec, paths = h3_drafts_active()
+    if paths["files_ok"] or not _dist.is_mac_app():
+        return spec, paths
+
+    active_job = job if isinstance(job, dict) else _thread_job()
+    poll = 0.25 if poll_sec is None else max(0.01, float(poll_sec))
+    cap_pro = H3_DRAFT_BOOT_PRO_WAIT_SEC if pro_wait_sec is None else max(0.0, float(pro_wait_sec))
+    cap_inst = H3_DRAFT_INSTALL_WAIT_SEC if install_wait_sec is None else max(0.0, float(install_wait_sec))
+    prev_waiting = [None]
+    waiting_set = [False]
+
+    def _is_cancelled() -> bool:
+        return bool(isinstance(active_job, dict) and active_job.get("cancel_requested"))
+
+    def _set_waiting(entering: bool) -> None:
+        if not isinstance(active_job, dict):
+            return
+        with LOCK:
+            if entering and not waiting_set[0]:
+                prev_waiting[0] = active_job.get("waiting_note")
+                active_job["waiting_note"] = "Preparing"
+                waiting_set[0] = True
+            elif not entering and waiting_set[0]:
+                if prev_waiting[0] is None:
+                    active_job.pop("waiting_note", None)
+                else:
+                    active_job["waiting_note"] = prev_waiting[0]
+                waiting_set[0] = False
+
+    try:
+        # Phase 1: At Mac-app startup, wait briefly for Pro status to resolve before concluding Free.
+        if not pro_is_active():
+            boot_window = (
+                pro_wait_sec is not None
+                or bool(isinstance(active_job, dict) and active_job.get("_restored_at_boot"))
+                or bool((os.environ.get("PHOSPHENE_PRO_TOKEN_FILE") or "").strip())
+                or ((time.monotonic() - _PANEL_BOOT_MONO) < cap_pro and bool(_LTX_SPEEDUP_PREFETCH_STATE.get("armed")))
+            )
+            if boot_window and cap_pro > 0:
+                _set_waiting(True)
+                deadline = time.monotonic() + cap_pro
+                while time.monotonic() < deadline and not _is_cancelled():
+                    if pro_is_active():
+                        break
+                    spec, paths = h3_drafts_active()
+                    if paths["files_ok"]:
+                        return spec, paths
+                    rem = deadline - time.monotonic()
+                    if rem <= 0:
+                        break
+                    time.sleep(min(poll, rem))
+                spec, paths = h3_drafts_active()
+                if paths["files_ok"]:
+                    return spec, paths
+
+        # Phase 2: Pro is active on Mac app -> wait for the h3_drafts install lane.
+        if not pro_is_active() or _is_cancelled():
+            return h3_drafts_active()
+
+        _set_waiting(False)
+        if pro_install_wait_for_lane("h3_drafts", job=active_job):
+            spec, paths = h3_drafts_active()
+            if paths["files_ok"]:
+                return spec, paths
+
+        if _is_cancelled() or not pro_is_active():
+            return h3_drafts_active()
+
+        # Draft jobs have no non-draft fallback: if h3_drafts is installable and queued/installing
+        # (e.g. behind an earlier boot lane or ETA > 45 s), trigger and wait until it lands or stops.
+        info = _pro_install_check_lane("h3_drafts")
+        st = PRO_INSTALL_MANAGER.lane_status("h3_drafts")
+        if info.get("can_use") and st.get("state") not in ("waiting_disk", "error", "not_applicable"):
+            PRO_INSTALL_MANAGER.trigger_lane("h3_drafts")
+            _set_waiting(True)
+            deadline = time.monotonic() + cap_inst
+            stalled_since: float | None = None
+            idle_polls = 0
+            while time.monotonic() < deadline and not _is_cancelled():
+                spec, paths = h3_drafts_active()
+                if paths["files_ok"]:
+                    return spec, paths
+                if not pro_is_active():
+                    break
+                st = PRO_INSTALL_MANAGER.lane_status("h3_drafts")
+                state = st.get("state")
+                if state in ("waiting_disk", "error", "not_applicable"):
+                    break
+                if state == "installed":
+                    spec, paths = h3_drafts_active()
+                    return spec, paths
+                if state == "installing" and st.get("stalled"):
+                    now = time.monotonic()
+                    if stalled_since is None:
+                        stalled_since = now
+                    elif (now - stalled_since) >= H3_DRAFT_STALL_WAIT_SEC:
+                        break
+                else:
+                    stalled_since = None
+                dl_busy = (h3_drafts.state().get("status") == "downloading")
+                worker_t = getattr(PRO_INSTALL_MANAGER, "_worker_thread", None)
+                worker_alive = bool(worker_t is not None and worker_t.is_alive())
+                if state == "not_installed" and not worker_alive and not dl_busy:
+                    idle_polls += 1
+                    if idle_polls >= 2:
+                        break
+                else:
+                    idle_polls = 0
+                rem = deadline - time.monotonic()
+                if rem <= 0:
+                    break
+                done_evt = PRO_INSTALL_MANAGER._lane_done_events.get("h3_drafts")
+                if done_evt is not None:
+                    done_evt.wait(timeout=min(poll, rem))
+                else:
+                    time.sleep(min(poll, rem))
+    finally:
+        _set_waiting(False)
+    return h3_drafts_active()
+
+
 def pro_install_models_rows() -> list[dict]:
     """Rows for the Models page showing every Pro speed-up this Mac can use in plain words:
     Installed / Installing nn% / Waiting for disk space. Empty on Free or Pinokio."""
@@ -37053,10 +37491,10 @@ def pro_receipt(payload: dict) -> dict | None:
             if prof_key == "h3_high_i2v":
                 display_profile = "Pro"
         elif prof_key == H3_PRO_PROFILE_ID:
-            # Show a receipt ONLY for the measured condition (High, 5 s, landscape, picture start);
+            # Show a receipt ONLY for the measured lane (High, 5 s, landscape or portrait, picture start);
             # elsewhere no receipt until measured.
             if not (mode == "i2v" and _fh_q == "high" and _fh_l == "5s"
-                    and _fh_w == 1024 and _fh_h == 576
+                    and (_fh_w, _fh_h) in ((1024, 576), (576, 1024))
                     and _fh_f == 124 and _fh_cw == 1):
                 return None
             r = pro_perks.ratio("h3-p1", 0.0)
@@ -37230,6 +37668,9 @@ def load_queue() -> None:
             stale["started_at"] = None
             stale["error"] = None
             STATE["queue"].insert(0, stale)
+        for _rj in STATE["queue"]:
+            if isinstance(_rj, dict):
+                _rj["_restored_at_boot"] = True
         # Phosphene Bench steps belong to a run that died with the previous
         # process: re-running them would render with nobody measuring, and a
         # half-run suite is not a result. Dropped, and said so.
@@ -55342,9 +55783,8 @@ def run_h3_job_inner(job: dict) -> None:
             # ended, or a stale tab.
             raise RuntimeError(_d_why + " Pick Draft, Standard or High.")
         _draft_spec, _draft_paths = h3_drafts_active()
-        if not _draft_paths["files_ok"] and _dist.is_mac_app() and pro_is_active():
-            if pro_install_wait_for_lane("h3_drafts", job=job):
-                _draft_spec, _draft_paths = h3_drafts_active()
+        if not _draft_paths["files_ok"]:
+            _draft_spec, _draft_paths = _h3_drafts_wait_for_addon(job)
         if not _draft_paths["files_ok"]:
             raise RuntimeError(
                 f"Fast draft and Ultra-fast draft need their add-on first (about {h3_drafts.download_gb(_draft_spec):g} GB, "
@@ -56099,11 +56539,22 @@ def run_h3_job_inner(job: dict) -> None:
     # 4.19.11 review: a lightx2v v1.3 render seeds from the cell's v13_min
     # (the ~15 min the chip showed), not the full sampler's eta_min (~34).
     _load_eta_seed_min = (
-        (tier.get("tristep_min") if tristep and tier.get("tristep_min") is not None
-         else tier.get("v13_min") if v13 and tier.get("v13_min") is not None
-         else tier.get("flex_min") if flex and tier.get("flex_min") is not None
-         else tier.get("flex_turbo_min") if flex_turbo and tier.get("flex_turbo_min") is not None
-         else tier.get("eta_min")) or 0.0)
+        _h3_live_eta_seed_min(
+            tier,
+            mode=mode,
+            fast_hd=fast_hd,
+            active_profile=active_h3_profile,
+            tristep=tristep,
+            v13=v13,
+            flex=flex,
+            flex_turbo=flex_turbo,
+            pro_v13_routed=_h3_speed_routed,
+        ) if (fast_hd or (_h3_speed_routed and v13 and mode == "i2v")) else (
+            (tier.get("tristep_min") if tristep and tier.get("tristep_min") is not None
+             else tier.get("v13_min") if v13 and tier.get("v13_min") is not None
+             else tier.get("flex_min") if flex and tier.get("flex_min") is not None
+             else tier.get("flex_turbo_min") if flex_turbo and tier.get("flex_turbo_min") is not None
+             else tier.get("eta_min")) or 0.0))
     _load_eta_seed = max(0.0, float(_load_eta_seed_min)) * 60.0
     # H3-04: what one denoise forward SHOULD cost on this Mac, at this
     # shape — the same per-forward model h3_estimate_minutes prices the
@@ -56194,12 +56645,16 @@ def run_h3_job_inner(job: dict) -> None:
             _h3_lowmem_active = True
         if _h3_lowmem_active and 0 < float(SYSTEM_RAM_GB or 0) < H3_CHAIN_MIN_RAM_GB:
             env.setdefault("H3_VAE_BATCH", "1")
-        _load_eta_seed_min_fb = (
-            (tier.get("tristep_min") if tristep and tier.get("tristep_min") is not None
-             else tier.get("v13_min") if v13 and tier.get("v13_min") is not None
-             else tier.get("flex_min") if flex and tier.get("flex_min") is not None
-             else tier.get("flex_turbo_min") if flex_turbo and tier.get("flex_turbo_min") is not None
-             else tier.get("eta_min")) or 0.0)
+        _load_eta_seed_min_fb = _h3_live_eta_seed_min(
+            tier,
+            mode=mode,
+            fast_hd=False,
+            tristep=tristep,
+            v13=v13,
+            flex=flex,
+            flex_turbo=flex_turbo,
+            pro_v13_routed=_h3_speed_routed,
+        )
         _load_eta_seed = max(0.0, float(_load_eta_seed_min_fb)) * 60.0
         total_steps = max(1, steps - 1)
         push("[h3] $ " + " ".join(shlex.quote(c) for c in cmd))
@@ -60993,6 +61448,9 @@ def run_job_inner(job: dict) -> None:
         job["output_path"] = str(raw_out)
         return
 
+    # Only the non-HQ branch decides a Pro speed-up; High (HQ) never has one, and the live-ETA
+    # flag below reads it on every path (5.2.3 review: unbound on LTX High).
+    _speedup = None
     if ltx_quality_uses_hq(quality):
         if not SYSTEM_CAPS["allows_q8"]:
             raise RenderRefused(
@@ -61308,6 +61766,7 @@ def run_job_inner(job: dict) -> None:
         _w0_dir = OUTPUT / ".windows" / str(job.get("id") or "take")
         _w0_dir.mkdir(parents=True, exist_ok=True)
         job_spec["params"]["output_path"] = str(_w0_dir / (raw_out.stem + "_w0" + raw_out.suffix))
+    job["pro_speedup_live"] = bool(_speedup)
     job.pop("pro_speedup_ran", None)
     job.pop("pro_fast_draft_ran", None)
     result = HELPER.run(job_spec)
@@ -66530,7 +66989,7 @@ def _parse_progress_signals(log_lines: list[str]) -> dict:
     }
 
 
-def _bucket_eta(params: dict, lookback: int = 8) -> float | None:
+def _bucket_eta(params: dict, lookback: int = 8, *, pro_live: bool | None = None) -> float | None:
     """Median elapsed_sec of the last `lookback` done jobs whose
     (mode, quality, accel, frames) matches the current job. When upscale is
     on, also requires the same upscale_method (Sharp adds ~26s).
@@ -66553,6 +67012,8 @@ def _bucket_eta(params: dict, lookback: int = 8) -> float | None:
             p = j.get("params") or {}
             if not (p.get("mode") == mode and p.get("quality") == quality
                     and p.get("accel") == accel and p.get("frames") == frames):
+                continue
+            if pro_live is not None and bool(p.get("pro_speedup")) != bool(pro_live):
                 continue
             if upscale != "off":
                 if p.get("upscale", "off") == "off":
@@ -66648,7 +67109,10 @@ def _compute_progress(current: dict | None, log_lines: list[str]) -> dict | None
     voice_progress = _voice_job_progress(current, elapsed)
     if voice_progress:
         return voice_progress
-    eta = _bucket_eta(p)
+    _pro_live = bool(current.get("pro_speedup_live") or p.get("pro_speedup"))
+    eta = _bucket_eta(p, pro_live=True if _pro_live else None)
+    if eta is None and _pro_live:
+        eta = job_priced_eta_sec(p)
     signals = _parse_progress_signals(log_lines[-200:] if log_lines else [])
     # Distilled lane, still in stage 1: the bar only knows its own 8 steps, so
     # the counter would jump 8 -> 10 when stage 2 starts. The live preview's
@@ -67433,6 +67897,10 @@ if __name__ == "__main__":
         threading.Thread(target=h3_app_runner_loop, daemon=True).start()
         # …and carries on an in-app Hailuo H3 download that Phosphene quit in the middle of.
         threading.Thread(target=h3_app_install_resume_loop, daemon=True).start()
+    try:
+        ltx_speedup_boot_start()
+    except Exception as exc:  # noqa: BLE001 - never stop the panel for this
+        print(f"[pro] LTX speed-up boot check not started: {exc}", flush=True)
     threading.Thread(target=worker_loop, daemon=True).start()
     threading.Thread(target=output_folder_loop, daemon=True, name="phos-outputs-folder").start()
     # The model chooser's fit table: a signed copy from phosphene.video replaces the
@@ -67505,10 +67973,6 @@ if __name__ == "__main__":
             _pro_parts.start(sys.modules[__name__])
         except Exception as exc:  # noqa: BLE001 - never stop the panel for this
             print(f"[remote] Pro parts check not started: {exc}", flush=True)
-    try:
-        ltx_speedup_boot_start()
-    except Exception as exc:  # noqa: BLE001 - never stop the panel for this
-        print(f"[pro] LTX speed-up boot check not started: {exc}", flush=True)
     # Only a process that loaded the candidate and bound its listener can
     # acknowledge it. Dependency failures survive boot, even without analytics.
     if _root_is_checkout():

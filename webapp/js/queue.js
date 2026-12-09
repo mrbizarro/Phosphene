@@ -152,8 +152,8 @@ function h3FinishFieldsFromSidecar(p, tierKey) {
     // The sidecar stores the resolved override as an int, 0 = "the cell's own
     // count" (Auto, which follows the TARGET canvas). Any other count the
     // server accepts (4-30) is a deliberate pin and carries over as-is, even
-    // when no pill shows it.
-    h3_steps: _h3FinishSteps(p.h3_steps),
+    // when no pill shows it. High 720p is Fast-only, so it never carries a Best pin.
+    h3_steps: (target.quality === 'high_720p') ? 'auto' : _h3FinishSteps(p.h3_steps),
     // The adapters and the framing are part of the recipe being finished.
     // Absent `loras` means the source ran without any: the Finish must clear
     // whatever the picker holds now, not inherit it.
@@ -200,8 +200,104 @@ function h3FinishFieldsFromSidecar(p, tierKey) {
     // (Inline, not _cropFocusFromParams: this function stays pure/self-contained.)
     image_crop_focus: ((v) => (isFinite(v) && v >= 0 && v <= 1) ? v : 0.5)(parseFloat(p.image_crop_focus)),
   };
+  if (target.quality === 'high_720p') {
+    fields.h3_speed = 'fast';
+    fields.h3_steps = 'auto';
+  }
   if (mode === 'i2v' && !fields.image) return null;
   return fields;
+}
+
+function _h3FinishTargetEta(cell, source) {
+  if (!cell) return '';
+  if (typeof h3CellEta === 'function') {
+    const opts = _h3FinishRecipeOpts(cell, source);
+    const e = h3CellEta(cell, opts);
+    if (e) return e;
+  }
+  return cell.pro_eta_i2v || cell.pro_eta || cell.eta || '';
+}
+
+function _h3FinishRecipeOpts(cell, source) {
+  if (!cell) return undefined;
+  const r = (source && typeof source.finish_recipe === 'object' && source.finish_recipe) ? source.finish_recipe : source;
+  const mode = (r && r.mode != null) ? (r.mode === 'i2v' ? 'i2v' : 't2v') : undefined;
+  const hasSpeed = !!(r && (
+    r.h3_speed != null || r.h3_tristep != null || r.h3_profile != null
+    || r.h3_fast_hd != null || r.h3_turbo != null || r.h3_flex != null || r.h3_flex_turbo != null
+  ));
+  if (cell.quality === 'high_720p') {
+    const opts = { fast: true, flex: false, flexTurbo: false, steps: 'auto', clean: false };
+    if (mode != null) opts.mode = mode;
+    if (r && (r.h3_reference != null || hasSpeed)) opts.hasReference = Boolean(r.h3_reference);
+    if (r && (r.h3_refs != null || hasSpeed)) {
+      opts.h3Refs = r.h3_refs === true;
+      opts.h3RefsCount = Number(r.h3_refs_count) || (opts.h3Refs ? (1 + (r.h3_reference2 ? 1 : 0) + (r.h3_reference3 ? 1 : 0)) : 0);
+    }
+    return opts;
+  }
+  if (!hasSpeed) return mode != null ? { mode } : undefined;
+  const spd = (r.h3_speed != null) ? String(r.h3_speed)
+    : ((r.h3_profile === 'hp1' || r.h3_profile === 'hp2' || r.h3_profile === 'hp3'
+        || r.h3_fast_hd === true || r.h3_tristep || r.h3_turbo)
+      ? 'fast' : (r.h3_flex ? 'flex' : (r.h3_flex_turbo ? 'flex_turbo' : 'best')));
+  const m = mode || 't2v';
+  const triAvail = (typeof h3TriStepState === 'function') ? !!h3TriStepState().available : true;
+  const flexAvail = (typeof h3FlexState === 'function') ? !!h3FlexState().available : false;
+  const ftAvail = (typeof h3FlexTurboState === 'function') ? !!h3FlexTurboState().available : false;
+  const fast = cell.fast_hd
+    ? !!(cell.tristep_min != null && triAvail)
+    : (spd === 'fast' && cell.tristep_min != null && triAvail);
+  const flex = !fast && spd === 'flex' && cell.flex_min != null && flexAvail && (m === 't2v' || m === 'i2v');
+  const flexTurbo = !fast && !flex && spd === 'flex_turbo' && cell.flex_turbo_min != null && ftAvail && (m === 't2v' || m === 'i2v');
+  const rawSteps = r.h3_steps;
+  const steps = (typeof _h3FinishSteps === 'function')
+    ? _h3FinishSteps(rawSteps)
+    : ((rawSteps != null && String(rawSteps) !== '' && String(rawSteps) !== '0' && /^\d+$/.test(String(rawSteps))) ? String(rawSteps) : 'auto');
+  const cleanPref = (typeof r.h3_clean_sound === 'boolean')
+    ? r.h3_clean_sound
+    : (typeof h3CleanSoundPref === 'function' ? !!h3CleanSoundPref() : false);
+  const clean = !!(fast && cleanPref
+    && (typeof h3RevoiceState === 'function' ? h3RevoiceState().supported : false)
+    && cell.revoice_min != null && cell.revoice_fits !== false);
+  const h3Refs = r.h3_refs === true;
+  const h3RefsCount = Number(r.h3_refs_count) || (h3Refs ? (1 + (r.h3_reference2 ? 1 : 0) + (r.h3_reference3 ? 1 : 0)) : 0);
+  return {
+    fast,
+    flex,
+    flexTurbo,
+    mode: m,
+    steps,
+    clean,
+    hasReference: Boolean(r.h3_reference),
+    h3Refs,
+    h3RefsCount,
+  };
+}
+
+function _ltxFinishTargetEta(cell, source) {
+  if (!cell) return '';
+  if (typeof ltxCellEta === 'function') {
+    const opts = _ltxFinishRecipeOpts(cell, source);
+    const e = ltxCellEta(cell, opts);
+    if (e) return e;
+  }
+  return cell.pro_eta || cell.pro_speed_eta || cell.eta || '';
+}
+
+function _ltxFinishRecipeOpts(cell, source) {
+  if (!cell || !source) return undefined;
+  const r = (typeof source.finish_recipe === 'object' && source.finish_recipe) ? source.finish_recipe : source;
+  const opts = {};
+  if (r.mode != null) opts.mode = (r.mode === 'i2v') ? 'i2v' : 't2v';
+  if (r.has_loras != null) {
+    opts.hasLoras = Boolean(r.has_loras);
+  } else if (Array.isArray(r.loras)) {
+    opts.hasLoras = r.loras.some(l => l && l.path);
+  }
+  if (r.aspect) opts.aspect = String(r.aspect);
+  if (r.schedule_preset != null) opts.schedulePreset = String(r.schedule_preset);
+  return Object.keys(opts).length ? opts : undefined;
 }
 
 // Show/hide + re-label the Finish control for the selected output. Called from
@@ -237,6 +333,10 @@ function _syncH3FinishAffordance(o) {
   // fact ("Finish needs the Hailuo H3 engine"). Say it up front and route
   // the click at the install card instead of a doomed render attempt.
   const h3NotHere = !(H3 && H3.available);
+  const _finEta = (c) => (typeof _h3FinishTargetEta === 'function')
+    ? _h3FinishTargetEta(c, o)
+    : ((typeof h3CellEta === 'function' && h3CellEta(c)) || (c && (c.pro_eta_i2v || c.pro_eta || c.eta)) || '');
+  const targetEta = _finEta(target);
   if (h3NotHere) {
     if (label) label.textContent = T('queue.finish_needs_hailuo_h3', 'Finish · needs Hailuo H3');
     if (btn) {
@@ -245,10 +345,10 @@ function _syncH3FinishAffordance(o) {
       btn.onclick = (ev) => { ev.preventDefault(); openH3InstallCard(); };
     }
   } else {
-    if (label) label.textContent = `Finish at ${name} · ${target.eta}`;
+    if (label) label.textContent = `Finish at ${name} · ${targetEta}`;
     if (btn) {
       btn.title = `Re-render this ${srcTier.quality_label} clip at `
-                + `${target.label} (${target.spec}, ${target.eta}) — same `
+                + `${target.label} (${target.spec}, ${targetEta}) — same `
                 + `${target.length_label} length, same prompt, same seed, same `
                 + T('queue.first_frame', 'first frame');
       // Restore the normal handler — a prior sync on a different clip (or
@@ -260,7 +360,7 @@ function _syncH3FinishAffordance(o) {
   if (sel) {
     const opts = h3FinishTargets(srcTier)
       .map(t => `<option value="${escapeHtml(t.key)}"${t.key === target.key ? ' selected' : ''}>`
-              + `${escapeHtml(t.label)} · ${escapeHtml(t.eta)}</option>`)
+              + `${escapeHtml(t.label)} · ${escapeHtml(_finEta(t))}</option>`)
       .join('');
     // Only rebuild when the option set actually changed — this runs on every
     // gallery click and blowing away the <select> each time would fight the
@@ -405,7 +505,8 @@ async function h3FinishActive() {
     return;
   }
   if (typeof phosToast === 'function') {
-    phosToast(`Finishing at ${target.label} · ${target.eta} · seed ${fields.seed}`,
+    const _h3FinEta = (typeof _h3FinishTargetEta === 'function') ? _h3FinishTargetEta(target, fields) : ((typeof h3CellEta === 'function' && h3CellEta(target)) || target.pro_eta_i2v || target.pro_eta || target.eta);
+    phosToast(`Finishing at ${target.label} · ${_h3FinEta} · seed ${fields.seed}`,
               { kind: 'success' });
   }
   form.requestSubmit();
@@ -534,6 +635,10 @@ function ltxFinishFieldsFromSidecar(p, tierKey) {
                        strength: (typeof l.strength === 'number') ? l.strength : 1.0 }))
       : [],
   };
+  if (target.quality === 'high_720p') {
+    fields.h3_speed = 'fast';
+    fields.h3_steps = 'auto';
+  }
   if (mode === 'i2v' && !fields.image) return null;
   return fields;
 }
@@ -557,17 +662,21 @@ function _syncLtxFinishAffordance(o) {
   if (!srcTier || !target) return false;
   wrap.style.display = '';
   const name = String(target.label).replace(/\s*·\s*/g, ' ').trim();
-  if (label) label.textContent = `Finish at ${name} · ${target.eta}`;
+  const _ltxEta = (c) => (typeof _ltxFinishTargetEta === 'function')
+    ? _ltxFinishTargetEta(c, o)
+    : ((typeof ltxCellEta === 'function' && ltxCellEta(c)) || (c && (c.pro_eta || c.pro_speed_eta || c.eta)) || '');
+  const ltxTargetEta = _ltxEta(target);
+  if (label) label.textContent = `Finish at ${name} · ${ltxTargetEta}`;
   if (btn) {
     btn.title = `Re-render this ${srcTier.quality_label} clip at `
-              + `${target.label} (${target.delivered_spec || target.spec}, ${target.eta}) — same `
+              + `${target.label} (${target.delivered_spec || target.spec}, ${ltxTargetEta}) — same `
               + `${target.length_label} length, same prompt, same seed`;
     btn.onclick = ltxFinishActive;
   }
   if (sel) {
     const opts = ltxFinishTargets(srcTier)
       .map(t => `<option value="${escapeHtml(t.key)}"${t.key === target.key ? ' selected' : ''}>`
-              + `${escapeHtml(t.label)} · ${escapeHtml(t.eta)}</option>`)
+              + `${escapeHtml(t.label)} · ${escapeHtml(_ltxEta(t))}</option>`)
       .join('');
     if (sel.dataset.built !== opts) {
       sel.innerHTML = opts;
@@ -700,7 +809,8 @@ async function ltxFinishActive() {
     return;
   }
   if (typeof phosToast === 'function') {
-    phosToast(`Finishing at ${target.label} · ${target.eta} · seed ${fields.seed}`,
+    const _ltxFinEta = (typeof _ltxFinishTargetEta === 'function') ? _ltxFinishTargetEta(target, fields) : ((typeof ltxCellEta === 'function' && ltxCellEta(target)) || target.pro_eta || target.eta);
+    phosToast(`Finishing at ${target.label} · ${_ltxFinEta} · seed ${fields.seed}`,
               { kind: 'success' });
   }
   form.requestSubmit();
@@ -839,6 +949,64 @@ function setEngine(engine, opts) {
     if (typeof snapFramesTo8kPlus1 === 'function') {
       try { snapFramesTo8kPlus1(); } catch (e) {}
     }
+    // Coming from H3 (e.g. H3 15s -> 361f): snap off-axis frame counts to the
+    // nearest offered LTX length chip so the LTX Quality chips don't all turn
+    // into `custom` and 1080p stays visible.
+    {
+      const _fEl = document.getElementById('frames');
+      const _dEl = document.getElementById('duration');
+      const _lEl = document.getElementById('ltx_length');
+      const _curF = parseInt((_fEl || {}).value, 10);
+      const _bootLtx = (typeof BOOT !== 'undefined' && BOOT && BOOT.ltx) || {};
+      const _curQ = (document.getElementById('quality') || {}).value || _bootLtx.default_quality || 'balanced';
+      const _allLens = (_bootLtx.lengths || []).filter(l => l && l.offered !== false);
+      const _eligibleLens = _allLens.filter(l => !Array.isArray(l.qualities) || !l.qualities.length || l.qualities.includes(_curQ));
+      const _pool = _eligibleLens.length ? _eligibleLens : _allLens;
+      if (_pool.length && Number.isFinite(_curF) && !_pool.some(l => Number(l.frames) === _curF)) {
+        // Prefer nearest offered length; on a tie, prefer the shorter length so 1080p stays within its 10s limit.
+        let best = _pool[0];
+        let bestDiff = Math.abs(Number(best.frames) - _curF);
+        for (const cand of _pool.slice(1)) {
+          const d = Math.abs(Number(cand.frames) - _curF);
+          if (d < bestDiff || (d === bestDiff && Number(cand.frames) < Number(best.frames))) {
+            best = cand;
+            bestDiff = d;
+          }
+        }
+        if (_fEl) _fEl.value = String(best.frames);
+        if (_dEl) _dEl.value = String(best.seconds);
+        if (_lEl) _lEl.value = String(best.key);
+      }
+    }
+    // Re-sync LTX's canvas dimensions from the active quality + orientation:
+    // H3 stamped its own canvas (e.g. 1024×576) into the shared #width/#height
+    // inputs, and applyQuality() below only resets #steps.
+    {
+      const _qNow = (document.getElementById('quality') || {}).value
+        || ((typeof BOOT !== 'undefined' && BOOT && BOOT.ltx && BOOT.ltx.default_quality) || 'balanced');
+      const _preset = (typeof QUALITY_PRESETS === 'object' && QUALITY_PRESETS) ? QUALITY_PRESETS[_qNow] : null;
+      const _wEl = document.getElementById('width');
+      const _hEl = document.getElementById('height');
+      const _aEl = document.getElementById('aspect');
+      if (_preset && _wEl && _hEl) {
+        if (_qNow === 'quick') {
+          _wEl.value = String(_preset.w);
+          _hEl.value = String(_preset.h);
+        } else {
+          let _asp = (_aEl && _aEl.value) || 'landscape';
+          if (_qNow === '1080p' && _asp !== 'vertical') {
+            _asp = 'landscape';
+            if (_aEl) _aEl.value = _asp;
+          }
+          const _dims = (typeof _aspectDims === 'function')
+            ? _aspectDims(_asp, _qNow)
+            : { w: (_asp === 'vertical' ? _preset.h : _preset.w),
+                h: (_asp === 'vertical' ? _preset.w : _preset.h) };
+          _wEl.value = String(_dims.w);
+          _hEl.value = String(_dims.h);
+        }
+      }
+    }
     // ...and give LTX its own step count back. H3 writes its tuned count (9)
     // or a pinned Steps pill (12/16/20) into the SHARED #steps field, and
     // Load Params of an H3 or High clip restores one too; LTX's distilled
@@ -856,6 +1024,9 @@ function setEngine(engine, opts) {
     // LTX's own two strips, the mirror of the renderH3Axes() call above.
     if (typeof renderTierAxes === 'function') {
       try { renderTierAxes('ltx'); } catch (e) {}
+    }
+    if (typeof proSpeedRefreshSelection === 'function') {
+      try { proSpeedRefreshSelection(); } catch (e) {}
     }
     if (typeof _applyCharacterQualityStripVisibility === 'function') {
       // Restore whichever LTX strip the current selection calls for.
@@ -2650,10 +2821,14 @@ function _h3RefsOn() {
   return !!(sw && sw.checked && info.offered && !info.locked && info.available
     && document.body.dataset.engine === 'h3' && ['t2v', 'character'].includes(currentMode));
 }
-function _h3RefsEtaMin(cell) {
-  if (!cell || !_h3RefsOn() || !cell.per_forward_sec) return 0;
-  const n = ['h3_reference', 'h3_reference2', 'h3_reference3']
-    .filter(k => ((document.getElementById(k) || {}).value || '').trim()).length || 1;
+function _h3RefsEtaMin(cell, opts) {
+  if (!cell || !cell.per_forward_sec) return 0;
+  const refsOn = (opts && opts.h3Refs != null) ? Boolean(opts.h3Refs) : _h3RefsOn();
+  if (!refsOn) return 0;
+  const n = (opts && Number(opts.h3RefsCount) > 0)
+    ? Number(opts.h3RefsCount)
+    : (['h3_reference', 'h3_reference2', 'h3_reference3']
+        .filter(k => ((document.getElementById(k) || {}).value || '').trim()).length || 1);
   const fwd = Number(_h3RefsInfo().forwards || 4);
   return (Number(cell.fixed_sec || 0) + fwd * Number(cell.per_forward_sec) + 25 + 15 * n) / 60;
 }
@@ -10406,8 +10581,11 @@ async function loadParams(recipe) {
       try { setH3Orientation(p.h3_orientation || 'landscape'); } catch (e) {}
     }
     // The Speed the clip was made with (Fast = 3-step or the retired Turbo).
+    // High 720p runs on Fast only (hp1 refuses Best).
+    const _isH3720p = (p.h3_quality === 'high_720p' || String(p.h3_tier || '').startsWith('high_720p_'));
     if (typeof setH3Speed === 'function' && typeof h3SpeedOfParams === 'function') {
       try { setH3Speed(h3SpeedOfParams(p)); } catch (e) {}
+      if (_isH3720p) { try { setH3Speed('fast'); } catch (e) {} }
     }
     // 4.20: Clean up sound and Face to keep come back with the clip; a sidecar
     // without a reference clears a stale pick (never render another person).
@@ -10432,7 +10610,8 @@ async function loadParams(recipe) {
       const _fullBestOnV13Cell = !_refsClip && !p.h3_v13 && !_isHp && p.h3_fast_hd !== true && h3SpeedOfParams(p) === 'best'
         && p.h3_quality === 'high' && (p.mode === 't2v' || p.mode === 'i2v')
         && Number(p.steps || 0) > 0 && typeof h3V13State === 'function' && h3V13State().available;
-      const _pin = _refsClip ? 'auto' : (_isHp || p.h3_fast_hd === true) ? 'auto' : Number(p.h3_steps || 0) > 0 ? String(p.h3_steps)
+      const _isH3720pSteps = (p.h3_quality === 'high_720p' || String(p.h3_tier || '').startsWith('high_720p_'));
+      const _pin = _refsClip ? 'auto' : (_isH3720pSteps || _isHp || p.h3_fast_hd === true) ? 'auto' : Number(p.h3_steps || 0) > 0 ? String(p.h3_steps)
         : (_fullBestOnV13Cell ? String(p.steps) : 'auto');
       try { setH3Steps(_pin); } catch (e) {}
     }
@@ -11766,6 +11945,14 @@ function _prepareAndValidateVideoForm(fd, opts) {
       fd.set('height', String(t.height));
       fd.set('frames', String(t.frames));
       fd.set('steps', String(t.steps));
+      // High 720p runs on Speed Fast only (hp1 refuses Best).
+      if (t.quality === 'high_720p') {
+        fd.set('h3_tristep', '1');
+        fd.set('h3_turbo', '0');
+        fd.set('h3_flex', '0');
+        fd.set('h3_flex_turbo', '0');
+        fd.set('h3_steps', 'auto');
+      }
     }
     fd.set('h3_continuity', _h3ContinuityRecipe);
     if (modeNow === 'extend') {

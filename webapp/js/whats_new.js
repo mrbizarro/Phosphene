@@ -469,6 +469,8 @@ function wnMount(inner, onClick) {
   const el = document.createElement('div');
   el.id = 'whatsNewCard';
   el.className = 'models-modal wn-wrap';
+  el.style.display = 'flex';
+  el._cancelModal = wnClose;
   el.innerHTML = `<div class="models-card dlg dlg-lg wn-dlg" role="dialog" aria-modal="true" aria-labelledby="wnTitle" tabindex="-1">${inner}</div>`;
   el.addEventListener('click', e => {
     if (e.target === el || e.target.closest('[data-wn-close]')) { wnClose(); return; }

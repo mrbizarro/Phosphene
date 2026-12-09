@@ -232,7 +232,14 @@ async function settingsUseVersion(tag, button) {
 }
 
 function settingsUpdatesWhatsNew() {
-  // The release page includes the available version, even before it is installed.
+  const app = window.phosAppUpdate;
+  const state = window._settingsVersionState || null;
+  const behind = !!((app && app.behind) || (state && state.behind_by > 0));
+  if (!behind && typeof openWhatsNew === 'function') {
+    openWhatsNew(true);
+    return;
+  }
+  // An update is waiting: the release page includes the available version, even before it is installed.
   window.open(siteLink('/changelog/', 'changelog', 'settings'), '_blank', 'noopener');
 }
 
@@ -2774,6 +2781,28 @@ function proSpeed1080Matched(st) {
   if (!n1080 || !n1080.offered || n1080.admitted !== true || n1080.selection_bound !== true) return false;
   return proSpeedSelectionMatches(n1080.selection, proSpeedCurrentSelection());
 }
+function proSpeed1080FrameStatus(st, frames) {
+  const n1080 = st && st.native_1080;
+  if (!n1080 || !n1080.by_frames || typeof n1080.by_frames !== 'object') return null;
+  const f = Number(frames);
+  if (!Number.isFinite(f) || f <= 0) return null;
+  if (n1080.selection_bound === true && n1080.selection) {
+    const cur = proSpeedCurrentSelection();
+    if (!proSpeedSelectionMatches(n1080.selection, Object.assign({}, cur, { frames: Number(n1080.selection.frames) }))) {
+      return null;
+    }
+  }
+  return n1080.by_frames[String(f)] || null;
+}
+function proSpeed1080LengthChangePending(st) {
+  const n1080 = st && st.native_1080;
+  if (!n1080 || !n1080.offered || n1080.admitted !== true || n1080.selection_bound !== true || !n1080.selection) return false;
+  const cur = proSpeedCurrentSelection();
+  if (!(cur.frames > 0 && cur.frames <= 241)) return false;
+  const fs = proSpeed1080FrameStatus(st, cur.frames);
+  if (fs && fs.admitted === false) return false;
+  return proSpeedSelectionMatches(n1080.selection, Object.assign({}, cur, { frames: Number(n1080.selection.frames) }));
+}
 function proSpeed1080UnavailableReason(st) {
   const n1080 = st && st.native_1080;
   if (!n1080 || n1080.admitted === true || n1080.selection_bound !== true || !n1080.unavailable_reason) return '';
@@ -2825,6 +2854,7 @@ function _proSpeedInvalidateStd720() {
   if (typeof _applySchedPresetRowVisibility === 'function') { try { _applySchedPresetRowVisibility(); } catch (_) {} }
 }
 function proSpeedRefreshSelection() {
+  if (globalThis._proSpeedUpdatingUi) return;
   const cur = globalThis.proSpeedStatus;
   if (!cur || (!cur.standard_720 && !cur.native_1080)) return;          // switch off: no extra renders or requests
   proSpeedRender();
@@ -2858,10 +2888,32 @@ function proSpeedRefreshSelection() {
         return;
       }
       globalThis.proSpeedStatus = st.ltx_speedup;
+      // Clear any stale 1080p warning once 1080p is admitted again; if the user stayed on
+      // 1080p across a length change and the server refuses the new length, switch now.
+      const _qEl = document.getElementById('quality');
+      const _curQ = (_qEl && _qEl.value) || '';
+      const _noteEl = document.getElementById('engineRowNote');
+      if (proSpeed1080Matched(st.ltx_speedup)) {
+        if (_noteEl && _noteEl.dataset && _noteEl.dataset.ltx1080Note === '1') {
+          _noteEl.textContent = '';
+          _noteEl.hidden = true;
+          delete _noteEl.dataset.ltx1080Note;
+        }
+      } else if (_curQ === '1080p' && typeof setQuality === 'function') {
+        setQuality('1080p');
+        return;
+      }
       proSpeedRender();
       proDraftRender();
       if (typeof renderTierAxes === 'function') { try { renderTierAxes('ltx'); } catch (_) {} }
       if (typeof _applySchedPresetRowVisibility === 'function') { try { _applySchedPresetRowVisibility(); } catch (_) {} }
+      globalThis._proSpeedUpdatingUi = true;
+      try {
+        if (typeof updateCustomizeSummary === 'function') { try { updateCustomizeSummary(); } catch (_) {} }
+        if (typeof updateDerived === 'function') { try { updateDerived(); } catch (_) {} }
+      } finally {
+        globalThis._proSpeedUpdatingUi = false;
+      }
     })
     .catch(() => {
       if (globalThis._proSpeedSelInFlight === qs) globalThis._proSpeedSelInFlight = '';
@@ -3826,7 +3878,7 @@ async function h3SourceDownload() {
 
 Object.assign(globalThis, {
   renderH3SourceRow, h3SourceRetire, h3SourceDownload,
-  proSpeedRender, proSpeedRefreshSelection, proSpeedStd720Matched, proSpeed1080Matched, proSpeed1080UnavailableReason, proSpeedSelectionMatches,
+  proSpeedRender, proSpeedRefreshSelection, proSpeedStd720Matched, proSpeed1080Matched, proSpeed1080FrameStatus, proSpeed1080LengthChangePending, proSpeed1080UnavailableReason, proSpeedSelectionMatches,
   refreshOutputsFolder, setOutputsFolder, pickOutputsFolder, resetOutputsFolder, outputsFolderSentence, proSpeedChanged, proDraftRender,
   crisperRender, crisperChanged, crisperPrepare, mingSpeedRender, mingSpeedChanged,
   downloadFirstVideo,

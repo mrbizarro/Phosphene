@@ -188,12 +188,17 @@ function _capSyncCells(row) {
     // Ultra-fast draft and Fast draft run their own quick steps and hide the Speed row,
     // so the Speed=Fast capability rule never locks them (H3 Flex still does).
     if (cell && cell.pro_draft && row.id === 'h3.fast') { capUnlock(chip); return; }
+    // High · 720p runs on Pro hp1 under Speed Fast (and hp1 refuses Speed Best), so
+    // the Free TaoMate 3-step quality list never locks High · 720p under Fast.
+    if (cell && cell.quality === 'high_720p' && row.id === 'h3.fast') { capUnlock(chip); return; }
     const next = capVariantFor(row.engine, Object.assign({}, pick, { quality: chip.dataset.h3Quality })) || row;
     const p = capCheck(next, { cell });
     _capSet(chip, p.length ? p[0].reason : '');
   });
   document.querySelectorAll('#h3LengthGroup [data-h3-length]').forEach(chip => {
-    _capSet(chip, reasonFor(h3CellFor(q, chip.dataset.h3Length)));
+    const lCell = h3CellFor(q, chip.dataset.h3Length);
+    if (lCell && lCell.quality === 'high_720p' && !lCell.dense && row.id === 'h3.fast') { capUnlock(chip); return; }
+    _capSet(chip, reasonFor(lCell));
   });
 }
 

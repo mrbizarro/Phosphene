@@ -1456,8 +1456,9 @@ setInterval(refreshVersionPill, 5 * 60 * 1000);
     if (el.hidden) return false;
     const d = el.style.display;
     // Some modals open by adding an .open class (.model-browser-modal), the
-    // .modal-bg family by adding .show; others toggle the inline style.
-    if (el.classList.contains('open') || el.classList.contains('show')) return true;
+    // .modal-bg family by adding .show; What's new mounts directly as .wn-wrap;
+    // others toggle the inline style.
+    if (el.classList.contains('open') || el.classList.contains('show') || el.classList.contains('wn-wrap')) return true;
     return d === 'flex' || d === 'block';
   };
   const visibleModals = () =>
@@ -1534,11 +1535,16 @@ setInterval(refreshVersionPill, 5 * 60 * 1000);
   // A modal appended to <body> later (the batch modal) registers itself.
   // Direct children only — not the body-wide subtree observer ruled out above.
   new MutationObserver(recs => {
+    let changed = false;
     for (const r of recs) {
       for (const n of (r.addedNodes || [])) {
-        if (n.nodeType === 1 && n.matches && n.matches(MODAL_SEL)) { watch(n); refreshScrollLock(); }
+        if (n.nodeType === 1 && n.matches && n.matches(MODAL_SEL)) { watch(n); changed = true; }
+      }
+      for (const n of (r.removedNodes || [])) {
+        if (n.nodeType === 1 && n.matches && n.matches(MODAL_SEL)) { changed = true; }
       }
     }
+    if (changed) refreshScrollLock();
   }).observe(document.body, { childList: true });
   refreshScrollLock();
 

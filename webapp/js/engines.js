@@ -600,7 +600,8 @@ function h3V13On(cell, opts) {
   const ov = (opts.steps != null) ? String(opts.steps)
     : ((document.getElementById('h3_steps') || {}).value || 'auto');
   if (ov !== 'auto') return false;
-  return _h3V13Mode() && !!h3V13State().available;
+  const modeOk = (opts.mode != null) ? (opts.mode === 't2v' || opts.mode === 'i2v') : _h3V13Mode();
+  return modeOk && !!h3V13State().available;
 }
 function h3SpeedPref() {
   let v = null;
@@ -612,7 +613,8 @@ function _h3SetSpeedPref(v) {
     localStorage.setItem('phos_h3_speed', (v === 'best' || v === 'flex' || v === 'flex_turbo') ? v : 'fast');
   } catch (e) {}
 }
-function _h3IsI2V() {
+function _h3IsI2V(opts) {
+  if (opts && opts.mode != null) return opts.mode === 'i2v';
   return ((document.getElementById('mode') || {}).value || 't2v') === 'i2v';
 }
 // Would THIS cell render Fast, as things stand?
@@ -620,6 +622,8 @@ function h3TriStepOn(cell) {
   cell = cell || h3CurrentCell();
   // Fast HD is the Fast pass by definition (the server forces it too).
   if (cell && cell.fast_hd) return !!(cell.tristep_min != null && h3TriStepState().available);
+  // High 720p runs on Fast only (hp1 refuses Best).
+  if (cell && cell.quality === 'high_720p') return true;
   return !!(cell && cell.tristep_min != null
             && h3TriStepState().available && h3SpeedPref() === 'fast');
 }
@@ -673,25 +677,29 @@ function _h3SyncCleanSound() {
   }
   if (inp) inp.value = show ? (h3CleanSoundOn(cell) ? '1' : '0') : '';
 }
-function _h3TriStepProOn(cell) {
+function _h3TriStepProOn(cell, opts) {
   if (!cell || cell.pro_eta_min == null) return false;
-  if (typeof _h3ReferenceExtra === 'function' && _h3ReferenceExtra(cell, true) > 0) return false;
+  if (opts && opts.hasReference != null) {
+    if (opts.hasReference) return false;
+  } else if (typeof _h3ReferenceExtra === 'function' && _h3ReferenceExtra(cell, true, opts) > 0) {
+    return false;
+  }
   return true;
 }
-function _h3TriStepMin(cell) {
+function _h3TriStepMin(cell, opts) {
   if (!cell || cell.tristep_min == null) return null;
-  if (typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell)) {
-    return (_h3IsI2V() && cell.pro_eta_min_i2v != null) ? cell.pro_eta_min_i2v : cell.pro_eta_min;
+  if (typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell, opts)) {
+    return (_h3IsI2V(opts) && cell.pro_eta_min_i2v != null) ? cell.pro_eta_min_i2v : cell.pro_eta_min;
   }
-  return (_h3IsI2V() && cell.tristep_min_i2v != null) ? cell.tristep_min_i2v : cell.tristep_min;
+  return (_h3IsI2V(opts) && cell.tristep_min_i2v != null) ? cell.tristep_min_i2v : cell.tristep_min;
 }
-function _h3TriStepEta(cell) {
+function _h3TriStepEta(cell, opts) {
   if (!cell || cell.tristep_min == null) return '';
-  if (typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell)) {
-    if (_h3IsI2V() && cell.pro_eta_i2v) return cell.pro_eta_i2v;
+  if (typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell, opts)) {
+    if (_h3IsI2V(opts) && cell.pro_eta_i2v) return cell.pro_eta_i2v;
     return cell.pro_eta || h3FmtEtaMin(cell.pro_eta_min);
   }
-  if (_h3IsI2V()) return cell.tristep_eta_i2v || cell.tristep_eta;
+  if (_h3IsI2V(opts)) return cell.tristep_eta_i2v || cell.tristep_eta;
   // Owner ruling (2026-09-29): real fleet range for Fast, where enough of
   // it exists (fleet_range_fast, priced separately from Best — H3's speed
   // split is a real difference in wall time, unlike LTX's mode axis).
@@ -707,9 +715,13 @@ function _h3EtaPlain(s) {
 // server ships every number (Best eta, Fast eta per mode, per-forward and
 // fixed seconds for a pinned Steps count); nothing here models anything.
 // Face to keep (5.0): the reference block's own cost, on top of either speed.
-function _h3ReferenceExtra(cell, fast) {
-  const ref = (document.getElementById('h3_reference') || {}).value || '';
-  const mode = (document.getElementById('mode') || {}).value || 't2v';
+function _h3ReferenceExtra(cell, fast, opts) {
+  const ref = (opts && opts.hasReference != null)
+    ? (opts.hasReference ? '1' : '')
+    : ((document.getElementById('h3_reference') || {}).value || '');
+  const mode = (opts && opts.mode != null)
+    ? opts.mode
+    : ((document.getElementById('mode') || {}).value || 't2v');
   if (!ref || !cell || (mode !== 't2v' && mode !== 'i2v')) return 0;
   if (!(H3 && H3.reference && H3.reference.supported)) return 0;
   return (fast ? cell.reference_min_fast : cell.reference_min) || 0;
@@ -720,48 +732,50 @@ function h3CellEtaMin(cell, opts) {
   // shape's own per-forward time (queue.js, measured 17 Nov 2026 on Standard 5 s: 343 s with one
   // picture, 361 s with two, 384-396 s with three).
   if (typeof _h3RefsEtaMin === 'function') {
-    const _refs = _h3RefsEtaMin(cell);
+    const _refs = _h3RefsEtaMin(cell, opts);
     if (_refs) return _refs;
   }
   const _fastNow = (opts && opts.fast != null) ? opts.fast : h3TriStepOn(cell);
-  const _ref = (typeof _h3ReferenceExtra === 'function') ? _h3ReferenceExtra(cell, _fastNow) : 0;
+  const _ref = (typeof _h3ReferenceExtra === 'function') ? _h3ReferenceExtra(cell, _fastNow, opts) : 0;
   return _ref + _h3CellEtaMinCore(cell, opts);
 }
 // The shape's own price at the current speed (Clean up sound
 // and a pinned Steps count folded in); h3CellEtaMin adds the reference.
 function _h3CellEtaMinCore(cell, opts) {
   if (!cell) return 0;
+  opts = opts || {};
   // The Pro drafts are priced from their own receipt; no speed choice applies to them.
-  if (cell.pro_draft) return ((typeof _h3IsI2V === 'function' && _h3IsI2V()) && cell.eta_min_i2v != null) ? cell.eta_min_i2v : cell.eta_min;
+  if (cell.pro_draft) return ((typeof _h3IsI2V === 'function' && _h3IsI2V(opts)) && cell.eta_min_i2v != null) ? cell.eta_min_i2v : cell.eta_min;
   // Fast HD is priced whole: the Fast H3 pass plus its Upscale & Face Fix.
   if (cell.fast_hd) {
     // The Fast pass (plus Clean up sound when it rides) and the Face Fix.
-    const cleanHd = (opts && opts.clean != null) ? opts.clean
+    const cleanHd = (opts.clean != null) ? opts.clean
       : (typeof h3CleanSoundOn === 'function' && h3CleanSoundOn(cell));
-    return (_h3TriStepMin(cell) || cell.tristep_min || 0) + (cell.facefix_min || 0)
+    return (_h3TriStepMin(cell, opts) || cell.tristep_min || 0) + (cell.facefix_min || 0)
       + (cleanHd ? (cell.revoice_min || 0) : 0);
   }
-  opts = opts || {};
   const fast = (opts.fast != null) ? opts.fast : h3TriStepOn(cell);
   if (fast && cell.tristep_min != null) {
-    if (typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell) && cell.pro_eta_lane === 'hp1') {
-      return _h3TriStepMin(cell);
+    if (typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell, opts) && cell.pro_eta_lane === 'hp1') {
+      return _h3TriStepMin(cell, opts);
     }
     const clean = (opts.clean != null) ? opts.clean
       : (typeof h3CleanSoundOn === 'function' && h3CleanSoundOn(cell));
-    return _h3TriStepMin(cell) + (clean ? (cell.revoice_min || 0) : 0);
+    return _h3TriStepMin(cell, opts) + (clean ? (cell.revoice_min || 0) : 0);
   }
-  if (cell.quality === 'high_720p' && typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell)) {
-    return (_h3IsI2V() && cell.pro_eta_min_i2v != null) ? cell.pro_eta_min_i2v : cell.pro_eta_min;
+  if (fast && cell.quality === 'high_720p' && typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell, opts)) {
+    return (_h3IsI2V(opts) && cell.pro_eta_min_i2v != null) ? cell.pro_eta_min_i2v : cell.pro_eta_min;
   }
   if (opts.turbo) return cell.turbo_min;
   const flexOn = (opts.flex != null) ? opts.flex
     : (typeof h3FlexOn === 'function' && h3FlexOn(cell));
   if (flexOn && cell.flex_min != null) return cell.flex_min;
-  if (opts.flex == null && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell) && cell.flex_turbo_min != null) {
+  const flexTurboOn = (opts.flexTurbo != null) ? opts.flexTurbo
+    : (opts.flex == null && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell));
+  if (flexTurboOn && cell.flex_turbo_min != null) {
     return cell.pro_flex_turbo_min != null ? cell.pro_flex_turbo_min : cell.flex_turbo_min;
   }
-  if (h3V13On(cell, { fast: false, steps: opts.steps, flex: false })) return (typeof _h3V13Min === 'function') ? _h3V13Min(cell) : (((typeof _h3IsI2V === 'function' && _h3IsI2V()) && cell.v13_min_i2v != null) ? cell.v13_min_i2v : cell.v13_min);
+  if (h3V13On(cell, { fast: false, steps: opts.steps, flex: false, mode: opts.mode })) return (typeof _h3V13Min === 'function') ? _h3V13Min(cell, opts) : (((typeof _h3IsI2V === 'function' && _h3IsI2V(opts)) && cell.v13_min_i2v != null) ? cell.v13_min_i2v : cell.v13_min);
   const ov = (opts.steps != null) ? String(opts.steps)
     : ((document.getElementById('h3_steps') || {}).value || 'auto');
   if (ov !== 'auto' && /^\d+$/.test(ov)) {
@@ -769,7 +783,7 @@ function _h3CellEtaMinCore(cell, opts) {
     const fwd = Math.max(1, parseInt(ov, 10) - 1);
     return (win * fwd * cell.per_forward_sec + win * cell.fixed_sec) / 60;
   }
-  return ((typeof _h3IsI2V === 'function' && _h3IsI2V()) && cell.eta_min_i2v != null) ? cell.eta_min_i2v : cell.eta_min;
+  return ((typeof _h3IsI2V === 'function' && _h3IsI2V(opts)) && cell.eta_min_i2v != null) ? cell.eta_min_i2v : cell.eta_min;
 }
 // The provenance line for a cell's tooltip, matching whichever speed is
 // actually showing — mirrors ltxCellEtaBasis's contract.
@@ -793,48 +807,58 @@ function h3FmtEtaMin(m) {
 // wherever it priced that state (that is where a MEASURED wall clock lives).
 function h3CellEta(cell, opts) {
   if (!cell) return '';
-  if (cell.fast_hd) return h3FmtEtaMin(h3CellEtaMin(cell));
-  if (cell.pro_draft) return _h3BestEta(cell);
   opts = opts || {};
+  if (typeof _h3RefsEtaMin === 'function') {
+    const _refs = _h3RefsEtaMin(cell, opts);
+    if (_refs) return h3FmtEtaMin(_refs);
+  }
+  if (cell.fast_hd) return h3FmtEtaMin(h3CellEtaMin(cell, opts));
+  if (cell.pro_draft) return _h3BestEta(cell, opts);
   const fast = (opts.fast != null) ? opts.fast : h3TriStepOn(cell);
-  const refExtra = (typeof _h3ReferenceExtra === 'function') ? _h3ReferenceExtra(cell, fast) : 0;
+  const refExtra = (typeof _h3ReferenceExtra === 'function') ? _h3ReferenceExtra(cell, fast, opts) : 0;
   if (fast && cell.tristep_min != null) {
-    if (typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell) && cell.pro_eta_lane === 'hp1' && !refExtra) {
-      return _h3TriStepEta(cell);
+    if (typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell, opts) && cell.pro_eta_lane === 'hp1' && !refExtra) {
+      return _h3TriStepEta(cell, opts);
     }
     // Clean up sound adds its own pass: price the sum, not the bare Fast receipt.
     const clean = (opts.clean != null) ? opts.clean
       : (typeof h3CleanSoundOn === 'function' && h3CleanSoundOn(cell));
-    return (clean || refExtra) ? h3FmtEtaMin(h3CellEtaMin(cell, { fast: true, clean })) : _h3TriStepEta(cell);
+    return (clean || refExtra) ? h3FmtEtaMin(h3CellEtaMin(cell, Object.assign({}, opts, { fast: true, clean }))) : _h3TriStepEta(cell, opts);
   }
-  if (cell.quality === 'high_720p' && typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell) && !refExtra) {
-    return (_h3IsI2V() && cell.pro_eta_i2v) ? cell.pro_eta_i2v : (cell.pro_eta || h3FmtEtaMin(cell.pro_eta_min));
+  if (fast && cell.quality === 'high_720p' && typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell, opts) && !refExtra) {
+    return (_h3IsI2V(opts) && cell.pro_eta_i2v) ? cell.pro_eta_i2v : (cell.pro_eta || h3FmtEtaMin(cell.pro_eta_min));
   }
-  if (refExtra && !opts.turbo) return h3FmtEtaMin(h3CellEtaMin(cell, { fast: false }));
+  if (refExtra && !opts.turbo) return h3FmtEtaMin(h3CellEtaMin(cell, Object.assign({}, opts, { fast: false })));
   if (opts.turbo) return cell.turbo_eta;
   const flexOn = (opts.flex != null) ? opts.flex
     : (typeof h3FlexOn === 'function' && h3FlexOn(cell));
   if (flexOn && cell.flex_eta) return cell.flex_eta;
-  if (opts.flex == null && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell) && cell.flex_turbo_eta) {
+  const flexTurboOn = (opts.flexTurbo != null) ? opts.flexTurbo
+    : (opts.flex == null && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell));
+  if (flexTurboOn && cell.flex_turbo_eta) {
     return cell.pro_flex_turbo_eta || cell.flex_turbo_eta;
   }
-  const ov = (document.getElementById('h3_steps') || {}).value || 'auto';
+  const ov = (opts.steps != null) ? String(opts.steps)
+    : ((document.getElementById('h3_steps') || {}).value || 'auto');
   if (ov === 'auto' || !/^\d+$/.test(ov)) {
-    if (h3V13On(cell, { fast: false, flex: false })) {
-      return _h3V13Eta(cell);
+    if (h3V13On(cell, { fast: false, flex: false, steps: ov, mode: opts.mode })) {
+      return _h3V13Eta(cell, opts);
     }
     // Owner ruling (2026-09-29): Best's own real fleet range, same idea as
     // Fast's above — never for i2v, which the server prices separately and
     // this fleet cell (mode "t2v") does not cover.
-    if (!_h3IsI2V() && cell.fleet_range) return cell.fleet_range.eta_range + proEstSuffix(cell.fleet_range);
-    return _h3BestEta(cell);
+    if (!_h3IsI2V(opts) && cell.fleet_range) return cell.fleet_range.eta_range + proEstSuffix(cell.fleet_range);
+    return _h3BestEta(cell, opts);
   }
-  return h3FmtEtaMin(h3CellEtaMin(cell, { fast: false }));
+  return h3FmtEtaMin(h3CellEtaMin(cell, Object.assign({}, opts, { fast: false, steps: ov })));
 }
 // Second line of each half of the switch.
 function h3SpeedSub(which) {
   const cell = h3CurrentCell();
   if (which === 'best') {
+    if (cell && cell.quality === 'high_720p') {
+      return T('engines.high_720p_runs_on_fast', 'High 720p runs on Fast');
+    }
     return _h3EtaPlain(h3CellEta(cell, { fast: false, flex: false })) || 'full steps';
   }
   if (which === 'flex') {
@@ -851,6 +875,9 @@ function h3SpeedSub(which) {
     if (!cell || cell.flex_min == null || !_h3V13Mode()) return T('engines.not_at_this_shape', 'not at this shape');
     return _h3EtaPlain(h3CellEta(cell, { fast: false, flex: true })) || '6 steps';
   }
+  if (cell && cell.quality === 'high_720p' && typeof _h3TriStepProOn === 'function' && _h3TriStepProOn(cell)) {
+    return _h3EtaPlain(h3CellEta(cell, { fast: true })) || T('engines.fast', 'Fast');
+  }
   const tri = h3TriStepState();
   if (!tri.supported) return T('engines.update_h3_runner', 'update H3 runner');
   if (!tri.downloaded) {
@@ -859,6 +886,9 @@ function h3SpeedSub(which) {
       return 'installing ' + (d.mb || 0) + ' / ' + (d.total_mb || 173) + ' MB';
     }
     return T('engines.install_180_mb', 'Install (180 MB)');
+  }
+  if (cell && cell.quality === 'high_720p') {
+    return _h3EtaPlain(h3CellEta(cell, { fast: true })) || T('engines.fast', 'Fast');
   }
   if (!cell || cell.tristep_min == null) return T('engines.best_only_here', 'Best only here');
   // h3CellEta adds Clean up sound / a reference when they ride on this render.
@@ -877,7 +907,9 @@ function _h3SyncSamplerTitles() {
   const pts = (cell && cell.steps) || 9;
   const fwd = Math.max(1, pts - 1);
   const best = document.querySelector('#h3SpeedGroup [data-h3-speed="best"]');
-  if (best) best.title = h3V13On(cell, { fast: false })
+  if (best) best.title = (cell && cell.quality === 'high_720p')
+    ? T('engines.high_720p_runs_on_fast', 'High 720p runs on Fast')
+    : h3V13On(cell, { fast: false })
     ? T('engines.best_on_high', 'Best on High: ') + (h3V13State().name || 'lightx2v v1.3') + ', ' + (h3V13State().forwards || 6)
       + T('engines.steps_per_window_takes_about', ' steps per window. Takes about half the time. Choose a Steps count to use the old Best sampler.')
     : "Best: this shape's full sampler — " + fwd + T('engines.steps_per_window', ' steps per window. ')
@@ -919,7 +951,8 @@ function renderH3Turbo() {
     // this cell has no Fast path at all (Native, the single-pass 10s), same
     // dashed/dimmed treatment so the chip itself says "not really available
     // here" instead of only a sub-label most people skim past.
-    const cellOnlyBest = tri.available && cell && cell.tristep_min == null;
+    const cellOnlyBest = tri.available && cell && cell.tristep_min == null
+      && cell.quality !== 'high_720p';
     fastBtn.classList.toggle('cell-only-best', cellOnlyBest);
     fastBtn.title = !tri.supported
       ? distText(T('engines.fast_needs_a_newer_h3', 'Fast needs a newer H3 runner — run "Update Hailuo H3 runner" in the Pinokio sidebar (weights stay).'),
@@ -987,6 +1020,19 @@ function renderH3Turbo() {
     if (speedDot) speedName.appendChild(speedDot);
   }
   _h3SyncSamplerTitles();
+  const bestBtn = document.querySelector('#h3SpeedGroup [data-h3-speed="best"]');
+  const cellOnlyFast = !!(cell && cell.quality === 'high_720p');
+  if (bestBtn) {
+    bestBtn.classList.toggle('cell-only-best', cellOnlyFast);
+    bestBtn.classList.toggle('cell-only-fast', cellOnlyFast);
+    bestBtn.disabled = cellOnlyFast;
+    if (cellOnlyFast) {
+      bestBtn.setAttribute('aria-disabled', 'true');
+      bestBtn.title = T('engines.high_720p_runs_on_fast', 'High 720p runs on Fast');
+    } else if (!flexPicked) {
+      bestBtn.removeAttribute('aria-disabled');
+    }
+  }
   _h3ApplySpeed();
   _h3RenderFlexNote();
   _h3FlexPickerSync();
@@ -1158,7 +1204,7 @@ function _h3RenderProProfileNote() {
     && qualities.includes(q)
     && lengths.includes(len)
     && modeOk
-    && h3SpeedPref() === 'fast'
+    && (q === 'high_720p' || h3SpeedPref() === 'fast')
     && notFlex
     && ramOk
     && proActive
@@ -1224,7 +1270,8 @@ function _h3ApplySpeed() {
     const cell = h3CurrentCell();
     const tri = h3TriStepState();
     const pref = h3SpeedPref();
-    const fastOn = h3TriStepOn(cell);
+    const fast720 = !!(cell && cell.quality === 'high_720p');
+    const fastOn = h3TriStepOn(cell) || fast720;
     const triIn = document.getElementById('h3_tristep');
     if (triIn) triIn.value = fastOn ? '1' : '0';
     const tbIn = document.getElementById('h3_turbo');
@@ -1253,10 +1300,11 @@ function _h3ApplySpeed() {
       // only run Best", which is exactly the case where the pill and the
       // note used to disagree.
       const bestOnly = pref === 'fast' && cell && cell.tristep_min == null;
-      note.textContent = bestOnly
+      const showBestOnly = bestOnly && !fast720;
+      note.textContent = showBestOnly
         ? cell.label + T('engines.renders_on_best_fast_is', ' renders on Best — Fast is not validated at this shape yet.')
         : '';
-      note.hidden = !bestOnly;
+      note.hidden = !showBestOnly;
     }
     const stIn = document.getElementById('h3_steps');
     const s = document.getElementById('steps');
@@ -1332,9 +1380,14 @@ function _h3SpeedRepriced() {
 // Set the speed ('fast' | 'best'). Remembered per browser.
 function setH3Speed(v) {
   const next = (v === 'best' || v === 'flex' || v === 'flex_turbo') ? v : 'fast';
+  const curCell = (typeof h3CurrentCell === 'function') ? h3CurrentCell() : null;
+  if (next === 'best' && curCell && curCell.quality === 'high_720p') {
+    _h3ApplySpeed();
+    _h3SpeedRepriced();
+    return;
+  }
   _h3SetSpeedPref(next);
   // Fast HD forces Fast server-side; choosing Best/Flex steps off Fast HD to High (or Standard) so the speed switch actually takes effect.
-  const curCell = (typeof h3CurrentCell === 'function') ? h3CurrentCell() : null;
   if (next !== 'fast' && curCell && curCell.fast_hd && typeof setH3Quality === 'function') {
     const targetQ = ((H3.qualities || []).find(q => q.key === 'high' && q.offered !== false) || { key: 'standard' }).key;
     setH3Quality(targetQ);
@@ -1392,7 +1445,16 @@ async function h3SpeedClick(which) {
     _h3SpeedRepriced();
     return;
   }
-  if (which !== 'fast') { setH3Speed('best'); return; }
+  if (which !== 'fast') {
+    const cell = h3CurrentCell();
+    if (cell && cell.quality === 'high_720p') {
+      if (typeof phosToast === 'function') phosToast(T('engines.high_720p_runs_on_fast', 'High 720p runs on Fast'), { kind: 'info' });
+      _h3ApplySpeed();
+      return;
+    }
+    setH3Speed('best');
+    return;
+  }
   const tri = h3TriStepState();
   if (tri.available) { setH3Speed('fast'); return; }
   const toast = (m, kind) => { if (typeof phosToast === 'function') phosToast(m, { kind }); };
@@ -1447,6 +1509,10 @@ document.querySelectorAll('#h3SpeedGroup [data-h3-speed]').forEach(b => {
       if (typeof phosToast === 'function') phosToast(H3_FLEX_SPEED_TIP, { kind: 'info' });
       return;
     }
+    if (b.classList.contains('cell-only-fast') || b.disabled) {
+      if (typeof phosToast === 'function') phosToast(T('engines.high_720p_runs_on_fast', 'High 720p runs on Fast'), { kind: 'info' });
+      return;
+    }
     h3SpeedClick(b.dataset.h3Speed);
   };
 });
@@ -1499,7 +1565,8 @@ function h3EstimateLine() {
     const v2aPer = win.fast_hd ? (_h3TriStepMin(win) || win.tristep_min || per) : per;
     return T('engines.add_sound_picture_kept', 'Add sound · picture kept · ≈ ') + fmt(v2aPer) + T('engines.per_5_s_of_clip', ' per 5 s of clip');
   }
-  const fast = h3TriStepOn(cell);
+  const fast720 = !!(cell.quality === 'high_720p');
+  const fast = h3TriStepOn(cell) || fast720;
   let m = h3CellEtaMin(cell);
   if (cell.fast_hd) {
     // Already includes its Upscale & Face Fix (h3CellEtaMin prices it whole).
@@ -1507,10 +1574,14 @@ function h3EstimateLine() {
       + cell.final_height + ' ≈ ' + h3FmtEtaMin(m).replace(/^~/, '').replace(/ · batch$/, '');
   }
   const flexLine = !fast && typeof h3FlexOn === 'function' && h3FlexOn(cell);
+  const flexTurboLine = !fast && !flexLine && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell);
   // References renders on its own sampler: the summary names it instead of a speed.
   const refsLine = typeof _h3RefsEtaMin === 'function' && _h3RefsEtaMin(cell) > 0;
   let txt = cell.quality_label + ' · ' + (refsLine ? T('engines.references', 'References')
-    : fast ? T('engines.fast', 'Fast') : (flexLine ? 'Pika H3 Flex' : T('engines.best', 'Best')));
+    : fast ? T('engines.fast', 'Fast')
+    : flexLine ? 'Pika H3 Flex'
+    : flexTurboLine ? T('engines.h3_flex_turbo', 'H3 Flex Turbo')
+    : T('engines.best', 'Best'));
   if (h3FaceFixOn()) {
     txt += T('engines.face_fix', ' + Face Fix');
     if (cell.facefix_min == null) return txt;
@@ -2638,14 +2709,18 @@ function renderTierAxes(engine) {
   const rawQualities = B.qualities || [];
   const _1080Unavail = (engine === 'ltx' && typeof proSpeed1080UnavailableReason === 'function')
     ? proSpeed1080UnavailableReason(globalThis.proSpeedStatus) : '';
+  const curQ = E.currentQuality();
+  const curL = E.currentLength();
+  const _1080Keep = (engine === 'ltx' && curQ === '1080p'
+    && typeof proSpeed1080LengthChangePending === 'function'
+    && proSpeed1080LengthChangePending(globalThis.proSpeedStatus));
   const qualities = (engine === 'ltx')
     ? rawQualities.filter(q => q && (q.key !== '1080p'
         || (typeof proSpeed1080Matched === 'function' && proSpeed1080Matched(globalThis.proSpeedStatus))
+        || _1080Keep
         || Boolean(_1080Unavail)))
     : rawQualities;
   const lengths = B.lengths || [];
-  const curQ = E.currentQuality();
-  const curL = E.currentLength();
 
   // Both strips used to be fixed column counts, which squeezed and then
   // CLIPPED: LTX ships five canvases (Quick · Balanced · Standard · High ·
@@ -2765,9 +2840,18 @@ function ltxCellFor(quality, length) {
   let cell = ((BOOT.ltx || {}).tiers || [])
     .find(t => t.quality === quality && t.length === length) || null;
   if (quality === '1080p') {
+    const st1080 = globalThis.proSpeedStatus;
+    const frameSt = (cell && cell.frames && typeof proSpeed1080FrameStatus === 'function')
+      ? proSpeed1080FrameStatus(st1080, cell.frames) : null;
+    if (frameSt && frameSt.admitted === false) {
+      const fReason = frameSt.unavailable_reason
+        || (typeof proSpeed1080UnavailableReason === 'function' ? proSpeed1080UnavailableReason(st1080) : '')
+        || T('engines.1080p_length_unavailable', 'This Mac does not have enough free memory for 1080p at this length right now. Pick a shorter clip or Standard (720p).');
+      return Object.assign({}, cell, { available: false, unavailable_reason: fReason, eta: '', eta_min: null });
+    }
     const unavail = (typeof proSpeed1080UnavailableReason === 'function')
-      ? proSpeed1080UnavailableReason(globalThis.proSpeedStatus) : '';
-    if (unavail) {
+      ? proSpeed1080UnavailableReason(st1080) : '';
+    if (unavail && !(frameSt && frameSt.admitted === true)) {
       const base = cell || {
         quality: '1080p', quality_label: '1080p', length: length || '5s',
         width: 1920, height: 1088, frames: 121,
@@ -2775,7 +2859,9 @@ function ltxCellFor(quality, length) {
       return Object.assign({}, base, { available: false, unavailable_reason: unavail, eta: '', eta_min: null });
     }
     if (cell && cell.offered !== false && cell.length !== '20s'
-        && typeof proSpeed1080Matched === 'function' && proSpeed1080Matched(globalThis.proSpeedStatus)) {
+        && ((frameSt && frameSt.admitted === true)
+            || (typeof proSpeed1080Matched === 'function' && proSpeed1080Matched(st1080))
+            || (typeof proSpeed1080LengthChangePending === 'function' && proSpeed1080LengthChangePending(st1080)))) {
       return Object.assign({}, cell, { available: true, unavailable_reason: '' });
     }
   }
@@ -2838,14 +2924,17 @@ function proEstTip(cell, engine) {
     return T('engines.pro_est_tip', 'With Pro speed-up: {label}', {label: fr.pro_est.label});
   } catch (e) { return ''; }
 }
-function ltxCellEta(cell) {
+function ltxCellEta(cell, opts) {
   if (!cell) return '';
+  opts = opts || {};
   if (cell.eta === 'custom') return 'custom';
   if (cell.quality === '1080p') {
     if (cell.pro_eta) return cell.pro_eta;
     const st = globalThis.proSpeedStatus || {};
     if (typeof proSpeed1080Matched !== 'function' || !proSpeed1080Matched(st)) return '';
-    const est = st.native_1080 && st.native_1080.estimate_for_this_mac;
+    const n1080 = st.native_1080;
+    const est = n1080 && n1080.estimate_for_this_mac;
+    if (n1080 && n1080.selection && Number(cell.frames) !== Number(n1080.selection.frames)) return '';
     return (est && est.pro_eta) ? est.pro_eta : '';
   }
   // Chips must not advertise the tuned wall clock while the Fast draft
@@ -2853,11 +2942,13 @@ function ltxCellEta(cell) {
   // fast_eta exists only on cells that can run the preset (server-stamped),
   // so HQ cells keep their own number untouched. Fast draft has no fleet
   // range of its own yet, so this branch keeps the point estimate.
-  if (cell.fast_eta && typeof schedPresetActive === 'function'
-      && schedPresetActive()) {
+  const draftActive = (opts.schedulePreset != null)
+    ? (String(opts.schedulePreset).toLowerCase() === 'fast')
+    : (typeof schedPresetActive === 'function' && schedPresetActive());
+  if (cell.fast_eta && draftActive) {
     // Pro Fast draft (settings.js proDraftRender): the server's own estimate for it on this Mac.
-    const _proDraftEta = (typeof _ltxProCellEstimate === 'function') ? _ltxProCellEstimate(cell, 'draft_eta') : cell.pro_draft_eta;
-    if (_proDraftEta && _ltxProDraftActive(cell)) {
+    const _proDraftEta = (typeof _ltxProCellEstimate === 'function') ? _ltxProCellEstimate(cell, 'draft_eta', opts) : cell.pro_draft_eta;
+    if (_proDraftEta && _ltxProDraftActive(cell, opts)) {
       return _proDraftEta + T('engines.pro_fast_draft', ' · Pro fast draft');
     }
     return cell.fast_eta + T('engines.fast_draft', ' · fast draft');
@@ -2870,8 +2961,8 @@ function ltxCellEta(cell) {
   // switched on, show the single measured Pro time (one number on screen, never
   // a Free/Pro pair). Without fleet data, VC-28's modelled band is next.
   // Keeping this comment block 5 lines preserves en.json line locations.
-  const _proSpeedEta = (typeof _ltxProCellEstimate === 'function') ? _ltxProCellEstimate(cell, 'speed_eta') : cell.pro_speed_eta;
-  if (_proSpeedEta && _ltxProSpeedActive(cell)) {
+  const _proSpeedEta = (typeof _ltxProCellEstimate === 'function') ? _ltxProCellEstimate(cell, 'speed_eta', opts) : cell.pro_speed_eta;
+  if (_proSpeedEta && _ltxProSpeedActive(cell, opts)) {
     return _proSpeedEta + tail;
   }
   const fr = cell.fleet_range;
@@ -2962,6 +3053,7 @@ function _ltxApplyShape(qKey, lKey) {
     const reason = cell.unavailable_reason || '';
     if (note && reason && note.dataset.packNote !== '1') {
       note.textContent = reason;
+      if (qKey === '1080p' && note.dataset) note.dataset.ltx1080Note = '1';
       note.hidden = false;
     }
     renderTierAxes('ltx');
@@ -2973,10 +3065,12 @@ function _ltxApplyShape(qKey, lKey) {
   // since long before this table existed, and a second writer here would be a
   // second definition of "what will render". So we hand it the key and let it
   // do its job; it calls back into renderTierAxes('ltx') when it is done.
+  const prevQ = (document.getElementById('quality') || {}).value || '';
+  const keep1080LengthPending = (prevQ === '1080p' && cell.quality === '1080p');
   setv('ltx_length', cell.length);
   setv('duration', cell.seconds);
   setv('frames', cell.frames);
-  if (typeof setQuality === 'function') setQuality(cell.quality);
+  if (typeof setQuality === 'function') setQuality(cell.quality, keep1080LengthPending ? { keep1080LengthPending: true } : undefined);
   else renderTierAxes('ltx');
 }
 
@@ -3585,35 +3679,49 @@ function _cellAdmitsProSpeedup(cell, engine) {
     return false;
   } catch (e) { return false; }
 }
-function _h3ProHighI2VOn(cell) {
-  if (!cell || !_h3IsI2V()) return false;
+function _h3ProHighI2VOn(cell, opts) {
+  if (!cell || !_h3IsI2V(opts)) return false;
   if (cell.pro_best_min_i2v == null) return false;
   if (!document.documentElement.dataset.pro) return false;
   return (typeof isMacApp === 'function' && isMacApp()) || !!(typeof BOOT === 'object' && BOOT && BOOT.ui_preview);
 }
-function _h3V13Min(cell) {
+function _h3V13Min(cell, opts) {
   if (!cell || cell.v13_min == null) return null;
-  if (_h3ProHighI2VOn(cell)) return cell.pro_best_min_i2v ?? cell.v13_min_i2v_pro;
-  return (_h3IsI2V() && cell.v13_min_i2v != null) ? cell.v13_min_i2v : cell.v13_min;
+  if (_h3ProHighI2VOn(cell, opts)) return cell.pro_best_min_i2v ?? cell.v13_min_i2v_pro;
+  return (_h3IsI2V(opts) && cell.v13_min_i2v != null) ? cell.v13_min_i2v : cell.v13_min;
 }
-function _h3V13Eta(cell) {
+function _h3V13Eta(cell, opts) {
   if (!cell || cell.v13_min == null) return '';
-  if (_h3ProHighI2VOn(cell) && (cell.pro_best_eta_i2v || cell.v13_eta_i2v_pro)) return cell.pro_best_eta_i2v || cell.v13_eta_i2v_pro;
-  if (_h3IsI2V()) return cell.v13_eta_i2v || cell.v13_eta;
+  if (_h3ProHighI2VOn(cell, opts) && (cell.pro_best_eta_i2v || cell.v13_eta_i2v_pro)) return cell.pro_best_eta_i2v || cell.v13_eta_i2v_pro;
+  if (_h3IsI2V(opts)) return cell.v13_eta_i2v || cell.v13_eta;
   return cell.fleet_range_v13 ? cell.fleet_range_v13.eta_range : cell.v13_eta;
 }
-function _h3BestEta(cell) {
+function _h3BestEta(cell, opts) {
   if (!cell) return '';
-  if (_h3IsI2V()) return cell.eta_i2v || cell.eta;
+  if (_h3IsI2V(opts)) return cell.eta_i2v || cell.eta;
   if (cell.fleet_range) return cell.fleet_range.eta_range + proEstSuffix(cell.fleet_range);
   return cell.eta;
 }
-function _ltxProCellEstimate(cell, kind) {
+function _ltxProCellEstimate(cell, kind, opts) {
   if (!cell) return null;
   const st = globalThis.proSpeedStatus || {};
   if (cell.quality === 'standard' && st.standard_720) {
-    if (typeof proSpeedStd720Matched !== 'function' || !proSpeedStd720Matched(st)) return null;
     const s720 = st.standard_720;
+    // Server-stamped per-Mac Pro estimates cover all offered Standard lengths (3s/5s/7s/10s)
+    // whenever Standard 720p is admitted on this Mac, even while another quality/length is picked
+    // or when the Pro pack has no exact hardware-matched estimate_for_this_mac entry.
+    const hasServerProEta = (cell.pro_eta != null || cell.pro_eta_min != null);
+    const stdChipOk = (s720.offered && s720.admitted === true) || s720.chip_admitted === true;
+    if (hasServerProEta && stdChipOk) {
+      const fOk = !Array.isArray(s720.frames) || !s720.frames.length || s720.frames.includes(Number(cell.frames));
+      if (fOk) {
+        if (kind === 'speed_eta' && cell.pro_eta) return cell.pro_eta;
+        if (kind === 'speed_min' && cell.pro_eta_min != null) return cell.pro_eta_min;
+        if (kind === 'draft_eta' && cell.pro_draft_eta) return cell.pro_draft_eta;
+        if (kind === 'draft_min' && cell.pro_draft_eta_min != null) return cell.pro_draft_eta_min;
+      }
+    }
+    if (typeof proSpeedStd720Matched !== 'function' || !proSpeedStd720Matched(st)) return null;
     if (!s720.selection || Number(cell.frames) !== Number(s720.selection.frames)) return null;
     if (kind === 'speed_eta' && cell.pro_eta) return cell.pro_eta;
     if (kind === 'speed_min' && cell.pro_eta_min != null) return cell.pro_eta_min;
@@ -3633,41 +3741,63 @@ function _ltxProCellEstimate(cell, kind) {
   if (kind === 'draft_min') return cell.pro_draft_eta_min ?? cell.pro_draft_min ?? null;
   return null;
 }
-function _ltxProRecipeEligible(cell) {
+function _ltxProRecipeEligible(cell, opts) {
   try {
+    opts = opts || {};
     if (!document.documentElement.dataset.pro) return false;
     const st = globalThis.proSpeedStatus || {};
     if (!st.offered || !st.ready) return false;
     if (st.contract_state && st.contract_state !== 'ok') return false;
     if (st.contract_ok === false || st.contract_ok === null) return false;
-    const mode = ((document.getElementById('mode') || {}).value || 't2v').toLowerCase();
+    const mode = (opts.mode != null ? String(opts.mode) : ((document.getElementById('mode') || {}).value || 't2v')).toLowerCase();
     if (mode !== 't2v' && mode !== 'i2v' && mode !== 'i2v_clean_audio') return false;
-    if (((document.getElementById('character') || {}).value || '').trim()) return false;
-    const hdrEl = document.getElementById('hdr');
-    if (hdrEl && (hdrEl.checked || String(hdrEl.value || '').toLowerCase() === '1')) return false;
-    if (typeof _activeLoras !== 'undefined' && Array.isArray(_activeLoras) && _activeLoras.length) return false;
-    const longMode = ((document.getElementById('long_mode') || {}).value || 'native').toLowerCase();
+    if (opts.hasCharacter != null) {
+      if (opts.hasCharacter) return false;
+    } else if (((document.getElementById('character') || {}).value || '').trim()) return false;
+    if (opts.hasHdr != null) {
+      if (opts.hasHdr) return false;
+    } else {
+      const hdrEl = document.getElementById('hdr');
+      if (hdrEl && (hdrEl.checked || String(hdrEl.value || '').toLowerCase() === '1')) return false;
+    }
+    if (opts.hasLoras != null) {
+      if (opts.hasLoras) return false;
+    } else if (typeof _activeLoras !== 'undefined' && Array.isArray(_activeLoras) && _activeLoras.length) return false;
+    const longMode = (opts.longMode != null ? String(opts.longMode) : ((document.getElementById('long_mode') || {}).value || 'native')).toLowerCase();
     if (cell && cell.quality === '1080p' && longMode && longMode !== 'native') return false;
     if (cell && cell.quality === 'standard' && st.standard_720) {
-      const _cw = Number(cell.width || 0), _ch = Number(cell.height || 0);
+      let _cw = Number(cell.width || 0), _ch = Number(cell.height || 0);
+      if (opts.aspect && typeof _aspectDims === 'function') {
+        const d = _aspectDims(opts.aspect, 'standard');
+        if (d && d.w && d.h) { _cw = Number(d.w); _ch = Number(d.h); }
+      }
       const _compactStd = _cw > 0 && _ch > 0 && (_cw * _ch <= 1024 * 576) && Math.max(_cw, _ch) <= 1024;
       if (!_compactStd) {
-        if (typeof proSpeedStd720Matched !== 'function' || !proSpeedStd720Matched(st)) return false;
         const s720 = st.standard_720;
-        if (!s720.estimate_for_this_mac || !s720.selection) return false;
-        if (Number(cell.frames) !== Number(s720.selection.frames)) return false;
+        const hasServerProEta = (cell.pro_eta != null || cell.pro_eta_min != null);
+        const stdChipOk = (s720.offered && s720.admitted === true) || s720.chip_admitted === true;
+        if (hasServerProEta) {
+          if (!stdChipOk) return false;
+          if (Array.isArray(s720.frames) && s720.frames.length && !s720.frames.includes(Number(cell.frames))) return false;
+        } else {
+          if (typeof proSpeedStd720Matched !== 'function' || !proSpeedStd720Matched(st)) return false;
+          if (!s720.estimate_for_this_mac || !s720.selection) return false;
+          if (Number(cell.frames) !== Number(s720.selection.frames)) return false;
+        }
       }
     }
     return true;
   } catch (e) { return false; }
 }
-function _ltxProDraftActive(cell) {
-  return _ltxProRecipeEligible(cell);
+function _ltxProDraftActive(cell, opts) {
+  return _ltxProRecipeEligible(cell, opts);
 }
-function _ltxProSpeedActive(cell) {
-  if (!_ltxProRecipeEligible(cell)) return false;
+function _ltxProSpeedActive(cell, opts) {
+  if (!_ltxProRecipeEligible(cell, opts)) return false;
   try {
-    const choice = ((document.getElementById('pro_speedup_choice') || {}).value || 'on').toLowerCase();
+    const choice = (opts && opts.proSpeedupChoice != null)
+      ? String(opts.proSpeedupChoice).toLowerCase()
+      : ((document.getElementById('pro_speedup_choice') || {}).value || 'on').toLowerCase();
     return !(choice === 'off' || choice === '0' || choice === 'false');
   } catch (e) { return true; }
 }
@@ -3677,7 +3807,9 @@ function ltxCellEtaMin(cell) {
     if (cell.pro_eta_min != null) return Number(cell.pro_eta_min) || 0;
     const st = globalThis.proSpeedStatus || {};
     if (typeof proSpeed1080Matched !== 'function' || !proSpeed1080Matched(st)) return 0;
-    const est = st.native_1080 && st.native_1080.estimate_for_this_mac;
+    const n1080 = st.native_1080;
+    const est = n1080 && n1080.estimate_for_this_mac;
+    if (n1080 && n1080.selection && Number(cell.frames) !== Number(n1080.selection.frames)) return 0;
     return (est && est.pro_min != null) ? (Number(est.pro_min) || 0) : 0;
   }
   if (cell.fast_min != null && typeof schedPresetActive === 'function' && schedPresetActive()) {
@@ -3704,7 +3836,7 @@ Object.assign(globalThis, {
   renderH3Turbo, setH3Turbo, syncModeStripToEngine, modeChipEngineClick, renderEngineSwitch, h3FlexSubmitBlock,
   setH3Speed, h3SpeedOfParams, h3FlexOn, h3FlexState, h3FlexTurboOn, h3FlexTurboState,
   h3FlexTurboPickerEntry, h3FlexTurboPickerStatus, h3FlexTurboPickerClick, h3EstimateLine, setH3TriStep, h3TriStepOn, h3TriStepState,
-  setH3CleanSound, h3CleanSoundOn, h3CleanSoundPref,
+  setH3CleanSound, h3CleanSoundOn, h3CleanSoundPref, h3RevoiceState,
   h3JobSpeedLabel, h3JobShapeLabel, ltxCellEtaBasis, h3CellEtaBasis,
   // Published for the Shot setup summary (characters.js): a closed section has
   // to price the shape it is hiding, and it must do it with the SAME numbers
