@@ -427,10 +427,11 @@ def post_train_delete(h, path, qs, ctype) -> None:
 
 
 # ====== Train Character — install missing model on demand.
-# Today only `ltx_dev_transformer` is downloadable here; future keys
-# can be added by extending _train_install_dev_transformer / the
-# preflight list. Returns 202 (Accepted) — caller polls /status's
-# `download` block for progress (existing infra).
+# Returns 202 (Accepted) — caller polls /status's `download` block for
+# progress (existing infra). Three keys are valid today:
+#   ltx23_base         — LTX-2.3 Q4 base pack (routes to the `q4` repo)
+#   gemma_text_encoder — Gemma 3 12B text encoder (routes to the `gemma` repo)
+#   ltx_dev_transformer — full-precision dev transformer for training
 @post("/train/install")
 def post_train_install(h, path, qs, ctype) -> None:
     _rb = h._read_form_body()
@@ -438,27 +439,29 @@ def post_train_install(h, path, qs, ctype) -> None:
         return
     body, form = _rb
     key = (form.get("key", [""])[0] or "").strip()
-    # The 2.3 base pack goes through the ORDINARY download lane — the
-    # same singleton, the same progress tail, the same Resume and the
-    # same deep-verify every other pack uses. A second downloader for
-    # the trainer's benefit is exactly the improvisation this campaign
-    # removes.
-    if key == "ltx23_base":
-        repo = next((r for r in P._repos() if r.get("key") == "q4"), None)
+    # The 2.3 base pack and the Gemma text encoder go through the ORDINARY
+    # download lane — the same singleton, the same progress tail, the same
+    # Resume and the same deep-verify every other pack uses. A second
+    # downloader for the trainer's benefit is exactly the improvisation this
+    # campaign removes.
+    if key in ("ltx23_base", "gemma_text_encoder"):
+        repo_key = "q4" if key == "ltx23_base" else "gemma"
+        repo = next((r for r in P._repos() if r.get("key") == repo_key), None)
         if not repo:
-            h._json({"error": "LTX-2.3 is not a registered pack"}, 400); return
+            label = "LTX-2.3" if key == "ltx23_base" else "Gemma text encoder"
+            h._json({"error": f"{label} is not a registered pack"}, 400); return
         with P.DOWNLOAD_LOCK:
             if P.DOWNLOAD["active"]:
                 h._json({"error": f"another download is in progress: "
                                      f"{P.DOWNLOAD['repo_id']}. Wait for it to "
                                      f"finish (or click Cancel)."}, 409); return
             P.DOWNLOAD["active"] = True
-            P.DOWNLOAD["key"] = "q4"
+            P.DOWNLOAD["key"] = repo_key
             P.DOWNLOAD["repo_id"] = repo["repo_id"]
             P.DOWNLOAD["started_ts"] = P.time.time()
             P.DOWNLOAD["last_line"] = "starting…"
         P.threading.Thread(target=P._download_thread, args=(repo,), daemon=True).start()
-        h._json({"ok": True, "key": "q4", "repo_id": repo["repo_id"]}, 202)
+        h._json({"ok": True, "key": repo_key, "repo_id": repo["repo_id"]}, 202)
         return
     if key != "ltx_dev_transformer":
         h._json({"error": f"unknown install key {key!r}"}, 400); return

@@ -29,8 +29,8 @@ result() { echo "@@result h3 $1"; }
 # h3_checkout.sh owns the commit; this must be re-measured with every pin move
 # (test_h3_app_runner.py fails when the two disagree).
 H3_ARCHIVE_FOR="b14a15385006c3449d78e1c94bb29fce0207918b"
-H3_ARCHIVE_SHA256="e48717e15a16f8362a185f0c3847eaffcce48606a72020e69dbc7dc02c23f774"
-H3_ARCHIVE_BYTES=428817
+H3_ARCHIVE_SHA256="4c15bd361464dc086ffa4fb7aa124390eedf83770ed450c10a41b167765fc292"
+H3_ARCHIVE_BYTES=431287
 H3_ARCHIVE_URL="https://codeload.github.com/mrbizarro/minimax-h3-mlx/tar.gz/$H3_ARCHIVE_FOR"
 # GitHub first (owner, 17 Nov 2026): OUR archive, uploaded as an asset of the "engine-archives"
 # release; our own server is the backup. codeload's tarball has different bytes and never passes;
