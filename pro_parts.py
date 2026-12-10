@@ -770,6 +770,11 @@ def _bring_up(P) -> None:
             _state["state_root"] = str(root())
         return
     P.pro_remote = mod
+    try:
+        from panel import remote_analytics
+        remote_analytics.install(P, mod)
+    except Exception:                                               # noqa: BLE001
+        pass
     mod.boot(P)
 
 

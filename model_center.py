@@ -20,6 +20,7 @@ FEATURES = {
     'ph3image': ('P-H3-Image', '/image/ph3image/install'),
     'h3restyle': ('H3 Restyle', '/image/h3restyle/install'),
     'ming': ('Ming-Image 0.2 Design', '/image/ming/install'),
+    'ideogram46': ('Ideogram 4.6 Dev', '/image/ideogram46/install'),
 }
 
 
@@ -29,7 +30,7 @@ def feature_paths(p, key):
         components = p.json.loads((p.ROOT / 'install_components.json').read_text())['components']
         return [Path(p._h3_refs_models_root() or p.H3_MODELS) / f for k in ('h3_refs_source', 'h3_refs_q8', 'h3_refs_adapter')
                 for f in components[k]['files']]
-    if key in ('ph3image', 'h3restyle', 'ming'):
+    if key in ('ph3image', 'h3restyle', 'ming', 'ideogram46'):
         return [Path(paths['dir'])]
     if key == 'h3_turbo':
         return [Path(paths['dir']) / row[0] for row in p.H3_TURBO_LORA_CANDIDATES]

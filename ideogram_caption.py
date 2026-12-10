@@ -381,6 +381,59 @@ def validate_caption(cap: Any) -> list[str]:
     if not isinstance(cap, dict):
         out.append("root must be an object")
         return out
+    if "instruction_caption" in cap:
+        for k in cap:
+            if k != "instruction_caption":
+                out.append("root: unknown key " + str(k))
+        ic = cap["instruction_caption"]
+        if not isinstance(ic, dict):
+            out.append("instruction_caption must be an object")
+            return out
+        ic_order = (
+            "high_level_instruction",
+            "content_change_instructions",
+            "content_that_stay_the_same",
+            "style_change_instructions",
+            "style_that_stay_the_same",
+        )
+        for req in ic_order:
+            if req not in ic:
+                out.append("instruction_caption: missing " + req)
+        present = [k for k in ic if k in ic_order]
+        want = [k for k in ic_order if k in ic]
+        if present != want:
+            out.append("instruction_caption: key order " + ",".join(present) + " != " + ",".join(want))
+        for k in ic:
+            if k not in ic_order:
+                out.append("instruction_caption: unknown key " + str(k))
+        if "high_level_instruction" in ic and not is_str(ic["high_level_instruction"]):
+            out.append("instruction_caption.high_level_instruction must be a string")
+        for key in ic_order[1:]:
+            if key not in ic:
+                continue
+            entries = ic[key]
+            if not isinstance(entries, list):
+                out.append("instruction_caption." + key + " must be a list")
+                continue
+            for i, entry in enumerate(entries):
+                p = f"instruction_caption.{key}[{i}]"
+                if not isinstance(entry, dict):
+                    out.append(p + " must be an object")
+                    continue
+                e_order = ("type", "desc")
+                for req in e_order:
+                    if req not in entry:
+                        out.append(p + ": missing " + req)
+                    elif not is_str(entry[req]):
+                        out.append(p + "." + req + " must be a string")
+                ep = [k for k in entry if k in e_order]
+                ew = [k for k in e_order if k in entry]
+                if ep != ew:
+                    out.append(p + ": key order")
+                for k in entry:
+                    if k not in e_order:
+                        out.append(p + ": unknown key " + str(k))
+        return out
     root_known = ("high_level_description", "style_description", "compositional_deconstruction")
     for k in cap:
         if k not in root_known:

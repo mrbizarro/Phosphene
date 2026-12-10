@@ -121,6 +121,16 @@ LICENCES: dict[str, dict] = {
         "non_commercial": True,
         "covers": "the Ideogram 4 image engine",
     },
+    "ideogram46": {
+        "model": "Ideogram 4.6 Dev",
+        "licence": "Ideogram Non-Commercial Model Agreement",
+        "licensor": "Ideogram, Inc.",
+        "version": "2026-12-09",
+        "url": "https://github.com/ideogram-oss/ideogram4.6/blob/main/model_licenses/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL",
+        "aup_url": "https://ideogram.ai/legal/usage-policy",
+        "non_commercial": False,
+        "covers": "Ideogram 4.6 Dev and its local Magic Prompt weights",
+    },
     "yue2": {
         "model": "YuE2 (Music Studio)",
         "licence": "CC BY-NC 4.0 plus the YuE2 individual-creator permission",
@@ -202,6 +212,29 @@ COPY: dict = {'modal_title': 'Model licence',
                'badge': 'Non-commercial use only',
                'accept_label': 'I have read and accept the Ideogram Non-Commercial '
                                'Model Agreement for non-commercial use only.'},
+ 'ideogram46': {'title': 'Ideogram 4.6 Dev licence',
+                'summary': 'You agree to the Ideogram Non-Commercial Model Agreement '
+                           '(Dec 9, 2026): free for non-commercial use, and for '
+                           'commercial use only while your combined annual revenue '
+                           'is under USD 1M.',
+                'terms': ['Free for non-commercial use; commercial use is allowed only '
+                          'while your combined annual gross revenue (with affiliates) '
+                          'is under USD 1,000,000.',
+                          'Never offer the model as a hosted API or model service, '
+                          'charge for access to the weights, or imply endorsement by '
+                          'Ideogram.',
+                          "Follow Ideogram's Acceptable Use Policy: no military, "
+                          'surveillance, biometric, unlawful, infringing, or high-risk '
+                          'automated-decision uses.',
+                          'Review outputs before sharing, disclose AI generation where '
+                          'required by law, and do not bypass safety or watermarking '
+                          'measures.',
+                          'Do not use outputs to train, fine-tune, or distill models '
+                          'that compete with Ideogram.'],
+                'badge': 'Non-commercial / under USD 1M revenue',
+                'accept_label': 'I have read and accept the Ideogram Non-Commercial '
+                                'Model Agreement (Dec 9, 2026) and its Acceptable Use '
+                                'Policy.'},
  'yue2': {'title': 'YuE2 model licence',
           'summary': "Music Studio's YuE2 weights and helper models are CC BY-NC 4.0. "
                      'YuE2 adds a permission for individual creators to make and '
@@ -424,6 +457,8 @@ def licence_for_image_cfg(cfg) -> str | None:
         return "h3"      # Restyle runs the H3 model itself (5.0.27 review): the H3 screen, on render as on install
     if cfg is not None and getattr(cfg, "kind", "") == "h3image":
         return "minimax-h3-image"   # its own licence (1 M USD limit, own AUP): its own screen
+    if cfg is not None and getattr(cfg, "kind", "") == "ideogram46":
+        return "ideogram46"
     if cfg is None or getattr(cfg, "kind", "") != "mflux":
         return None
     family = str(getattr(cfg, "mflux_family", "") or "").lower()
@@ -456,6 +491,8 @@ def licence_for_job(params: dict, image_cfg_for=None) -> str | None:
         override = str(p.get("engine_override") or "auto").strip().lower()
         if override == "ideogram4_inline":
             return "ideogram4"
+        if override.startswith("ideogram46"):
+            return "ideogram46"
         if image_cfg_for is not None:
             try:
                 return licence_for_image_cfg(image_cfg_for(override, p))

@@ -10,6 +10,7 @@ The Images tab makes stills. Pick the model first: **Model**, at the top of the 
 | **FLUX 3 Klein** | sharper pictures from words or references | Q8, Q6, Q4, each at Standard or Base Quality |
 | **Reference Edit** | changing a picture you give it: a background, an outfit, several references combined | Fast (4 steps, about 1:20), Standard (8 steps, about 2:05, no LoRA), Quality (40 steps, about 3:50, for final renders) |
 | **Ideogram 4** | text in the image, placed where you want it, with an optional reference | one |
+| **Ideogram 4.6 Dev** | pictures from words with clean, exact text, edits that keep the rest of the picture, up to 4 pictures combined, the Canvas; Free | Standard (1 MP), High (2 MP), 4K (up to 16 MP) |
 | **P-H3-Image** | big photographs, film frames and posters from text, words spelled right; about 2.5 min at 4 MP | Draft, Standard, High |
 | **MiniMax-H3-Image** | detailed pictures from a long, descriptive prompt, 4 to 16 megapixels, and edits of your pictures; preview | Draft (4 MP), Standard (8 MP), High (16 MP) |
 | **Ming-Image 0.2 Design** | web UI layouts, posters, sharp typography, picture editing and transparent RGBA PNGs; MIT licence; preview | Standard (1 MP), High (4 MP) |
@@ -133,3 +134,25 @@ Choose **Ming-Image 0.2 Design** under **Model**, then a size in **Version**:
 **First use.** Click the download chip next to **Version** (*download ~34 GB*). Phosphene fetches the 18 pinned MLX files plus the vision encoder and VAE encoder slices (verified by SHA-256) directly from Hugging Face (or the China mirror when Hugging Face is unreachable), keeping about 33.9 GB on disk.
 
 *Ming-Image-0.2-Design by inclusionAI (Ant Group), MLX weight conversion by amarck (MIT License; vision tower, connector and VAE derived from Qwen2.5-ViT, Qwen2-1.5B and Qwen-Image VAE, Apache-2.0). Downloaded directly from Hugging Face at pinned revisions, never re-hosted.*
+
+## Making and editing pictures with Ideogram 4.6 {#ideogram46}
+
+Ideogram 4.6 Dev is Ideogram's open-weight model for making and editing pictures, new in 5.2.4 and Free for everyone. It makes pictures from words with clean, exact text on posters, labels and signs, edits your photos while keeping the rest of the picture the same, and combines up to 4 pictures. Any shape works, from very tall (1:6) to very wide (6:1), up to 4K.
+
+- **First use.** Choose **Ideogram 4.6 Dev** under **Model** and click **Download Ideogram 4.6** (or the download chip next to **Version**). Accept the Ideogram Non-Commercial Model Agreement once. Phosphene checks that about 16 GB is free on the disk, then downloads about 15.4 GB once from Hugging Face at a pinned version and checks every file. You do not need a Hugging Face account, and a stopped download picks up where it left off. Then type a prompt, or click **Try an example**, and press **Generate**.
+- **Magic Prompt.** Write what you want in plain words. Magic Prompt is on by default: it turns a short idea into a fuller prompt, on your Mac. Click **Preview & edit prompt** to read and change it before the render, or untick it. To put words in an exact place, click **Advanced: place text exactly** and draw boxes on the frame.
+- **Quick draft.** Tick **Quick draft** for faster tries (8 steps instead of 12): about 57 seconds instead of about 1 min 24 s at Standard on an M4 Max with 64 GB. Leave it off for the final picture.
+- **Edit a picture.** Drop 1 to 4 pictures into the picture slots, or click **Edit this picture** on a finished picture, and call them picture 1, picture 2 and so on in the prompt: say what to take from each one, a face, clothes or a place. **Keep the rest of picture 1 exactly the same** is on by default for edits, so only the part you ask for changes, round after round. **Edit chain history** takes you back to any earlier round. You can crop any picture before you use it, in the slots and on the Canvas.
+- **The Canvas.** Drag pictures and words onto a frame, arrange them, then press **Generate** to make one finished picture.
+
+| Size | Example sizes | Time on an M4 Max, 64 GB | Smallest Mac the app allows |
+|---|---|---|---|
+| **Standard** (1 MP, the default) | 1024×1024, 1344×768 | about 1 min 24 s (Quick draft about 57 s) | 16 GB |
+| **High** (2 MP) | 1536×1536, 1920×1088 | about 3 min 33 s (Quick draft about 2 min 22 s) | 16 GB |
+| **4K** (up to 16 MP) | 3840×2160 | about 21 min 30 s (Quick draft about 14 min) | 24 GB |
+
+On the same Mac, an edit with one picture takes about 2 minutes and an edit with four pictures about 4 minutes; Magic Prompt adds about 11 to 20 seconds. The app allows Standard and High from 16 GB and 4K from 24 GB, but these sizes have not yet been confirmed on a real 16 GB or 24 GB Mac. Magic Prompt that reads your pictures (in edits and on the Canvas) needs 24 GB or more; on smaller Macs, edits and the Canvas still run, with Magic Prompt off. Standard is always the default; Phosphene never starts at 4K.
+
+**Free for everyone.** Ideogram 4.6 Dev and all of its speed-ups are Free in Phosphene. The model itself comes under the Ideogram Non-Commercial Model Agreement (9 Dec 2026): free for non-commercial use, and for commercial use while your combined yearly revenue is under US$1,000,000. It may not be offered as a hosted service.
+
+*Ideogram 4.6 is provided under and subject to the Ideogram Non-Commercial Model Agreement available at https://github.com/ideogram-oss/ideogram4.6/blob/main/model_licenses/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL. All rights reserved. Copyright © Ideogram, Inc. Downloaded directly from Hugging Face at pinned revisions, never re-hosted.*

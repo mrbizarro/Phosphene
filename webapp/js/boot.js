@@ -1199,6 +1199,7 @@ function setMode(mode) {
     if (typeof renderLorasList === 'function') renderLorasList();
     // Wire ref drop-zones once + refresh library on every entry
     if (typeof imgStudioWireRefSlots === 'function') imgStudioWireRefSlots();
+    if (typeof i46cInit === 'function') i46cInit();
     if (typeof imgStudioRefreshLibrary === 'function') imgStudioRefreshLibrary();
     // Pull engine cache state + recent-uploads strip + estimate so the
     // composer is fully populated before the user reads it. These are

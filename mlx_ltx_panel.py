@@ -6385,6 +6385,62 @@ def other_image_model_refusal(cfg, p: dict) -> dict | None:
                 return {"error": "Ultra needs a Mac with 24 GB or more for now.",
                         "code": "image_ram"}
         return h3image_small_edit_refusal(cfg, p)
+    if getattr(cfg, "kind", "") == "ideogram46":
+        st = ideogram46_status()
+        if not st.get("supported"):
+            return {
+                "error": "Ideogram 4.6 Dev needs the Phosphene MLX runtime. Finish setup first.",
+                "code": "engine_missing",
+                "what": "image_model",
+                "model": "ideogram46",
+            }
+        if not st.get("downloaded"):
+            dl_gb = float(st.get("download_gb") or IDEOGRAM46_DOWNLOAD_GB)
+            downloading = bool(st.get("installing"))
+            partial = bool(st.get("partial"))
+            if downloading:
+                pct = st.get("download", {}).get("percent")
+                pct_txt = f" ({pct:.0f}%)" if isinstance(pct, (int, float)) and pct > 0 else ""
+                err = f"Ideogram 4.6 Dev is still downloading (~{dl_gb:.1f} GB){pct_txt}. Try again when it finishes."
+            elif partial:
+                done_gb = float(st.get("partial_gb") or 0.0)
+                err = (f"Ideogram 4.6 Dev download is incomplete ({done_gb:.1f} of ~{dl_gb:.1f} GB). "
+                       f"Resume it via POST /image/ideogram46/install or click Resume in Images.")
+            else:
+                err = (f"Ideogram 4.6 Dev weights are not downloaded yet (~{dl_gb:.1f} GB, free, one-time). "
+                       f"Accept the licence and install via POST /image/ideogram46/install, or click Download in Images.")
+            return {
+                "error": err,
+                "code": "pack_missing",
+                "what": "image_model",
+                "model": "ideogram46",
+                "name": IDEOGRAM46_NAME,
+                "bytes": int(st.get("total_bytes") or IDEOGRAM46_TOTAL_BYTES),
+                "size": f"{dl_gb:.1f} GB",
+                "downloading": downloading,
+                "partial": partial,
+                "action": {
+                    "label": f"{'Resume' if partial else 'Download'} (~{dl_gb:.1f} GB)",
+                    "open": "models",
+                    "api": "POST /image/ideogram46/install",
+                    "licence_key": IDEOGRAM46_LICENCE_KEY,
+                },
+            }
+        tier = str(getattr(cfg, "ideogram46_tier", "standard") or "standard").lower()
+        min_ram = int(IDEOGRAM46_MIN_RAM_GB.get(tier, 16))
+        host_ram = float(SYSTEM_RAM_GB or 0)
+        if host_ram > 0 and host_ram < min_ram:
+            need = ideogram46_need_gb(tier)
+            return {
+                "error": (f"{IDEOGRAM46_NAME} 4K measured {need:.1f} GB peak memory (tight below the 4 GB spare bar "
+                          f"on {int(round(host_ram))} GB) and needs a {min_ram} GB Mac (this Mac has {int(round(host_ram))} GB). "
+                          f"Use Standard (1 MP) or High (2 MP) instead."),
+                "code": "image_ram",
+                "model": "ideogram46",
+                "tier": tier,
+                "mac_gb_needed": min_ram,
+            }
+        return None
     if getattr(cfg, "kind", "") not in ("mflux", "flux3"):
         return None
     if str(p.get("download_ok") or "").strip().lower() in ("1", "true", "yes"):
@@ -22816,6 +22872,646 @@ def _ming_install(push_log, fetch_fn=None) -> dict:
             "download_gb": MING_DOWNLOAD_GB}
 
 
+# ---- Ideogram 4.6 Dev (Free, non-commercial / <$1M commercial) ----------------
+from scripts.ideogram46 import pins as _i46_pins, fetch as _i46_fetch
+
+IDEOGRAM46_DIRNAME = "ideogram-4-6-dev"
+IDEOGRAM46_SOURCE = os.environ.get("PHOSPHENE_IDEOGRAM46_SOURCE", _i46_pins.DEFAULT_SOURCE).strip().lower() or _i46_pins.DEFAULT_SOURCE
+if IDEOGRAM46_SOURCE not in _i46_pins.SOURCES:
+    IDEOGRAM46_SOURCE = _i46_pins.DEFAULT_SOURCE
+IDEOGRAM46_REPO = str(_i46_pins.SOURCES[IDEOGRAM46_SOURCE]["repo"])
+IDEOGRAM46_REVISION = str(_i46_pins.SOURCES[IDEOGRAM46_SOURCE]["revision"])
+IDEOGRAM46_OFFICIAL_BF16_REPO = _i46_pins.OFFICIAL_BF16_REPO
+IDEOGRAM46_OFFICIAL_FP8_REPO = _i46_pins.OFFICIAL_FP8_REPO
+IDEOGRAM46_COMMUNITY_MLX4_REPO = _i46_pins.COMMUNITY_MLX4_REPO
+IDEOGRAM46_TOTAL_BYTES = int(_i46_pins.SOURCES[IDEOGRAM46_SOURCE]["total_bytes"])
+IDEOGRAM46_DOWNLOAD_GB = round(IDEOGRAM46_TOTAL_BYTES / 1e9, 2)
+IDEOGRAM46_DISK_NEED_GB = max(16.0, round(IDEOGRAM46_DOWNLOAD_GB + 0.6, 1))
+IDEOGRAM46_STEPS = _i46_pins.DEFAULT_STEPS
+IDEOGRAM46_MAX_REFS = 4
+IDEOGRAM46_TIERS = {"standard": 1.0, "high": 2.3, "ultra": 16.0}
+IDEOGRAM46_LICENCE_KEY = _i46_pins.LICENSE_KEY
+IDEOGRAM46_LICENSE = _i46_pins.LICENSE_NAME
+IDEOGRAM46_NAME = _i46_pins.MODEL_NAME
+IDEOGRAM46_LABEL = "Ideogram 4.6 Dev (Ideogram)"
+IDEOGRAM46_CREDIT = _i46_pins.CREDIT
+IDEOGRAM46_NOTICE = _i46_pins.NOTICE_TEXT
+# Measured peaks & times from Phase C Fit Pass + RAM rig on M4 Max 64 GB (9 Dec 2026, MLX Q4,
+# ports/ideogram-4-6-dev/bench/FIT.md):
+#   Standard 1 MP (1024x1024): 64 GB resident 84s / 5.69 GiB MLX; 24 GB rig (ramc-i46-std-24gb-abc)
+#     6.76 GiB proc / 5.69 GiB MLX (fits); 16 GB rig (ramc-i46-std-16gb-abc, full) 3.98 GiB proc / 1.86 GiB MLX (fits).
+#   High 2 MP (1536x1536): 64 GB resident 213s / 6.73 GiB MLX; 16 GB rig (ramc-i46-high-16gb-abc, full+tiled)
+#     4.06 GiB proc / 2.16 GiB MLX (fits, +5.94 GiB spare).
+#   4K UHD (3840x2160): 64 GB resident ~21 min (105s/step) / 9.10 GiB MLX; 16 GB rig (ramc-i46-4k-16gb-abc)
+#     6.30 GiB proc (+3.70 GiB spare < 4 GiB bar -> tight); 24 GB rig (ramc-i46-4k-24gb-abc)
+#     6.59 GiB proc / 4.56 GiB MLX (+11.41 GiB spare, 0 swap -> fits).
+IDEOGRAM46_PEAK_GB = {"standard": 6.8, "high": 8.0, "ultra": 11.0}
+IDEOGRAM46_LOWMEM_PEAK_GB = {"standard": 4.0, "high": 4.1, "ultra": 6.6}
+IDEOGRAM46_MIN_RAM_GB = {"standard": 16, "high": 16, "ultra": 24}
+# Magic Prompt WITH reference pictures (canvas, edits) runs the vision tower: RAM rig 10 Dec 2026
+# (run ramc-i46canvas-4ref-mp-16gb-abc): 4 pictures at 16 GB peaked
+# 8.57 GiB proc in the Magic Prompt stage (budget 10, +1.43 spare -> tight; our own pack ~+0.4 GiB more).
+# Every other stage stays <= ~4 GiB, so below this size the job runs with Magic Prompt off, not refused.
+IDEOGRAM46_MAGIC_REFS_MIN_RAM_GB = 24
+
+
+def ideogram46_magic_refs_ok() -> bool:
+    ram = float(SYSTEM_RAM_GB or 0)
+    return ram <= 0 or ram >= IDEOGRAM46_MAGIC_REFS_MIN_RAM_GB
+IDEOGRAM46_DRAFT_STEPS = 8
+# Measured on M4 Max 64 GB (12 steps vs 8 steps Quick draft) + RAM-rig squeezes (16 GB full / 24 GB llm+full):
+IDEOGRAM46_EST_ETA = {"standard": 84, "high": 213, "ultra": 1290}
+IDEOGRAM46_DRAFT_ETA = {"standard": 57, "high": 142, "ultra": 860}
+IDEOGRAM46_EST_ETA_16GB = {"standard": 99, "high": 235, "ultra": 1650}
+IDEOGRAM46_EST_ETA_24GB = {"standard": 95, "high": 235, "ultra": 1650}
+IDEOGRAM46_16MP_EST_ETA = {"resident": 3200, "lowmem": 4100}  # Estimated (untested 4096x4096; ~2.5x 3840x2160)
+IDEOGRAM46_FULL_MAX_RAM_GB = 18.5
+IDEOGRAM46_LLM_MAX_RAM_GB = 24.5
+IDEOGRAM46_WARM_MIN_RAM_GB = 24.0
+_i46_dl_lock = threading.Lock()
+_i46_dl_state: dict = {}
+_i46_dl_proc: list = [None]
+_I46_FILE_LINE = re.compile(r"^\[ideogram46\]\s+\[(\d+)/(\d+)\]\s+(fetching|verified|cached)")
+_I46_PROG_LINE = re.compile(r"^\[ideogram46\]\s+progress\s+(\d+)/(\d+)\s+([\d.]+)%\s+\[(\d+)/(\d+)\]\s+(.+)$")
+
+
+def _ideogram46_dir() -> Path:
+    env = (os.environ.get("PHOSPHENE_IDEOGRAM46_DIR") or "").strip()
+    if env:
+        return Path(env).expanduser()
+    return MODELS_DIR / IDEOGRAM46_DIRNAME
+
+
+def _ideogram46_python() -> Path | None:
+    return _ming_python()
+
+
+def ideogram46_supported() -> bool:
+    return (_ideogram46_python() is not None) and (ROOT / "scripts" / "ideogram46" / "run.py").is_file()
+
+
+def ideogram46_lowmem_mode(tier: str = "standard") -> str:
+    ram = float(SYSTEM_RAM_GB or 0)
+    if ram <= 0 or ram <= IDEOGRAM46_FULL_MAX_RAM_GB:
+        return "full"
+    if str(tier or "standard").lower() == "ultra" and ram < 32.0:
+        return "full"
+    if ram <= IDEOGRAM46_LLM_MAX_RAM_GB:
+        return "llm"
+    return "off"
+
+
+def ideogram46_need_gb(tier: str = "standard") -> float:
+    t = str(tier or "standard").lower()
+    if t not in IDEOGRAM46_PEAK_GB:
+        t = "standard"
+    if ideogram46_lowmem_mode(t) == "full":
+        return float(IDEOGRAM46_LOWMEM_PEAK_GB[t])
+    return float(IDEOGRAM46_PEAK_GB[t])
+
+
+def ideogram46_eta_sec(tier: str = "standard", *, draft: bool = False) -> float:
+    t = str(tier or "standard").lower()
+    if t not in IDEOGRAM46_EST_ETA:
+        t = "standard"
+    ram = float(SYSTEM_RAM_GB or 0)
+    if ram > 0 and ram <= IDEOGRAM46_FULL_MAX_RAM_GB:
+        base = float(IDEOGRAM46_EST_ETA_16GB[t])
+    elif ram > 0 and ram <= IDEOGRAM46_LLM_MAX_RAM_GB:
+        base = float(IDEOGRAM46_EST_ETA_24GB[t])
+    else:
+        base = float(IDEOGRAM46_EST_ETA[t])
+    if draft:
+        # 8 steps vs 12 steps: measured 56.5 s vs 83.8 s on M4 Max 64 GB (~0.674x)
+        if ram <= 0 or ram > IDEOGRAM46_LLM_MAX_RAM_GB:
+            return float(IDEOGRAM46_DRAFT_ETA[t])
+        return round(base * (IDEOGRAM46_DRAFT_STEPS / float(IDEOGRAM46_STEPS)), 1)
+    return base
+
+
+def _ideogram46_active_source(root: Path) -> str:
+    """Detect which pinned source matches ``root`` (or default ``IDEOGRAM46_SOURCE``)."""
+    for key in (IDEOGRAM46_SOURCE, "mlx4", "fp8", "bf16"):
+        if not _i46_fetch.verify_directory(root, key, check_sha=False):
+            return key
+    for key in (IDEOGRAM46_SOURCE, "mlx4", "fp8", "bf16"):
+        if _i46_fetch.partial_status(root, key).get("partial"):
+            return key
+    return IDEOGRAM46_SOURCE
+
+
+def _ideogram46_magic_prompt_present(root: Path) -> bool:
+    return (
+        (root / "magic-prompt" / "config.json").is_file()
+        or (root / "magic_prompt_lora" / "adapter_config.json").is_file()
+        or (root / "image-model" / "magic_prompt_lora" / "adapter_config.json").is_file()
+    )
+
+
+def _ideogram46_free_disk_gb(root: Path) -> float | None:
+    probe = root
+    while not probe.exists() and probe.parent != probe:
+        probe = probe.parent
+    try:
+        return round(shutil.disk_usage(probe).free / 1e9, 1)
+    except OSError:
+        return None
+
+
+def ideogram46_paths() -> dict:
+    root = _ideogram46_dir()
+    src = _ideogram46_active_source(root)
+    pstat = _i46_fetch.partial_status(root, src)
+    return {
+        "dir": root,
+        "source": src,
+        "files_ok": bool(pstat["complete"]),
+        "partial": bool(pstat["partial"]),
+        "partial_gb": float(pstat["partial_gb"]),
+        "done_bytes": int(pstat["done_bytes"]),
+        "total_bytes": int(pstat["total_bytes"]),
+        "percent": float(pstat["percent"]),
+        "complete_files": int(pstat["complete_files"]),
+        "total_files": int(pstat["total_files"]),
+        "missing": list(pstat["missing"]),
+        "magic_prompt_available": _ideogram46_magic_prompt_present(root),
+        "magic_refs_ok": ideogram46_magic_refs_ok(),
+        "magic_refs_min_ram_gb": IDEOGRAM46_MAGIC_REFS_MIN_RAM_GB,
+    }
+
+
+def ideogram46_status() -> dict:
+    supported = ideogram46_supported()
+    paths = ideogram46_paths()
+    downloaded = bool(paths["files_ok"])
+    src = paths["source"]
+    src_info = _i46_pins.SOURCES[src]
+    dl_gb = round(int(src_info["total_bytes"]) / 1e9, 2)
+    disk_need_gb = max(16.0, round(dl_gb + 0.6, 1)) if src == "mlx4" else round(dl_gb + 2.0, 1)
+    remaining_need_gb = max(1.0, round(disk_need_gb - float(paths["partial_gb"]), 1))
+    free_gb = _ideogram46_free_disk_gb(paths["dir"])
+    disk_ok = True if (downloaded or free_gb is None) else (free_gb >= remaining_need_gb)
+    try:
+        lic_ok = bool(model_licences.is_accepted(STATE_DIR, IDEOGRAM46_LICENCE_KEY))
+    except Exception:                                              # noqa: BLE001
+        lic_ok = False
+    return {
+        "available": bool(supported and downloaded),
+        "supported": supported,
+        "downloaded": downloaded,
+        "partial": bool(paths["partial"]),
+        "partial_gb": float(paths["partial_gb"]),
+        "done_bytes": int(paths["done_bytes"]),
+        "total_bytes": int(paths["total_bytes"]),
+        "percent": float(paths["percent"]),
+        "magic_prompt_available": bool(downloaded and paths["magic_prompt_available"]),
+        "licence_accepted": lic_ok,
+        "reason": ("engine_missing" if not supported else "not_downloaded" if not downloaded else "ok"),
+        "modes": ["t2i", "edit"],
+        "max_refs": IDEOGRAM46_MAX_REFS,
+        "steps": IDEOGRAM46_STEPS,
+        "draft_steps": IDEOGRAM46_DRAFT_STEPS,
+        "tiers": dict(IDEOGRAM46_TIERS),
+        "eta_sec": {t: ideogram46_eta_sec(t) for t in IDEOGRAM46_TIERS},
+        "draft_eta_sec": {t: ideogram46_eta_sec(t, draft=True) for t in IDEOGRAM46_TIERS},
+        "low_memory": ideogram46_lowmem_mode(),
+        "source": src,
+        "gated": bool(src_info.get("gated")),
+        "download_gb": dl_gb,
+        "disk_need_gb": disk_need_gb,
+        "remaining_disk_need_gb": remaining_need_gb,
+        "free_disk_gb": free_gb,
+        "disk_ok": disk_ok,
+        "repo": str(src_info["repo"]),
+        "revision": str(src_info["revision"]),
+        "license": IDEOGRAM46_LICENSE,
+        "licence_key": IDEOGRAM46_LICENCE_KEY,
+        "name": IDEOGRAM46_NAME,
+        "label": IDEOGRAM46_LABEL,
+        "credit": IDEOGRAM46_CREDIT,
+        "notice": IDEOGRAM46_NOTICE,
+        "missing": list(paths["missing"]),
+        "install_available": bool(supported),
+        "installing": _i46_dl_state.get("status") == "downloading",
+        "download": dict(_i46_dl_state),
+    }
+
+
+def ideogram46_engine_config(
+    tier: str = "standard",
+    *,
+    magic_prompt: bool = False,
+    magic_prompt_text: str = "",
+    snapback: bool = True,
+    quantize_bits: int = 0,
+    steps: int | None = None,
+    draft: bool = False,
+):
+    py = _ideogram46_python()
+    t = str(tier or "standard").lower()
+    if t not in ("standard", "high", "ultra"):
+        t = "standard"
+    ram = float(SYSTEM_RAM_GB or 0)
+    cap = max(8.0, min(38.0, round(ram - max(6.0, ram / 8.0), 1))) if ram > 0 else 10.0
+    paths = ideogram46_paths()
+    low_mem = ideogram46_lowmem_mode(t)
+    warm_ok = (ram >= IDEOGRAM46_WARM_MIN_RAM_GB) and (low_mem != "full")
+    if steps is not None:
+        resolved_steps = max(1, min(50, int(steps)))
+    elif draft:
+        resolved_steps = IDEOGRAM46_DRAFT_STEPS
+    else:
+        resolved_steps = IDEOGRAM46_STEPS
+    return agent_image_engine.ImageEngineConfig(
+        kind="ideogram46",
+        ideogram46_python_path=str(py) if py else "",
+        ideogram46_root_dir=str(ROOT),
+        ideogram46_model_dir=str(paths["dir"]),
+        ideogram46_source=str(paths["source"]),
+        ideogram46_tier=t,
+        ideogram46_steps=resolved_steps,
+        ideogram46_magic_prompt=bool(magic_prompt),
+        ideogram46_magic_prompt_text=str(magic_prompt_text or ""),
+        ideogram46_snapback=bool(snapback),
+        ideogram46_magic_refs_ok=ideogram46_magic_refs_ok(),
+        ideogram46_low_memory=low_mem,
+        ideogram46_memory_gb=cap,
+        ideogram46_wired_gb=max(6.0, round(cap - 4.0, 1)),
+        ideogram46_quantize_bits=int(quantize_bits or 0),
+        ideogram46_max_refs=IDEOGRAM46_MAX_REFS,
+        ideogram46_warm_service=bool(warm_ok),
+        ideogram46_cache_dir=str(STATE_DIR / "ideogram46_cache"),
+        ideogram46_fast_kernels=True,
+        ideogram46_compile_blocks=False,
+        ideogram46_vae_tiling="auto",
+        ideogram46_ram_gb=ram,
+    )
+
+
+def ideogram46_engine_rows() -> list[dict]:
+    status = ideogram46_status()
+    dl = status.get("download") or {}
+    rows = []
+    specs = (
+        ("ideogram46_inline", "standard", "Standard (1 MP)"),
+        ("ideogram46_high_inline", "high", "High (2 MP)"),
+        ("ideogram46_ultra_inline", "ultra", "4K (up to 16 MP)"),
+    )
+    for engine, tier, label_part in specs:
+        need = ideogram46_need_gb(tier)
+        min_mac = int(IDEOGRAM46_MIN_RAM_GB.get(tier, 16))
+        try:
+            fits_est, mac_gb_est = _image_engine_fit(need)
+        except Exception:                                          # noqa: BLE001
+            fits_est, mac_gb_est = True, 0
+        mac_gb = max(min_mac, int(mac_gb_est or 0))
+        host_ram = float(SYSTEM_RAM_GB or 0)
+        fits = bool(fits_est and (host_ram <= 0 or host_ram >= min_mac))
+        sec = ideogram46_eta_sec(tier)
+        draft_sec = ideogram46_eta_sec(tier, draft=True)
+        samples = ("rig-estimate-16gb" if (0 < host_ram <= IDEOGRAM46_FULL_MAX_RAM_GB)
+                   else "rig-estimate-24gb" if (0 < host_ram <= IDEOGRAM46_LLM_MAX_RAM_GB)
+                   else "measured-m4max-64gb")
+        observed = _IMG_ENGINE_TIMING.get(engine) or []
+        if len(observed) >= 2:
+            sec = round(sum(max(1.0, el / max(1, n)) for (n, el) in observed) / len(observed), 1)
+            draft_sec = round(sec * (IDEOGRAM46_DRAFT_STEPS / float(IDEOGRAM46_STEPS)), 1)
+            samples = f"observed-{len(observed)}"
+        ultra_honesty = ""
+        ultra_16mp_est_sec = 0
+        if tier == "ultra":
+            ultra_honesty = (
+                "4K takes about 25–30 minutes on a 24 GB Mac (estimate); Standard takes about 1.5 minutes."
+                if (0 < host_ram <= IDEOGRAM46_LLM_MAX_RAM_GB)
+                else "4K takes about 20 minutes on a 64 GB Mac; Standard takes about 1.5 minutes."
+            )
+            ultra_16mp_est_sec = (
+                IDEOGRAM46_16MP_EST_ETA["lowmem"]
+                if (0 < host_ram <= IDEOGRAM46_LLM_MAX_RAM_GB)
+                else IDEOGRAM46_16MP_EST_ETA["resident"]
+            )
+        fit_reason = ""
+        if not fits:
+            fit_reason = (
+                f"{IDEOGRAM46_NAME} {label_part} measured {need:.1f} GB peak memory (tight below the 4 GB spare bar on "
+                f"{int(round(host_ram))} GB) and needs a {int(mac_gb)} GB Mac (this Mac has {int(round(host_ram))} GB)."
+            )
+        rows.append({
+            "engine": engine,
+            "max_refs": IDEOGRAM46_MAX_REFS,
+            "repo_id": status["repo"],
+            "source": status["source"],
+            "cached": bool(status["downloaded"]),
+            "ram_need_gb": round(float(need), 1),
+            "mac_gb_needed": int(mac_gb),
+            "fits_mac": bool(fits),
+            "fit_reason": fit_reason,
+            "partial": bool(status["partial"]),
+            "partial_gb": float(status["partial_gb"]),
+            "percent": float(dl.get("percent") if status["installing"] and dl.get("percent") is not None else status["percent"]),
+            "free_disk_gb": status["free_disk_gb"],
+            "disk_need_gb": status["disk_need_gb"],
+            "remaining_disk_need_gb": status["remaining_disk_need_gb"],
+            "disk_ok": bool(status["disk_ok"]),
+            "magic_prompt_available": bool(status["magic_prompt_available"]),
+            "licence_accepted": bool(status["licence_accepted"]),
+            "family_installed": bool(status["supported"]),
+            "download_gb": status["download_gb"],
+            "sec_per_image": sec,
+            "draft_sec_per_image": draft_sec,
+            "draft_steps": IDEOGRAM46_DRAFT_STEPS,
+            "default_steps": IDEOGRAM46_STEPS,
+            "ultra_honesty_note": ultra_honesty,
+            "ultra_16mp_est_sec": ultra_16mp_est_sec,
+            "cold_start_sec": 0.0,
+            "samples_source": samples,
+            "gated": bool(status["gated"]),
+            "license_url": _i46_pins.LICENSE_URL,
+            "megapixels": IDEOGRAM46_TIERS[tier],
+            "version_label": f"{IDEOGRAM46_NAME} — {label_part}",
+            "license": IDEOGRAM46_LICENSE,
+            "label": IDEOGRAM46_LABEL,
+            "credit": IDEOGRAM46_CREDIT,
+            "ideogram46_reason": status["reason"],
+            "installing": bool(status["installing"]),
+            "install_error": dl.get("error"),
+            "install_step": dl.get("step"),
+            "install_file": dl.get("file"),
+            "install_files": dl.get("files"),
+            "install_done_gb": dl.get("done_gb"),
+        })
+    return rows
+
+
+def _ideogram46_sidecar_credit(cand: dict | None = None) -> dict:
+    st = ideogram46_status()
+    c = cand or {}
+    return {
+        "model": f"{st['repo']}@{st['revision'][:7]}",
+        "steps": int(c.get("steps") or IDEOGRAM46_STEPS),
+        "ideogram46": {
+            "repo": st["repo"],
+            "revision": st["revision"],
+            "source": st["source"],
+            "tier": c.get("tier") or "standard",
+            "steps": int(c.get("steps") or IDEOGRAM46_STEPS),
+            "seed": c.get("seed"),
+            "snapback": bool(c.get("snapback", False)),
+            "magic_prompt_requested": bool(c.get("magic_prompt_requested", False)),
+            "magic_prompt_used": bool(c.get("magic_prompt_used", False)),
+            "magic_prompt_text": str(c.get("magic_prompt_text") or ""),
+            "original_prompt": str(c.get("original_prompt") or ""),
+            "license": IDEOGRAM46_LICENSE,
+            "credit": IDEOGRAM46_CREDIT,
+            "notice": IDEOGRAM46_NOTICE,
+        },
+    }
+
+
+def _ideogram46_available() -> bool:
+    try:
+        return bool(ideogram46_status()["available"])
+    except Exception:                                              # noqa: BLE001
+        return False
+
+
+def _ideogram46_fetch_bg(target_dir: Path, source_key: str, push_log, runner=None) -> None:
+    py = _ideogram46_python()
+    cmd = [
+        str(py), "-m", "scripts.ideogram46.fetch",
+        "--dir", str(target_dir),
+        "--source", str(source_key),
+        "--state-dir", str(STATE_DIR),
+    ]
+    env = {k: v for k, v in _h3_v13_fetch_env().items() if not k.startswith("Malloc")}
+    prev_pp = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{ROOT}:{prev_pp}" if prev_pp else str(ROOT)
+    proc = None
+    try:
+        proc = subprocess.Popen(
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", env=env
+        ) if runner is None else runner(cmd, env)
+        with _i46_dl_lock:
+            _i46_dl_proc[0] = proc
+        last_err = ""
+        if proc.stdout is not None:
+            for line in proc.stdout:
+                line = line.rstrip()
+                if not line:
+                    continue
+                mp = _I46_PROG_LINE.match(line)
+                if mp:
+                    done_b = int(mp.group(1))
+                    pct = float(mp.group(3))
+                    with _i46_dl_lock:
+                        _i46_dl_state.update(
+                            file=int(mp.group(4)),
+                            files=int(mp.group(5)),
+                            percent=pct,
+                            done_gb=round(done_b / 1e9, 2),
+                            step=f"{mp.group(6)} ({pct:.0f}%)",
+                        )
+                else:
+                    m = _I46_FILE_LINE.match(line)
+                    if m:
+                        with _i46_dl_lock:
+                            _i46_dl_state.update(file=int(m.group(1)), files=int(m.group(2)), step=line)
+                if "error " in line.lower():
+                    last_err = line.split("error ", 1)[-1].strip() if "error " in line else line
+                push_log(line)
+        rc = proc.wait()
+        with _i46_dl_lock:
+            _i46_dl_proc[0] = None
+            if rc == 0 and not _i46_fetch.verify_directory(target_dir, source_key, check_sha=False):
+                _i46_dl_state.update(status="done", percent=100.0, error=None)
+            elif rc in (-15, 143, -2, 130):
+                _i46_dl_state.update(
+                    status="stopped",
+                    error="Download stopped. Click Resume to continue without re-downloading completed files.",
+                )
+            else:
+                _i46_dl_state.update(
+                    status="error",
+                    error=last_err or f"Download stopped (code {rc}). Check your connection and free disk space, then click Resume.",
+                )
+    except Exception as exc:                                       # noqa: BLE001
+        with _i46_dl_lock:
+            _i46_dl_proc[0] = None
+            _i46_dl_state.update(status="error", error=str(exc))
+    finally:
+        if proc is not None and getattr(proc, "stdout", None) is not None:
+            try:
+                proc.stdout.close()
+            except Exception:
+                pass
+
+
+def _ideogram46_install_stop() -> dict:
+    with _i46_dl_lock:
+        proc = _i46_dl_proc[0]
+        if proc is None or proc.poll() is not None:
+            return {"ok": True, "stopped": False, "message": "No Ideogram 4.6 Dev download is active."}
+        try:
+            proc.terminate()
+        except Exception:
+            pass
+        _i46_dl_state.update(
+            status="stopped",
+            error="Download stopped. Click Resume to continue without re-downloading completed files.",
+        )
+        return {"ok": True, "stopped": True, "message": "Ideogram 4.6 Dev download stopped; partial files kept for resume."}
+
+
+def _ideogram46_install(push_log, fetch_fn=None, source_key: str | None = None) -> dict:
+    if not ideogram46_supported():
+        return {"ok": False, "error": "Ideogram 4.6 Dev needs the Phosphene MLX runtime. Finish setup first."}
+    src = (source_key or IDEOGRAM46_SOURCE).strip().lower()
+    if src not in _i46_pins.SOURCES:
+        return {"ok": False, "error": f"Unknown Ideogram 4.6 source: {src}"}
+    target = _ideogram46_dir()
+    pstat = _i46_fetch.partial_status(target, src)
+    if pstat["complete"] and not _i46_fetch.verify_directory(target, src, check_sha=True):
+        return {"ok": True, "started": False, "already_installed": True, "dir": str(target), "source": src}
+    src_info = _i46_pins.SOURCES[src]
+    dl_gb = round(int(src_info["total_bytes"]) / 1e9, 2)
+    disk_need_gb = max(16.0, round(dl_gb + 0.6, 1)) if src == "mlx4" else round(dl_gb + 2.0, 1)
+    with _i46_dl_lock:
+        if _i46_dl_state.get("status") == "downloading":
+            return {"ok": False, "error": "an Ideogram 4.6 Dev download is already active"}
+        dest_problem = _ming_dest_problem(target)
+        if dest_problem:
+            return {"ok": False, "error": dest_problem.replace("Ming-Image 0.2 Design", "Ideogram 4.6 Dev"), "dir": str(target)}
+        free_gb = _ideogram46_free_disk_gb(target)
+        have_gb = float(pstat["partial_gb"])
+        need_gb = max(1.0, disk_need_gb - have_gb)
+        if free_gb is not None and free_gb < need_gb:
+            return {
+                "ok": False,
+                "code": "disk_full",
+                "need_gb": round(need_gb, 1),
+                "free_gb": round(free_gb, 1),
+                "error": f"Ideogram 4.6 Dev needs {need_gb:.0f} GB free, you have {free_gb:.1f} GB.",
+            }
+        _i46_dl_state.clear()
+        _i46_dl_state.update(
+            status="downloading",
+            file=int(pstat["complete_files"]),
+            files=len(src_info["files"]),
+            percent=float(pstat["percent"]),
+            done_gb=have_gb,
+            error=None,
+            source=src,
+        )
+    fn = fetch_fn or _ideogram46_fetch_bg
+    threading.Thread(target=fn, args=(target, src, push_log), daemon=True, name="ideogram46-fetch").start()
+    return {
+        "ok": True, "started": True, "resuming": bool(pstat["partial"]),
+        "dir": str(target), "source": src,
+        "repo": str(src_info["repo"]), "revision": str(src_info["revision"]),
+        "license": IDEOGRAM46_LICENSE, "credit": IDEOGRAM46_CREDIT,
+        "download_gb": dl_gb, "partial_gb": have_gb,
+    }
+
+
+_WORKER_LOOP_ALIVE = False
+_IDEO46_MAGIC_LOCK = threading.Lock()
+_IDEO46_MAGIC_RESULTS: dict[str, dict] = {}
+_IDEO46_MAGIC_EVENTS: dict[str, threading.Event] = {}
+_IDEO46_MAGIC_MAX_KEEP = 64
+
+
+def ideogram46_enqueue_magic_prompt(
+    prompt: str,
+    *,
+    aspect: str = "1:1",
+    tier: str = "standard",
+    refs: list[str] | None = None,
+    seed: int = 42,
+) -> dict:
+    """Queue an Ideogram 4.6 Magic Prompt expansion on the shared GPU queue."""
+    jid = _new_job_id()
+    ev = threading.Event()
+    with QUEUE_COND:
+        waiting = bool(STATE.get("running") or STATE.get("current") or _GPU_LOCK.locked())
+        job = {
+            "id": jid,
+            "status": "queued",
+            "ephemeral": True,
+            "queued_at": iso_now(),
+            "started_at": None,
+            "started_ts": None,
+            "finished_at": None,
+            "elapsed_sec": None,
+            "params": {
+                "mode": "ideogram46_magic_prompt",
+                "engine": "ideogram46",
+                "prompt": prompt,
+                "aspect": aspect,
+                "tier": tier,
+                "refs": list(refs or []),
+                "seed": int(seed),
+                "label": "Magic Prompt",
+            },
+            "command": None,
+            "raw_path": None,
+            "output_path": None,
+            "error": None,
+        }
+        with _IDEO46_MAGIC_LOCK:
+            _IDEO46_MAGIC_EVENTS[jid] = ev
+            _IDEO46_MAGIC_RESULTS[jid] = {
+                "job_id": jid,
+                "status": "queued",
+                "waiting_for_render": waiting,
+            }
+            if len(_IDEO46_MAGIC_RESULTS) > _IDEO46_MAGIC_MAX_KEEP:
+                for old_k in list(_IDEO46_MAGIC_RESULTS.keys())[:-_IDEO46_MAGIC_MAX_KEEP]:
+                    _IDEO46_MAGIC_RESULTS.pop(old_k, None)
+                    _IDEO46_MAGIC_EVENTS.pop(old_k, None)
+        STATE["queue"].append(job)
+        QUEUE_COND.notify_all()
+    return {"job_id": jid, "status": "queued", "waiting_for_render": waiting}
+
+
+def ideogram46_magic_prompt_status(job_id: str) -> dict | None:
+    """Inspect a queued, running, or finished Ideogram 4.6 Magic Prompt job."""
+    with _IDEO46_MAGIC_LOCK:
+        rec = dict(_IDEO46_MAGIC_RESULTS.get(job_id) or {})
+    if not rec:
+        return None
+    if rec.get("status") == "queued":
+        with LOCK:
+            rec["waiting_for_render"] = bool(STATE.get("running") or STATE.get("current") or _GPU_LOCK.locked())
+    return rec
+
+
+def run_ideogram46_magic_prompt_job(job: dict) -> None:
+    """Execute an Ideogram 4.6 Magic Prompt job under worker_loop's _GPU_LOCK."""
+    jid = str(job.get("id") or "")
+    p = job.get("params") or {}
+    with _IDEO46_MAGIC_LOCK:
+        if jid in _IDEO46_MAGIC_RESULTS:
+            _IDEO46_MAGIC_RESULTS[jid].update(status="running", waiting_for_render=False)
+    tier = str(p.get("tier") or "standard").strip().lower()
+    if tier not in ("standard", "high", "ultra"):
+        tier = "standard"
+    cfg = ideogram46_engine_config(tier, magic_prompt=True)
+    out = agent_image_engine.expand_ideogram46_magic_prompt(
+        str(p.get("prompt") or ""),
+        aspect=str(p.get("aspect") or "1:1"),
+        config=cfg,
+        refs=list(p.get("refs") or []) or None,
+        seed=int(p.get("seed", 42)),
+    )
+    with _IDEO46_MAGIC_LOCK:
+        _IDEO46_MAGIC_RESULTS[jid] = {
+            "job_id": jid,
+            "status": "done",
+            "waiting_for_render": False,
+            "result": out,
+        }
+
+
 # ---- lightx2v v1.3 (Best at High) — resolver, argv, status, fetch ------------
 def h3_supports_video_shift() -> bool:
     """Whether the INSTALLED runner takes `--video-shift` (v1.3's own shift 6;
@@ -25111,6 +25807,7 @@ def h3_status() -> dict:
         "h3restyle": h3restyle_status(),
         # Ming-Image-0.2-Design (Images lane, R&D L92, MIT).
         "ming": ming_status(),
+        "ideogram46": ideogram46_status(),
         # Pika H3 Flex — a Speed choice of its own. Same three-cause shape.
         "flex": (h3_flex_status() if available else
                  {"available": False, "supported": False, "downloaded": False,
@@ -27137,6 +27834,13 @@ ENGINES: tuple[dict, ...] = (
          "accent_dim": "rgba(255,95,180,0.14)", "accent_soft": "rgba(255,95,180,0.42)",
          "modes": ("t2i", "edit"), "serves_label": "Text and Edit",
          "image_engines": ("ideogram4_inline",), "capability": "images.ideogram4"},
+        {"id": "ideogram46", "label": "Ideogram 4.6 Dev", "sublabel": "precise edits & text",
+         "tagline": "precise multi-turn edits with snapback, sharp text, natural or JSON prompts, up to 4K",
+         "mark": "eng-mark-img-ideogram", "accent": "#FF7AC6",
+         "accent_dim": "rgba(255,122,198,0.14)", "accent_soft": "rgba(255,122,198,0.42)",
+         "modes": ("t2i", "edit"), "serves_label": "Text and Edit",
+         "image_engines": ("ideogram46_inline", "ideogram46_high_inline", "ideogram46_ultra_inline"),
+         "capability": "images.ideogram46"},
         {"id": "p_h3_image", "label": "P-H3-Image", "sublabel": "exact text",
          "tagline": "exact text in images, up to 8 MP, on MiniMax H3 · from words only",
          "mark": "eng-mark-img-ph3", "accent": "#FF2E9F",
@@ -29377,6 +30081,7 @@ def _analytics_deliver(payload: dict) -> None:
 # guard at all. So the list is declared, the test reads it, and the test
 # also checks that every literal it CAN still see is a member.
 _ANALYTICS_EVENTS = (
+    "remote_action", "remote_paired", "remote_pair", "remote_issue",
     "app_installed",
     "app_boot",
     "render_completed",
@@ -32453,6 +33158,12 @@ def _analytics_render_event(job: dict) -> None:
                 props.update(m5_receipts.memory_properties(job))
             except Exception:
                 pass
+            try:
+                from panel import remote_analytics as _remote_analytics
+                if _remote_analytics.is_remote_job(sys.modules[__name__], job):
+                    props["via"] = "remote"
+            except Exception:
+                pass
         _analytics_capture(event, props)
     except Exception:
         pass
@@ -34541,6 +35252,9 @@ def list_outputs(
                     v = h.get(k)
                     if v:
                         succeeded_paths.add(str(v))
+                for cp in ((h.get("params") or {}).get("candidate_paths") or []):
+                    if cp:
+                        succeeded_paths.add(str(cp))
     # A path that appears in both a failed and a done entry was successfully
     # re-rendered after a crash (e.g. cold-start Metal failure + auto-retry).
     # The successful render wins — remove it from the exclusion set.
@@ -34563,7 +35277,9 @@ def list_outputs(
             mt = p.stat().st_mtime
         except OSError:
             continue
-        if mt > inflight_mtime_cutoff:
+        # Completed images whose job is already marked done are flushed and closed before
+        # status flips to done, so they do not need ffmpeg's 2-second moov-atom grace window.
+        if mt > inflight_mtime_cutoff and not (path_s in succeeded_paths and p.suffix.lower() in image_exts):
             continue
         # Pull elapsed_sec from the sidecar so the gallery card can show
         # "how long this took to render" instead of a wall-clock timestamp
@@ -36171,6 +36887,16 @@ def release_idle_warm_models_for_memory(*, needed_engine: str = "ltx",
                     released.append("ming")
             except Exception:  # noqa: BLE001
                 pass
+        if need_eng != "ideogram46":
+            try:
+                import ideogram46_service
+                iworker = getattr(ideogram46_service, "WORKER", None)
+                proc = getattr(iworker, "_proc", None) if iworker is not None else None
+                if proc is not None and proc.poll() is None and getattr(proc, "pid", None) not in active_img_pids:
+                    iworker.close()
+                    released.append("ideogram46")
+            except Exception:  # noqa: BLE001
+                pass
 
     try:
         if HELPER.is_alive() and not HELPER.run_lock.locked():
@@ -37613,8 +38339,8 @@ _QUEUE_PERSIST_SEQ = {"taken": 0, "written": 0}
 def persist_queue() -> None:
     with LOCK:
         snapshot = {
-            "queue": [_strip_for_disk(j) for j in STATE["queue"]],
-            "current": _strip_for_disk(STATE["current"]) if STATE["current"] else None,
+            "queue": [_strip_for_disk(j) for j in STATE["queue"] if not j.get("ephemeral")],
+            "current": (_strip_for_disk(STATE["current"]) if (STATE["current"] and not STATE["current"].get("ephemeral")) else None),
             "history": [_strip_for_disk(j) for j in STATE["history"][:HISTORY_PERSIST_LIMIT]],
             "paused": STATE["paused"],
         }
@@ -48938,6 +49664,8 @@ def image_max_refs(engine_override) -> int:
         return 1                      # the picture to restyle; a second anchor makes the model copy one
     if eng.startswith("ming_"):
         return MING_MAX_REFS          # single-picture edit (multi-ref tested and left off for this checkpoint)
+    if eng.startswith("ideogram46"):
+        return IDEOGRAM46_MAX_REFS    # native multi-reference & multi-turn editing with snapback
     if eng in flux3_engine.PRESETS or eng in _FLUX3_ENGINE_ALIASES:
         return IMAGE_MAX_REFS_FLUX3
     return IMAGE_MAX_REFS
@@ -49967,6 +50695,13 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                 # this line was added.
                 "ideo_quantize": f("ideo_quantize", ""),
                 "ideo_reference_bridge": f("ideo_reference_bridge", ""),
+                "ideo46_magic_prompt": f("ideo46_magic_prompt", "") or f("magic_prompt", ""),
+                "ideo46_magic_prompt_text": f("ideo46_magic_prompt_text", "") or f("magic_prompt_text", ""),
+                "ideo46_snapback": (f("ideo46_snapback", "") if "ideo46_snapback" in form
+                                    else f("snapback", "1") if "snapback" in form else "1"),
+                "ideo46_draft": f("ideo46_draft", "") or f("draft", ""),
+                "ideo46_steps": f("ideo46_steps", "") or f("steps", ""),
+                "size": f("size", "") or f("tier", ""),
                 "ming_transparent": f("ming_transparent", ""),
                 "ming_pro_speed": ("1" if (str(f("ming_pro_speed", "")).strip().lower() in ("1", "true", "yes", "on")
                                            and ming_pro_speed_allowed()) else ""),
@@ -51821,6 +52556,8 @@ def _preflight_estimate_ram_gb(cfg, refs: int = 0) -> float:
         return H3RESTYLE_PEAK_GB
     if cfg.kind == "ming":
         return ming_need_gb(getattr(cfg, "ming_tier", "standard"))
+    if cfg.kind == "ideogram46":
+        return ideogram46_need_gb(getattr(cfg, "ideogram46_tier", "standard"))
     if cfg.kind == "hidream":
         # 2026-05-31 review fix: HiDream-O1 BF16 was exempt from the RAM gate
         # (fell through to the 1.0 GB `!= mflux` branch). Its Metal residency
@@ -51953,6 +52690,9 @@ _IMAGE_ENGINE_LABELS = {
     "qwen_edit_inline": "Reference Edit — Standard",
     "qwen_edit_high_inline": "Reference Edit — Quality",
     "ideogram4_inline": "Ideogram 4",
+    "ideogram46_inline": "Ideogram 4.6 Dev (Standard, 1 MP)",
+    "ideogram46_high_inline": "Ideogram 4.6 Dev (High, 2 MP)",
+    "ideogram46_ultra_inline": "Ideogram 4.6 Dev (4K, up to 16 MP)",
     "hidream_fast_inline": "HiDream Fast",
     "hidream_inline": "HiDream Medium",
     "hidream_quality_inline": "HiDream Quality",
@@ -52022,12 +52762,17 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0) -
     if getattr(cfg, "kind", None) != "ming" or not getattr(cfg, "ming_pro_profile", False):
         import ming_image_service
         ming_image_service.evict()
+    if getattr(cfg, "kind", None) != "ideogram46" or not getattr(cfg, "ideogram46_warm_service", False):
+        import ideogram46_service
+        ideogram46_service.evict()
     if (getattr(cfg, "kind", None) == "ph3image" and getattr(cfg, "ph3image_warm_service", False)
             or getattr(cfg, "kind", None) == "h3image" and getattr(cfg, "h3image_warm_service", False)
             or getattr(cfg, "kind", None) == "ming" and getattr(cfg, "ming_pro_profile", False)) \
             and HELPER.is_alive():
         # The resident image stack and the video helper cannot both keep their
         # full weights on the reference Mac. The GPU gate makes the helper idle.
+        HELPER.kill()
+    if getattr(cfg, "kind", None) == "ideogram46" and getattr(cfg, "ideogram46_warm_service", False) and HELPER.is_alive():
         HELPER.kill()
     # Licence first (4.19.8): Ideogram 4, FLUX.1 Krea [dev] and Bria FIBO are
     # non-commercial models whose screen must be accepted once. Not skippable
@@ -52165,6 +52910,10 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0) -
         if ming_image_service.WORKER.alive():
             # Faster Ming-Image keeps its worker loaded between pictures; that memory already shows as
             # used. The worker checks its own warm budget (6 GB) and falls back to normal speed itself.
+            need_gb = min(need_gb, 6.0)
+    if cfg.kind == "ideogram46" and getattr(cfg, "ideogram46_warm_service", False):
+        import ideogram46_service
+        if ideogram46_service.WORKER.alive():
             need_gb = min(need_gb, 6.0)
     if free_gb < need_gb and HELPER.is_alive():
         # The video helper keeps its pipelines warm between jobs; on a 32 GB
@@ -52526,7 +53275,16 @@ def run_image_job_inner(job: dict) -> None:
     # the hardcoded baseline with reality. This is what lets the wall-
     # time estimate stop drifting after the first gen on a new machine.
     try:
-        _record_image_gen_timing(engine_override, n, elapsed)
+        if cfg.kind == "ideogram46":
+            # Only calibrate the T2I 12-step lane with matching T2I 12-step runs
+            # so Quick draft (8 steps) or multi-ref edits do not skew T2I estimates.
+            _lane = ("ideogram46_ultra_inline" if cfg.ideogram46_tier == "ultra"
+                     else "ideogram46_high_inline" if cfg.ideogram46_tier == "high"
+                     else "ideogram46_inline")
+            if not refs_resolved and int(cfg.ideogram46_steps or IDEOGRAM46_STEPS) == IDEOGRAM46_STEPS:
+                _record_image_gen_timing(_lane, n, elapsed)
+        else:
+            _record_image_gen_timing(engine_override, n, elapsed)
     except Exception:
         pass
 
@@ -52572,6 +53330,7 @@ def run_image_job_inner(job: dict) -> None:
             **(_h3image_sidecar_credit() if cfg.kind == "h3image" else {}),
             **(_h3restyle_sidecar_credit() if cfg.kind == "h3restyle" else {}),
             **(_ming_sidecar_credit() if cfg.kind == "ming" else {}),
+            **(_ideogram46_sidecar_credit(c) if cfg.kind == "ideogram46" else {}),
         }
         try:
             sidecar_path.write_text(json.dumps(sidecar, indent=2), encoding="utf-8")
@@ -52616,7 +53375,30 @@ def run_image_job_inner(job: dict) -> None:
     p["model"] = (f"{PH3IMAGE_REPO}@{PH3IMAGE_REVISION[:7]}" if cfg.kind == "ph3image"
                   else f"{H3IMAGE_REPO}@{H3IMAGE_REVISION[:7]}" if cfg.kind == "h3image"
                   else f"{MING_REPO}@{MING_REVISION[:7]}" if cfg.kind == "ming"
+                  else f"{ideogram46_status()['repo']}@{ideogram46_status()['revision'][:7]}" if cfg.kind == "ideogram46"
                   else getattr(cfg, "mflux_model", None) or cfg.kind)
+    if cfg.kind == "ideogram46" and candidates:
+        c0 = candidates[0]
+        p["steps"] = int(c0.get("steps") or cfg.ideogram46_steps or IDEOGRAM46_STEPS)
+        p["draft"] = (p["steps"] == IDEOGRAM46_DRAFT_STEPS)
+        p["tier"] = str(c0.get("tier") or cfg.ideogram46_tier or "standard")
+        p["snapback"] = bool(c0.get("snapback", cfg.ideogram46_snapback))
+        p["magic_prompt_used"] = bool(c0.get("magic_prompt_used", False))
+        p["magic_prompt_text"] = str(c0.get("magic_prompt_text") or "")
+        p["rewritten_prompt"] = p["magic_prompt_text"]
+        p["candidates_meta"] = [
+            {
+                "path": c.get("png_path"),
+                "seed": c.get("seed"),
+                "width": c.get("width"),
+                "height": c.get("height"),
+                "steps": int(c.get("steps") or cfg.ideogram46_steps or IDEOGRAM46_STEPS),
+                "magic_prompt_used": bool(c.get("magic_prompt_used", False)),
+                "magic_prompt_text": str(c.get("magic_prompt_text") or ""),
+                "snapback": bool(c.get("snapback", False)),
+            }
+            for c in candidates if c.get("png_path")
+        ]
     p["output_dir"] = str(out_dir)
     push(f"Image job done: {len(candidate_paths)} candidate(s) in {elapsed}s "
          f"→ {out_dir}")
@@ -59271,6 +60053,8 @@ def run_job_inner(job: dict) -> None:
             return run_image_job_inner(job)
         finally:
             PRO_PREP_COORDINATOR.end_render(_rid)
+    if mode == "ideogram46_magic_prompt":
+        return run_ideogram46_magic_prompt_job(job)
     if mode == "train":
         _rid = f"job:{job.get('id', id(job))}"
         PRO_PREP_COORDINATOR.begin_render(_rid)
@@ -62504,6 +63288,7 @@ def _breaker_count(exc: BaseException) -> int:
 
 
 def worker_loop() -> None:
+    globals()["_WORKER_LOOP_ALIVE"] = True
     held_note = ""
     while True:
         with QUEUE_COND:
@@ -62548,21 +63333,30 @@ def worker_loop() -> None:
             with _GPU_LOCK:
                 _JOB_CTX.job = job
                 try:
-                    if (job.get("params") or {}).get("mode") != "image":
+                    _job_mode = (job.get("params") or {}).get("mode")
+                    if _job_mode not in ("image", "ideogram46_magic_prompt"):
                         import ph3_image_service
                         import ming_image_service
+                        import ideogram46_service
                         _had_warm_img = any(
                             getattr(w, "_proc", None) is not None and getattr(w, "_proc").poll() is None
                             for w in (
                                 *getattr(ph3_image_service, "_BY_KIND", {}).values(),
                                 getattr(ming_image_service, "WORKER", None),
+                                getattr(ideogram46_service, "WORKER", None),
                             )
                             if w is not None
                         )
                         ph3_image_service.evict()
                         ming_image_service.evict()
+                        ideogram46_service.evict()
                         if _had_warm_img:
                             globals()["_LTX_SPEEDUP_LAST_IDLE_EVICT_MONO"] = time.monotonic()
+                    elif _job_mode == "ideogram46_magic_prompt":
+                        import ph3_image_service
+                        import ming_image_service
+                        ph3_image_service.evict()
+                        ming_image_service.evict()
                     run_job_inner(job)
                     run_job_voice_pass(job)
                     convert_job_voice(job)
@@ -62677,6 +63471,25 @@ def worker_loop() -> None:
                          f"and {len(STATE['queue'])} more are waiting. Close other apps as "
                          f"said above, then press Resume.")
         finally:
+            if job.get("ephemeral"):
+                jid = str(job.get("id") or "")
+                with _IDEO46_MAGIC_LOCK:
+                    rec = _IDEO46_MAGIC_RESULTS.get(jid)
+                    if rec is not None and rec.get("status") != "done":
+                        rec.update(
+                            status=job.get("status") or "failed",
+                            waiting_for_render=False,
+                            error=job.get("error") or "Magic Prompt did not finish.",
+                        )
+                    ev = _IDEO46_MAGIC_EVENTS.get(jid)
+                if ev is not None:
+                    ev.set()
+                with LOCK:
+                    STATE["current"] = None
+                    STATE["running"] = False
+                    STATE["pid"] = None
+                    STATE["pgid"] = None
+                continue
             if job.get("status") in ("done", "failed"):
                 # The closed-tab alert. Off the GPU lock, best-effort, and only
                 # when the person has a browser subscribed.
@@ -62767,6 +63580,8 @@ def gpu_gate_mark(kind: str) -> None:
         ph3_image_service.evict()
         import ming_image_service
         ming_image_service.evict()
+        import ideogram46_service
+        ideogram46_service.evict()
     _prev = _GPU_HOLDER.get("kind")
     if _prev and _prev != str(kind):
         PRO_PREP_COORDINATOR.end_render(f"gpu:{_prev}")
@@ -63327,6 +64142,61 @@ def _build_image_engine_config(
     if engine_override == "h3restyle_inline":
         # Restyle a picture on H3: one recipe, the measured one (L55).
         return h3restyle_engine_config()
+    if engine_override in (
+        "ideogram46",
+        "ideogram46_standard",
+        "ideogram46_inline",
+        "ideogram46_high",
+        "ideogram46_high_inline",
+        "ideogram46_ultra",
+        "ideogram46_ultra_inline",
+        "ideogram46_4k",
+    ):
+        _i46_form = form or {}
+        if engine_override in ("ideogram46_ultra_inline", "ideogram46_ultra", "ideogram46_4k"):
+            _i46_tier = "ultra"
+        elif engine_override in ("ideogram46_high_inline", "ideogram46_high"):
+            _i46_tier = "high"
+        else:
+            _sz = str(_i46_form.get("size") or _i46_form.get("tier") or "standard").strip().lower()
+            _i46_tier = ("ultra" if _sz in ("ultra", "4k", "16mp")
+                         else "high" if _sz in ("high", "2mp")
+                         else "standard")
+        _mp_raw = _i46_form.get("ideo46_magic_prompt")
+        if _mp_raw in (None, ""):
+            _mp_raw = _i46_form.get("magic_prompt")
+        _i46_mp = str(_mp_raw or "").strip().lower() in ("1", "true", "yes", "on")
+        _i46_mp_text = str(_i46_form.get("ideo46_magic_prompt_text") or _i46_form.get("magic_prompt_text") or "").strip()
+        _sb_raw = _i46_form.get("ideo46_snapback")
+        if _sb_raw in (None, ""):
+            _sb_raw = _i46_form.get("snapback", "1")
+        _i46_sb = str(_sb_raw).strip().lower() not in ("0", "false", "no", "off")
+        _draft_raw = _i46_form.get("ideo46_draft")
+        if _draft_raw in (None, ""):
+            _draft_raw = _i46_form.get("draft")
+        _i46_draft = str(_draft_raw or "").strip().lower() in ("1", "true", "yes", "on")
+        _steps_raw = _i46_form.get("ideo46_steps")
+        if _steps_raw in (None, ""):
+            _steps_raw = _i46_form.get("steps")
+        _i46_steps = None
+        if _steps_raw not in (None, ""):
+            try:
+                _s_int = int(str(_steps_raw).strip())
+                if _s_int >= 1:
+                    _i46_steps = _s_int
+            except (TypeError, ValueError):
+                pass
+        _i46_q = str(_i46_form.get("ideo_quantize") or "").strip()
+        _i46_qbits = int(_i46_q) if _i46_q in ("4", "8") else 0
+        return ideogram46_engine_config(
+            _i46_tier,
+            magic_prompt=_i46_mp,
+            magic_prompt_text=_i46_mp_text,
+            snapback=_i46_sb,
+            quantize_bits=_i46_qbits,
+            steps=_i46_steps,
+            draft=_i46_draft,
+        )
     if engine_override in ("ming_standard_inline", "ming_high_inline"):
         _ming_trans = (str((form or {}).get("ming_transparent") or "").strip().lower()
                        in ("1", "true", "yes", "on"))
@@ -66825,6 +67695,7 @@ _PER_IT_RE = re.compile(r"(\d+(?:\.\d+)?)\s*s/it")
 # or `[image] model.safetensors: 45%|...` — so download progress is never
 # mistaken for denoise steps.
 _IMAGE_STEP_RE = re.compile(r"\[image\]\s+\d+%\|[^|]*\|\s*(\d+)\s*/\s*(\d+)")
+_I46_STEP_RE = re.compile(r"\[ideogram46\]\s+step\s+(\d+)\s*/\s*(\d+)(?:\s*\(([\d.]+)s\))?")
 # First-run model download. huggingface_hub prints an aggregate
 # "Fetching N files: …| i/N" tqdm bar to the mflux/helper subprocess stdout,
 # which streams into the job log. Surfacing it stops the Now card from sitting
@@ -66912,6 +67783,18 @@ def _parse_progress_signals(log_lines: list[str]) -> dict:
                 pit = _PER_IT_RE.search(ln)
                 if pit:
                     last_per_it = float(pit.group(1))
+        mi46 = _I46_STEP_RE.search(ln)
+        if mi46 and image_step is None:
+            image_step, image_total = int(mi46.group(1)), int(mi46.group(2))
+            pipe_loaded = True
+            if last_per_it is None and mi46.group(3):
+                try:
+                    last_per_it = float(mi46.group(3))
+                except ValueError:
+                    pass
+        if not decode_started and "[ideogram46] stage decode" in ln:
+            decode_started = True
+            pipe_loaded = True
         # First-run model download progress (huggingface_hub aggregate bar).
         mg = _DL_GB_RE.search(ln)
         if mg and download_gb is None:
@@ -67958,8 +68841,14 @@ if __name__ == "__main__":
             print("─" * 64, flush=True)
             sys.exit(1)
         raise
+    from panel import remote_analytics
     if pro_remote is not None:
+        try:
+            remote_analytics.install(sys.modules[__name__], pro_remote)
+        except Exception:
+            pass
         pro_remote.boot(sys.modules[__name__])
+    remote_analytics.start(sys.modules[__name__])
     # Pinokio has no Mac app to keep a Pro licence fresh: the Studio renews its own (pro_licence.py).
     # A no-op without a licence record; the Mac app's studio never runs it.
     if not _dist.is_mac_app():

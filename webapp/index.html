@@ -3058,6 +3058,17 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
            Generate sticks at the bottom (sticky footer) so it's always
            one click away regardless of how far the user scrolls. -->
       <div class="composer-card">
+        <!-- Ideogram 4.6: the two ways to use it, chosen first and explained in one line each (owner, 10 Dec 2026). -->
+        <div class="i46-tabs" id="i46Tabs" hidden role="group" aria-label="How do you want to make it?" data-i18n-aria-label="i46Tabs.aria-label.how">
+          <button type="button" class="i46-tab active" data-i46-tab="pictures" onclick="i46cSetMode('pictures')">
+            <span class="i46-tab-title" data-i18n="i46Tabs.make_edit">Make or edit</span>
+            <span class="i46-tab-desc" data-i18n="i46Tabs.make_edit_desc">Words make a new picture. Add pictures to change picture 1.</span>
+          </button>
+          <button type="button" class="i46-tab" data-i46-tab="canvas" onclick="i46cSetMode('canvas')">
+            <span class="i46-tab-title" data-i18n="i46Tabs.canvas_title">Canvas</span>
+            <span class="i46-tab-desc" data-i18n="i46Tabs.canvas_desc">Arrange pictures and words on a frame. It becomes one photo.</span>
+          </button>
+        </div>
         <div class="composer-refs">
           <div class="show">
             <!-- SYS-14: this header claimed the Images tab was FOR
@@ -3069,8 +3080,9 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
                  here), but the hint now says text-only is a real option
                  too, in plain words. -->
             <!-- Feedback 3: one short head; the how-to sentence sits behind "?". -->
-            <div class="ph-sec-head img-sec-head"><span data-i18n="studioSection.make_or_change_title">Make or change a picture</span><button type="button" class="help-dot" data-help="imgStudioHelp" aria-expanded="false" aria-label="More info" data-i18n-aria-label="helpDot.aria-label.more_info">?</button></div>
-            <div class="help-pop" id="imgStudioHelp" hidden data-i18n="studioSection.drop_a_photo_help">Drop a photo to edit it, or leave the slots empty and describe one in words below. FLUX 3 Klein and Ideogram 4 make pictures from text alone.</div>
+            <div class="ph-sec-head img-sec-head"><span data-i18n="studioSection.make_or_change_title">Make or change a picture</span><button type="button" class="help-dot" data-help="imgStudioHelp" aria-expanded="false" aria-label="More info" data-i18n-aria-label="helpDot.aria-label.more_info">?</button><button type="button" class="i46-plus" id="i46RecentBtn" hidden onclick="document.getElementById('studioSection').classList.toggle('i46-recent-open')" aria-label="Recent uploads" title="Recent uploads" data-i18n-aria-label="i46RecentBtn.aria-label.recent_uploads" data-i18n-title="i46RecentBtn.title.recent_uploads"><span data-i18n="i46RecentBtn.label">Recent uploads</span></button></div>
+            <div class="help-pop" id="imgStudioHelp" hidden data-i18n="studioSection.drop_a_photo_help2">Drop a photo to edit it, or leave the slots empty and describe a new picture in the prompt box.</div>
+            <div class="hint i46-canvas-hint" id="i46CanvasHint" data-i18n="i46CanvasHint.short">Build your scene on the right, then say what the photo should be.</div>
             <div class="studio-ref-grid" id="imgStudioRefs">
               <div class="studio-ref-slot" data-slot="0">
                 <span class="ref-tag" data-i18n="imgStudioRefs.picture_1">Picture 1</span>
@@ -3082,6 +3094,17 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
                 <span class="ref-tag" data-i18n="imgStudioRefs.picture_3">Picture 3</span>
               </div>
             </div>
+            <!-- Ideogram 4.6 edit guide + snapback, beside the pictures they are about (owner, 10 Dec 2026). -->
+            <div class="hint i46-edit-hint" id="i46EditHint" data-i18n="i46EditHint.text">Picture 1 is the one that changes. Add pictures 2 and 3 for faces, clothes or objects, and name them in your prompt ("the face from picture 2").</div>
+            <div class="i46-keep-row" id="ideogram46SnapbackWrap" hidden>
+              <label class="check i46-keep-label">
+                <input type="checkbox" id="imgStudioIdeo46Snapback" checked onchange="imgStudioUpdateValidity()">
+                <span data-i18n="i46Keep.label">Keep the rest of picture 1 exactly the same</span>
+              </label>
+              <button type="button" class="help-dot" data-help="ideogram46SnapbackHint" aria-expanded="false" aria-label="What does this do?" data-i18n-aria-label="i46Keep.aria-label.what">?</button>
+            </div>
+            <div class="help-pop" id="ideogram46SnapbackHint" hidden><span data-i18n="i46Keep.help_on">On: only what you ask for is redrawn. Everything else stays pixel for pixel, so faces and backgrounds do not drift when you edit the same picture again and again.</span> <span data-i18n="i46Keep.help_off">Turn it off when the whole picture should change: a new style, new light, another time of day.</span> <span data-i18n="i46Keep.help_aspect2">It works when Aspect is "Same as picture 1".</span></div>
+            <div class="hint i46-keep-warn" id="i46KeepWarn" hidden><span data-i18n="i46Keep.aspect_warn2">Aspect is not "Same as picture 1", so the rest of picture 1 cannot be kept exactly.</span> <button type="button" class="i46-keep-fix" onclick="i46KeepFixAspect()" data-i18n="i46Keep.fix_aspect">Use Same as picture 1</button></div>
             <!-- Runtime warning when the user has 2+ refs loaded but the
                  selected engine doesn't composite multiple subjects
                  reliably. Filled in by imgStudioUpdateRefWarning(). -->
@@ -3101,6 +3124,7 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
              textarea becomes the scene & background field, not the prompt). -->
         <label id="imgStudioPromptLabel" class="ideo-prompt-label" for="imgStudioPrompt" hidden></label>
         <textarea id="imgStudioPrompt" class="composer-prompt" rows="4"
+                  oninput="if(typeof imgStudioUpdateValidity==='function')imgStudioUpdateValidity()"
                   placeholder="A cinematic medium close-up of a woman in a sunlit kitchen, soft morning light through blinds, shallow depth of field, photorealistic" data-i18n-placeholder="imgStudioPrompt.placeholder.a_cinematic_medium_close"></textarea>
         <div id="mingPromptTools" class="ming-prompt-tools" hidden>
           <button type="button" class="ghost-btn" id="mingDesignEnhanceBtn" onclick="mingDesignEnhance()" title="Rewrite a short idea into a structured Figma-style layout prompt locally" data-i18n-title="mingDesignEnhanceBtn.title.rewrite_design_layout" data-i18n="mingDesignEnhanceBtn.design_layout"><svg class="ph" aria-hidden="true" style="margin-right:6px"><use href="#ph-sparkle-fill"/></svg>Design layout</button>
@@ -3131,7 +3155,7 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
         </div>
         <div class="ideo-head">
           <div class="ideo-head-titles">
-            <span class="ideo-head-title ph-sec-head"><span data-i18n="ideoPanel.ideogram_4_text_in">Ideogram 4 — text in image</span><button type="button" class="help-dot" data-help="ideoHeadHelp" aria-expanded="false" aria-label="More info" data-i18n-aria-label="helpDot.aria-label.more_info">?</button></span>
+            <span class="ideo-head-title ph-sec-head"><span id="ideoPanelTitle4" data-i18n="ideoPanel.ideogram_4_text_in">Ideogram 4 — text in image</span><span id="ideoPanelTitle46" hidden data-i18n="ideoPanel.ideogram_46_dev">Ideogram 4.6 Dev</span><button type="button" class="help-dot" data-help="ideoHeadHelp" aria-expanded="false" aria-label="More info" data-i18n-aria-label="helpDot.aria-label.more_info">?</button></span>
           </div>
           <div class="pill-group cols-2 ideo-mode-toggle" role="group" aria-label="Caption mode" data-i18n-aria-label="ideoPanel.aria-label.caption_mode">
             <button type="button" class="pill-btn active" id="ideoModeSimpleBtn" data-ideo-mode="simple" onclick="ideoSetMode('simple')" aria-pressed="true">
@@ -3364,6 +3388,9 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
               <option value="flux3_base_q6" data-i18n="imgStudioEngine.flux_3_q6_base">FLUX 3 Q6 / Base Quality</option>
               <option value="flux3_base_q4" data-i18n="imgStudioEngine.flux_3_q4_base">FLUX 3 Q4 / Base Quality</option>
               <option value="ideogram4_inline" data-i18n="imgStudioEngine.ideogram_4_typography_layout">Ideogram 4 &mdash; typography &amp; layout (text-in-image; optional reference bridge)</option>
+              <option value="ideogram46_inline" data-i18n="imgStudioEngine.ideogram_46_standard">Ideogram 4.6 Dev &mdash; Standard (1 MP · edits, text &amp; JSON)</option>
+              <option value="ideogram46_high_inline" data-i18n="imgStudioEngine.ideogram_46_high">Ideogram 4.6 Dev &mdash; High (2 MP · edits, text &amp; JSON)</option>
+              <option value="ideogram46_ultra_inline" data-i18n="imgStudioEngine.ideogram_46_ultra">Ideogram 4.6 Dev &mdash; 4K (up to 16 MP)</option>
               <!-- HiDream-O1 hidden 2026-05-28 (issue #15): the engine expects a
                    standalone lab-repo clone at ~/HIDREAM-O1-MLX-LAB-active/.venv
                    which hasn't been made public yet, so selecting any of these
@@ -3419,6 +3446,45 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
         <details id="flux3Notice" class="more-info img-flux3-info" hidden><summary data-i18n="flux3Notice.about_flux_3_klein">About FLUX 3 Klein</summary>
         <p data-i18n="flux3Notice.flux_3_klein_by">FLUX 3 Klein by Black Forest Labs. Free. Standard: 16 steps. Base Quality: 50 steps, separate download. Q8 recommended; Q6 uses less memory. 32 GB Mac recommended; 24 GB with small Q4 images and one reference. <button type="button" class="ghost-btn" onclick="openLicence('flux3', {readOnly:true})" data-i18n="flux3Notice.flux_kommunity_licence">FLUX Kommunity licence</button></p></details>
 
+        <div id="ideogram46ControlsRow" class="field" hidden style="margin:6px 0 8px;">
+          <div style="display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;">
+            <label class="check" id="ideogram46MagicWrap" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;width:auto;margin:0;white-space:nowrap;" title="Expands short prompts into richer visual descriptions locally on your Mac." data-i18n-title="ideogram46ControlsRow.title.magic_prompt">
+              <input type="checkbox" id="imgStudioIdeo46MagicPrompt" onchange="ideogram46MagicToggle()" style="width:auto;min-width:0;margin:0;flex:0 0 auto;">
+              <span data-i18n="ideogram46ControlsRow.magic_prompt">Magic Prompt</span>
+            </label>
+            <button type="button" class="ghost-btn" id="ideogram46MagicPreviewBtn" onclick="ideogram46PreviewMagicPrompt()" style="font-size:12px;width:auto;" data-i18n="ideogram46ControlsRow.preview_magic_prompt">Preview &amp; edit prompt</button>
+            <label class="check" id="ideogram46DraftWrap" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;width:auto;margin:0;white-space:nowrap;" title="Render in 8 steps instead of 12 — about a third faster for quick checks." data-i18n-title="ideogram46ControlsRow.title.quick_draft">
+              <input type="checkbox" id="imgStudioIdeo46Draft" onchange="ideogram46DraftToggle()" style="width:auto;min-width:0;margin:0;flex:0 0 auto;">
+              <span id="ideogram46DraftLabel" data-i18n="ideogram46ControlsRow.quick_draft">Quick draft</span>
+            </label>
+            <button type="button" class="ghost-btn" id="ideogram46ExampleBtn" hidden onclick="ideogram46UseExample()" style="font-size:12px;width:auto;" data-i18n="ideogram46ControlsRow.try_example">Try an example</button>
+            <button type="button" class="ghost-btn" id="ideogram46StopDlBtn" hidden onclick="ideogram46StopDownload()" style="font-size:12px;width:auto;" data-i18n="ideogram46ControlsRow.stop_download">Stop download</button>
+          </div>
+          <div class="hint" id="i46cMagicNote" hidden style="margin:4px 0 0 2px;font-size:12px;"></div>
+          <div class="hint" id="ideogram46MagicEditNote" hidden style="margin:4px 0 0 2px;font-size:12px;"></div>
+          <div class="hint" id="ideogram46UltraNote" hidden style="margin:5px 0 0 2px;font-size:12px;color:var(--warn);"></div>
+          <div id="ideogram46MagicBox" hidden style="margin:6px 0 4px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+              <span class="mf-label" data-i18n="ideogram46ControlsRow.magic_prompt_rewritten">Rewritten Magic Prompt (editable before rendering)</span>
+              <button type="button" class="ghost-btn" onclick="ideogram46ClearMagicText()" style="font-size:11px;padding:2px 8px;" data-i18n="ideogram46ControlsRow.clear_rewritten">Reset</button>
+            </div>
+            <textarea id="imgStudioIdeo46MagicText" rows="4" style="width:100%;font-size:12px;font-family:var(--mono,monospace);" placeholder="Click Preview &amp; edit prompt to inspect and edit the Magic Prompt rewrite before rendering." data-i18n-placeholder="ideogram46ControlsRow.placeholder.magic_text"></textarea>
+          </div>
+          <div id="ideogram46ChainBar" hidden style="margin:6px 0 4px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">
+              <span class="mf-label" data-i18n="ideogram46ControlsRow.edit_chain">Edit chain history</span>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="ghost-btn" id="ideogram46ChainUndoBtn" onclick="ideogram46ChainUndo()" style="font-size:11px;padding:2px 8px;" data-i18n="ideogram46ControlsRow.undo_turn">Undo turn</button>
+                <button type="button" class="ghost-btn" onclick="ideogram46ChainClear()" style="font-size:11px;padding:2px 8px;" data-i18n="ideogram46ControlsRow.new_chain">New chain</button>
+              </div>
+            </div>
+            <div id="ideogram46ChainTurns" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px;">
+            <span class="hint" id="ideogram46HelpLine" style="margin:0 4px 0 2px;font-size:12px;" data-i18n="ideogram46ControlsRow.help">Plain English by default. Drop 1–4 pictures above to edit. Ideogram 4.6 Dev by Ideogram, Inc. (Free).</span>
+            <button type="button" class="ghost-btn" id="ideogram46AdvancedLayoutBtn" onclick="ideogram46ToggleAdvancedLayout()" style="font-size:11px;padding:2px 8px;width:auto;" data-i18n="ideogram46ControlsRow.place_text_exactly">Advanced: place text exactly</button>
+          </div>
+        </div>
         <div id="mingTransparentRow" class="field" hidden style="margin:4px 0 6px;">
           <label class="toggle" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;">
             <input type="checkbox" id="imgStudioMingTransparent">
@@ -3456,6 +3522,14 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
                   <option value="16:9s">16:9 — 768×432</option>
                   <option value="1:1s">1:1 — 512×512</option>
                   <option value="9:16s">9:16 — 432×768</option>
+                </optgroup>
+                <optgroup id="imgStudioAspectWideGroup" label="Wide &amp; tall (up to 6:1)" hidden>
+                  <option value="2:1" data-i18n="imgStudioAspectWideGroup.aspect_2_1">2:1 — wide banner</option>
+                  <option value="1:2" data-i18n="imgStudioAspectWideGroup.aspect_1_2">1:2 — tall poster</option>
+                  <option value="4:1" data-i18n="imgStudioAspectWideGroup.aspect_4_1">4:1 — panorama</option>
+                  <option value="1:4" data-i18n="imgStudioAspectWideGroup.aspect_1_4">1:4 — tall banner</option>
+                  <option value="6:1" data-i18n="imgStudioAspectWideGroup.aspect_6_1">6:1 — ultra-wide (6:1)</option>
+                  <option value="1:6" data-i18n="imgStudioAspectWideGroup.aspect_1_6">1:6 — ultra-tall (1:6)</option>
                 </optgroup>
               </select>
             </div>
@@ -5292,8 +5366,44 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
       </select>
       <span class="isb-spacer"></span>
       <div class="stage-mode-toggle" id="stageModeToggle" role="group" aria-label="Stage view" data-i18n-aria-label="stageModeToggle.aria-label.stage_view">
-        <button type="button" class="smt-btn active" data-stage-mode="edit" onclick="stageSetMode('edit')" data-i18n="stageModeToggle.edit_canvas">Edit canvas</button>
+        <button type="button" class="smt-btn active" data-stage-mode="edit" onclick="stageSetMode('edit')" data-i18n="stageModeToggle.edit_layout">Edit layout</button>
         <button type="button" class="smt-btn" data-stage-mode="result" onclick="stageSetMode('result')" data-i18n="stageModeToggle.result">Result</button>
+      </div>
+    </div>
+    <!-- Ideogram 4.6 Canvas: drag pictures into a frame; Generate flattens it to picture 1 (i46canvas code in stage.js). -->
+    <div class="ideo-stage-bar" id="i46cBar">
+      <div class="isb-group i46c-edit-only" role="group" aria-label="Add to canvas" data-i18n-aria-label="ideoStageBar.aria-label.add_to_canvas">
+        <button type="button" class="isb-btn" onclick="i46cPickFiles()" data-i18n="i46cBar.picture">+ Picture</button>
+        <button type="button" class="isb-btn" onclick="i46cAddText()" data-i18n="ideoStageBar.text">+ Text</button>
+        <button type="button" class="isb-btn" onclick="i46cToggleRecent()" data-i18n="i46cBar.your_pictures">Your pictures</button>
+      </div>
+      <span class="isb-meta i46c-edit-only" id="i46cCount"></span>
+      <button type="button" class="isb-btn i46c-edit-only" onclick="i46cClear()" data-i18n="i46cBar.clear">Clear</button>
+      <span class="isb-spacer"></span>
+      <div class="stage-mode-toggle" id="i46cModeToggle" role="group" aria-label="Stage view" data-i18n-aria-label="stageModeToggle.aria-label.stage_view">
+        <button type="button" class="smt-btn active" data-stage-mode="edit" onclick="i46cStageMode('edit')" data-i18n="stageModeToggle.arrange">Arrange</button>
+        <button type="button" class="smt-btn" data-stage-mode="result" onclick="i46cStageMode('result')" data-i18n="stageModeToggle.result">Result</button>
+      </div>
+    </div>
+    <div class="i46c-recent" id="i46cRecent" hidden></div>
+    <div class="i46c-host" id="i46cHost">
+      <div class="i46c-stage" id="i46cStage" style="width:640px;height:360px">
+        <canvas id="i46cCanvas"></canvas>
+        <div class="i46c-sel" id="i46cSelBox" hidden>
+          <i data-i46c-handle="nw"></i><i data-i46c-handle="ne"></i><i data-i46c-handle="sw"></i><i data-i46c-handle="se"></i>
+        </div>
+        <div class="i46c-empty" id="i46cEmpty"><div class="i46c-howto"><b data-i18n="i46cEmpty.title">Build a scene, then press Generate</b><ol><li data-i18n="i46cEmpty.step1">Click pictures above, or drop your own here.</li><li data-i18n="i46cEmpty.step2">Drag to move, pull a corner to resize. + Text adds words.</li><li data-i18n="i46cEmpty.step3">Say what the photo should be in the prompt, for example: "they sit together at a cafe table at dusk".</li></ol><span data-i18n="i46cEmpty.note">Ideogram turns the whole frame into one natural photo.</span></div></div>
+      </div>
+      <div class="i46c-layerbar" id="i46cLayerBar" hidden>
+        <span class="i46c-layername" id="i46cLayerName"></span>
+        <button type="button" class="isb-btn" onclick="i46cMoveSel(1)" data-i18n="i46cLayerBar.bring_forward">Bring forward</button>
+        <button type="button" class="isb-btn" onclick="i46cMoveSel(-1)" data-i18n="i46cLayerBar.send_back">Send back</button>
+        <button type="button" class="isb-btn" id="i46cCropBtn" onclick="i46cCropSel()" data-i18n="i46cLayerBar.crop">Crop</button>
+        <button type="button" class="isb-btn" onclick="i46cDeleteSel()" data-i18n="i46cLayerBar.delete">Delete</button>
+        <span id="i46cTextRow" hidden class="i46c-textrow">
+          <input type="text" id="i46cTextInput" oninput="i46cTextInput(this.value)" aria-label="Text" data-i18n-aria-label="i46cLayerBar.aria-label.text">
+          <span id="i46cSwatches"></span>
+        </span>
       </div>
     </div>
     <div class="ideo-canvas-host" id="ideoCanvasHost">
@@ -5493,6 +5603,12 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
                     title="Open this picture in Images as Picture 1 and say what to change" data-i18n-title="editPhotoBtn.title.open_this_picture_in" data-i18n="editPhotoBtn.edit_this_picture">
               <svg class="ph" width="14" height="14" aria-hidden="true"><use href="#ph-pencil-simple"/></svg>
               Edit this picture
+            </button>
+            <button type="button" role="menuitem" id="addCanvasBtn" style="display:none"
+                    onclick="kebabToggle('playerMorePop',false);i46cActiveAddFromPlayer()"
+                    title="Put this picture on the Ideogram 4.6 canvas to build a new picture from it" data-i18n-title="addCanvasBtn.title.put_this_picture_on" data-i18n="addCanvasBtn.add_to_canvas">
+              <svg class="ph" width="14" height="14" aria-hidden="true"><use href="#ph-image"/></svg>
+              Add to canvas
             </button>
             <button type="button" role="menuitem" onclick="kebabToggle('playerMorePop',false);captionsActive()" data-i18n="captions.title">Captions</button>
             <button type="button" role="menuitem" onclick="kebabToggle('playerMorePop',false);sharpExportActive()"

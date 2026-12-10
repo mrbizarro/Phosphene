@@ -27,33 +27,103 @@ def get_image_agent_schema(h, parsed) -> None:
     # allowed values, the caption rules we enforce, two complete
     # worked examples, and how wait/validate_only behave. No secrets.
     h._json({
-        "version": "1.0",
+        "version": "1.1",
         "description": (
-            "Compose an Ideogram 4 image — scene, on-image text, object "
-            "regions, styles, colors — by describing it in plain terms. "
-            "POST your spec to /image/agent. The server translates it into "
-            "Ideogram 4's strict internal caption for you; you never write "
-            "that caption by hand. Coordinates are FRACTIONS of the frame "
-            "with a top-left origin: x,y is the top-left corner of a box, "
-            "w,h its size, each in [0,1]. (0,0)=top-left, (1,1)=bottom-right. "
-            "Coordinates are aspect-independent — the same box lands in the "
-            "same relative spot at any aspect ratio."
+            "Compose an Ideogram 4 or Ideogram 4.6 Dev image — plain-language prompt, "
+            "or scene + on-image text/object boxes, plus multi-turn reference editing "
+            "with Snapback (Ideogram 4.6 Dev). POST your spec to /image/agent. "
+            "Set engine='ideogram46' for Ideogram 4.6 Dev (Free, 16 GB+ Mac, supports "
+            "plain prompt OR scene+boxes, refs for edit chains, Magic Prompt, Snapback, "
+            "draft=true for 8-step Quick draft, Standard/High/4K). Omit engine or set "
+            "engine='ideogram4' for legacy Ideogram 4 layout mode."
         ),
         "endpoint": {
             "method": "POST",
             "path": "/image/agent",
             "content_type": "application/json",
         },
+        "engines": {
+            "ideogram4": {
+                "doc": "Legacy Ideogram 4 layout (scene + boxes required; text-only).",
+                "qualities": list(P.ideogram_caption.VALID_QUALITY),
+                "aspects": list(P.ideogram_caption.VALID_ASPECT),
+                "licence_key": "ideogram4",
+            },
+            "ideogram46": {
+                "doc": (
+                    "Ideogram 4.6 Dev (Free, local MLX). Accepts EITHER a plain-language "
+                    "'prompt' OR 'scene' + 'boxes' layout, plus optional 1-4 'refs' image "
+                    "paths for single/multi-ref editing and multi-turn edit chains (pass "
+                    "the previous render's path as refs[0])."
+                ),
+                "sizes": ["standard", "high", "ultra"],
+                "size_notes": {
+                    "standard": "1 MP (e.g. 1024x1024, 1344x768). Default. ~84s (12 steps) / ~57s (draft=true, 8 steps) on M4 Max 64 GB; fits 16 GB Macs.",
+                    "high": "2 MP (e.g. 1536x1536, 1920x1088). ~3m 33s (12 steps) / ~2m 22s (draft=true) on M4 Max 64 GB; fits 16 GB Macs.",
+                    "ultra": "4K (3840x2160 ~21 min on M4 Max 64 GB; 16 MP 4096x4096 open with estimated time). Needs 24 GB+ Mac.",
+                },
+                "aspects": ["match", "1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9", "2:1", "1:2", "4:1", "1:4", "6:1", "1:6"],
+                "default_steps": int(P.IDEOGRAM46_STEPS),
+                "draft_steps": int(P.IDEOGRAM46_DRAFT_STEPS),
+                "max_refs": int(P.IDEOGRAM46_MAX_REFS),
+                "magic_prompt": "Local Qwen3-VL prompt expansion (returns rewritten prompt in response). Default true for plain prompts when Magic Prompt weights are installed.",
+                "snapback": "Keeps unedited pixels exact across multi-turn edit chains. Default true when refs are passed.",
+                "licence_key": P.IDEOGRAM46_LICENCE_KEY,
+                "install_route": "POST /image/ideogram46/install",
+            },
+        },
         "spec_schema": {
+            "engine": {
+                "type": "string", "required": False, "default": "ideogram4",
+                "enum": ["ideogram4", "ideogram46", "ideogram46_high", "ideogram46_ultra"],
+                "doc": "Which Ideogram engine to run. Use 'ideogram46' for Ideogram 4.6 Dev.",
+            },
+            "prompt": {
+                "type": "string", "required": False,
+                "doc": "Ideogram 4.6 Dev only: plain-language prompt or edit instruction "
+                       "(e.g. 'A Swiss poster reading PHOSPHENE' or 'In image 1, change the jacket to emerald velvet'). "
+                       "Use EITHER 'prompt' OR 'scene'+'boxes'.",
+            },
+            "size": {
+                "type": "string", "required": False, "default": "standard",
+                "enum": ["standard", "high", "ultra", "4k"],
+                "doc": "Ideogram 4.6 Dev only: output resolution tier (alias: 'tier'). Never defaults to 4K.",
+            },
+            "refs": {
+                "type": "array", "required": False, "default": [],
+                "doc": "Ideogram 4.6 Dev only: 0-4 local image paths (alias: 'reference_images'). "
+                       "For edit chains, pass the previous render's returned path as refs[0].",
+            },
+            "magic_prompt": {
+                "type": "boolean", "required": False,
+                "doc": "Ideogram 4.6 Dev only: expand plain prompts locally via Qwen3-VL and return the rewritten prompt. "
+                       "Defaults to true for plain-language prompts (false for scene+boxes layouts) when Magic Prompt weights are present.",
+            },
+            "magic_prompt_text": {
+                "type": "string", "required": False,
+                "doc": "Ideogram 4.6 Dev only: optional pre-edited Magic Prompt text to render directly.",
+            },
+            "snapback": {
+                "type": "boolean", "required": False, "default": True,
+                "doc": "Ideogram 4.6 Dev only: keep untouched pixels exact across multi-turn edits (default true).",
+            },
+            "draft": {
+                "type": "boolean", "required": False, "default": False,
+                "doc": "Ideogram 4.6 Dev only: Quick draft (8 steps instead of 12, about a third faster).",
+            },
+            "steps": {
+                "type": "integer", "required": False, "default": 12,
+                "doc": "Ideogram 4.6 Dev only: explicit step count (overrides draft; default 12, Quick draft 8).",
+            },
             "scene": {
-                "type": "string", "required": True,
+                "type": "string", "required": "for ideogram4 or layout mode",
                 "doc": "Overall background / setting / mood of the whole image. "
                        "This becomes the caption background — describe the world, "
                        "not the text. e.g. 'A moody vintage travel poster of a "
                        "mountain lake at golden hour, warm muted palette'.",
             },
             "boxes": {
-                "type": "array", "required": True,
+                "type": "array", "required": "for ideogram4 or layout mode",
                 "doc": "List of placed elements (text and/or objects). May be "
                        "empty for a pure-scene render. Each item is a box object "
                        "(see box_schema). Max 6 TEXT boxes; object boxes are "
@@ -208,6 +278,32 @@ def get_image_agent_schema(h, parsed) -> None:
                          "align": "center", "color": "#0A0A0A"},
                     ],
                 }),
+            },
+            {
+                "name": "Ideogram 4.6 Dev — plain-language poster with Magic Prompt",
+                "request": {
+                    "engine": "ideogram46",
+                    "prompt": 'A bold Swiss modernist poster reading "PHOSPHENE" in white grotesque lettering over deep cobalt blue with a terracotta circle.',
+                    "size": "standard",
+                    "aspect": "3:4",
+                    "magic_prompt": True,
+                    "draft": False,
+                    "seed": 42,
+                    "wait": True,
+                },
+            },
+            {
+                "name": "Ideogram 4.6 Dev — edit chain turn (previous result as refs[0] with Snapback)",
+                "request": {
+                    "engine": "ideogram46",
+                    "prompt": 'In image 1, change the terracotta circle to brushed gold and add a small bottom line reading "OPEN SOURCE". Keep the cobalt background and headline unchanged.',
+                    "refs": ["/path/to/previous/output.png"],
+                    "aspect": "match",
+                    "snapback": True,
+                    "magic_prompt": False,
+                    "seed": 42,
+                    "wait": True,
+                },
             },
         ],
         "usage_notes": {
@@ -399,6 +495,7 @@ def get_image_engine_status(h, parsed) -> None:
         out.extend(P.h3image_engine_rows())
         out.extend(P.h3restyle_engine_rows())
         out.extend(P.ming_engine_rows())
+        out.extend(P.ideogram46_engine_rows())
         h._json({"engines": out,
                  "host_ram_gb": int(round(float(P.SYSTEM_RAM_GB or 0)))})
     except Exception as exc:                                # noqa: BLE001
@@ -621,6 +718,166 @@ def post_image_ming_install(h, path, qs, ctype) -> None:
     h._json(result, 202 if result.get("started") else 200)
 
 
+# ====== Images lane · Ideogram 4.6 Dev (Ideogram, Inc., Non-Commercial / <$1M commercial)
+# Licence-gated (HTTP 451 until accepted on this Mac); fetches pinned weights directly from HF.
+@post("/image/ideogram46/install")
+def post_image_ideogram46_install(h, path, qs, ctype) -> None:
+    _lic = P.licence_refusal_for(P.IDEOGRAM46_LICENCE_KEY)
+    if _lic:
+        h._json(_lic, 451); return
+    source_key = None
+    if isinstance(qs, dict) and qs.get("source"):
+        source_key = (qs["source"][0] if isinstance(qs["source"], list) else str(qs["source"])).strip()
+    result = P._ideogram46_install(P.push, source_key=source_key)
+    if not result.get("ok"):
+        h._json(result, 409 if "active" in result.get("error", "") else 400)
+        return
+    h._json(result, 202 if result.get("started") else 200)
+
+
+@post("/image/ideogram46/install/stop")
+def post_image_ideogram46_install_stop(h, path, qs, ctype) -> None:
+    result = P._ideogram46_install_stop()
+    h._json(result, 200)
+
+
+@post("/image/ideogram46/magic_prompt")
+def post_image_ideogram46_magic_prompt(h, path, qs, ctype) -> None:
+    _lic = P.licence_refusal_for(P.IDEOGRAM46_LICENCE_KEY)
+    if _lic:
+        h._json(_lic, 451); return
+    _rb = h._read_form_body()
+    if _rb is None:
+        return
+    raw_body, form = _rb
+    try:
+        body = (P.json.loads(raw_body or "{}")
+                if (ctype or "").startswith("application/json")
+                else {k: v[0] if v else "" for k, v in form.items()})
+    except P.json.JSONDecodeError as exc:
+        h._json({"ok": False, "error": f"bad JSON: {exc}"}, 400); return
+    prompt = str(body.get("prompt") or "").strip()
+    if not prompt:
+        h._json({"ok": False, "error": "Type a prompt first before expanding with Magic Prompt."}, 400); return
+    aspect = str(body.get("aspect") or "1:1").strip()
+    tier = str(body.get("tier") or "standard").strip().lower()
+    if tier not in ("standard", "high", "ultra"):
+        tier = "standard"
+    try:
+        seed = int(body.get("seed", 42))
+    except (TypeError, ValueError):
+        seed = 42
+    if seed < 0:
+        seed = 42
+    refs_raw = body.get("refs") or []
+    if isinstance(refs_raw, str):
+        refs_raw = [r for r in refs_raw.split(",") if r.strip()]
+    refs_resolved: list[str] = []
+    for rp in (refs_raw or [])[:P.IDEOGRAM46_MAX_REFS]:
+        try:
+            _, resolved = P._resolve_image_ref_path(str(rp))
+            if resolved and resolved.is_file():
+                refs_resolved.append(str(resolved))
+        except Exception:
+            pass
+    wait_raw = body.get("wait", True)
+    wait = bool(wait_raw) if isinstance(wait_raw, bool) else str(wait_raw).strip().lower() not in ("0", "false", "no", "off")
+    if getattr(P, "_WORKER_LOOP_ALIVE", False):
+        enq = P.ideogram46_enqueue_magic_prompt(
+            prompt,
+            aspect=aspect,
+            tier=tier,
+            refs=refs_resolved or None,
+            seed=seed,
+        )
+        jid = enq["job_id"]
+        was_waiting = bool(enq.get("waiting_for_render"))
+        if not wait:
+            h._json({
+                "ok": True,
+                "queued": True,
+                "job_id": jid,
+                "status": enq["status"],
+                "waiting_for_render": was_waiting,
+            }, 202)
+            return
+        with P._IDEO46_MAGIC_LOCK:
+            ev = P._IDEO46_MAGIC_EVENTS.get(jid)
+        wait_limit = max(3600.0, P.agent_image_engine.ideogram46_timeout_seconds(
+            tier, aspect=aspect, refs_count=len(refs_resolved),
+            ram_gb=float(P.SYSTEM_RAM_GB or 0) or None, magic_prompt=True,
+        ))
+        if ev is not None and not ev.wait(timeout=wait_limit):
+            h._json({"ok": False, "error": "Magic Prompt timed out waiting for the GPU queue.", "job_id": jid}, 504)
+            return
+        st = P.ideogram46_magic_prompt_status(jid) or {}
+        if st.get("status") == "done" and isinstance(st.get("result"), dict):
+            h._json({
+                "ok": True,
+                "job_id": jid,
+                "queued_behind_render": was_waiting,
+                **st["result"],
+            }, 200)
+            return
+        h._json({"ok": False, "job_id": jid, "error": str(st.get("error") or "Magic Prompt failed.")}, 400)
+        return
+
+    # Direct fallback (unit tests without worker_loop): still serialize on _GPU_LOCK so
+    # Magic Prompt can never run concurrently with a render.
+    cfg = P.ideogram46_engine_config(tier, magic_prompt=True)
+    P._GPU_LOCK.acquire()
+    P.gpu_gate_mark("ideogram46_magic_prompt")
+    try:
+        out = P.agent_image_engine.expand_ideogram46_magic_prompt(
+            prompt,
+            aspect=aspect,
+            config=cfg,
+            refs=refs_resolved or None,
+            seed=seed,
+        )
+        h._json({"ok": True, **out}, 200)
+    except Exception as exc:                                    # noqa: BLE001
+        h._json({"ok": False, "error": str(exc)}, 400)
+    finally:
+        P.gpu_gate_unmark()
+        P._GPU_LOCK.release()
+
+
+@get("/image/ideogram46/magic_prompt/status")
+def get_image_ideogram46_magic_prompt_status(h, parsed) -> None:
+    qs = parse_qs(parsed.query or "")
+    jid = (qs.get("job_id") or [""])[0].strip()
+    if not jid:
+        h._json({"ok": False, "error": "job_id is required"}, 400); return
+    st = P.ideogram46_magic_prompt_status(jid)
+    if st is None:
+        h._json({"ok": False, "error": "unknown magic prompt job_id"}, 404); return
+    if st.get("status") == "done" and isinstance(st.get("result"), dict):
+        h._json({
+            "ok": True,
+            "job_id": jid,
+            "status": "done",
+            "waiting_for_render": False,
+            **st["result"],
+        }, 200)
+        return
+    if st.get("status") in ("failed", "cancelled", "stopped"):
+        h._json({
+            "ok": False,
+            "job_id": jid,
+            "status": st.get("status"),
+            "waiting_for_render": False,
+            "error": str(st.get("error") or "Magic Prompt failed."),
+        }, 200)
+        return
+    h._json({
+        "ok": True,
+        "job_id": jid,
+        "status": st.get("status") or "queued",
+        "waiting_for_render": bool(st.get("waiting_for_render")),
+    }, 200)
+
+
 # Image-engine config (pluggable: mock | bfl).
 @post("/agent/image/config")
 def post_agent_image_config(h, path, qs, ctype) -> None:
@@ -676,10 +933,9 @@ def post_image_agent(h, path, qs, ctype) -> None:
     if not isinstance(spec, dict):
         h._json({"ok": False, "error": "body must be a JSON object (the spec)"}, 400); return
 
-    # ---- option fields (with HTTP-layer enum/range enforcement) ----
-    render = spec.get("render", "design")
-    aspect = spec.get("aspect", "16:9")
-    quality = spec.get("quality", "turbo")
+    # ---- engine dispatch: ideogram4 (default) vs ideogram46 ----
+    engine_req = str(spec.get("engine") or "ideogram4").strip().lower()
+    is_i46 = engine_req.startswith("ideogram46")
     wait = spec.get("wait", True)
     validate_only = bool(spec.get("validate_only", False))
     try:
@@ -690,6 +946,306 @@ def post_image_agent(h, path, qs, ctype) -> None:
         seed = int(spec.get("seed", -1))
     except (TypeError, ValueError):
         seed = -1
+
+    if is_i46:
+        # Ideogram 4.6 Dev agent surface: accepts plain-language `prompt` OR
+        # `scene` + `boxes` layout, optional `refs` (0-4 paths for edit chains),
+        # `size`/`tier`, `magic_prompt`, `magic_prompt_text`, `snapback`, `draft`, `steps`.
+        shape_errors_46: list[str] = []
+        if not isinstance(n, int) or n < 1 or n > 4:
+            shape_errors_46.append("n must be an integer in 1..4")
+        size_raw = str(spec.get("size") or spec.get("tier") or "").strip().lower()
+        if engine_req in ("ideogram46_ultra", "ideogram46_ultra_inline", "ideogram46_4k"):
+            tier = "ultra"
+        elif engine_req in ("ideogram46_high", "ideogram46_high_inline"):
+            tier = "high"
+        elif size_raw in ("", "standard", "1mp"):
+            tier = "standard"
+        elif size_raw in ("high", "2mp"):
+            tier = "high"
+        elif size_raw in ("ultra", "4k", "16mp"):
+            tier = "ultra"
+        else:
+            tier = "standard"
+            shape_errors_46.append("size/tier must be one of ['standard', 'high', 'ultra', '4k']")
+        engine_override_46 = (
+            "ideogram46_ultra_inline" if tier == "ultra"
+            else "ideogram46_high_inline" if tier == "high"
+            else "ideogram46_inline"
+        )
+
+        refs_in = spec.get("refs")
+        if refs_in is None:
+            refs_in = spec.get("reference_images") or []
+        if not isinstance(refs_in, list):
+            shape_errors_46.append("refs must be a list of paths")
+            refs_in = []
+        _too_many_46 = P.image_refs_refusal(engine_override_46, refs_in)
+        if _too_many_46:
+            shape_errors_46.append(_too_many_46)
+
+        plain_prompt = str(spec.get("prompt") or "").strip()
+        has_scene = bool(str(spec.get("scene") or "").strip())
+        has_boxes = "boxes" in spec
+        caption = None
+        issues: list[str] = []
+        if plain_prompt and not has_scene:
+            prompt_text = plain_prompt
+        elif has_scene or has_boxes:
+            render = spec.get("render", "design")
+            if render not in P.ideogram_caption.VALID_RENDER:
+                shape_errors_46.append(f"render must be one of {list(P.ideogram_caption.VALID_RENDER)}")
+            if not isinstance(spec.get("boxes", []), list):
+                shape_errors_46.append("boxes must be a list")
+            issues = P.ideogram_caption.validate_spec(spec)
+            def _is_warn_46(msg: str) -> bool:
+                return (
+                    "extends past the" in msg
+                    or "overlap" in msg
+                    or "default to #FFFFFF" in msg
+                    or "it will be dropped from the caption" in msg
+                )
+            fatal_46 = [m for m in issues if not _is_warn_46(m)]
+            try:
+                caption = P.ideogram_caption.build_caption(spec)
+            except Exception as exc:  # noqa: BLE001
+                h._json({"ok": False, "issues": [f"could not build caption: {exc}"] + issues}, 400)
+                return
+            elements = caption.get("compositional_deconstruction", {}).get("elements", [])
+            boxes_in = spec.get("boxes", []) if isinstance(spec.get("boxes", []), list) else []
+            if boxes_in and not elements:
+                fatal_46.append("no renderable elements — every box was empty or invalid")
+            shape_errors_46.extend(fatal_46)
+            prompt_text = P.json.dumps(caption, ensure_ascii=False)
+        else:
+            shape_errors_46.append("provide either 'prompt' (plain language) or 'scene' + 'boxes' (layout)")
+            prompt_text = ""
+
+        aspect_default = "match" if refs_in else ("16:9" if caption is not None else "1:1")
+        aspect = str(spec.get("aspect") or aspect_default).strip()
+        draft = str(spec.get("draft", "")).strip().lower() in ("1", "true", "yes", "on") if not isinstance(spec.get("draft"), bool) else bool(spec.get("draft"))
+        steps_val = spec.get("steps")
+        steps_int = None
+        if steps_val is not None and str(steps_val).strip() != "":
+            try:
+                steps_int = int(steps_val)
+                if steps_int < 1 or steps_int > 50:
+                    shape_errors_46.append("steps must be an integer in 1..50")
+            except (TypeError, ValueError):
+                shape_errors_46.append("steps must be an integer in 1..50")
+        eff_steps = steps_int if steps_int is not None else (int(P.IDEOGRAM46_DRAFT_STEPS) if draft else int(P.IDEOGRAM46_STEPS))
+
+        st46 = P.ideogram46_status()
+        if "magic_prompt" in spec and spec.get("magic_prompt") is not None:
+            mp_raw = spec.get("magic_prompt")
+            magic_prompt = bool(mp_raw) if isinstance(mp_raw, bool) else str(mp_raw).strip().lower() in ("1", "true", "yes", "on")
+        else:
+            # Plain language defaults to Magic Prompt ON when its weights are present; JSON layout defaults OFF.
+            magic_prompt = bool(caption is None and st46.get("magic_prompt_available"))
+        magic_prompt_text = str(spec.get("magic_prompt_text") or "").strip()
+
+        if "snapback" in spec and spec.get("snapback") is not None:
+            sb_raw = spec.get("snapback")
+            snapback = bool(sb_raw) if isinstance(sb_raw, bool) else str(sb_raw).strip().lower() not in ("0", "false", "no", "off")
+        else:
+            snapback = True
+
+        if shape_errors_46:
+            h._json({"ok": False, "engine": "ideogram46", "issues": shape_errors_46}, 400)
+            return
+
+        if validate_only:
+            resp = {
+                "ok": True,
+                "engine": "ideogram46",
+                "tier": tier,
+                "aspect": aspect,
+                "steps": eff_steps,
+                "draft": (eff_steps == int(P.IDEOGRAM46_DRAFT_STEPS)),
+                "magic_prompt": magic_prompt,
+                "snapback": snapback,
+                "refs_count": len(refs_in),
+                "prompt": prompt_text,
+                "issues": issues,
+            }
+            if caption is not None:
+                resp["caption"] = caption
+            h._json(resp)
+            return
+
+        # Licence gate (HTTP 451) BEFORE resolving refs or checking weights
+        _lic46 = P.licence_refusal_for(P.IDEOGRAM46_LICENCE_KEY)
+        if _lic46:
+            h._json(_lic46, 451)
+            return
+
+        # Missing weights / memory floor gate (clear 400 with install route)
+        _refusal46 = P.image_model_refusal({
+            "mode": "image",
+            "engine_override": engine_override_46,
+            "size": tier,
+        })
+        if _refusal46:
+            h._json({"ok": False, **_refusal46}, 400)
+            return
+
+        # Resolve reference images (supports passing previous output paths for edit chains)
+        refs_resolved_46: list[str] = []
+        for r in refs_in:
+            if not isinstance(r, str) or not r.strip():
+                h._json({"ok": False, "error": "each ref must be a non-empty path"}, 400)
+                return
+            try:
+                r_norm, rp = P._resolve_image_ref_path(r)
+            except OSError:
+                h._json({"ok": False, "error": f"ref image not found: {r}"}, 404)
+                return
+            if not rp.is_file():
+                h._json({"ok": False, "error": f"ref image not found: {r}"}, 404)
+                return
+            try:
+                refs_resolved_46.append(P.copy_attached_reference(str(rp)))
+            except ValueError as exc:
+                h._json({"ok": False, "error": str(exc)}, 400)
+                return
+
+        form46 = {
+            "mode": "image",
+            "prompt": prompt_text,
+            "engine_override": engine_override_46,
+            "size": tier,
+            "aspect": aspect,
+            "n": str(n),
+            "seed": str(seed),
+            "refs": P.json.dumps(refs_resolved_46),
+            "ideo46_magic_prompt": "1" if magic_prompt else "0",
+            "ideo46_magic_prompt_text": magic_prompt_text,
+            "ideo46_snapback": "1" if snapback else "0",
+            "ideo46_draft": "1" if draft else "0",
+            "ideo46_steps": str(eff_steps),
+            "session_tag": "agent",
+        }
+        try:
+            job = P.make_job(form46)
+        except Exception as exc:  # noqa: BLE001
+            h._json({"ok": False, "error": f"could not build job: {exc}"}, 400)
+            return
+        with P.QUEUE_COND:
+            P.STATE["queue"].append(job)
+            P.QUEUE_COND.notify_all()
+        P.persist_queue()
+        job_id = job["id"]
+
+        if not wait:
+            resp = {
+                "ok": True,
+                "queued": True,
+                "job_id": job_id,
+                "engine": "ideogram46",
+                "tier": tier,
+                "steps": eff_steps,
+                "draft": (eff_steps == int(P.IDEOGRAM46_DRAFT_STEPS)),
+                "magic_prompt": magic_prompt,
+                "snapback": snapback,
+                "where_results_land": (
+                    "The render runs on the panel queue; poll GET /status for this job_id, "
+                    "or re-submit with wait:true to block for the images."
+                ),
+            }
+            if caption is not None:
+                resp["caption"] = caption
+            h._json(resp, 202)
+            return
+
+        def _find_job_46(jid: str):
+            with P.LOCK:
+                cur = P.STATE.get("current")
+                if cur and cur.get("id") == jid:
+                    return cur
+                for j in P.STATE.get("queue", []):
+                    if j.get("id") == jid:
+                        return j
+                for j in P.STATE.get("history", []):
+                    if j.get("id") == jid:
+                        return j
+            return None
+
+        _wait_to_46 = P.agent_image_engine.ideogram46_timeout_seconds(
+            tier,
+            aspect=aspect,
+            n=n,
+            refs_count=len(refs_resolved_46),
+            steps=eff_steps,
+            ram_gb=float(P.SYSTEM_RAM_GB or 0) or None,
+            magic_prompt=magic_prompt,
+        ) + 300.0
+        deadline_46 = P.time.time() + _wait_to_46
+        poll_t0 = P.time.time()
+        while True:
+            rec = _find_job_46(job_id)
+            if rec is not None and rec.get("status") in ("done", "failed", "cancelled"):
+                break
+            if P.time.time() > deadline_46:
+                h._json({
+                    "ok": False,
+                    "error": "render timed out (the job may still finish on the queue)",
+                    "job_id": job_id,
+                    "engine": "ideogram46",
+                }, 504)
+                return
+            P.time.sleep(1.0)
+
+        rec = _find_job_46(job_id) or {}
+        if rec.get("status") != "done":
+            err = (rec.get("error") or "render failed").strip()
+            low = err.lower()
+            code = (503 if ("in progress" in low or "gpu is busy" in low or "contend" in low)
+                    else 409 if rec.get("status") == "cancelled"
+                    else 500)
+            h._json({"ok": False, "error": err, "job_id": job_id, "engine": "ideogram46"}, code)
+            return
+
+        params = rec.get("params", {}) or {}
+        paths = list(params.get("candidate_paths") or [])
+        if not paths and rec.get("output_path"):
+            paths = [rec["output_path"]]
+        meta_by_path = {m.get("path"): m for m in (params.get("candidates_meta") or []) if isinstance(m, dict)}
+        images = []
+        for p_item in paths:
+            entry = {"path": p_item, "url": "/file?path=" + P.quote(p_item)}
+            cm = meta_by_path.get(p_item) or {}
+            for k in ("seed", "width", "height", "steps", "magic_prompt_used", "magic_prompt_text", "snapback"):
+                if k in cm:
+                    entry[k] = cm[k]
+            images.append(entry)
+        seconds = rec.get("elapsed_sec")
+        if seconds is None:
+            seconds = round(P.time.time() - poll_t0, 2)
+        mp_text = str(params.get("magic_prompt_text") or "")
+        resp = {
+            "ok": True,
+            "job_id": job_id,
+            "engine": "ideogram46",
+            "model": params.get("model"),
+            "tier": params.get("tier") or tier,
+            "steps": int(params.get("steps") or eff_steps),
+            "draft": bool(params.get("draft", eff_steps == int(P.IDEOGRAM46_DRAFT_STEPS))),
+            "snapback": bool(params.get("snapback", snapback)),
+            "magic_prompt_used": bool(params.get("magic_prompt_used", False)),
+            "magic_prompt_text": mp_text,
+            "rewritten_prompt": mp_text,
+            "images": images,
+            "seconds": seconds,
+        }
+        if caption is not None:
+            resp["caption"] = caption
+        h._json(resp)
+        return
+
+    # ---- Legacy Ideogram 4 layout path (default when engine omitted / 'ideogram4') ----
+    render = spec.get("render", "design")
+    aspect = spec.get("aspect", "16:9")
+    quality = spec.get("quality", "turbo")
 
     # Fatal, request-shape errors (400) — these block before we even
     # build a caption. Distinct from spec WARNINGS (returned in issues).
@@ -913,14 +1469,19 @@ def post_image_generate(h, path, qs, ctype) -> None:
         seed = -1
     base_seed = seed if seed >= 0 else None
 
-    # Refs: 0-3 absolute paths. Resolve via UPLOADS for safety
-    # (path traversal protection — `_ensure_under` matches the
-    # agent-tools convention).
-    refs_in = payload.get("refs") or []
+    # Engine override: "auto" (use saved Settings config), or
+    # one of the inline shorthands the modal exposes. Accept both
+    # `engine_override` and `engine` (e.g. "ideogram46").
+    engine_override = str(payload.get("engine_override") or payload.get("engine") or "auto").strip().lower()
+
+    # Refs: 0-4 absolute paths (accept both `refs` and `reference_images`).
+    refs_in = payload.get("refs")
+    if refs_in is None:
+        refs_in = payload.get("reference_images") or []
     if not isinstance(refs_in, list):
         h._json({"error": "refs must be a list of paths"}, 400); return
     import flux3_engine
-    _too_many = P.image_refs_refusal(payload.get("engine_override"), refs_in)
+    _too_many = P.image_refs_refusal(engine_override, refs_in)
     if _too_many:
         h._json({"error": _too_many, "code": "image_refs"}, 400); return
     refs_resolved: list[str] = []
@@ -945,11 +1506,8 @@ def post_image_generate(h, path, qs, ctype) -> None:
         except ValueError as exc:
             h._json({"error": str(exc)}, 400); return
 
-    # Engine override: "auto" (use saved Settings config), or
-    # one of the inline shorthands the modal exposes. Catalogue
-    # is centralised in `_build_image_engine_config` so the
+    # Catalogue is centralised in `_build_image_engine_config` so the
     # ``mode == "image"`` queue worker shares the same shorthands.
-    engine_override = (payload.get("engine_override") or "auto").lower()
     try:
         cfg = P._build_image_engine_config(engine_override, form=payload)
     except ValueError as e:
@@ -1071,12 +1629,27 @@ def post_image_generate(h, path, qs, ctype) -> None:
             "source": "panel.image_studio",
             **({"natural_skin": True} if c.get("natural_skin") else {}),
             **({"flux3": c} if cfg.kind == "flux3" else {}),
+            **(P._ideogram46_sidecar_credit(c) if cfg.kind == "ideogram46" else {}),
         }
         try:
             sidecar_path.write_text(P.json.dumps(sidecar, indent=2), encoding="utf-8")
         except OSError:
             pass  # best-effort
 
+    extra_resp = {}
+    if cfg.kind == "ideogram46" and candidates:
+        c0 = candidates[0]
+        mp_txt = str(c0.get("magic_prompt_text") or "")
+        steps_used = int(c0.get("steps") or cfg.ideogram46_steps or P.IDEOGRAM46_STEPS)
+        extra_resp = {
+            "tier": str(c0.get("tier") or cfg.ideogram46_tier or "standard"),
+            "steps": steps_used,
+            "draft": (steps_used == int(P.IDEOGRAM46_DRAFT_STEPS)),
+            "snapback": bool(c0.get("snapback", cfg.ideogram46_snapback)),
+            "magic_prompt_used": bool(c0.get("magic_prompt_used", False)),
+            "magic_prompt_text": mp_txt,
+            "rewritten_prompt": mp_txt,
+        }
     h._json({
         "ok": True,
         "candidates": candidates,
@@ -1085,6 +1658,8 @@ def post_image_generate(h, path, qs, ctype) -> None:
         "model": (f"{P.PH3IMAGE_REPO}@{P.PH3IMAGE_REVISION[:7]}" if cfg.kind == "ph3image"
                   else f"{P.H3IMAGE_REPO}@{P.H3IMAGE_REVISION[:7]}" if cfg.kind == "h3image"
                   else f"{P.H3RESTYLE_REPO}@{P.H3RESTYLE_REVISION[:7]}" if cfg.kind == "h3restyle"
+                  else f"{P.ideogram46_status()['repo']}@{P.ideogram46_status()['revision'][:7]}" if cfg.kind == "ideogram46"
                   else getattr(cfg, "mflux_model", None) or cfg.kind),
         "output_dir": str(out_dir),
+        **extra_resp,
     })

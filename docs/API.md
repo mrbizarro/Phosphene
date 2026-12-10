@@ -33,10 +33,11 @@ Codex or any MCP client, in `agents/` — [`AGENT_TOOLS.md`](AGENT_TOOLS.md).
 - Errors return `{"error": "<message>"}` plus a non-2xx HTTP status.
 - **451 `licence_required` (4.19.8).** A request that would download or run a model whose licence asks
   for an explicit "I accept" - Hailuo H3 (MiniMax H3 Community License) and the non-commercial models
-  Ideogram 4, YuE2, FLUX.1 Krea [dev] and Bria FIBO - answers **HTTP 451** with
+  Ideogram 4, Ideogram 4.6 Dev (`ideogram46`), YuE2, FLUX.1 Krea [dev] and Bria FIBO - answers **HTTP 451** with
   `{"ok": false, "code": "licence_required", "licence": "<key>", "error": "...", "url": "<licence>"}`
   until that licence is accepted once on this Mac. Applies to `/queue/add`, `/queue/retry`,
-  `/queue/batch`, `/image/generate`, `/h3/turbo/install`, `/h3/tristep/install`, `/music/install`,
+  `/queue/batch`, `/image/generate`, `/image/agent`, `/image/ideogram46/install`, `/image/ideogram46/magic_prompt`,
+  `/h3/turbo/install`, `/h3/tristep/install`, `/music/install`,
   `/music/cover/install` and `/music/lora/fetch`; a job that arrives any other way fails with the same
   sentence. Read the terms with `GET /licences` and accept with `POST /licences/accept` (below), or once
   in the panel, which shows the screen by itself.
@@ -714,20 +715,38 @@ LTX-2.5 Speech outputs get a scene soundtrack by default (`a2v_scene_sound=auto`
 
 ### `POST /image/generate`
 
-Generates still images via the bundled image engine (mflux, BFL, mock backend). Pluggable per call.
+Generates still images via the bundled image engine (`ideogram46`, mflux, FLUX 3 Klein, Ming-Image, MiniMax-H3-Image, BFL, mock backend). Pluggable per call.
 
 `Content-Type: application/json`. Payload:
 
 ```json
 {
   "prompt": "...",
-  "n": 4,
-  "engine_override": "auto",
+  "n": 1,
+  "engine_override": "ideogram46",
+  "size": "standard",
   "aspect": "1:1",
   "refs": ["/path/to/ref.png"],
+  "magic_prompt": true,
+  "snapback": true,
+  "draft": false,
+  "seed": 42,
   "loras": [{"path": "...", "strength": 1.0}]
 }
 ```
+
+**Ideogram 4.6 Dev (`engine_override` or `engine` = `"ideogram46"`):**
+- **Sizes (`size` or `tier`, or engine ids `ideogram46`, `ideogram46_high`, `ideogram46_ultra`):**
+  - `standard` (1 MP, default — ~84 s at 12 steps / ~57 s with `draft: true` on M4 Max 64 GB; fits 16 GB+ Macs)
+  - `high` (2 MP — ~3 min 33 s at 12 steps / ~2 min 22 s with `draft: true` on M4 Max 64 GB; fits 16 GB+ Macs)
+  - `ultra` (4K: 3840×2160 ~21 min on M4 Max 64 GB; 16 MP square 4096×4096 open with estimated time; needs 24 GB+ Mac — refused on 16 GB with measured memory reason)
+- **References & edit chains (`refs`, alias `reference_images`):** 0–4 local image paths. Pass a previous result's `png_path` as `refs[0]` to continue an edit chain.
+- **Magic Prompt (`magic_prompt: true|false`, optional `magic_prompt_text`):** runs Qwen3-VL locally; the response returns `magic_prompt_used`, `magic_prompt_text`, and `rewritten_prompt` (also written to `<output>.png.json`). Preview/edit standalone via `POST /image/ideogram46/magic_prompt` (`{"prompt", "aspect", "tier", "refs", "seed"}`).
+- **Snapback (`snapback: true|false`, default `true`):** keeps unedited pixels exact across multi-turn edit chains.
+- **Quick draft (`draft: true`, or explicit `steps`):** 8 steps instead of 12 (about a third faster).
+- **Seed (`seed`):** integer (`-1` = random).
+- **Licence & weights gates:** returns **HTTP 451** (`code: "licence_required"`, `licence: "ideogram46"`) until the Ideogram Non-Commercial Model Agreement is accepted once on this Mac; returns **HTTP 400** (`code: "pack_missing"`, `action.api: "POST /image/ideogram46/install"`) when the ~15.4 GB MLX 4-bit weights are not downloaded yet. Start/resume download with `POST /image/ideogram46/install` and cancel with `POST /image/ideogram46/install/stop`.
+- **Agent layout & wait surface:** `POST /image/agent` and `GET /image/agent/schema` also support `"engine": "ideogram46"` with plain-language `prompt` or `scene` + `boxes` layout, `validate_only`, `wait`, `refs`, `magic_prompt`, `snapback`, and `draft` — see [`AGENT_API.md`](AGENT_API.md).
 
 See `image_engine.py` for backend-specific options.
 
@@ -1082,7 +1101,7 @@ Every licence the panel asks about, with this Mac's acceptance state:
 `{"licences": [{"key": "h3", "model": ..., "licence": ..., "licensor": ..., "version": ..., "url": ...,
 "non_commercial": false, "title": ..., "summary": ..., "terms": [...], "badge": ..., "accept_label": ...,
 "accepted": false, "accepted_at": null, ...}, ...], "ui": {...}}`. Keys: `ltx`, `flux3`, `h3`,
-`minimax-h3-image`, `ideogram4`, `yue2`, `flux1_dev`, `fibo`. H3's entry also carries `territory_notice`,
+`minimax-h3-image`, `ideogram4`, `ideogram46`, `yue2`, `flux1_dev`, `fibo`. H3's entry also carries `territory_notice`,
 `excluded_territories`, `report_line`, `report_url` and `credit_line`; `ltx` carries `aup_url` (Lightricks'
 Acceptable Use Policy).
 

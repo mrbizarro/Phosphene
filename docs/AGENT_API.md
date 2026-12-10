@@ -1,8 +1,9 @@
-# Phosphene Agent Image API — Ideogram 4 layout
+# Phosphene Agent Image API — Ideogram 4 & Ideogram 4.6 Dev
 
-A clean JSON surface that lets an LLM agent (Claude, Codex, anything that speaks HTTP) **fully compose an Ideogram 4 image** — scene, on-image text, object regions, typographic styles, colors — without ever touching the model's finicky internal caption schema.
+A clean JSON surface that lets an LLM agent (Claude, Codex, anything that speaks HTTP) **compose and edit images** with **Ideogram 4.6 Dev** (plain-language prompts, scene + boxes layouts, 1–4 reference edits, multi-turn edit chains with Snapback, local Magic Prompt, Quick draft, Standard/High/4K) or **Ideogram 4** (scene + boxes layout) without hand-writing internal caption JSON.
 
-You describe a picture in plain terms: an overall **scene**, plus a list of **boxes** placed by fraction of the frame. Phosphene translates that into the strict Ideogram 4 caption for you, renders it, and hands back the image paths.
+- **Ideogram 4.6 Dev (`"engine": "ideogram46"`, recommended):** Free, local MLX, 16 GB+ Mac. Send a plain-language `prompt` OR a `scene` + `boxes` layout; pass previous outputs in `refs` to run multi-turn edit chains with Snapback; toggle `magic_prompt`, `draft` (8 steps Quick draft), `size` (`standard` | `high` | `ultra`), `validate_only`, and `wait`.
+- **Ideogram 4 (`"engine": "ideogram4"`, default when `engine` is omitted):** legacy layout-only mode (`scene` + `boxes`).
 
 This complements the general [`docs/API.md`](API.md). The same panel process serves both.
 
@@ -34,15 +35,24 @@ Internally each box becomes a bbox `[y_min, x_min, y_max, x_max]` of **row-first
 
 | Field | Type | Default | Notes |
 |---|---|---|---|
-| `scene` | string | — (required) | The overall background / setting / mood. Describe the *world*, not the text. |
-| `boxes` | array | — (required) | List of placed elements. May be `[]` for a pure-scene render. |
-| `render` | `design` \| `photo` | `design` | `design` = graphic/poster/vector look; `photo` = photographic. |
-| `aspect` | `16:9` \| `1:1` \| `9:16` \| `4:3` \| `3:4` \| `21:9` | `16:9` | 16:9=1280×720, 1:1=1024×1024, 9:16=720×1280, 4:3=1024×768, 3:4=768×1024, 21:9=1280×544. |
-| `quality` | `turbo` \| `default` \| `quality` | `turbo` | Sampler effort → `V4_TURBO_12` / `V4_DEFAULT_20` / `V4_QUALITY_48`. |
+| `engine` | `ideogram4` \| `ideogram46` | `ideogram4` | Use `ideogram46` for Ideogram 4.6 Dev (also accepts `ideogram46_high`, `ideogram46_ultra`). |
+| `prompt` | string | — | **Ideogram 4.6 Dev:** plain-language prompt or edit instruction. Provide EITHER `prompt` OR `scene` + `boxes`. |
+| `scene` | string | — | Overall background / setting / mood (required for `ideogram4` or layout mode). Describe the *world*, not the text. |
+| `boxes` | array | — | List of placed elements (required for `ideogram4` or layout mode). May be `[]` for a pure-scene render. |
+| `size` | `standard` \| `high` \| `ultra` | `standard` | **Ideogram 4.6 Dev** (alias `tier`): `standard` = 1 MP (~84 s), `high` = 2 MP (~3.5 min), `ultra` = 4K (3840×2160 ~21 min on M4 Max 64 GB, needs 24 GB+ Mac; 16 MP square open with estimated time). Never defaults to 4K. |
+| `refs` | array of paths | `[]` | **Ideogram 4.6 Dev** (alias `reference_images`): 0–4 local image paths. For edit chains, pass the previous render's returned `path` as `refs[0]`. |
+| `magic_prompt` | bool | auto | **Ideogram 4.6 Dev:** local Qwen3-VL prompt expansion; the rewritten prompt is returned in `magic_prompt_text` / `rewritten_prompt`. Defaults `true` for plain prompts (when weights are present), `false` for `scene` + `boxes`. |
+| `magic_prompt_text` | string | `""` | **Ideogram 4.6 Dev:** optional pre-edited Magic Prompt text to render directly. |
+| `snapback` | bool | `true` | **Ideogram 4.6 Dev:** keeps untouched pixels exact across multi-turn edits. |
+| `draft` | bool | `false` | **Ideogram 4.6 Dev:** Quick draft (8 steps instead of 12 — about a third faster, ~57 s at Standard on M4 Max 64 GB). |
+| `steps` | int | `12` | **Ideogram 4.6 Dev:** explicit step count (1–50; overrides `draft`). |
+| `render` | `design` \| `photo` | `design` | Layout mode: `design` = graphic/poster/vector look; `photo` = photographic. |
+| `aspect` | string | `16:9` / `1:1` / `match` | Ideogram 4: `16:9`, `1:1`, `9:16`, `4:3`, `3:4`, `21:9`. Ideogram 4.6 Dev adds `match` (default when `refs` given), `3:2`, `2:3`, `2:1`, `1:2`, `4:1`, `1:4`, `6:1`, `1:6`. |
+| `quality` | `turbo` \| `default` \| `quality` | `turbo` | Ideogram 4 only (`V4_TURBO_12` / `V4_DEFAULT_20` / `V4_QUALITY_48`). |
 | `n` | int 1–4 | `1` | Candidate images to render. |
 | `seed` | int | `-1` | Fixed seed for reproducibility; `-1` = random. For `n>1`: seed, seed+1, … |
-| `validate_only` | bool | `false` | If true: don't render — return the built caption + warnings. |
-| `wait` | bool | `true` | If true: block until the render finishes and return image paths. If false: enqueue and return immediately. |
+| `validate_only` | bool | `false` | If true: don't render — return the resolved prompt/caption + warnings. |
+| `wait` | bool | `true` | If true: block until the render finishes and return image paths (and `rewritten_prompt` for Ideogram 4.6). If false: enqueue and return `202` immediately. |
 
 ### Box fields
 
@@ -58,12 +68,14 @@ Internally each box becomes a bbox `[y_min, x_min, y_max, x_max]` of **row-first
 
 ### Responses
 
-- **`validate_only:true`** → `200 { "ok": true, "caption": {…}, "issues": [warnings]}`.
-- **`wait:true`** (default) → `200 { "ok": true, "caption": {…}, "images": [{"path","url"}], "seconds": N, "job_id": "…"}`. Open each `url` on this same host to view the PNG.
-- **`wait:false`** → `202 { "ok": true, "queued": true, "job_id": "…", "caption": {…}, "where_results_land": "…"}`.
-- **Bad request** → `400 {"ok": false, "issues": […]}` (missing scene, object without `desc`, `n` out of range, unknown enum, a box that renders nothing, …).
+- **`validate_only:true`** → `200 { "ok": true, "caption": {…}, "issues": [warnings]}` (for `ideogram46`, also includes `engine`, `tier`, `steps`, `draft`, `magic_prompt`, `snapback`, `prompt`).
+- **`wait:true`** (default) → `200 { "ok": true, "images": [{"path","url", ...}], "seconds": N, "job_id": "…", "rewritten_prompt": "…" }`. Open each `url` on this same host to view the PNG.
+- **`wait:false`** → `202 { "ok": true, "queued": true, "job_id": "…", "where_results_land": "…" }`.
+- **Licence not accepted** → `451 {"ok": false, "code": "licence_required", "licence": "ideogram46", ...}`. The user accepts once in Phosphene (`POST /licences/accept`).
+- **Weights not downloaded** → `400 {"ok": false, "code": "pack_missing", "model": "ideogram46", "action": {"api": "POST /image/ideogram46/install", ...}}`.
+- **Bad request** → `400 {"ok": false, "issues": […]}` (missing prompt/scene, object without `desc`, `n` out of range, >4 refs, unknown enum, 4K on a 16 GB Mac, …).
 - **GPU busy / render in flight** → `503` (transient — retry once it frees up). A `wait:true` request otherwise simply waits its turn in the queue.
-- **Timeout** → `504` after 25 minutes (the job may still finish on the queue).
+- **Timeout** → `504` after 25 minutes (45 minutes for Ideogram 4.6 4K; the job may still finish on the queue).
 
 `issues` are human-readable. **Warnings** (off-frame clamp, heavy overlap, bad-color fallback, dropped empty text box) still render; the **fatal** subset returns `400`.
 
@@ -128,6 +140,39 @@ curl -s http://127.0.0.1:8199/image/agent \
 # -> 202 {"ok":true,"queued":true,"job_id":"...","caption":{...},"where_results_land":"..."}
 ```
 
+### 4. Ideogram 4.6 Dev — plain-language poster, then multi-turn edit chain
+
+```bash
+# Turn 0: generate a poster with Ideogram 4.6 Dev (plain prompt + Magic Prompt)
+RES=$(curl -s http://127.0.0.1:8199/image/agent \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "engine": "ideogram46",
+    "prompt": "A Swiss modernist exhibition poster reading \"PHOSPHENE\" in bold white sans-serif over deep cobalt blue with a terracotta circle.",
+    "size": "standard",
+    "aspect": "3:4",
+    "magic_prompt": true,
+    "seed": 42,
+    "wait": true
+  }')
+POSTER=$(echo "$RES" | python3 -c "import sys,json; print(json.load(sys.stdin)['images'][0]['path'])")
+
+# Turn 1: edit the poster by passing the previous output as refs[0] (Snapback ON)
+curl -s http://127.0.0.1:8199/image/agent \
+  -H 'Content-Type: application/json' \
+  -d "{
+    \"engine\": \"ideogram46\",
+    \"prompt\": \"In image 1, change the terracotta circle to brushed gold and add small text reading \\\"OPEN SOURCE\\\" at the bottom. Keep everything else unchanged.\",
+    \"refs\": [\"$POSTER\"],
+    \"aspect\": \"match\",
+    \"snapback\": true,
+    \"magic_prompt\": false,
+    \"draft\": false,
+    \"seed\": 42,
+    \"wait\": true
+  }"
+```
+
 ### Read the contract
 
 ```bash
@@ -140,15 +185,17 @@ curl -s http://127.0.0.1:8199/image/agent/schema | python3 -m json.tool
 
 Wall time ≈ **one-time model cold-load + n × per-image sampler time**. The *first* Ideogram render after the panel starts is slower because the weights load once.
 
-| `quality` | Sampler | Speed |
+| Engine / tier | Steps | Measured time (M4 Max 64 GB) |
 |---|---|---|
-| `turbo` | `V4_TURBO_12` (~12 steps) | fastest |
-| `default` | `V4_DEFAULT_20` (~20 steps) | moderate |
-| `quality` | `V4_QUALITY_48` (~48 steps) | slowest, highest fidelity |
+| Ideogram 4.6 Dev `standard` (1 MP, default) | 12 (`draft: true` = 8) | ~84 s (~57 s Quick draft); ~118 s for 1-ref edit |
+| Ideogram 4.6 Dev `high` (2 MP) | 12 (`draft: true` = 8) | ~3 min 33 s (~2 min 22 s Quick draft) |
+| Ideogram 4.6 Dev `ultra` (4K, 3840×2160) | 12 (`draft: true` = 8) | ~21 min (~14 min Quick draft); 24 GB+ Mac required |
+| Ideogram 4 `turbo` / `default` / `quality` | 12 / 20 / 48 | fastest / moderate / slowest |
 
-Renders are **serialized** with the panel's other GPU work (video, training, other image jobs). A `wait:true` request waits behind any in-flight job; if you'd rather not hold the connection, use `wait:false` and poll `GET /state` for your `job_id`. The `wait` timeout is 25 minutes.
+Renders are **serialized** with the panel's other GPU work (video, training, other image jobs). A `wait:true` request waits behind any in-flight job; if you'd rather not hold the connection, use `wait:false` and poll `GET /status` for your `job_id`.
 
-> **Note (Ideogram weights gate):** Ideogram 4 downloads gated weights from Hugging Face on first use. If you get a 5xx about denied access, the panel operator needs a HF **Read** token set in Settings *and* the same account must have accepted the license at `huggingface.co/ideogram-ai/ideogram-4-fp8`. This is one-time, operator-side.
+> **Note (Ideogram 4.6 Dev weights & licence):** Ideogram 4.6 Dev is **Free** (Ideogram Non-Commercial Model Agreement, Dec 9, 2026: free for non-commercial use and commercial use under US$1M annual revenue; no hosted API). Requests return **HTTP 451** until the user accepts the licence once in Phosphene, and **HTTP 400 `pack_missing`** with `POST /image/ideogram46/install` (~15.4 GB ungated MLX 4-bit, no HF account needed) until weights are downloaded.
+> **Note (Ideogram 4 weights gate):** Legacy Ideogram 4 downloads ~28 GB weights on first use (451 until its licence is accepted).
 
 ---
 

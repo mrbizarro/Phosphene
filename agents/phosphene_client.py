@@ -316,13 +316,51 @@ class Phosphene:
             raise PhospheneError(f"H3 has no {length} length. This Phosphene makes: {', '.join(lengths)}.")
 
     def image(self, prompt: str, *, n: int = 1, aspect: str = "16:9", engine: str = "auto",
+              size: str | None = None, refs: list[str] | None = None,
+              magic_prompt: bool | None = None, magic_prompt_text: str | None = None,
+              snapback: bool | None = None, draft: bool = False, steps: int | None = None,
               seed: int | None = None, label: str | None = None) -> dict:
-        form = {"mode": "image", "prompt": prompt, "n": n, "aspect": aspect, "engine_override": engine}
+        form: dict = {"mode": "image", "prompt": prompt, "n": n, "aspect": aspect, "engine_override": engine}
+        if size:
+            form["size"] = str(size).strip().lower()
+        if refs:
+            resolved = [
+                r if (Path(r).is_absolute() and _under_studio(r)) else self.upload(r)
+                for r in refs
+            ]
+            form["refs"] = json.dumps(resolved)
+        if magic_prompt is not None:
+            form["ideo46_magic_prompt"] = "1" if magic_prompt else "0"
+        if magic_prompt_text:
+            form["ideo46_magic_prompt_text"] = magic_prompt_text
+        if snapback is not None:
+            form["ideo46_snapback"] = "1" if snapback else "0"
+        if draft:
+            form["ideo46_draft"] = "1"
+        if steps is not None:
+            form["ideo46_steps"] = int(steps)
         if seed is not None:
             form["seed"] = seed
         if label:
             form["preset_label"] = label   # as for video
         return self.post("/queue/add", form=form)
+
+    def image_agent(self, spec: dict, *, timeout: float | None = None) -> dict:
+        """POST JSON to /image/agent (Ideogram 4 layout or Ideogram 4.6 Dev prompt/layout/edit)."""
+        wait_on = spec.get("wait", True) and not spec.get("validate_only", False)
+        if timeout is None and wait_on:
+            eng = str(spec.get("engine") or "").strip().lower()
+            size = str(spec.get("size") or spec.get("tier") or "").strip().lower()
+            if eng.startswith("ideogram46") and (
+                eng in ("ideogram46_ultra", "ideogram46_ultra_inline", "ideogram46_4k")
+                or size in ("ultra", "4k", "16mp")
+            ):
+                default_to = 9600
+            else:
+                default_to = 3600 if eng.startswith("ideogram46") else 1800
+        else:
+            default_to = 60
+        return self.post("/image/agent", json_body=spec, timeout=timeout or default_to)
 
     def speech(self, text: str, *, voice: str | None = None, speed: float | None = None,
                seed: int | None = None) -> dict:

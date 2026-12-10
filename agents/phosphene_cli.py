@@ -98,7 +98,14 @@ def cmd_video(args, ph: Phosphene) -> int:
 
 
 def cmd_image(args, ph: Phosphene) -> int:
-    doc = ph.image(args.prompt, n=args.n, aspect=args.aspect, engine=args.engine, seed=args.seed, label=args.label)
+    magic = True if args.magic_prompt else (False if args.no_magic_prompt else None)
+    snapback = False if args.no_snapback else None
+    doc = ph.image(
+        args.prompt, n=args.n, aspect=args.aspect, engine=args.engine,
+        size=args.size, refs=args.refs or None,
+        magic_prompt=magic, snapback=snapback, draft=bool(args.draft), steps=args.steps,
+        seed=args.seed, label=args.label,
+    )
     return _finish(args, ph, doc["id"])
 
 
@@ -207,8 +214,15 @@ def build_parser() -> argparse.ArgumentParser:
     p = make("image", cmd_image, "make still images")
     p.add_argument("prompt")
     p.add_argument("--n", type=int, default=1)
-    p.add_argument("--aspect", default="16:9")
-    p.add_argument("--engine", default="auto", help="image engine (default: the one set in Phosphene)")
+    p.add_argument("--aspect", default="16:9", help="aspect ratio (e.g. 16:9, 1:1, 3:4, match, 6:1, 1:6)")
+    p.add_argument("--engine", default="auto", help="image engine (e.g. auto, ideogram46, ideogram46_high, ideogram46_ultra, ideogram4)")
+    p.add_argument("--size", choices=["standard", "high", "ultra"], help="size tier for Ideogram 4.6 Dev (default: standard)")
+    p.add_argument("--ref", dest="refs", action="append", default=[], help="reference picture path (repeatable, up to 4 for Ideogram 4.6 Dev edit chains)")
+    p.add_argument("--draft", action="store_true", help="Quick draft (8 steps instead of 12 on Ideogram 4.6 Dev)")
+    p.add_argument("--steps", type=int, help="explicit step count (Ideogram 4.6 Dev)")
+    p.add_argument("--magic-prompt", dest="magic_prompt", action="store_true", help="expand prompt locally with Magic Prompt (Ideogram 4.6 Dev)")
+    p.add_argument("--no-magic-prompt", dest="no_magic_prompt", action="store_true", help="disable Magic Prompt")
+    p.add_argument("--no-snapback", dest="no_snapback", action="store_true", help="disable Snapback pixel preservation on edits")
     finishing(p)
     p = make("speech", cmd_speech, "text to speech")
     p.add_argument("text")

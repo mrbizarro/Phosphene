@@ -1573,6 +1573,13 @@ function modelsCatalog(plan) {
         : T('models.ver_ming_design_1mp', '1 MP · MIT'))
     ]
   });
+  pushFam({
+    id: 'ideogram46', kind: 'image', name: T('models.ideogram46_name', 'Ideogram 4.6 Dev'), thumbIcon: 'images',
+    line: T('models.ideogram46_line2', 'Edits a photo step by step and keeps the rest exact. Sharp text in pictures, up to 4K.'),
+    versions: [
+      take('feature:ideogram46', T('models.ver_ideogram46', 'Text & Multi-Turn Edit · Free (<$1M licence)'))
+    ]
+  });
   // FLUX family: FLUX 3 [klein] variants first (best quality first), FLUX.2 [klein] as a dropdown option.
   const hubOrder = ['hub:distilled-q8', 'hub:distilled-q6', 'hub:distilled-q4', 'hub:base-q8', 'hub:base-q6', 'hub:base-q4'];
   const fluxVers = [];

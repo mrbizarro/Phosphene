@@ -6319,6 +6319,16 @@ async function poll() {
   }
 
   // Outputs / carousel
+  const _donePhotos = (s.history || []).filter(j => j && j.status === 'done' && j.output_path && j.params && j.params.mode === 'image');
+  const _newestDonePhoto = _donePhotos.length ? _donePhotos[0] : null;
+  if (typeof window._lastSeenDonePhotoJobId === 'undefined') {
+    window._lastSeenDonePhotoJobId = _newestDonePhoto ? _newestDonePhoto.id : null;
+  }
+  const _newPhotoJustFinished = !!(_newestDonePhoto && _newestDonePhoto.id !== window._lastSeenDonePhotoJobId);
+  if (_newPhotoJustFinished) {
+    window._lastSeenDonePhotoJobId = _newestDonePhoto.id;
+  }
+
   if (JSON.stringify(currentOutputs) !== JSON.stringify(s.outputs)) {
     currentOutputs = s.outputs;
     if (typeof updateModelCredit === 'function') { try { updateModelCredit(); } catch (e) {} }
@@ -6327,6 +6337,13 @@ async function poll() {
     // clip's "No sound · Add sound" can arrive a poll after it was opened.
     if (activePath && typeof findOutputByPath === 'function') {
       try { syncPlayerSoundOffer(findOutputByPath(activePath)); } catch (e) {}
+      // If activePath was selected before its entry arrived in currentOutputs, refresh
+      // the player header metadata cleanly once the entry lands.
+      const _curO = findOutputByPath(activePath);
+      const _ovMeta = document.getElementById('playerOverlayMeta');
+      if (_curO && _ovMeta && !_ovMeta.querySelector('.po-dot')) {
+        selectOutput(activePath, { autoplay: false });
+      }
     }
     // Pick the first FILTERED entry as the default selection so the
     // viewer agrees with what the gallery is showing — without this,
@@ -6368,6 +6385,13 @@ async function poll() {
     if (controlSel) controlSel.innerHTML = _videoOpts;
     // Feedback 6: the recent-clips strips show the same videos as small poster frames.
     if (typeof clipPickRenderAll === 'function') clipPickRenderAll();
+  }
+  // When a freshly-finished picture job lands while the user is in Images, show the
+  // new result in the big viewer immediately instead of leaving the previous picture
+  // or a black video frame on screen.
+  if (_newPhotoJustFinished && _newestDonePhoto && document.body.dataset.workflow === 'studio'
+      && !window._liveStageOwnsPlayer) {
+    selectOutput(_newestDonePhoto.output_path, { autoplay: false });
   }
   // OUTSIDE #queueList's qSig memoisation, and after currentOutputs refreshes:
   // a completed job can therefore hand off from its last preview frame to the
@@ -7195,7 +7219,7 @@ function _imgEngineLabel(token) {
   const map = {
     'flux3': T('queue.flux_3_klein_by_black', 'FLUX 3 Klein by Black Forest Labs'),
     'h3image': 'MiniMax-H3-Image', 'h3-image': 'MiniMax-H3-Image',
-    'mflux/ideogram': 'Ideogram 4', 'mflux/hidream': 'HiDream',
+    'mflux/ideogram': 'Ideogram 4', 'ideogram46': T('queue.ideogram_46_dev', 'Ideogram 4.6 Dev'), 'mflux/hidream': 'HiDream',
     'mflux/qwen_edit': 'Qwen-Edit', 'mflux/flux2': 'FLUX.2', 'mflux': 'mflux'
   };
   return map[token] || (token || 'image');
@@ -7898,8 +7922,9 @@ function selectOutput(path, options) {
   const o = findOutputByPath(path);
   verticalHintUpdate(o);
   speedupQuietUpdate(o);
-  const isPhoto = outputKind(o) === 'image';
-  const isAudio = outputKind(o) === 'audio';
+  const _pathStr = String(path || '');
+  const isPhoto = o ? (outputKind(o) === 'image') : /\.(png|jpe?g|webp)$/i.test(_pathStr);
+  const isAudio = o ? (outputKind(o) === 'audio') : /\.(wav|mp3|m4a|flac|ogg)$/i.test(_pathStr);
   // Photo entries don't go through /file (which is OUTPUT-bound and
   // serves video with Range headers). Use /image which supports both
   // OUTPUT and UPLOADS roots, with the right MIME headers. Server-side
@@ -7948,7 +7973,8 @@ function selectOutput(path, options) {
       + `<audio class="train-voice-audio" controls preload="metadata"${autoplay ? ' autoplay' : ''} src="${escapeHtml(playerSrc)}"></audio>`
       + `<div class="player-audio-btns">` + useBtn + openLink + `</div></div>`;
   } else if (isPhoto) {
-    wrap.innerHTML = `<img src="${escapeHtml(playerSrc)}" alt="${o ? escapeHtml(o.name) : ''}">`;
+    const _photoAlt = o ? o.name : (_pathStr.split('/').pop() || '');
+    wrap.innerHTML = `<img src="${escapeHtml(playerSrc)}" alt="${escapeHtml(_photoAlt)}">`;
   } else if (liveBackdrop) {
     wrap.innerHTML =
       `<img class="player-handoff-backdrop" src="${escapeHtml(liveBackdrop)}" alt="">` +
@@ -8023,7 +8049,8 @@ function selectOutput(path, options) {
   const overlayActions = document.getElementById('playerOverlayActions');
   if (overlayTop) {
     overlayTop.style.display = '';
-    document.getElementById('playerOverlayName').textContent = o ? o.name : '';
+    const _fallbackName = _pathStr.split('/').pop() || '';
+    document.getElementById('playerOverlayName').textContent = o ? o.name : _fallbackName;
     const rel = o ? _relTimeFromMtime(o.mtime) : '';
     const sizeLbl = o ? `${o.size_mb.toFixed(1)} MB` : '';
     const kindLbl = isPhoto ? T('queue.photo', 'Photo') : isAudio ? T('queue.audio', 'Audio') : T('queue.video', 'Video');
@@ -8045,7 +8072,7 @@ function selectOutput(path, options) {
       ? `<span>${kindLbl}</span><span class="po-dot"></span>` +
         `<span>${escapeHtml(rel)}</span><span class="po-dot"></span>` +
         `<span>${sizeLbl}</span>${lipsyncChip}`
-      : '';
+      : (isPhoto ? `<span>${kindLbl}</span>` : '');
   }
   if (overlayActions) overlayActions.style.display = '';
 
@@ -8130,6 +8157,8 @@ function selectOutput(path, options) {
   if (animBtn) animBtn.style.display = isPhoto ? '' : 'none';
   const editPhotoBtn = document.getElementById('editPhotoBtn');
   if (editPhotoBtn) editPhotoBtn.style.display = isPhoto ? '' : 'none';
+  const addCanvasBtn = document.getElementById('addCanvasBtn');
+  if (addCanvasBtn) addCanvasBtn.style.display = isPhoto ? '' : 'none';
   // "Finish at …" — for a completed H3 or LTX render that has a higher
   // canvas to be committed at (VC-18/37). Decided from o.engine plus either
   // o.h3_tier or o.quality/o.frames — all sidecar-derived, already in the
@@ -8782,7 +8811,9 @@ async function animateActive() {
 // "Edit this" on a photo: Images opens with it as Picture 1 (imgStudioEditPicture, stage.js).
 function editPhotoActive() {
   if (!activePath) return;
-  if (typeof imgStudioEditPicture === 'function') imgStudioEditPicture(activePath);
+  const o = (typeof findOutputByPath === 'function') ? findOutputByPath(activePath) : null;
+  const hint = (o && (o.prompt || o.title)) ? String(o.prompt || o.title).slice(0, 80) : '';
+  if (typeof imgStudioEditPicture === 'function') imgStudioEditPicture(activePath, hint);
 }
 
 // VC-04: Hide used to be a silent one-way door — no toast, no undo, no way

@@ -86,11 +86,26 @@ TOOLS = [
              "path": {"type": "string"}, "at": {"type": "number"}, "in": {"type": "number"},
              "out": {"type": "number"}, "gain": {"type": "number"}, "title": {"type": "string"}}}}}}},
     {"name": "phosphene_make_image",
-     "description": "Queue still images with the image engine chosen in Phosphene's settings.",
+     "description": "Queue still images (or multi-turn edits) locally on this Mac. Defaults to the image engine "
+                    "chosen in Phosphene's settings, or pass engine='ideogram46' for Ideogram 4.6 Dev (Free: "
+                    "plain-language or JSON prompts, 1-4 reference pictures in refs for edit chains with Snapback, "
+                    "local Magic Prompt, Standard 1 MP / High 2 MP / 4K ultra, and draft=true for 8-step Quick draft).",
      "inputSchema": {"type": "object", "required": ["prompt"], "additionalProperties": False, "properties": {
          "prompt": {"type": "string"},
+         "engine": {"type": "string", "default": "auto",
+                    "description": "Image engine id: 'auto' (Settings default), 'ideogram46' (Ideogram 4.6 Dev Standard), "
+                                   "'ideogram46_high', 'ideogram46_ultra', 'ideogram4_inline', etc."},
+         "size": {"type": "string", "enum": ["standard", "high", "ultra"],
+                  "description": "Size tier for Ideogram 4.6 Dev: standard (1 MP, default, ~84s), high (2 MP, ~3.5m), ultra (4K, ~21m, 24 GB+)."},
          "n": {"type": "integer", "minimum": 1, "maximum": 8, "default": 1},
-         "aspect": {"type": "string", "enum": ["16:9", "1:1", "9:16", "4:3", "3:4", "21:9"], "default": "16:9"},
+         "aspect": {"type": "string", "default": "16:9",
+                    "description": "Aspect ratio: 16:9, 1:1, 9:16, 4:3, 3:4, 21:9, or Ideogram 4.6 ratios (match, 3:2, 2:3, 2:1, 1:2, 4:1, 1:4, 6:1, 1:6)."},
+         "refs": {"type": "array", "items": {"type": "string"}, "maxItems": 4,
+                  "description": "Optional 1-4 local image paths for editing. For multi-turn edit chains, pass the previous result path as refs[0]."},
+         "magic_prompt": {"type": "boolean", "description": "Ideogram 4.6 Dev: expand prompt locally via Qwen3-VL."},
+         "snapback": {"type": "boolean", "default": True, "description": "Ideogram 4.6 Dev: keep untouched pixels exact during edits (default true)."},
+         "draft": {"type": "boolean", "default": False, "description": "Ideogram 4.6 Dev: Quick draft (8 steps, ~1/3 faster)."},
+         "steps": {"type": "integer", "minimum": 1, "maximum": 50, "description": "Ideogram 4.6 Dev: explicit step count (default 12, Quick draft 8)."},
          "seed": _SEED, "wait": _WAIT}}},
     {"name": "phosphene_make_speech",
      "description": "Text to speech (if the Speech pack is installed). Returns a WAV.",
@@ -147,7 +162,8 @@ for _t in TOOLS:
 def _slim(row: dict) -> dict:
     p = row.get("params") or {}
     out = {"id": row.get("id"), "status": row.get("status"), "mode": p.get("mode"), "engine": p.get("engine", "ltx"),
-           "prompt": str(p.get("prompt") or "")[:200], "elapsed_sec": row.get("elapsed_sec"),
+           "prompt": str(p.get("prompt") or "")[:200], "rewritten_prompt": p.get("magic_prompt_text") or None,
+           "steps": p.get("steps"), "elapsed_sec": row.get("elapsed_sec"),
            "error": row.get("error"), "warning": row.get("warning")}
     prog = row.get("progress") or {}
     if prog:
@@ -208,8 +224,13 @@ class Tools:
         doc = self.ph().video(prompt, engine=engine, image=image, quality=quality, seconds=seconds, seed=seed, label=label)
         return self._queued(doc["id"], wait)
 
-    def phosphene_make_image(self, prompt, n=1, aspect="16:9", seed=None, wait=False) -> dict:
-        doc = self.ph().image(prompt, n=n, aspect=aspect, seed=seed)
+    def phosphene_make_image(self, prompt, n=1, aspect="16:9", engine="auto", size=None, refs=None,
+                             magic_prompt=None, snapback=None, draft=False, steps=None,
+                             seed=None, wait=False) -> dict:
+        doc = self.ph().image(
+            prompt, n=n, aspect=aspect, engine=engine, size=size, refs=refs,
+            magic_prompt=magic_prompt, snapback=snapback, draft=draft, steps=steps, seed=seed,
+        )
         return self._queued(doc["id"], wait)
 
     def phosphene_make_speech(self, text, voice=None, speed=None, seed=None, wait=False) -> dict:

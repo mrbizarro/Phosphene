@@ -7136,5 +7136,230 @@
       }
     }
   },
-  "5.2.3": {"silent": true, "date": "2026-12-09"}
+  "5.2.3": {
+    "silent": true,
+    "date": "2026-12-09"
+  },
+  "5.2.4": {
+    "date": "2026-12-10",
+    "headline": "Ideogram 4.6 Dev arrives, free: make pictures from words, edit photos and keep the rest, and arrange them on a Canvas.",
+    "section": "New for everyone, free: Ideogram 4.6 Dev",
+    "free": [
+      "Make pictures from words with Ideogram 4.6 Dev in Image Studio, with clean, exact text on posters, labels and signs.",
+      "Edit a photo and keep the rest exactly the same: turn on Keep the rest of picture 1 exactly the same, and only the part you ask for changes.",
+      "Take a face or clothes from another picture: add up to 4 pictures and say what to take from each one.",
+      "Crop any picture before you use it, right inside the picture slots and the Canvas.",
+      "The Canvas: drag pictures and words onto a frame, arrange them, then press Generate to make one finished picture."
+    ],
+    "pro": [],
+    "pro_perks": [
+      "pro-speedups-ready",
+      "h3-p1",
+      "h3-720p",
+      "h3-flex-turbo-high",
+      "ltx-standard",
+      "ltx-1080p"
+    ],
+    "hero": {
+      "kind": "media",
+      "title": "Ideogram 4.6 Dev, free in Image Studio",
+      "caption": "Made in Phosphene: the face from a second picture, everything else in the photo kept.",
+      "image": "/assets/whats_new/hero_524.jpg",
+      "poster": "/assets/whats_new/hero_524.jpg"
+    },
+    "i18n": {
+      "ar": {
+        "headline": "وصل Ideogram 4.6 Dev مجانًا: اصنع صورًا من الكلمات، وعدّل الصور مع إبقاء الباقي كما هو، ورتّبها على لوحة.",
+        "section": "جديد للجميع ومجاني: Ideogram 4.6 Dev",
+        "free": [
+          "اصنع صورًا من الكلمات باستخدام Ideogram 4.6 Dev في استوديو الصور، مع نص واضح ودقيق على الملصقات والعلامات واللافتات.",
+          "عدّل صورة وأبقِ الباقي كما هو تمامًا: فعّل خيار إبقاء الباقي ولن يتغير إلا الجزء الذي تطلبه.",
+          "خذ وجهًا أو ملابس من صورة أخرى: أضف حتى 4 صور وقل ما تريد أخذه من كل واحدة.",
+          "اقتصّ أي صورة قبل استخدامها، مباشرة داخل خانات الصور وعلى اللوحة.",
+          "اللوحة: اسحب الصور والكلمات إلى إطار، ورتّبها، ثم اضغط إنشاء لتحصل على صورة واحدة جاهزة."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Ideogram 4.6 Dev، مجانًا في استوديو الصور",
+          "caption": "صُنع في Phosphene: الوجه من صورة ثانية، وكل ما عداه في الصورة بقي كما هو."
+        }
+      },
+      "de": {
+        "headline": "Ideogram 4.6 Dev ist da, kostenlos: Bilder aus Worten, Fotos bearbeiten ohne den Rest zu ändern, dazu eine Leinwand.",
+        "section": "Neu für alle, kostenlos: Ideogram 4.6 Dev",
+        "free": [
+          "Erstelle Bilder aus Worten mit Ideogram 4.6 Dev im Bildstudio, mit sauberem, exaktem Text auf Plakaten, Etiketten und Schildern.",
+          "Bearbeite ein Foto und behalte den Rest genau gleich: Schalte Rest behalten ein, dann ändert sich nur der Teil, um den du bittest.",
+          "Übernimm ein Gesicht oder Kleidung aus einem anderen Bild: Füge bis zu 4 Bilder hinzu und sag, was du aus jedem nehmen willst.",
+          "Schneide jedes Bild zu, bevor du es verwendest, direkt in den Bildfeldern und auf der Leinwand.",
+          "Die Leinwand: Ziehe Bilder und Wörter auf einen Rahmen, ordne sie an und drücke dann Generieren für ein fertiges Bild."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Ideogram 4.6 Dev, kostenlos im Bildstudio",
+          "caption": "Erstellt in Phosphene: das Gesicht aus einem zweiten Bild, alles andere im Foto bleibt gleich."
+        }
+      },
+      "es": {
+        "headline": "Llega Ideogram 4.6 Dev, gratis: crea imágenes con palabras, edita fotos sin tocar el resto y organízalas en un lienzo.",
+        "section": "Nuevo para todos, gratis: Ideogram 4.6 Dev",
+        "free": [
+          "Crea imágenes a partir de palabras con Ideogram 4.6 Dev en el Estudio de imágenes, con texto limpio y exacto en carteles, etiquetas y letreros.",
+          "Edita una foto y deja el resto exactamente igual: activa Mantener el resto y solo cambia la parte que pides.",
+          "Toma una cara o la ropa de otra imagen: añade hasta 4 imágenes y di qué tomar de cada una.",
+          "Recorta cualquier imagen antes de usarla, dentro de las casillas de imagen y en el lienzo.",
+          "El lienzo: arrastra imágenes y palabras a un marco, colócalas y pulsa Generar para obtener una imagen terminada."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Ideogram 4.6 Dev, gratis en el Estudio de imágenes",
+          "caption": "Hecho en Phosphene: la cara de una segunda imagen, todo lo demás de la foto se mantiene."
+        }
+      },
+      "fr": {
+        "headline": "Ideogram 4.6 Dev arrive, gratuit : des images à partir de mots, des photos retouchées sans toucher au reste, et un canevas.",
+        "section": "Nouveau pour tous, gratuit : Ideogram 4.6 Dev",
+        "free": [
+          "Créez des images à partir de mots avec Ideogram 4.6 Dev dans le Studio d’images, avec un texte net et exact sur les affiches, étiquettes et enseignes.",
+          "Retouchez une photo en gardant le reste à l’identique : activez Garder le reste et seule la partie demandée change.",
+          "Reprenez un visage ou des vêtements d’une autre image : ajoutez jusqu’à 4 images et dites ce qu’il faut prendre dans chacune.",
+          "Recadrez n’importe quelle image avant de l’utiliser, directement dans les emplacements d’image et sur le canevas.",
+          "Le canevas : glissez images et mots sur un cadre, disposez les, puis appuyez sur Générer pour obtenir une image finie."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Ideogram 4.6 Dev, gratuit dans le Studio d’images",
+          "caption": "Fait dans Phosphene : le visage d’une deuxième image, tout le reste de la photo conservé."
+        }
+      },
+      "it": {
+        "headline": "Arriva Ideogram 4.6 Dev, gratis: immagini dalle parole, foto modificate lasciando il resto intatto e una tela per comporle.",
+        "section": "Novità per tutti, gratis: Ideogram 4.6 Dev",
+        "free": [
+          "Crea immagini dalle parole con Ideogram 4.6 Dev nello Studio immagini, con testo pulito ed esatto su poster, etichette e insegne.",
+          "Modifica una foto lasciando il resto identico: attiva Mantieni il resto e cambia solo la parte che chiedi.",
+          "Prendi un volto o dei vestiti da un’altra immagine: aggiungi fino a 4 immagini e di’ cosa prendere da ciascuna.",
+          "Ritaglia qualsiasi immagine prima di usarla, direttamente negli spazi immagine e sulla tela.",
+          "La tela: trascina immagini e parole su una cornice, disponile, poi premi Genera per avere un’immagine finita."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Ideogram 4.6 Dev, gratis nello Studio immagini",
+          "caption": "Fatto in Phosphene: il volto da una seconda immagine, tutto il resto della foto invariato."
+        }
+      },
+      "ja": {
+        "headline": "Ideogram 4.6 Dev が無料で登場。言葉から画像を作り、写真の他の部分はそのまま編集し、キャンバスで並べられます。",
+        "section": "みんなに無料の新機能：Ideogram 4.6 Dev",
+        "free": [
+          "画像スタジオの Ideogram 4.6 Dev で言葉から画像を作成。ポスターやラベル、看板の文字もくっきり正確に。",
+          "写真を編集しても他の部分はそのまま：「残りを保持」をオンにすると、頼んだ部分だけが変わります。",
+          "別の画像から顔や服を取り込めます：最大4枚の画像を追加し、それぞれから何を使うかを伝えるだけ。",
+          "使う前にどの画像でもトリミングできます。画像スロットとキャンバスの中でそのまま。",
+          "キャンバス：画像と文字をフレームにドラッグして並べ、「生成」を押すと1枚の完成画像になります。"
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Ideogram 4.6 Dev、画像スタジオで無料",
+          "caption": "Phosphene で作成：2枚目の画像の顔を使い、写真のほかの部分はそのまま。"
+        }
+      },
+      "ko": {
+        "headline": "Ideogram 4.6 Dev 무료 출시: 글로 이미지를 만들고, 나머지는 그대로 둔 채 사진을 편집하고, 캔버스에 배치하세요.",
+        "section": "모두에게 무료로 새로 추가: Ideogram 4.6 Dev",
+        "free": [
+          "이미지 스튜디오의 Ideogram 4.6 Dev로 글에서 이미지를 만드세요. 포스터, 라벨, 간판의 글자도 깔끔하고 정확합니다.",
+          "사진을 편집해도 나머지는 그대로: 나머지 유지를 켜면 요청한 부분만 바뀝니다.",
+          "다른 이미지에서 얼굴이나 옷을 가져오세요: 이미지를 최대 4장 추가하고 각각에서 무엇을 가져올지 말하면 됩니다.",
+          "사용하기 전에 어떤 이미지든 자를 수 있습니다. 이미지 칸과 캔버스 안에서 바로요.",
+          "캔버스: 이미지와 글을 프레임에 끌어다 놓고 배치한 뒤 생성을 누르면 완성된 이미지 한 장이 나옵니다."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Ideogram 4.6 Dev, 이미지 스튜디오에서 무료",
+          "caption": "Phosphene으로 제작: 두 번째 이미지의 얼굴, 사진의 나머지는 그대로."
+        }
+      },
+      "pt": {
+        "headline": "Chegou o Ideogram 4.6 Dev, grátis: crie imagens com palavras, edite fotos mantendo o resto e organize tudo numa tela.",
+        "section": "Novo para todos, grátis: Ideogram 4.6 Dev",
+        "free": [
+          "Crie imagens a partir de palavras com o Ideogram 4.6 Dev no Estúdio de imagens, com texto limpo e exato em cartazes, rótulos e placas.",
+          "Edite uma foto e mantenha o resto exatamente igual: ative Manter o resto e só muda a parte que você pedir.",
+          "Pegue um rosto ou uma roupa de outra imagem: adicione até 4 imagens e diga o que pegar de cada uma.",
+          "Recorte qualquer imagem antes de usar, direto nos espaços de imagem e na tela.",
+          "A tela: arraste imagens e palavras para um quadro, organize e toque em Gerar para ter uma imagem pronta."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Ideogram 4.6 Dev, grátis no Estúdio de imagens",
+          "caption": "Feito no Phosphene: o rosto de uma segunda imagem, todo o resto da foto mantido."
+        }
+      },
+      "ru": {
+        "headline": "Ideogram 4.6 Dev уже здесь и бесплатно: картинки из слов, правка фото без изменения остального и холст для компоновки.",
+        "section": "Новое для всех, бесплатно: Ideogram 4.6 Dev",
+        "free": [
+          "Создавайте картинки из слов с Ideogram 4.6 Dev в Студии изображений, с чистым и точным текстом на постерах, этикетках и вывесках.",
+          "Правьте фото, сохраняя всё остальное без изменений: включите Сохранить остальное, и поменяется только то, что вы просите.",
+          "Берите лицо или одежду с другой картинки: добавьте до 4 картинок и скажите, что взять из каждой.",
+          "Обрезайте любую картинку перед использованием, прямо в ячейках картинок и на холсте.",
+          "Холст: перетащите картинки и слова в рамку, расставьте их и нажмите Создать, чтобы получить одну готовую картинку."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Ideogram 4.6 Dev, бесплатно в Студии изображений",
+          "caption": "Сделано в Phosphene: лицо со второй картинки, всё остальное на фото без изменений."
+        }
+      },
+      "tr": {
+        "headline": "Ideogram 4.6 Dev ücretsiz geldi: kelimelerden görsel yap, fotoğrafı geri kalanı aynı kalarak düzenle, tuvalde yerleştir.",
+        "section": "Herkes için yeni ve ücretsiz: Ideogram 4.6 Dev",
+        "free": [
+          "Görsel Stüdyosu'nda Ideogram 4.6 Dev ile kelimelerden görsel yap; afişlerde, etiketlerde ve tabelalarda temiz ve tam doğru yazılar.",
+          "Bir fotoğrafı düzenle, geri kalanı tamamen aynı kalsın: Geri kalanı koru'yu aç, yalnızca istediğin kısım değişsin.",
+          "Başka bir görselden yüz ya da kıyafet al: en fazla 4 görsel ekle ve her birinden ne alınacağını söyle.",
+          "Her görseli kullanmadan önce kırp, doğrudan görsel yuvalarında ve tuvalde.",
+          "Tuval: görselleri ve yazıları bir çerçeveye sürükle, yerleştir, sonra Oluştur'a basarak tek bir bitmiş görsel al."
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Ideogram 4.6 Dev, Görsel Stüdyosu'nda ücretsiz",
+          "caption": "Phosphene'de yapıldı: yüz ikinci bir görselden, fotoğrafın geri kalanı aynı."
+        }
+      },
+      "zh-Hans": {
+        "headline": "Ideogram 4.6 Dev 免费上线：用文字生成图片，编辑照片时其余部分保持不变，还能在画布上排版。",
+        "section": "人人可用，免费新功能：Ideogram 4.6 Dev",
+        "free": [
+          "在图片工作室中用 Ideogram 4.6 Dev 以文字生成图片，海报、标签和招牌上的文字清晰准确。",
+          "编辑照片，其余部分完全不变：打开“保留其余部分”，只有你要求的地方会改变。",
+          "从另一张图片中取用人脸或服装：最多添加 4 张图片，说明每张要取什么。",
+          "任何图片在使用前都可以裁剪，直接在图片槽和画布中操作。",
+          "画布：把图片和文字拖到画框中排好，然后点“生成”，生成一张完成的图片。"
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Ideogram 4.6 Dev，图片工作室中免费使用",
+          "caption": "用 Phosphene 制作：脸来自第二张图片，照片其余部分保持不变。"
+        }
+      },
+      "zh-Hant": {
+        "headline": "Ideogram 4.6 Dev 免費上線：用文字生成圖片，編輯照片時其餘部分保持不變，還能在畫布上排版。",
+        "section": "人人可用，免費新功能：Ideogram 4.6 Dev",
+        "free": [
+          "在圖片工作室中用 Ideogram 4.6 Dev 以文字生成圖片，海報、標籤和招牌上的文字清晰準確。",
+          "編輯照片，其餘部分完全不變：開啟「保留其餘部分」，只有你要求的地方會改變。",
+          "從另一張圖片中取用人臉或服裝：最多加入 4 張圖片，說明每張要取什麼。",
+          "任何圖片在使用前都可以裁切，直接在圖片欄位和畫布中操作。",
+          "畫布：把圖片和文字拖到畫框中排好，然後點「生成」，產生一張完成的圖片。"
+        ],
+        "pro": [],
+        "hero": {
+          "title": "Ideogram 4.6 Dev，圖片工作室中免費使用",
+          "caption": "用 Phosphene 製作：臉來自第二張圖片，照片其餘部分保持不變。"
+        }
+      }
+    }
+  }
 }

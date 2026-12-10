@@ -16,9 +16,12 @@ MAX_RECORDS = 16
 MAX_BYTES = 32768
 MODELS = {'Qwen/Qwen-Image-Edit-2511', 'Qwen/Qwen-Image-Edit-2509',
           'Runpod/FLUX.2-klein-4B-mflux-4bit', 'qwen', 'qwen-edit',
-          'cocktailpeanut/ideogram-4-fp8', 'filipstrand/Z-Image-Turbo-mflux-4bit'}
+          'cocktailpeanut/ideogram-4-fp8', 'filipstrand/Z-Image-Turbo-mflux-4bit',
+          'ideogram-ai/Ideogram-4.6-dev-fp8', 'ideogram-ai/Ideogram-4.6-dev',
+          'Ouinche/Ideogram-4.6-dev-MLX-4bit'}
 PRESETS = {'auto', 'qwen_edit_lightning_inline', 'qwen_edit_inline',
-           'qwen_edit_high_inline', 'flux2_klein_inline', 'ideogram4_inline'}
+           'qwen_edit_high_inline', 'flux2_klein_inline', 'ideogram4_inline',
+           'ideogram46_inline', 'ideogram46_high_inline', 'ideogram46_ultra_inline'}
 PHASES = {'unknown', 'download', 'load', 'render'}
 OUTCOMES = {'unknown', 'completed', 'failed', 'cancelled', 'timeout'}
 # Exact excerpts, never surrounding text or captured groups.

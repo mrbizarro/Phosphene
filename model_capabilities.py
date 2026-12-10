@@ -107,7 +107,7 @@ ENGINES: dict[str, dict] = {
         "label": "Images",
         "surface": "image",
         "modes": ["t2i", "edit"],
-        "qualities": ["fast", "draft", "standard", "high"],
+        "qualities": ["fast", "draft", "standard", "high", "ultra"],
         "lengths": None,
         "cells": {"exclude_flags": []},
         "inputs": ["reference_image"],
@@ -321,6 +321,21 @@ VARIANTS: dict[str, dict] = {
         # Ideogram 4: typography and layout; a reference is an optional bridge.
         "engine": "images", "label": "Ideogram 4", "pick": {"image_engine": "ideogram4_inline"}, "status": "ready",
         "qualities": None,
+    },
+    "images.ideogram46": {
+        # Ideogram 4.6 Dev: native text-to-image + multi-turn image editing with snapback,
+        # natural language & JSON prompts, local Magic Prompt, up to 16 MP (Free only).
+        "engine": "images", "label": "Ideogram 4.6 Dev", "pick": {"image_engine": "ideogram46_inline"},
+        "status": "ready",
+        "modes": ["t2i", "edit"],
+        "qualities": ["standard", "high", "ultra"],
+        "inputs": ["reference_image"],
+        "outputs": ["image"],
+        "options": [],
+        "steps": 12,
+        "reasons": {
+            "inputs": "Ideogram 4.6 Dev takes up to 4 reference pictures for native multi-turn image editing.",
+        },
     },
     # ---- YuE2 ----------------------------------------------------------------
     "music.yue2": {

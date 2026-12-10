@@ -51,6 +51,8 @@ phosphene video "A night ferry crosses a dark harbour in light rain ..." --secon
 phosphene video "..." --engine h3 --quality draft --seconds 10 --wait
 phosphene video "..." --image still.png             # image to video (the picture is uploaded first)
 phosphene image "a travel poster of a red tram" --n 2 --aspect 3:4 --out ./stills
+phosphene image "A Swiss poster reading PHOSPHENE" --engine ideogram46 --aspect 3:4 --magic-prompt --wait --out ./stills
+phosphene image "In image 1, change the background to dark navy" --engine ideogram46 --ref ./stills/poster.png --aspect match --draft --wait --out ./stills
 phosphene jobs ; phosphene wait JOB --out DIR ; phosphene fetch JOB --out DIR ; phosphene stop
 phosphene servers                                    # every studio answering on this Mac
 ```
@@ -58,6 +60,13 @@ phosphene servers                                    # every studio answering on
 On `--engine h3`, `--quality` defaults to `draft` and `--seconds` to 5. A quality or length this studio
 does not list in `/agents/info` is refused (exit `1`, with the ones it offers) rather than rendered as
 some other clip; the MCP `phosphene_make_video` tool does the same.
+
+On `--engine ideogram46` (Ideogram 4.6 Dev, Free), pass `--size standard|high|ultra` (default `standard`, 1 MP),
+`--draft` for 8-step Quick draft (~1/3 faster), `--magic-prompt` / `--no-magic-prompt`, and repeatable `--ref PATH`
+(up to 4 pictures; pass the previous output as `--ref` for multi-turn edit chains with Snapback on by default).
+The MCP `phosphene_make_image` tool accepts the same fields (`engine`, `size`, `refs`, `magic_prompt`, `snapback`,
+`draft`, `steps`). Ideogram 4.6 Dev returns HTTP 451 until the person accepts its licence once in Phosphene, and a
+clear error pointing to `POST /image/ideogram46/install` when its ~15.4 GB weights are not downloaded yet.
 
 `--json` on any command gives machine-readable output. Exit codes: `0` ok, `1` the studio refused
 or the job failed (its sentence is printed), `2` bad arguments, `3` Phosphene is not running.

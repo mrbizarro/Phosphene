@@ -60,7 +60,9 @@ from __future__ import annotations
 import errno
 import json
 import os
+import random
 import re
+import subprocess
 import threading
 import time
 import urllib.error
@@ -710,6 +712,31 @@ class ImageEngineConfig:
     ming_pro_profile: bool = False     # private runner, admitted by the shared Pro gate
     ming_pro_script_path: str = ""
     ming_pro_keep_llm: bool = False
+    # Ideogram 4.6 Dev (Ideogram, Inc., Non-Commercial / <$1M Commercial): pure-MLX runner in
+    # scripts/ideogram46/. Native T2I + multi-turn editing with snapback, JSON + natural language,
+    # optional local Magic Prompt, Standard (~1 MP) / High (~2 MP) / Ultra (up to 16 MP).
+    ideogram46_python_path: str = ""
+    ideogram46_root_dir: str = ""
+    ideogram46_model_dir: str = ""
+    ideogram46_source: str = "mlx4"
+    ideogram46_tier: str = "standard"
+    ideogram46_steps: int = 12
+    ideogram46_magic_prompt: bool = False
+    ideogram46_magic_refs_ok: bool = True   # False below IDEOGRAM46_MAGIC_REFS_MIN_RAM_GB (panel)
+    ideogram46_magic_prompt_text: str = ""
+    ideogram46_snapback: bool = True
+    ideogram46_low_memory: str = "auto"
+    ideogram46_memory_gb: float = 0.0
+    ideogram46_wired_gb: float = 0.0
+    ideogram46_quantize_bits: int = 0
+    ideogram46_max_refs: int = 4
+    ideogram46_memory_setting: str = ""
+    ideogram46_warm_service: bool = False
+    ideogram46_cache_dir: str = ""
+    ideogram46_fast_kernels: bool = True
+    ideogram46_compile_blocks: bool = False
+    ideogram46_vae_tiling: str = "auto"
+    ideogram46_ram_gb: float = 0.0
     measured_peak_gib: float = 0.0
 
     def to_public_dict(self) -> dict:
@@ -868,8 +895,21 @@ def generate(*, prompt: str, n: int, output_dir: Path,
     # Validate ref paths up-front so we fail fast — Qwen-Edit-2509 supports
     # 1-3 input images; more than 3 is unsupported by the model.
     if refs:
-        if len(refs) > (10 if config.kind == "flux3" else H3IMAGE_MAX_REFERENCES if config.kind == "h3image"
-                        else 1 if config.kind == "h3restyle" else 3):
+        if config.kind == "flux3":
+            _max_refs = 10
+        elif config.kind == "h3image":
+            _max_refs = H3IMAGE_MAX_REFERENCES
+        elif config.kind == "h3restyle":
+            _max_refs = 1
+        elif config.kind == "ideogram46":
+            _max_refs = max(1, int(getattr(config, "ideogram46_max_refs", 4)))
+        else:
+            _max_refs = 3
+        if len(refs) > _max_refs:
+            if config.kind == "ideogram46":
+                raise ValueError(
+                    f"refs: Ideogram 4.6 Dev supports 1-{_max_refs} reference images, got {len(refs)}"
+                )
             raise ValueError(
                 f"refs: Qwen-Image-Edit-2509 supports 1-3 input images, got {len(refs)}"
             )
@@ -910,6 +950,8 @@ def generate(*, prompt: str, n: int, output_dir: Path,
         return _generate_h3restyle(prompt, n, output_dir, base_seed, config, refs=refs, on_log=on_log)
     if config.kind == "ming":
         return _generate_ming(prompt, n, aspect, output_dir, base_seed, config, refs=refs, on_log=on_log)
+    if config.kind == "ideogram46":
+        return _generate_ideogram46(prompt, n, aspect, output_dir, base_seed, config, refs=refs, on_log=on_log)
     raise ValueError(f"unknown image engine kind: {config.kind!r}")
 
 
@@ -970,6 +1012,11 @@ def health_check(config: ImageEngineConfig) -> tuple[bool, str]:
         if missing:
             return False, "Ming-Image 0.2 Design is not installed: " + "; ".join(missing)
         return True, f"Ming-Image 0.2 Design ready ({config.ming_tier}, {config.ming_steps} steps)"
+    if config.kind == "ideogram46":
+        missing = ideogram46_missing(config)
+        if missing:
+            return False, "Ideogram 4.6 Dev is not installed: " + "; ".join(missing)
+        return True, f"Ideogram 4.6 Dev ready ({config.ideogram46_tier}, {config.ideogram46_steps} steps)"
     return False, f"unknown engine kind: {config.kind!r}"
 
 
@@ -3868,3 +3915,546 @@ def _generate_ming(prompt: str, n: int, aspect: str, output_dir: Path, base_seed
             "seconds": float(info.get("total_seconds") or 0.0),
         })
     return results
+
+
+IDEOGRAM46_EST_ETA_64GB = {"standard": 84.0, "high": 213.0, "ultra": 1290.0}
+IDEOGRAM46_EST_ETA_24GB = {"standard": 95.0, "high": 235.0, "ultra": 1650.0}
+IDEOGRAM46_EST_ETA_16GB = {"standard": 99.0, "high": 235.0, "ultra": 1650.0}
+IDEOGRAM46_16MP_EST_ETA = {"resident": 3200.0, "lowmem": 4100.0}
+
+
+def _ideogram46_host_ram_gb(ram_gb: float | None = None) -> float:
+    if ram_gb is not None and float(ram_gb) > 0:
+        return float(ram_gb)
+    env_ram = (os.environ.get("IDEOGRAM46_SIMULATE_RAM_GB") or os.environ.get("PHOSPHENE_TEST_RAM_GB") or "").strip()
+    if env_ram:
+        try:
+            v = float(env_ram)
+            if v > 0:
+                return v
+        except ValueError:
+            pass
+    try:
+        pages = os.sysconf("SC_PHYS_PAGES")
+        psize = os.sysconf("SC_PAGE_SIZE")
+        if pages > 0 and psize > 0:
+            return float(pages * psize) / float(1024 ** 3)
+    except Exception:
+        pass
+    try:
+        import hostinfo
+        total = hostinfo.total_ram_bytes()
+        if total > 0:
+            return total / float(1024 ** 3)
+    except Exception:
+        pass
+    return 32.0
+
+
+def ideogram46_estimate_seconds(
+    tier: str = "standard",
+    *,
+    aspect: str = "16:9",
+    n: int = 1,
+    refs_count: int = 0,
+    steps: int = 12,
+    ram_gb: float | None = None,
+    magic_prompt: bool = False,
+) -> float:
+    """Measured/advertised wall-time estimate (seconds) for an Ideogram 4.6 Dev render."""
+    t = str(tier or "standard").strip().lower()
+    if t not in ("standard", "high", "ultra"):
+        t = "standard"
+    ram = _ideogram46_host_ram_gb(ram_gb)
+    if ram <= 18.5:
+        base = IDEOGRAM46_EST_ETA_16GB[t]
+        ultra_16mp = IDEOGRAM46_16MP_EST_ETA["lowmem"]
+    elif ram <= 24.5:
+        base = IDEOGRAM46_EST_ETA_24GB[t]
+        ultra_16mp = IDEOGRAM46_16MP_EST_ETA["lowmem"]
+    else:
+        base = IDEOGRAM46_EST_ETA_64GB[t]
+        ultra_16mp = IDEOGRAM46_16MP_EST_ETA["resident"]
+
+    a = str(aspect or "16:9").strip().lower()
+    if t == "ultra":
+        if a in ("1:1", "16mp"):
+            base = ultra_16mp
+        else:
+            try:
+                from scripts.ideogram46 import pins as _i46_pins
+                w, h = _i46_pins.resolve_canvas("ultra", a if a not in ("match", "auto", "") else "16:9")
+                px = float(w * h)
+                uhd_px = float(3840 * 2160)
+                if px >= 15_000_000:
+                    base = ultra_16mp
+                elif px > uhd_px:
+                    base = min(ultra_16mp, base * ((px / uhd_px) ** 1.35))
+            except Exception:
+                pass
+
+    step_scale = max(1, int(steps or 12)) / 12.0
+    ref_scale = 1.0 + 0.44 * max(0, int(refs_count or 0))
+    per_image = base * step_scale * ref_scale
+    total = per_image * max(1, int(n or 1)) + (60.0 if magic_prompt else 0.0)
+    return round(total, 1)
+
+
+def ideogram46_timeout_seconds(
+    tier: str = "standard",
+    *,
+    aspect: str = "16:9",
+    n: int = 1,
+    refs_count: int = 0,
+    steps: int = 12,
+    ram_gb: float | None = None,
+    magic_prompt: bool = False,
+) -> float:
+    """Render timeout scaled to the measured estimate for this size and Mac: >= estimate * 2 + 5 min."""
+    est = ideogram46_estimate_seconds(
+        tier,
+        aspect=aspect,
+        n=n,
+        refs_count=refs_count,
+        steps=steps,
+        ram_gb=ram_gb,
+        magic_prompt=magic_prompt,
+    )
+    return round(max(est * 2.0 + 300.0, 600.0), 1)
+
+
+def ideogram46_missing(config: ImageEngineConfig) -> list[str]:
+    missing: list[str] = []
+    py = config.ideogram46_python_path
+    if not py or not Path(py).is_file():
+        missing.append("MLX Python runtime")
+    root = Path(config.ideogram46_root_dir) if config.ideogram46_root_dir else Path(__file__).resolve().parent
+    if not (root / "scripts" / "ideogram46" / "run.py").is_file():
+        missing.append("Ideogram 4.6 runner")
+    model_dir = Path(config.ideogram46_model_dir) if config.ideogram46_model_dir else None
+    if model_dir is None or not model_dir.is_dir():
+        missing.append("Ideogram 4.6 Dev weights")
+    else:
+        try:
+            from scripts.ideogram46 import fetch as _i46_fetch
+            src = str(config.ideogram46_source or "mlx4")
+            bad = _i46_fetch.verify_directory(model_dir, src, check_sha=False)
+            if bad:
+                missing.append(f"Ideogram 4.6 Dev weights ({len(bad)} missing)")
+        except Exception:
+            if not ((model_dir / "transformer").is_dir() or (model_dir / "image-model" / "transformer").is_dir()):
+                missing.append("Ideogram 4.6 Dev weights")
+    return missing
+
+
+def _ideogram46_plain_error(raw: str, rc: int | None = None) -> str:
+    msg = (raw or "").strip()
+    low = msg.lower()
+    if any(k in low for k in ("out of memory", "oom", "metal", "allocation failed", "insufficient memory")):
+        return (
+            "Ideogram 4.6 Dev ran out of memory on this Mac. "
+            "Close other apps or pick Standard (1 MP) and try again."
+        )
+    if "reference picture" in low or "reference image" in low or "outside ideogram 4.6 limits" in low:
+        return msg
+    if "licence" in low or "license" in low:
+        return "Accept the Ideogram 4.6 Dev licence first, then try again."
+    if "not installed" in low or "no safetensors" in low or "missing" in low:
+        return "Ideogram 4.6 Dev weights are missing or incomplete. Click Download or Resume next to Version."
+    if msg:
+        return msg
+    return f"Ideogram 4.6 Dev stopped unexpectedly (code {rc}). Try again or pick Standard (1 MP)."
+
+
+def _ideogram46_env(config: ImageEngineConfig) -> dict[str, str]:
+    root = Path(config.ideogram46_root_dir) if config.ideogram46_root_dir else Path(__file__).resolve().parent
+    env = {k: v for k, v in os.environ.items() if not k.startswith("Malloc")}
+    prev_pp = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{root}:{prev_pp}" if prev_pp else str(root)
+    env["PYTHONUNBUFFERED"] = "1"
+    return env
+
+
+def _ideogram46_serve_cmd(config: ImageEngineConfig) -> list[str]:
+    cmd = [
+        config.ideogram46_python_path, "-m", "scripts.ideogram46.serve",
+        "--model", str(config.ideogram46_model_dir),
+        "--low-memory", str(config.ideogram46_low_memory or "auto"),
+        "--vae-tiling", str(config.ideogram46_vae_tiling or "auto"),
+    ]
+    if config.ideogram46_fast_kernels:
+        cmd.append("--fast-kernels")
+    else:
+        cmd.append("--no-fast-kernels")
+    if config.ideogram46_compile_blocks:
+        cmd.append("--compile-blocks")
+    else:
+        cmd.append("--no-compile-blocks")
+    if int(config.ideogram46_quantize_bits or 0) in (4, 8):
+        cmd += ["--quantize-bits", str(int(config.ideogram46_quantize_bits))]
+    if config.ideogram46_cache_dir:
+        cmd += ["--cache-dir", str(config.ideogram46_cache_dir)]
+    if config.ideogram46_memory_gb > 0:
+        cmd += ["--memory-gb", f"{float(config.ideogram46_memory_gb):.1f}"]
+    if config.ideogram46_wired_gb > 0:
+        cmd += ["--wired-gb", f"{float(config.ideogram46_wired_gb):.1f}"]
+    return cmd
+
+
+def expand_ideogram46_magic_prompt(
+    prompt: str,
+    *,
+    aspect: str,
+    config: ImageEngineConfig,
+    refs: list[str] | None = None,
+    seed: int = 42,
+) -> dict:
+    """Run local Magic Prompt expansion for Ideogram 4.6 Dev so the UI can preview & edit it."""
+    import json as _json
+    import tempfile as _tempfile
+
+    missing = ideogram46_missing(config)
+    if missing:
+        raise RuntimeError(
+            "Ideogram 4.6 Dev is not downloaded yet (" + "; ".join(missing)
+            + "). Download it first before running Magic Prompt."
+        )
+    valid_refs = [str(r) for r in (refs or []) if r and Path(str(r)).is_file()]
+    max_refs = max(0, int(getattr(config, "ideogram46_max_refs", 4)))
+    used_refs = valid_refs[:max_refs]
+    if used_refs and not getattr(config, "ideogram46_magic_refs_ok", True):
+        used_refs = []   # below 24 GB the picture reader does not fit (IDEOGRAM46_MAGIC_REFS_MIN_RAM_GB); expand from text
+    tier = str(config.ideogram46_tier or "standard").lower()
+    if tier not in ("standard", "high", "ultra"):
+        tier = "standard"
+    env = _ideogram46_env(config)
+
+    # Use warm worker when already alive to avoid an extra cold Python start.
+    try:
+        import ideogram46_service
+        if config.ideogram46_warm_service and ideogram46_service.WORKER.alive():
+            cmd = _ideogram46_serve_cmd(config)
+            req = {
+                "cmd": "magic_prompt",
+                "prompt": prompt,
+                "tier": tier,
+                "aspect": str(aspect or ("match" if used_refs else "1:1")),
+                "refs": used_refs,
+                "seed": int(seed),
+            }
+            return ideogram46_service.WORKER.request(
+                cmd, req, env, timeout=float(os.environ.get("PHOSPHENE_IDEOGRAM46_MAGIC_TIMEOUT_S", "240")),
+                register=_register_active_proc, unregister=_unregister_active_proc,
+            )
+    except Exception:
+        pass
+
+    prompt_tmp = None
+    try:
+        with _tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".txt", prefix="ideo46_mp_", delete=False) as pf:
+            pf.write(prompt or "")
+            prompt_tmp = Path(pf.name)
+        cmd = [
+            config.ideogram46_python_path, "-m", "scripts.ideogram46.run",
+            "--model", str(config.ideogram46_model_dir),
+            "--prompt-file", str(prompt_tmp),
+            "--tier", tier,
+            "--aspect", str(aspect or ("match" if used_refs else "1:1")),
+            "--seed", str(int(seed)),
+            "--magic-prompt-only",
+        ]
+        for r in used_refs:
+            cmd += ["--input-image", r]
+        if config.ideogram46_memory_gb > 0:
+            cmd += ["--memory-gb", f"{float(config.ideogram46_memory_gb):.1f}"]
+        proc = subprocess.Popen(
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            errors="replace", env=env, start_new_session=True,
+        )
+        _register_active_proc(proc)
+        payload = None
+        last_err = ""
+        try:
+            if proc.stdout is not None:
+                for line in proc.stdout:
+                    ln = line.rstrip()
+                    if ln.startswith("IDEO46_MAGIC "):
+                        payload = _json.loads(ln[len("IDEO46_MAGIC "):])
+                    elif "[ideogram46] error " in ln:
+                        last_err = ln.split("[ideogram46] error ", 1)[1].strip()
+            rc = proc.wait(timeout=float(os.environ.get("PHOSPHENE_IDEOGRAM46_MAGIC_TIMEOUT_S", "240")))
+        finally:
+            _unregister_active_proc(proc)
+            if proc.stdout is not None:
+                proc.stdout.close()
+        if rc != 0 or not isinstance(payload, dict):
+            raise RuntimeError(_ideogram46_plain_error(last_err, rc))
+        return payload
+    finally:
+        if prompt_tmp is not None:
+            try:
+                prompt_tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+def _generate_ideogram46(
+    prompt: str,
+    n: int,
+    aspect: str,
+    output_dir: Path,
+    base_seed: int | None,
+    config: ImageEngineConfig,
+    *,
+    refs: list[str] | None = None,
+    on_log=None,
+) -> list[dict]:
+    import json as _json
+    import tempfile as _tempfile
+
+    missing = ideogram46_missing(config)
+    if missing:
+        raise RuntimeError(
+            "Ideogram 4.6 Dev is not installed on this Mac (" + "; ".join(missing)
+            + "). Click Download next to Version, then try again."
+        )
+    valid_refs = [str(r) for r in (refs or []) if r and Path(str(r)).is_file()]
+    if refs and len(valid_refs) < len(refs):
+        missing_refs = [str(r) for r in refs if r and not Path(str(r)).is_file()]
+        if missing_refs:
+            raise RuntimeError(
+                f"Reference picture could not be found: {Path(missing_refs[0]).name}. "
+                "Drop the picture in again and retry."
+            )
+    max_refs = max(0, int(getattr(config, "ideogram46_max_refs", 4)))
+    used_refs = valid_refs[:max_refs]
+    refs_ignored = len(valid_refs) > len(used_refs)
+    if refs_ignored and on_log:
+        on_log(f"[ideogram46] using the first {max_refs} reference picture(s); extra slots ignored.")
+
+    tier = str(config.ideogram46_tier or "standard").lower()
+    if tier not in ("standard", "high", "ultra"):
+        tier = "standard"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    ts = int(time.time())
+    env = _ideogram46_env(config)
+    root = Path(config.ideogram46_root_dir) if config.ideogram46_root_dir else Path(__file__).resolve().parent
+
+    # If the user already previewed & edited Magic Prompt text in the UI, use it directly
+    # without re-running Magic Prompt (and still record it in the sidecar).
+    edited_mp = (getattr(config, "ideogram46_magic_prompt_text", "") or "").strip()
+    effective_input_prompt = edited_mp if edited_mp else (prompt or "")
+    run_magic_prompt = bool(config.ideogram46_magic_prompt) and not bool(edited_mp)
+    if run_magic_prompt and used_refs and not getattr(config, "ideogram46_magic_refs_ok", True):
+        run_magic_prompt = False
+        if on_log:
+            on_log("[ideogram46] Magic Prompt with pictures needs a 24 GB Mac; running without it on this Mac.")
+
+    seeds = [
+        (base_seed + i) if base_seed is not None else random.randint(0, 2**31 - 1)
+        for i in range(n)
+    ]
+    pngs = [output_dir / f"cand_{i:02d}_ideogram46_{ts}.png" for i in range(n)]
+    metrics = output_dir / f"batch_ideogram46_{ts}.json"
+    _env_to = (os.environ.get("PHOSPHENE_IDEOGRAM46_TIMEOUT_S") or "").strip()
+    if _env_to:
+        deadline = float(_env_to)
+    else:
+        deadline = ideogram46_timeout_seconds(
+            tier,
+            aspect=str(aspect or ("match" if used_refs else "1:1")),
+            n=len(seeds),
+            refs_count=len(used_refs),
+            steps=int(config.ideogram46_steps or 12),
+            ram_gb=(float(config.ideogram46_ram_gb) if getattr(config, "ideogram46_ram_gb", 0) > 0 else None),
+            magic_prompt=run_magic_prompt,
+        )
+
+    def _emit_line(line: str) -> None:
+        if "low_memory=" in line:
+            for tok in line.split():
+                t_clean = tok.strip("(),")
+                if t_clean.startswith("low_memory="):
+                    config.ideogram46_memory_setting = t_clean.split("=", 1)[1][:24]
+        if line and on_log:
+            on_log(line if line.startswith("[ideogram46]") else f"[ideogram46] {line}")
+
+    def _build_results(info: dict) -> list[dict]:
+        _record_measured_peak(config, info)
+        mp_text = str(info.get("magic_prompt_text") or "") or (edited_mp if edited_mp else "")
+        mp_used = bool(info.get("magic_prompt_used")) or bool(edited_mp)
+        per_sec = float(info.get("total_seconds") or 0.0) / max(1, len(seeds))
+        out_items = info.get("outputs") or []
+        out_rows: list[dict] = []
+        for idx, (png, seed_v) in enumerate(zip(pngs, seeds)):
+            item = out_items[idx] if idx < len(out_items) and isinstance(out_items[idx], dict) else {}
+            out_rows.append({
+                "png_path": str(png),
+                "seed": int(seed_v),
+                "engine": "ideogram-4.6",
+                "steps": int(info.get("steps") or config.ideogram46_steps or 12),
+                "tier": tier,
+                "references": len(used_refs),
+                "refs_ignored": bool(refs_ignored),
+                "width": int(item.get("width") or info.get("width") or 0),
+                "height": int(item.get("height") or info.get("height") or 0),
+                "seconds": round(per_sec, 3),
+                "magic_prompt_requested": bool(config.ideogram46_magic_prompt or edited_mp),
+                "magic_prompt_used": bool(mp_used),
+                "magic_prompt_text": mp_text,
+                "original_prompt": prompt,
+                "snapback": bool(info.get("snapback")),
+                "warm_worker": bool(info.get("warm_worker", False)),
+            })
+        return out_rows
+
+    # Warm worker path (Free for everyone on Macs that fit): keeps DiT + VAE + prompt/ref
+    # caches resident with automatic idle unload, and shares ONE text encoding across all N seeds.
+    if config.ideogram46_warm_service and (root / "scripts" / "ideogram46" / "serve.py").is_file():
+        import ideogram46_service
+        import hostinfo
+
+        cmd = _ideogram46_serve_cmd(config)
+        req = {
+            "cmd": "generate",
+            "prompt": effective_input_prompt,
+            "tier": tier,
+            "aspect": str(aspect or ("match" if used_refs else "1:1")),
+            "steps": int(config.ideogram46_steps or 12),
+            "seeds": seeds,
+            "outputs": [str(p) for p in pngs],
+            "refs": used_refs,
+            "magic_prompt": run_magic_prompt,
+            "snapback": bool(config.ideogram46_snapback),
+            "low_memory": str(config.ideogram46_low_memory or "auto"),
+            "metrics": str(metrics),
+        }
+
+        def _warm_preflight(reusing: bool) -> None:
+            min_avail_gb = 6.0 if reusing else 12.0
+            if hostinfo.available_bytes() < int(min_avail_gb * (1024 ** 3)):
+                raise ideogram46_service.ResidencyUnavailable("Not enough free memory for warm Ideogram 4.6 worker")
+
+        if on_log:
+            mode_tag = f"edit, {len(used_refs)} ref(s)" if used_refs else tier
+            on_log(f"[ideogram46] {n} image(s) (warm): {mode_tag} ({aspect}), seeds {seeds}")
+        try:
+            info = ideogram46_service.WORKER.request(
+                cmd, req, env, timeout=deadline,
+                on_log=_emit_line,
+                register=_register_active_proc,
+                unregister=_unregister_active_proc,
+                preflight=_warm_preflight,
+            )
+            return _build_results(info)
+        except ideogram46_service.ResidencyUnavailable:
+            if on_log:
+                on_log("[ideogram46] releasing warm worker; rendering in staged one-shot mode")
+        except BaseException as exc:
+            # Propagate cancellation directly; otherwise fall through only on ResidencyUnavailable.
+            if isinstance(exc, ImageJobCancelled) or "cancelled" in str(exc).lower():
+                raise ImageJobCancelled(str(exc)) from exc
+            raise RuntimeError(_ideogram46_plain_error(str(exc))) from exc
+    else:
+        try:
+            import ideogram46_service
+            ideogram46_service.evict()
+        except Exception:
+            pass
+
+    # One-shot batch path: runs all N seeds in ONE subprocess sharing ONE text encoding.
+    prompt_tmp = None
+    last_err_line = ""
+    try:
+        with _tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", suffix=".txt", prefix="ideo46_prompt_", dir=str(output_dir), delete=False
+        ) as pf:
+            pf.write(effective_input_prompt)
+            prompt_tmp = Path(pf.name)
+
+        cmd = [
+            config.ideogram46_python_path, "-m", "scripts.ideogram46.run",
+            "--model", str(config.ideogram46_model_dir),
+            "--prompt-file", str(prompt_tmp),
+            "--tier", tier,
+            "--aspect", str(aspect or ("match" if used_refs else "1:1")),
+            "--steps", str(int(config.ideogram46_steps or 12)),
+            "--seeds", ",".join(str(s) for s in seeds),
+            "--outs", ",".join(str(p) for p in pngs),
+            "--low-memory", str(config.ideogram46_low_memory or "auto"),
+            "--vae-tiling", str(config.ideogram46_vae_tiling or "auto"),
+            "--metrics", str(metrics),
+        ]
+        cmd.append("--magic-prompt" if run_magic_prompt else "--no-magic-prompt")
+        cmd.append("--snapback" if config.ideogram46_snapback else "--no-snapback")
+        cmd.append("--fast-kernels" if config.ideogram46_fast_kernels else "--no-fast-kernels")
+        cmd.append("--compile-blocks" if config.ideogram46_compile_blocks else "--no-compile-blocks")
+        if config.ideogram46_cache_dir:
+            cmd += ["--cache-dir", str(config.ideogram46_cache_dir)]
+        if int(config.ideogram46_quantize_bits or 0) in (4, 8):
+            cmd += ["--quantize-bits", str(int(config.ideogram46_quantize_bits))]
+        for ref_path in used_refs:
+            cmd += ["--input-image", ref_path]
+        if config.ideogram46_memory_gb > 0:
+            cmd += ["--memory-gb", f"{float(config.ideogram46_memory_gb):.1f}"]
+        if config.ideogram46_wired_gb > 0:
+            cmd += ["--wired-gb", f"{float(config.ideogram46_wired_gb):.1f}"]
+        if on_log:
+            mode_tag = f"edit, {len(used_refs)} ref(s)" if used_refs else tier
+            on_log(f"[ideogram46] {n} image(s): {mode_tag} ({aspect}), seeds {seeds}")
+
+        proc = subprocess.Popen(
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            errors="replace", env=env, start_new_session=True,
+        )
+        _register_active_proc(proc)
+        timed_out = {"v": False}
+
+        def _kill():
+            timed_out["v"] = True
+            try:
+                proc.kill()
+            except ProcessLookupError:
+                pass
+
+        wd = threading.Timer(deadline, _kill)
+        wd.daemon = True
+        wd.start()
+        try:
+            if proc.stdout is not None:
+                for line in proc.stdout:
+                    line = line.rstrip()
+                    if "[ideogram46] error " in line:
+                        last_err_line = line.split("[ideogram46] error ", 1)[1].strip()
+                    _emit_line(line)
+            rc = proc.wait()
+        except BaseException:
+            proc.kill()
+            proc.wait()
+            raise
+        finally:
+            wd.cancel()
+            _unregister_active_proc(proc)
+            if proc.stdout is not None:
+                proc.stdout.close()
+        if timed_out["v"]:
+            raise RuntimeError(f"Ideogram 4.6 Dev exceeded its {deadline:.0f}s deadline and was stopped.")
+        if rc in (-15, 143, -9, 137, -2, 130):
+            raise ImageJobCancelled(f"Ideogram 4.6 Dev cancelled by /stop (rc={rc})")
+        if rc != 0:
+            raise RuntimeError(_ideogram46_plain_error(last_err_line, rc))
+        for png in pngs:
+            if not png.exists():
+                raise RuntimeError(f"Ideogram 4.6 Dev finished without writing {png.name}.")
+        info: dict = {}
+        try:
+            info = _json.loads(metrics.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+        return _build_results(info)
+    finally:
+        if prompt_tmp is not None:
+            try:
+                prompt_tmp.unlink(missing_ok=True)
+            except OSError:
+                pass

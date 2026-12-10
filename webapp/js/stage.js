@@ -7,6 +7,12 @@
 globalThis.IMG_STUDIO = {
   refs: [null, null, null],
   busy: false,
+  editChain: [],
+  editChainIdx: -1,
+  ideo46MagicUserSet: false,
+  ideo46MagicUserSetT2I: false,
+  ideo46MagicUserSetEdit: false,
+  _ideo46PrevEditMode: null,
 };
 
 // Engine families that REQUIRE at least one reference image (mflux's
@@ -31,6 +37,94 @@ function imgStudioUpdateValidity() {
   if (flux3Notice) flux3Notice.hidden = !flux3;
   const refsCount = IMG_STUDIO.refs.filter(r => r && r.path).length;
   const isMing = eng.value.startsWith('ming_');
+  const isIdeo46 = eng.value.startsWith('ideogram46');
+  const ideo46Row = document.getElementById('ideogram46ControlsRow');
+  if (ideo46Row) ideo46Row.hidden = !isIdeo46;
+  const ideo46SnapWrap = document.getElementById('ideogram46SnapbackWrap');
+  if (ideo46SnapWrap) ideo46SnapWrap.hidden = !isIdeo46 || refsCount === 0;
+  // "Keep the rest exact" needs the output at picture 1's size: say so when Aspect is anything else.
+  const ideo46KeepWarn = document.getElementById('i46KeepWarn');
+  if (ideo46KeepWarn) {
+    const sbCb = document.getElementById('imgStudioIdeo46Snapback');
+    const asp = document.getElementById('imgStudioAspect');
+    ideo46KeepWarn.hidden = !(isIdeo46 && refsCount > 0 && sbCb && sbCb.checked && asp && asp.value !== 'match'
+      && !(typeof i46cActive === 'function' && i46cActive()));
+  }
+  const engInfoEarly = (typeof _IMG_ENGINE_STATUS === 'object' && _IMG_ENGINE_STATUS)
+    ? _IMG_ENGINE_STATUS[eng.value] : null;
+  if (isIdeo46) {
+    const mpCb = document.getElementById('imgStudioIdeo46MagicPrompt');
+    const mpAvail = !!(engInfoEarly && engInfoEarly.magic_prompt_available);
+    const isEditMode = refsCount > 0;
+    if (mpCb) {
+      if (IMG_STUDIO._ideo46PrevEditMode !== isEditMode) {
+        IMG_STUDIO._ideo46PrevEditMode = isEditMode;
+        if (isEditMode) {
+          if (!IMG_STUDIO.ideo46MagicUserSetEdit) mpCb.checked = false;
+        } else {
+          if (!IMG_STUDIO.ideo46MagicUserSetT2I && !IMG_STUDIO.ideo46MagicUserSet && mpAvail) mpCb.checked = true;
+        }
+      } else if (!isEditMode && !IMG_STUDIO.ideo46MagicUserSetT2I && !IMG_STUDIO.ideo46MagicUserSet && mpAvail) {
+        mpCb.checked = true;
+      }
+      if (!mpCb.checked) {
+        const mpBox = document.getElementById('ideogram46MagicBox');
+        if (mpBox) mpBox.hidden = true;
+      }
+    }
+    const mpEditNote = document.getElementById('ideogram46MagicEditNote');
+    if (mpEditNote) {
+      const showEditNote = isEditMode && mpAvail;
+      mpEditNote.hidden = !showEditNote;
+      if (showEditNote) {
+        mpEditNote.textContent = (mpCb && mpCb.checked)
+          ? T('stage.ideogram46_magic_edit_on', 'On for edits — your edit instruction will be expanded before rendering.')
+          : T('stage.ideogram46_magic_edit_off', 'Off by default for edits so your instructions are followed literally.');
+      }
+    }
+    const mpPrevBtn = document.getElementById('ideogram46MagicPreviewBtn');
+    if (mpPrevBtn) {
+      mpPrevBtn.hidden = !(engInfoEarly && engInfoEarly.cached && mpAvail && (!mpCb || mpCb.checked));
+    }
+    const stopDlBtn = document.getElementById('ideogram46StopDlBtn');
+    if (stopDlBtn) stopDlBtn.hidden = !(engInfoEarly && engInfoEarly.installing);
+    const exBtn = document.getElementById('ideogram46ExampleBtn');
+    if (exBtn) {
+      const hasPrompt = !!(((document.getElementById('imgStudioPrompt') || {}).value || '').trim());
+      exBtn.hidden = !(engInfoEarly && engInfoEarly.cached && refsCount === 0 && !hasPrompt);
+    }
+    const draftLbl = document.getElementById('ideogram46DraftLabel');
+    if (draftLbl && engInfoEarly && engInfoEarly.draft_sec_per_image) {
+      const aspectVal = (document.getElementById('imgStudioAspect') || {}).value || '16:9';
+      const is16mp = eng.value === 'ideogram46_ultra_inline' && aspectVal === '1:1' && engInfoEarly.ultra_16mp_est_sec;
+      let dSec = is16mp ? Math.round(engInfoEarly.ultra_16mp_est_sec * (8 / 12)) : engInfoEarly.draft_sec_per_image;
+      if (refsCount > 0) dSec = Math.round(dSec * (1 + 0.44 * refsCount));
+      const estTag = is16mp ? ' ' + T('stage.estimate_paren', '(estimate)') : '';
+      draftLbl.textContent = T('stage.quick_draft', 'Quick draft') + ` · ~${_imgStudioFmtDuration(dSec)}${estTag}`;
+    }
+    const ultraNote = document.getElementById('ideogram46UltraNote');
+    if (ultraNote) {
+      const showUltra = eng.value === 'ideogram46_ultra_inline' && engInfoEarly && engInfoEarly.fits_mac !== false;
+      ultraNote.hidden = !showUltra;
+      if (showUltra) {
+        const aspectVal = (document.getElementById('imgStudioAspect') || {}).value || '16:9';
+        let note = engInfoEarly.ultra_honesty_note
+          || T('stage.ideogram46_4k_honesty', '4K takes about 20 minutes on a 64 GB Mac; Standard takes about 1.5 minutes.');
+        if (aspectVal === '1:1' && engInfoEarly.ultra_16mp_est_sec) {
+          note += ' ' + T('stage.ideogram46_16mp_estimate', '16 MP square (4096×4096) is estimated at ~{t} (untested estimate).', {t: _imgStudioFmtDuration(engInfoEarly.ultra_16mp_est_sec)});
+        }
+        ultraNote.textContent = note;
+      }
+    }
+    if (typeof ideogram46ChainRender === 'function') ideogram46ChainRender();
+  } else {
+    const chainBar = document.getElementById('ideogram46ChainBar');
+    if (chainBar) chainBar.hidden = true;
+    const ultraNote = document.getElementById('ideogram46UltraNote');
+    if (ultraNote) ultraNote.hidden = true;
+    const mpEditNote = document.getElementById('ideogram46MagicEditNote');
+    if (mpEditNote) mpEditNote.hidden = true;
+  }
   const mingRow = document.getElementById('mingTransparentRow');
   if (mingRow) mingRow.hidden = !isMing || refsCount > 0;
   const mingTools = document.getElementById('mingPromptTools');
@@ -47,10 +141,16 @@ function imgStudioUpdateValidity() {
   // the job die deep in the helper with a buried error.
   const engInfo = (typeof _IMG_ENGINE_STATUS === 'object' && _IMG_ENGINE_STATUS)
     ? _IMG_ENGINE_STATUS[eng.value] : null;
+  const ideo46CanDownloadClick = isIdeo46 && engInfo
+    && engInfo.ideogram46_reason === 'not_downloaded'
+    && !engInfo.installing
+    && engInfo.disk_ok !== false
+    && engInfo.fits_mac !== false;
   const ph3Why = (eng.value.startsWith('ph3image') && engInfo) ? ph3imageNotReady(engInfo)
     : (eng.value.startsWith('h3image') && engInfo) ? h3imageNotReady(engInfo)
     : (eng.value.startsWith('h3restyle') && engInfo) ? h3restyleNotReady(engInfo)
-    : (eng.value.startsWith('ming_') && engInfo) ? mingNotReady(engInfo) : '';
+    : (eng.value.startsWith('ming_') && engInfo) ? mingNotReady(engInfo)
+    : (eng.value.startsWith('ideogram46') && engInfo && !ideo46CanDownloadClick) ? ideogram46NotReady(engInfo) : '';
   if (ph3Why) {
     invalidReason = ph3Why;
   } else if (eng.value === 'h3image_ultra_inline' && engInfo && engInfo.fits_mac === false) {
@@ -68,8 +168,9 @@ function imgStudioUpdateValidity() {
       : distText(T('stage.the_qwen_image_edit_engine', 'The Qwen-Image-Edit engine isn\'t installed. It ships with the image-engine pack: click Update in Pinokio\'s Phosphene sidebar (NOT in this panel), then come back and Generate. If it\'s still missing after Update, the sidebar also shows "Install/repair image engines (Ideogram 4 + Qwen-Edit)" (~30 s, ~150 MB).'),
                  T('stage.qwen_edit_not_installed_mac', 'Qwen-Edit is not installed, and the Mac app cannot install it yet. Pick another picture model.'));
   } else if (engInfo && engInfo.fits_mac === false) {
-    invalidReason = T('stage.this_engine_needs_a', 'This engine needs a ') + engInfo.mac_gb_needed + T('stage.gb_mac_this_one_has', ' GB Mac — this one has ')
-      + (_IMG_HOST_RAM_GB || '?') + T('stage.gb_auto_the_4b_flux', ' GB. Auto (the 4B FLUX engine) fits here.');
+    invalidReason = engInfo.fit_reason
+      || (T('stage.this_engine_needs_a', 'This engine needs a ') + engInfo.mac_gb_needed + T('stage.gb_mac_this_one_has', ' GB Mac — this one has ')
+          + (_IMG_HOST_RAM_GB || '?') + T('stage.gb_auto_the_4b_flux', ' GB. Auto (the 4B FLUX engine) fits here.'));
   } else if (refsCount > ((engInfo && engInfo.max_refs) || 3)) {
     // The server's cap (image_max_refs, via /image/engine_status). Fleet
     // 4.19.16: a job over it was queued and failed on its turn.
@@ -104,6 +205,9 @@ function imgStudioUpdateValidity() {
     softNotice = T('stage.heads_up_ideogram_is_text', 'Heads up: Ideogram is text-only, so your reference image will be IGNORED. Turn on "Use reference" above to have Ideogram redraw it from a description, or switch to a Reference Edit engine for a faithful copy.');
   }
   // P-H3-Image is text-to-image only: a loaded picture is dropped. Say so, and name the model that edits.
+  if (!invalidReason && !softNotice && ideo46CanDownloadClick) {
+    softNotice = ideogram46NotReady(engInfo);
+  }
   if (!invalidReason && !softNotice && eng.value.startsWith('ph3image') && refsCount >= 1) {
     softNotice = T('stage.ph3image_reference_ignored', 'Heads up: P-H3-Image makes pictures from words only, so your reference picture will be IGNORED. To edit or reuse a picture, switch Model to MiniMax-H3-Image.');
   }
@@ -143,7 +247,12 @@ function imgStudioUpdateValidity() {
   // during in-flight gens.
   if (!IMG_STUDIO.busy) {
     btn.disabled = !!invalidReason;
-    btn.title = invalidReason || (T('stage.generate', 'Generate') + ((typeof shortcutHint === 'function') ? ' (' + shortcutHint('prompt.generate') + ')' : ''));
+    if (invalidReason) {
+      btn.title = invalidReason;
+    } else {
+      btn.title = '';
+      if (typeof btn.removeAttribute === 'function') btn.removeAttribute('title');
+    }
     if (status && !status.textContent.startsWith('Generating')) {
       if (invalidReason) {
         const fullUp = (engInfo && (engInfo.ph3image_reason === 'h3_full_needed' || engInfo.h3restyle_reason === 'h3_full_needed')
@@ -162,6 +271,7 @@ function imgStudioUpdateValidity() {
     }
   }
   try { h3UltraSyncNote(); } catch (_) {}
+  try { i46cApplyChrome(); } catch (_) {}
 }
 
 // Natural skin (MiniMax-H3-Image Draft 4 MP and Standard 8 MP from words; off by default).
@@ -351,17 +461,18 @@ const _imgStudioIsH3 = () => ((document.getElementById('imgStudioEngine') || {})
 // Exactly one slot (a second anchor makes the model copy one of them); the output keeps the picture's shape.
 const _imgStudioIsRestyle = () => ((document.getElementById('imgStudioEngine') || {}).value || '').startsWith('h3restyle');
 const _imgStudioIsMing = () => ((document.getElementById('imgStudioEngine') || {}).value || '').startsWith('ming_');
+const _imgStudioIsIdeo46 = () => ((document.getElementById('imgStudioEngine') || {}).value || '').startsWith('ideogram46');
 const _imgStudioRefCount = () => IMG_STUDIO.refs.filter(r => r && r.path).length;
 function _imgStudioH3Cap() {
   const info = (typeof _IMG_ENGINE_STATUS === 'object' && _IMG_ENGINE_STATUS)
     ? _IMG_ENGINE_STATUS[(document.getElementById('imgStudioEngine') || {}).value] : null;
   return (info && typeof info.max_refs === 'number') ? info.max_refs : 0;
 }
-// More slots for H3-Image: always one empty slot after the last picture, up to the cap.
+// More slots for H3-Image and Ideogram 4.6 Dev: always one empty slot after the last picture, up to the cap.
 function imgStudioSyncSlots() {
   const grid = document.getElementById('imgStudioRefs');
   if (!grid) return;
-  const cap = _imgStudioIsH3() ? _imgStudioH3Cap() : 0;
+  const cap = (_imgStudioIsH3() || _imgStudioIsIdeo46()) ? (_imgStudioH3Cap() || (_imgStudioIsIdeo46() ? 4 : 0)) : 0;
   const mingOne = _imgStudioIsMing() && _imgStudioH3Cap() === 1;
   let lastFilled = -1;
   IMG_STUDIO.refs.forEach((r, i) => { if (r && r.path) lastFilled = i; });
@@ -385,12 +496,21 @@ function imgStudioSyncSlots() {
   const fresh = Array.from(grid.querySelectorAll('.studio-ref-slot')).filter(el => el.dataset.wired !== '1');
   if (fresh.length) imgStudioWireRefSlots();
 }
-// "Same as picture" is the shape of an H3-Image or Ming-Image edit: offered only then, picked by default once.
+// "Same as picture" is the shape of an H3-Image, Ming-Image, or Ideogram 4.6 edit: offered only then, picked by default once.
 function imgStudioSyncAspect() {
   const sel = document.getElementById('imgStudioAspect');
   const opt = document.getElementById('imgStudioAspectMatch');
   if (!sel || !opt) return;
-  const offer = (_imgStudioIsH3() || _imgStudioIsMing()) && _imgStudioH3Cap() > 0 && _imgStudioRefCount() > 0;
+  const wideGrp = document.getElementById('imgStudioAspectWideGroup');
+  if (wideGrp) {
+    const showWide = _imgStudioIsIdeo46();
+    wideGrp.hidden = !showWide;
+    Array.from(wideGrp.querySelectorAll('option')).forEach(o => { o.disabled = !showWide; });
+    if (!showWide && ['2:1', '1:2', '4:1', '1:4', '6:1', '1:6'].includes(sel.value)) sel.value = '16:9';
+  }
+  const offer = !(I46C && I46C.on && _imgStudioIsIdeo46())
+    && (_imgStudioIsH3() || _imgStudioIsMing() || _imgStudioIsIdeo46())
+    && (_imgStudioH3Cap() > 0 || _imgStudioIsIdeo46()) && _imgStudioRefCount() > 0;
   opt.hidden = !offer;
   opt.disabled = !offer;
   // Restyle keeps the picture's shape: the size choice does not apply (the server ignores it), say so.
@@ -406,22 +526,55 @@ function imgStudioSyncAspect() {
     IMG_STUDIO.matchOffered = false;
   }
 }
-// Open a finished picture in Images as Picture 1 (the player's "Edit this").
+// Open a finished picture in Images as Picture 1 (the player's "Edit this picture").
 function imgStudioEditPicture(path) {
+  const promptHint = arguments.length > 1 ? arguments[1] : '';
   if (!path) return;
   if (typeof setMode === 'function') setMode('image');
   const eng = document.getElementById('imgStudioEngine');
   const status = (typeof _IMG_ENGINE_STATUS === 'object' && _IMG_ENGINE_STATUS) || {};
+  const alreadyIdeo46 = eng && eng.value.startsWith('ideogram46');
+  const i46Ready = Object.keys(status).find(k => k.startsWith('ideogram46') && status[k].cached && status[k].fits_mac !== false);
   const h3 = Object.keys(status).find(k => k.startsWith('h3image') && status[k].max_refs > 0
     && status[k].cached && status[k].fits_mac !== false);
-  if (eng && h3 && !eng.value.startsWith('h3image')) {
-    eng.value = 'h3image_draft_inline';
-    eng.dispatchEvent(new Event('change'));
+  if (eng && !alreadyIdeo46) {
+    if (i46Ready && !eng.value.startsWith('h3image')) {
+      eng.value = 'ideogram46_inline';
+      eng.dispatchEvent(new Event('change'));
+    } else if (h3 && !eng.value.startsWith('h3image')) {
+      eng.value = 'h3image_draft_inline';
+      eng.dispatchEvent(new Event('change'));
+    }
+  }
+  // Record / extend the multi-turn edit chain so the user can see turns and undo back to any turn.
+  const chain = IMG_STUDIO.editChain || [];
+  const curTurn = (IMG_STUDIO.editChainIdx >= 0 && IMG_STUDIO.editChainIdx < chain.length)
+    ? chain[IMG_STUDIO.editChainIdx] : null;
+  if (!curTurn || curTurn.path !== path) {
+    if (IMG_STUDIO.editChainIdx >= 0 && IMG_STUDIO.editChainIdx < chain.length - 1) {
+      chain.splice(IMG_STUDIO.editChainIdx + 1);
+    }
+    const existingIdx = chain.findIndex(t => t.path === path);
+    if (existingIdx >= 0) {
+      IMG_STUDIO.editChainIdx = existingIdx;
+    } else {
+      const turnNum = chain.length;
+      chain.push({
+        path,
+        label: turnNum === 0 ? T('stage.chain_start', 'Start') : (T('stage.chain_turn', 'Turn ') + turnNum),
+        prompt: String(promptHint || ''),
+      });
+      IMG_STUDIO.editChain = chain;
+      IMG_STUDIO.editChainIdx = chain.length - 1;
+    }
   }
   for (let i = 0; i < IMG_STUDIO.refs.length; i++) IMG_STUDIO.refs[i] = null;
   IMG_STUDIO.refs[0] = { path, name: String(path).split('/').pop() };
   IMG_STUDIO.matchOffered = false;
   for (let i = IMG_STUDIO.refs.length - 1; i >= 0; i--) imgStudioRenderSlot(i);
+  if (typeof ideogram46ChainRender === 'function') ideogram46ChainRender();
+  // Keep Picture 1 visible in the big viewer while editing.
+  if (typeof selectOutput === 'function') selectOutput(path, { autoplay: false });
   const prompt = document.getElementById('imgStudioPrompt');
   if (prompt) {
     prompt.value = '';
@@ -430,15 +583,22 @@ function imgStudioEditPicture(path) {
 }
 
 let _imgStudioSyncing = false;
-// The engine changed: slot labels follow it (Picture n for H3-Image) without touching the pictures.
+// The engine changed: slot labels and empty-slot wording follow it without touching the pictures.
+function _imgStudioSlotCtaMode() {
+  if (_imgStudioIsRestyle()) return 'restyle';
+  if (_imgStudioIsIdeo46()) return 'ideo46';
+  if ((_imgStudioIsH3() || _imgStudioIsMing()) && _imgStudioH3Cap() > 0) return 'h3';
+  return 'default';
+}
 function imgStudioRenderSlotTag(idx) {
   const slot = document.querySelector(`.studio-ref-slot[data-slot="${idx}"]`);
   const tagEl = slot && slot.querySelector('.ref-tag');
   if (!tagEl) return;
-  const h3 = (_imgStudioIsH3() || _imgStudioIsMing()) && _imgStudioH3Cap() > 0;
+  const h3 = (_imgStudioIsH3() || _imgStudioIsMing() || _imgStudioIsIdeo46()) && (_imgStudioH3Cap() > 0 || _imgStudioIsIdeo46());
   const want = _imgStudioIsRestyle() ? T('stage.picture_to_restyle', 'Picture to restyle')
     : h3 ? `Picture ${idx + 1}` : (_STUDIO_REF_TAGS[idx] || `Ref ${idx + 1}`);
-  if (tagEl.textContent !== want) imgStudioRenderSlot(idx);
+  const wantMode = _imgStudioSlotCtaMode();
+  if (tagEl.textContent !== want || slot.dataset.ctaMode !== wantMode) imgStudioRenderSlot(idx);
 }
 function imgStudioRenderSlot(idx) {
   const slot = document.querySelector(
@@ -446,20 +606,25 @@ function imgStudioRenderSlot(idx) {
   if (!slot) return;
   const ref = IMG_STUDIO.refs[idx];
   const restyle = _imgStudioIsRestyle();
-  const h3 = restyle || ((_imgStudioIsH3() || _imgStudioIsMing()) && _imgStudioH3Cap() > 0);
+  const isIdeo46 = _imgStudioIsIdeo46();
+  const h3 = restyle || ((_imgStudioIsH3() || _imgStudioIsMing() || isIdeo46) && (_imgStudioH3Cap() > 0 || isIdeo46));
   const tag = restyle ? T('stage.picture_to_restyle', 'Picture to restyle')
     : h3 ? `Picture ${idx + 1}` : (_STUDIO_REF_TAGS[idx] || `Ref ${idx + 1}`);
+  slot.dataset.ctaMode = _imgStudioSlotCtaMode();
   if (ref && ref.path) {
     slot.classList.add('has-image');
     slot.innerHTML = `
       <span class="ref-tag${h3 ? ' pic' : ''}">${tag}</span>
       <img src="/image?path=${encodeURIComponent(ref.path)}&w=320" alt="">
       <button class="clear-x" type="button" onclick="imgStudioClearRef(${idx});event.stopPropagation()" title="${TA('stage.remove', 'Remove')}"><svg class="ph" aria-hidden="true"><use href="#ph-x-bold"/></svg></button>
+      <button class="crop-x" type="button" onclick="imgStudioCropRef(${idx});event.stopPropagation()" title="${TA('picCrop.crop_title', 'Crop, for example to keep just the face')}"><svg class="ph" aria-hidden="true"><use href="#ph-scissors"/></svg></button>
     `;
   } else {
     slot.classList.remove('has-image');
     const cta = restyle
       ? T('stage.drop_click_picture_to_restyle', 'Drop · click<br>picture to restyle')
+      : isIdeo46
+      ? T('stage.drop_click_add_picture', 'Drop · click<br>add a picture')
       : h3
       ? (idx === 0 ? 'Drop · click<br>picture to edit' : 'Drop · click<br>add a picture')
       : idx === 0
@@ -538,7 +703,7 @@ function imgStudioUpdateRefWarning() {
         IMG_STUDIO.refs.forEach((_, i) => imgStudioRenderSlotTag(i));
       } finally { _imgStudioSyncing = false; }
     }
-    if (prompt) {
+    if (prompt && !(typeof i46cActive === 'function' && i46cActive())) {
       prompt.placeholder = refsCount >= 1
         ? T('stage.ming_edit_placeholder', 'Change the headline to "OPEN NOW" and replace the background with a misty pine forest. Keep the rest identical.')
         : T('stage.ming_t2i_placeholder', 'Describe a poster, UI mockup, product photo, or isolated cutout. Put exact on-image text in quotes, or click Design layout.');
@@ -547,6 +712,24 @@ function imgStudioUpdateRefWarning() {
     box.hidden = false;
     box.classList.add('h3-edit-tip');
     box.innerHTML = `<strong>${T('stage.editing_with_ming_design', 'Editing with Ming-Image 0.2 Design.')}</strong> ${T('stage.ming_edit_tip_body', 'Say what to change and what to keep. Works best for text changes, adding objects, and portrait edits.')}`;
+    return;
+  }
+  const _i46Eng = document.getElementById('imgStudioEngine');
+  if (_i46Eng && _i46Eng.value.startsWith('ideogram46')) {
+    if (!_imgStudioSyncing) {
+      _imgStudioSyncing = true;
+      try {
+        imgStudioSyncSlots(); imgStudioSyncAspect();
+        IMG_STUDIO.refs.forEach((_, i) => imgStudioRenderSlotTag(i));
+      } finally { _imgStudioSyncing = false; }
+    }
+    if (prompt) {
+      prompt.placeholder = refsCount >= 1
+        ? T('stage.ideogram46_edit_placeholder2', 'Say what to change in picture 1, for example: put the face from picture 2 on the man in picture 1, keep everything else the same.')
+        : T('stage.ideogram46_t2i_placeholder2', 'Describe a scene, poster or portrait in plain words. Magic Prompt turns a short idea into a full description.');
+    }
+    // The edit guide and "keep the rest exact" row beside the pictures replace this box (owner, 10 Dec 2026).
+    box.hidden = true; box.innerHTML = '';
     return;
   }
   if (_imgStudioIsH3() && _imgStudioH3Cap() > 0) {
@@ -574,6 +757,14 @@ function imgStudioUpdateRefWarning() {
     return;
   }
   box.classList.remove('h3-edit-tip');
+  if (typeof _imgStudioSyncing !== 'undefined' && !_imgStudioSyncing && typeof imgStudioSyncSlots === 'function') {
+    _imgStudioSyncing = true;
+    try {
+      imgStudioSyncSlots();
+      if (typeof imgStudioSyncAspect === 'function') imgStudioSyncAspect();
+      if (typeof imgStudioRenderSlotTag === 'function') IMG_STUDIO.refs.forEach((_, i) => imgStudioRenderSlotTag(i));
+    } finally { _imgStudioSyncing = false; }
+  }
   // Also swap the prompt placeholder so the example the user sees in
   // empty state matches the situation. Single-ref / no-ref keep the
   // cinematic-portrait placeholder; 2+ refs swap to a multi-subject
@@ -690,6 +881,7 @@ function imgStudioApplyMemoryFit() {
       opt.dataset.ramTagged = '1';
       opt.textContent = opt.textContent + T('stage.needs_a', ' — needs a ') + info.mac_gb_needed + T('stage.gb_mac', ' GB Mac');
     }
+    if (info.fit_reason) opt.title = info.fit_reason;
     opt.disabled = true;
     if (opt.selected) { sel.value = 'auto'; moved = true; }
   });
@@ -802,6 +994,10 @@ function imgStudioRenderEnginePill() {
     pill.dataset.ming = '';
     if (_MING_POLL) { clearInterval(_MING_POLL); _MING_POLL = null; }
   }
+  if (!v.startsWith('ideogram46')) {
+    pill.dataset.ideo46 = '';
+    if (_IDEO46_POLL) { clearInterval(_IDEO46_POLL); _IDEO46_POLL = null; }
+  }
   // 'auto' resolves to whatever the user saved in Settings — we don't try
   // to second-guess that here, just show a neutral pill.
   if (v === 'auto') {
@@ -835,6 +1031,9 @@ function imgStudioRenderEnginePill() {
   }
   if (v.startsWith('ming_') && info.ming_reason) {
     if (mingRenderPill(pill, info)) return;
+  }
+  if (v.startsWith('ideogram46') && info.ideogram46_reason) {
+    if (ideogram46RenderPill(pill, info)) return;
   }
   // Family-install gate (issue #12): the mflux family binary itself
   // needs to be installed BEFORE the user can submit. Distinct from
@@ -911,8 +1110,21 @@ function imgStudioUpdateEstimate() {
   // doesn't know its target ahead of time so we hide.
   const info = _IMG_ENGINE_STATUS[eng];
   let label = T('stage.generate', 'Generate');
-  if (info && !info.cached && info.partial) {
-    label = `Generate · resumes the download first (${(info.partial_gb || 0).toFixed(0)} GB done)`;
+  if (eng.startsWith('ideogram46') && info && !info.cached) {
+    if (info.installing) {
+      const pct = (typeof info.percent === 'number' && info.percent > 0) ? ` (${Math.round(info.percent)}%)` : '';
+      label = T('stage.downloading_btn', 'Downloading') + pct + '…';
+    } else if (info.partial) {
+      label = T('stage.resume_download_btn', 'Resume download ({done}/{total} GB)', {done: (info.partial_gb || 0).toFixed(1), total: Math.round(info.download_gb || 16)});
+    } else {
+      label = T('stage.download_ideogram46_btn', 'Download Ideogram 4.6 (~{gb} GB)', {gb: Math.round(info.download_gb || 16)});
+    }
+    btnLabel.textContent = label;
+    out.textContent = '';
+    out.classList.add('dim');
+    return;
+  } else if (info && !info.cached && info.partial) {
+    label = `Generate · resume (${(info.partial_gb || 0).toFixed(0)} GB)`;
   } else if (info && !info.cached && (info.download_gb || 0) > 0) {
     label = `Generate · downloads ~${info.download_gb.toFixed(0)} GB first`;
   }
@@ -930,6 +1142,31 @@ function imgStudioUpdateEstimate() {
   if (eng.startsWith('h3image') && info.megapixels) {
     const refs = IMG_STUDIO.refs.filter(r => r && r.path).length;
     perImage = perImage * (1 + 1.4 * refs * Math.min(1, 4 / info.megapixels));
+  }
+  let isEstimate = false;
+  if (eng.startsWith('ideogram46')) {
+    const draftOn = !!((document.getElementById('imgStudioIdeo46Draft') || {}).checked);
+    const aspectVal = (document.getElementById('imgStudioAspect') || {}).value || '16:9';
+    const refs = i46cActive() ? i46cRefCount() : IMG_STUDIO.refs.filter(r => r && r.path).length;
+    if (eng === 'ideogram46_ultra_inline' && aspectVal === '1:1' && info.ultra_16mp_est_sec) {
+      perImage = draftOn ? Math.round(info.ultra_16mp_est_sec * (8 / 12)) : info.ultra_16mp_est_sec;
+      isEstimate = true;
+    } else if (draftOn && info.draft_sec_per_image) {
+      perImage = info.draft_sec_per_image;
+    }
+    if (refs > 0) {
+      // Measured on M4 Max 64 GB: 1 ref ~1.40x, 2 refs ~1.84x, 4 refs ~2.84x.
+      perImage = perImage * (1 + 0.44 * refs);
+    }
+    // Magic Prompt reads the pictures and writes the instructions first: +60 s (the same figure the server's own estimate adds).
+    const magicOn = !!((document.getElementById('imgStudioIdeo46MagicPrompt') || {}).checked);
+    const total46 = coldStart + safeN * perImage + (magicOn ? 60 : 0);
+    const durTxt = '~' + _imgStudioFmtDuration(total46) + (isEstimate ? ' ' + T('stage.estimate_paren', '(estimate)') : '');
+    const draftTag = draftOn ? ' · ' + T('stage.quick_draft', 'Quick draft') : '';
+    btnLabel.textContent = `${T('stage.generate', 'Generate')} · ${durTxt}${draftTag}`;
+    out.textContent = durTxt + (safeN > 1 ? ` · ${safeN} imgs` : '');
+    out.classList.remove('dim');
+    return;
   }
   // Restyle (h3restyle): the measured time already includes its one picture; nothing to add.
   const total = coldStart + safeN * perImage;
@@ -960,14 +1197,16 @@ async function imgStudioRefreshRecent() {
   }
   wrap.style.display = '';
   strip.innerHTML = items.map(u => `
-    <img class="studio-ref-recent-thumb"
+    <img class="studio-ref-recent-thumb" draggable="true"
          src="${escapeHtml(u.url)}"
          data-path="${escapeHtml(u.path)}"
          title="${escapeHtml(u.name)} · ${u.size_kb} KB · ${escapeHtml(u.mtime)}"
          alt="">
   `).join('');
   strip.querySelectorAll('img').forEach(img => {
+    img.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-phos-path', img.dataset.path); });
     img.addEventListener('click', () => {
+      if (i46cActive()) { i46cAddPath(img.dataset.path, ''); return; }
       // Find the next empty slot, or replace slot 0 if all are full.
       const path = img.dataset.path;
       let target = IMG_STUDIO.refs.findIndex(r => !r || !r.path);
@@ -1429,8 +1668,317 @@ async function mingInstall() {
   imgStudioRefreshEngineStatus();
 }
 
+function ideogram46NotReady(info) {
+  const r = info.ideogram46_reason;
+  const gb = Math.round(info.download_gb || 16);
+  const needDisk = Math.round(info.remaining_disk_need_gb || info.disk_need_gb || 16);
+  if (info.installing) {
+    const pct = (typeof info.percent === 'number' && info.percent > 0) ? ` (${Math.round(info.percent)}%)` : '';
+    return T('stage.ideogram46_is_downloading', 'Ideogram 4.6 Dev is downloading (about ') + gb + T('stage.gb_once_generate_unlocks_when', ' GB, once). Generate unlocks when it is done.') + pct;
+  }
+  if (r === 'engine_missing') return T('stage.ideogram46_needs_mlx_env', 'Ideogram 4.6 Dev needs the Phosphene MLX runtime. Finish setup first, then come back.');
+  if (r === 'not_downloaded') {
+    if (info.disk_ok === false && typeof info.free_disk_gb === 'number') {
+      return T('stage.ideogram46_needs_disk', 'Ideogram 4.6 Dev needs {need} GB free, you have {have} GB. Free up disk space, then click Download.', {need: needDisk, have: info.free_disk_gb.toFixed(1)});
+    }
+    if (info.partial) {
+      const done = (info.partial_gb || 0).toFixed(1);
+      return T('stage.ideogram46_partial_resume', 'Ideogram 4.6 Dev download stopped at {done} of {total} GB. Click Resume next to Version — completed files are kept.', {done, total: (info.download_gb || 15.4).toFixed(1)});
+    }
+    return T('stage.ideogram46_needs_download', 'Ideogram 4.6 Dev needs its one-time download (about ') + gb + T('stage.ideogram46_download_click_chip', ' GB from Hugging Face, non-commercial / <$1M licence). Click Download below to accept the licence and start.');
+  }
+  return '';
+}
+
+let _IDEO46_POLL = null;
+let _IDEO46_WAS_INSTALLING = false;
+function ideogram46RenderPill(pill, info) {
+  const warn = '<svg class="ph" aria-hidden="true" style="margin-right:4px;vertical-align:-2px"><use href="#ph-warning-bold"/></svg>';
+  const dl = '<svg class="ph" aria-hidden="true" style="margin-right:4px;vertical-align:-2px"><use href="#ph-download-simple"/></svg>';
+  const r = info.ideogram46_reason;
+  pill.dataset.ideo46 = '';
+  if (info.installing) {
+    _IDEO46_WAS_INSTALLING = true;
+    pill.dataset.state = 'missing';
+    pill.dataset.ideo46 = 'downloading';
+    const pct = (typeof info.percent === 'number' && info.percent > 0) ? (' ' + Math.round(info.percent) + '%') : '';
+    const part = (!pct && info.install_file && info.install_files) ? (' ' + info.install_file + '/' + info.install_files) : '';
+    pill.innerHTML = dl + T('stage.downloading_short', 'downloading') + (pct || part) + '…';
+    pill.title = (info.install_step ? T('stage.now', 'Now: ') + info.install_step + '\n' : '') + (info.credit || '');
+    if (!_IDEO46_POLL) _IDEO46_POLL = setInterval(() => { imgStudioRefreshEngineStatus(); }, 3000);
+    return true;
+  }
+  if (_IDEO46_POLL) { clearInterval(_IDEO46_POLL); _IDEO46_POLL = null; }
+  if (_IDEO46_WAS_INSTALLING && info.cached) {
+    _IDEO46_WAS_INSTALLING = false;
+    const s = document.getElementById('imgStudioStatus');
+    const readyMsg = T('stage.ideogram46_ready_one_click', 'Ideogram 4.6 Dev is ready — press Generate to make your first picture.');
+    if (s) s.textContent = readyMsg;
+    if (typeof phosToast === 'function') phosToast(readyMsg, { kind: 'ok' });
+  }
+  if (r === 'engine_missing') {
+    pill.dataset.state = 'missing-engine';
+    pill.innerHTML = warn + T('stage.needs_mlx_runtime', 'needs MLX runtime');
+    pill.title = ideogram46NotReady(info);
+    return true;
+  }
+  if (r === 'not_downloaded') {
+    pill.dataset.state = 'missing';
+    pill.dataset.ideo46 = 'download';
+    const dlGb = Math.round(info.download_gb || 16);
+    if (info.disk_ok === false && typeof info.free_disk_gb === 'number') {
+      const needDisk = Math.round(info.remaining_disk_need_gb || info.disk_need_gb || 16);
+      pill.innerHTML = warn + T('stage.needs_disk_pill', 'needs {need} GB free', {need: needDisk});
+      pill.title = ideogram46NotReady(info);
+      return true;
+    }
+    if (info.partial) {
+      const done = (info.partial_gb || 0).toFixed(1);
+      pill.innerHTML = dl + (info.install_error
+        ? T('stage.resume_after_error', 'resume · {done}/{total} GB', {done, total: dlGb})
+        : T('stage.resume_pill', 'resume · {done}/{total} GB', {done, total: dlGb}));
+      pill.title = (info.install_error ? T('stage.last_try', 'Last try: ') + info.install_error + '\n' : '')
+        + T('stage.ideogram46_resume_tip', 'Click to resume downloading Ideogram 4.6 Dev. Already-verified files are skipped.\n') + (info.credit || '');
+      return true;
+    }
+    pill.innerHTML = dl + (info.install_error
+      ? T('stage.download_failed_try_again', 'download failed: try again')
+      : T('stage.download', 'download ~') + dlGb + ' GB');
+    pill.title = (info.install_error ? T('stage.last_try', 'Last try: ') + info.install_error + '\n' : '')
+      + T('stage.click_to_download_ideogram46', 'Click to download Ideogram 4.6 Dev once from Hugging Face (pinned and checked).\n') + (info.credit || '');
+    return true;
+  }
+  return false;
+}
+
+async function ideogram46Install() {
+  const s = document.getElementById('imgStudioStatus');
+  if (typeof openLicence === 'function') {
+    const ok = await openLicence('ideogram46', { force: false });
+    if (!ok) {
+      if (s) s.textContent = T('stage.ideogram46_licence_required', 'Accept the Ideogram 4.6 Dev licence to download and use it.');
+      return;
+    }
+  }
+  const eng = (document.getElementById('imgStudioEngine') || {}).value || 'ideogram46_inline';
+  const info = (typeof _IMG_ENGINE_STATUS === 'object' && _IMG_ENGINE_STATUS) ? _IMG_ENGINE_STATUS[eng] : null;
+  if (info && info.disk_ok === false && typeof info.free_disk_gb === 'number') {
+    const needDisk = Math.round(info.remaining_disk_need_gb || info.disk_need_gb || 16);
+    const msg = T('stage.ideogram46_needs_disk', 'Ideogram 4.6 Dev needs {need} GB free, you have {have} GB. Free up disk space, then click Download.', {need: needDisk, have: info.free_disk_gb.toFixed(1)});
+    if (s) s.textContent = msg;
+    if (typeof phosToast === 'function') phosToast(msg, { kind: 'danger' });
+    return;
+  }
+  try {
+    const r = await fetch('/image/ideogram46/install', { method: 'POST' });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 451 && typeof openLicence === 'function') { openLicence('ideogram46', { force: true }); return; }
+    if (!r.ok || j.ok === false) {
+      const msg = (j && (j.error || j.message)) || (T('stage.download_did_not_start_http', 'Download did not start (HTTP ') + r.status + ').');
+      if (s) s.textContent = msg;
+      if (typeof phosToast === 'function') phosToast(msg, { kind: 'danger' });
+    } else if (s) {
+      const dlGb = Math.round(j.download_gb || 16);
+      s.textContent = j.already_installed
+        ? T('stage.ideogram46_is_already_downloaded', 'Ideogram 4.6 Dev is already downloaded.')
+        : j.resuming
+          ? T('stage.resuming_ideogram46', 'Resuming Ideogram 4.6 Dev download ({done} of ~{total} GB)…', {done: (j.partial_gb || 0).toFixed(1), total: dlGb})
+          : T('stage.downloading_ideogram46', 'Downloading Ideogram 4.6 Dev (about ') + dlGb + T('stage.gb_once', ' GB, once)…');
+    }
+  } catch (e) {
+    if (s) s.textContent = T('stage.download_did_not_start', 'Download did not start: ') + e.message;
+  }
+  imgStudioRefreshEngineStatus();
+}
+
+async function ideogram46StopDownload() {
+  const s = document.getElementById('imgStudioStatus');
+  try {
+    const r = await fetch('/image/ideogram46/install/stop', { method: 'POST' });
+    const j = await r.json().catch(() => ({}));
+    if (s && j && j.message) s.textContent = j.message;
+  } catch (e) {
+    if (s) s.textContent = T('stage.stop_download_failed', 'Could not stop download: ') + e.message;
+  }
+  imgStudioRefreshEngineStatus();
+}
+
+function ideogram46MagicToggle() {
+  const refsCount = IMG_STUDIO.refs.filter(r => r && r.path).length;
+  IMG_STUDIO.ideo46MagicUserSet = true;
+  if (refsCount > 0) IMG_STUDIO.ideo46MagicUserSetEdit = true;
+  else IMG_STUDIO.ideo46MagicUserSetT2I = true;
+  const cb = document.getElementById('imgStudioIdeo46MagicPrompt');
+  const box = document.getElementById('ideogram46MagicBox');
+  if (cb && !cb.checked && box) {
+    box.hidden = true;
+    const ta = document.getElementById('imgStudioIdeo46MagicText');
+    if (ta) ta.value = '';
+  }
+  imgStudioUpdateValidity();
+}
+
+function ideogram46DraftToggle() {
+  imgStudioUpdateValidity();
+  imgStudioUpdateEstimate();
+}
+
+function ideogram46UseExample() {
+  const promptEl = document.getElementById('imgStudioPrompt');
+  if (!promptEl) return;
+  promptEl.value = T('stage.ideogram46_starter_prompt', 'A warm sunlit Kyoto coffee bar poster reading "MORNING BREW" in crisp cream serif lettering on deep forest green paper, minimalist woodblock illustration of a pour-over kettle.');
+  promptEl.focus();
+  imgStudioUpdateValidity();
+  imgStudioUpdateEstimate();
+}
+
+async function ideogram46PreviewMagicPrompt() {
+  const promptEl = document.getElementById('imgStudioPrompt');
+  const btn = document.getElementById('ideogram46MagicPreviewBtn');
+  const box = document.getElementById('ideogram46MagicBox');
+  const ta = document.getElementById('imgStudioIdeo46MagicText');
+  const st = document.getElementById('imgStudioStatus');
+  const prompt = ((promptEl && promptEl.value) || '').trim();
+  if (!prompt) {
+    if (st) st.textContent = T('stage.prompt_is_required', 'Prompt is required.');
+    return;
+  }
+  const eng = (document.getElementById('imgStudioEngine') || {}).value || 'ideogram46_inline';
+  const tier = eng === 'ideogram46_ultra_inline' ? 'ultra' : eng === 'ideogram46_high_inline' ? 'high' : 'standard';
+  const aspect = (document.getElementById('imgStudioAspect') || {}).value || '1:1';
+  const seed = parseInt((document.getElementById('imgStudioSeed') || {}).value || '42', 10);
+  const refs = IMG_STUDIO.refs.filter(r => r && r.path).map(r => r.path);
+  if (btn) btn.disabled = true;
+  if (st) st.textContent = T('stage.magic_prompt_expanding', 'Expanding prompt locally with Magic Prompt…');
+  try {
+    const r = await fetch('/image/ideogram46/magic_prompt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, tier, aspect, seed: isFinite(seed) ? seed : 42, refs, wait: false }),
+    });
+    let j = await r.json().catch(() => ({}));
+    if (r.status === 451 && typeof openLicence === 'function') { openLicence('ideogram46', { force: true }); return; }
+    if (!r.ok || j.ok === false) {
+      if (st) st.textContent = (j && j.error) || T('stage.magic_prompt_failed', 'Magic Prompt could not expand that prompt.');
+      return;
+    }
+    if (j.queued && j.job_id) {
+      const jid = j.job_id;
+      if (st) {
+        st.textContent = j.waiting_for_render
+          ? T('stage.magic_prompt_waiting', 'Waiting for the current render before expanding with Magic Prompt…')
+          : T('stage.magic_prompt_expanding', 'Expanding prompt locally with Magic Prompt…');
+      }
+      while (true) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        const sr = await fetch('/image/ideogram46/magic_prompt/status?job_id=' + encodeURIComponent(jid));
+        const sj = await sr.json().catch(() => ({}));
+        if (!sr.ok) {
+          if (st) st.textContent = (sj && sj.error) || T('stage.magic_prompt_failed', 'Magic Prompt could not expand that prompt.');
+          return;
+        }
+        if (sj.status === 'queued') {
+          if (st) st.textContent = T('stage.magic_prompt_waiting', 'Waiting for the current render before expanding with Magic Prompt…');
+          continue;
+        }
+        if (sj.status === 'running') {
+          if (st) st.textContent = T('stage.magic_prompt_expanding', 'Expanding prompt locally with Magic Prompt…');
+          continue;
+        }
+        j = sj;
+        break;
+      }
+      if (j.ok === false || j.status !== 'done') {
+        if (st) st.textContent = (j && j.error) || T('stage.magic_prompt_failed', 'Magic Prompt could not expand that prompt.');
+        return;
+      }
+    }
+    if (ta) ta.value = j.magic_prompt || prompt;
+    if (box) box.hidden = false;
+    const cb = document.getElementById('imgStudioIdeo46MagicPrompt');
+    if (cb) {
+      cb.checked = true;
+      IMG_STUDIO.ideo46MagicUserSet = true;
+      if (refs.length > 0) IMG_STUDIO.ideo46MagicUserSetEdit = true;
+      else IMG_STUDIO.ideo46MagicUserSetT2I = true;
+    }
+    if (st) st.textContent = T('stage.magic_prompt_ready', 'Magic Prompt ready — edit the rewritten prompt below before rendering, or press Generate.');
+  } catch (e) {
+    if (st) st.textContent = T('stage.magic_prompt_failed_detail', 'Magic Prompt could not expand that prompt: ') + e.message;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function ideogram46ClearMagicText() {
+  const ta = document.getElementById('imgStudioIdeo46MagicText');
+  const box = document.getElementById('ideogram46MagicBox');
+  if (ta) ta.value = '';
+  if (box) box.hidden = true;
+}
+
+function ideogram46ToggleAdvancedLayout() {
+  if (typeof ideoState !== 'object' || !ideoState) return;
+  ideoState.ideo46Advanced = !ideoState.ideo46Advanced;
+  const btn = document.getElementById('ideogram46AdvancedLayoutBtn');
+  if (btn) btn.classList.toggle('active', !!ideoState.ideo46Advanced);
+  if (ideoState.ideo46Advanced) ideoState.mode = 'layout';
+  else ideoState.mode = 'simple';
+  if (typeof ideoSyncVisibility === 'function') ideoSyncVisibility();
+}
+
+function ideogram46ChainRender() {
+  const bar = document.getElementById('ideogram46ChainBar');
+  const list = document.getElementById('ideogram46ChainTurns');
+  const undoBtn = document.getElementById('ideogram46ChainUndoBtn');
+  if (!bar || !list) return;
+  const chain = IMG_STUDIO.editChain || [];
+  const show = _imgStudioIsIdeo46() && chain.length > 0;
+  bar.hidden = !show;
+  if (!show) return;
+  if (undoBtn) undoBtn.disabled = IMG_STUDIO.editChainIdx <= 0;
+  list.innerHTML = chain.map((t, idx) => {
+    const active = idx === IMG_STUDIO.editChainIdx;
+    const border = active ? '2px solid #FF7AC6' : '1px solid rgba(255,255,255,0.16)';
+    const title = (t.label || (T('stage.chain_turn', 'Turn ') + idx)) + (t.prompt ? ' — ' + t.prompt : '');
+    return `<button type="button" onclick="ideogram46ChainJump(${idx})" title="${escapeHtml(title)}" style="display:inline-flex;align-items:center;gap:5px;width:auto;flex:0 0 auto;padding:3px 7px;border-radius:6px;background:${active ? 'rgba(255,122,198,0.16)' : 'rgba(255,255,255,0.04)'};border:${border};color:inherit;cursor:pointer;font-size:11px;white-space:nowrap;">`
+      + `<img src="/image?path=${encodeURIComponent(t.path)}&w=80" alt="" style="width:24px;height:24px;object-fit:cover;border-radius:4px;">`
+      + `<span>${escapeHtml(t.label || (T('stage.chain_turn', 'Turn ') + idx))}</span></button>`;
+  }).join('');
+}
+
+function ideogram46ChainJump(idx) {
+  const chain = IMG_STUDIO.editChain || [];
+  if (idx < 0 || idx >= chain.length) return;
+  IMG_STUDIO.editChainIdx = idx;
+  const turn = chain[idx];
+  IMG_STUDIO.refs[0] = { path: turn.path, name: String(turn.path).split('/').pop() };
+  IMG_STUDIO.matchOffered = false;
+  imgStudioRenderSlot(0);
+  ideogram46ChainRender();
+  if (typeof selectOutput === 'function') selectOutput(turn.path, { autoplay: false });
+  const st = document.getElementById('imgStudioStatus');
+  if (st) st.textContent = T('stage.chain_restored', 'Restored {label} as Picture 1.', {label: turn.label || (T('stage.chain_turn', 'Turn ') + idx)});
+}
+
+function ideogram46ChainUndo() {
+  if (IMG_STUDIO.editChainIdx > 0) ideogram46ChainJump(IMG_STUDIO.editChainIdx - 1);
+}
+
+function ideogram46ChainClear() {
+  IMG_STUDIO.editChain = [];
+  IMG_STUDIO.editChainIdx = -1;
+  ideogram46ChainRender();
+}
+
 function imgStudioOnPillClick() {
   const pill = document.getElementById('imgStudioEnginePill');
+  if (pill && pill.dataset.ideo46 === 'download') { ideogram46Install(); return; }
+  if (pill && pill.dataset.ideo46 === 'downloading') {
+    const st = document.getElementById('imgStudioStatus');
+    if (st) st.textContent = T('stage.ideogram46_is_still_downloading', 'Ideogram 4.6 Dev is still downloading. Generate unlocks when it is done.');
+    return;
+  }
   if (pill && pill.dataset.ming === 'download') { mingInstall(); return; }
   if (pill && pill.dataset.ming === 'downloading') {
     const st = document.getElementById('imgStudioStatus');
@@ -1479,6 +2027,84 @@ function imgStudioOnPillClick() {
   try { btn.scrollIntoView({behavior:'smooth', block:'center'}); } catch (e) {}
   const s = document.getElementById('imgStudioStatus');
   if (s) s.textContent = T('stage.click_generate_to_start_first', 'Click Generate to start — first run will download the engine weights.');
+}
+
+// Crop a slot's picture (owner, 10 Dec 2026: "maybe only get the face"). The crop is a new upload; the original stays.
+async function imgStudioCropRef(idx) {
+  const ref = IMG_STUDIO.refs[idx];
+  if (!ref || !ref.path) return;
+  const p = await picCrop(ref.path);
+  if (!p) return;
+  IMG_STUDIO.refs[idx] = { path: p, name: 'cropped_' + (ref.name || String(ref.path).split('/').pop()) };
+  imgStudioRenderSlot(idx);
+  if (typeof imgStudioUpdateValidity === 'function') imgStudioUpdateValidity();
+}
+
+// ---- Crop a picture: one small window for the picture slots and the canvas ------------------------
+// Resolves to the uploaded crop's path, or null when cancelled. Fractions are of the full picture.
+function picCrop(path) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.className = 'pic-crop-ov';
+    ov.innerHTML = `<div class="pic-crop-box" role="dialog" aria-modal="true">
+      <div class="pic-crop-head"><b>${T('picCrop.title', 'Crop the picture')}</b>
+        <span>${T('picCrop.hint', 'Drag the box over the part you want, for example just the face. Pull a corner to resize, or drag anywhere to draw a new box.')}</span></div>
+      <div class="pic-crop-stage"><img alt=""><div class="pic-crop-rect"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div>
+      <div class="pic-crop-foot"><button type="button" class="ghost-btn" data-act="cancel">${T('picCrop.cancel', 'Cancel')}</button>
+        <button type="button" class="primary" data-act="ok">${T('picCrop.apply', 'Crop')}</button></div></div>`;
+    document.body.appendChild(ov);
+    const img = ov.querySelector('img'), stage = ov.querySelector('.pic-crop-stage'), box = ov.querySelector('.pic-crop-rect');
+    let r = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }, drag = null;
+    const draw = () => { box.style.left = r.x * 100 + '%'; box.style.top = r.y * 100 + '%'; box.style.width = r.w * 100 + '%'; box.style.height = r.h * 100 + '%'; };
+    const frac = ev => { const b = img.getBoundingClientRect(); return { x: Math.max(0, Math.min(1, (ev.clientX - b.left) / b.width)), y: Math.max(0, Math.min(1, (ev.clientY - b.top) / b.height)) }; };
+    const MIN = 0.05;
+    stage.addEventListener('pointerdown', ev => {
+      const p = frac(ev), h = ev.target.dataset && ev.target.dataset.h;
+      if (h) drag = { kind: 'size', ax: h.includes('w') ? r.x + r.w : r.x, ay: h.includes('n') ? r.y + r.h : r.y };
+      else if (ev.target === box) drag = { kind: 'move', dx: p.x - r.x, dy: p.y - r.y };
+      else drag = { kind: 'size', ax: p.x, ay: p.y };
+      try { stage.setPointerCapture(ev.pointerId); } catch (_) {}
+      ev.preventDefault();
+    });
+    stage.addEventListener('pointermove', ev => {
+      if (!drag) return;
+      const p = frac(ev);
+      if (drag.kind === 'move') {
+        r.x = Math.max(0, Math.min(1 - r.w, p.x - drag.dx)); r.y = Math.max(0, Math.min(1 - r.h, p.y - drag.dy));
+      } else {
+        const x0 = Math.min(drag.ax, p.x), x1 = Math.max(drag.ax, p.x), y0 = Math.min(drag.ay, p.y), y1 = Math.max(drag.ay, p.y);
+        if (x1 - x0 >= MIN && y1 - y0 >= MIN) r = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      }
+      draw();
+    });
+    const end = () => { drag = null; };
+    stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+    const close = (val) => { document.removeEventListener('keydown', key); ov.remove(); resolve(val); };
+    const key = ev => { if (ev.key === 'Escape') close(null); if (ev.key === 'Enter') ok(); };
+    document.addEventListener('keydown', key);
+    const ok = async () => {
+      if (!img.naturalWidth) return close(null);
+      const W = img.naturalWidth, H = img.naturalHeight;
+      const sx = Math.round(r.x * W), sy = Math.round(r.y * H), sw = Math.max(8, Math.round(r.w * W)), sh = Math.max(8, Math.round(r.h * H));
+      const cv = document.createElement('canvas'); cv.width = sw; cv.height = sh;
+      cv.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+      try {
+        const blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('crop')), 'image/png'));
+        const base = String(path).split('/').pop().replace(/\.[^.]+$/, '').replace(/^\d{8,}_/, '');
+        const fd = new FormData(); fd.append('image', new File([blob], base + '_crop.png', { type: 'image/png' }));
+        const res = await fetch('/upload', { method: 'POST', body: fd });
+        const j = res.ok ? await res.json() : {};
+        if (!j.path) throw new Error('upload ' + res.status);
+        close(j.path);
+      } catch (e) {
+        const s = document.getElementById('imgStudioStatus'); if (s) s.textContent = T('stage.upload_failed', 'Upload failed: ') + e.message;
+        close(null);
+      }
+    };
+    ov.addEventListener('click', ev => { const a = ev.target.dataset && ev.target.dataset.act; if (a === 'cancel' || ev.target === ov) close(null); if (a === 'ok') ok(); });
+    img.onload = draw;
+    img.src = '/image?path=' + encodeURIComponent(path);
+  });
 }
 
 function imgStudioClearRef(idx) {
@@ -1533,6 +2159,7 @@ globalThis.ideoState = {
   _editId: null,                        // box currently being edited inline on the canvas
   fast: false,                          // Fast mode → 4-bit quantize (slower-GPU / low-RAM)
   refBridge: false,                     // Reference bridge → caption a loaded ref into the prompt (ideogram only)
+  ideo46Advanced: false,                // Ideogram 4.6 Dev: plain language default; Layout canvas / JSON opt-in
   _seq: 1,
 };
 
@@ -1552,7 +2179,9 @@ function ideoBboxToRect(bbox){
 
 function ideoIsActive(){
   const eng = document.getElementById('imgStudioEngine');
-  return !!eng && eng.value === 'ideogram4_inline';
+  if (!eng) return false;
+  if (eng.value === 'ideogram4_inline') return true;
+  return eng.value.startsWith('ideogram46') && !!ideoState.ideo46Advanced;
 }
 function ideoInLayout(){ return ideoIsActive() && ideoState.mode === 'layout'; }
 
@@ -1635,6 +2264,11 @@ function ideoSyncVisibility(){
   if (!panel) return;
   const active = ideoIsActive();
   panel.hidden = !active;
+  const t4 = document.getElementById('ideoPanelTitle4');
+  const t46 = document.getElementById('ideoPanelTitle46');
+  const is46 = _imgStudioIsIdeo46();
+  if (t4) t4.hidden = is46;
+  if (t46) t46.hidden = !is46;
   ideoApplyComposerChrome();
   if (active){
     ideoApplyAspect();
@@ -1642,6 +2276,7 @@ function ideoSyncVisibility(){
     ideoRefreshRaw();
   }
   ideoSyncStage();
+  i46cSync();
 }
 
 // When Ideogram is active+Layout: relabel the prompt box to "Scene &
@@ -2694,18 +3329,41 @@ async function imgStudioGenerate() {
     ideoPreset = ideoState.preset || 'V4_DEFAULT_20';
   } else {
     prompt = (document.getElementById('imgStudioPrompt').value || '').trim();
-    if (!prompt) {
-      document.getElementById('imgStudioStatus').textContent = T('stage.prompt_is_required', 'Prompt is required.');
+    if (engineVal.startsWith('ideogram46')) {
+      const info46 = (typeof _IMG_ENGINE_STATUS === 'object' && _IMG_ENGINE_STATUS) ? _IMG_ENGINE_STATUS[engineVal] : null;
+      if (info46 && info46.ideogram46_reason === 'not_downloaded' && !info46.installing) {
+        ideogram46Install();
+        return;
+      }
+    }
+    if (!prompt && !i46cActive()) {
+      document.getElementById('imgStudioStatus').textContent = engineVal.startsWith('ideogram46')
+        ? T('stage.ideogram46_prompt_or_example', 'Type what you want to make above, or click "Try an example".')
+        : T('stage.prompt_is_required', 'Prompt is required.');
       return;
     }
     // Simple-mode Ideogram still carries its Quality preset.
     if (engineVal === 'ideogram4_inline') ideoPreset = (typeof ideoState === 'object' && ideoState.preset) ? ideoState.preset : 'V4_DEFAULT_20';
   }
-  const refs = IMG_STUDIO.refs.filter(r => r && r.path).map(r => r.path);
+  let refs = IMG_STUDIO.refs.filter(r => r && r.path).map(r => r.path);
+  const canvasJob = engineVal.startsWith('ideogram46') && i46cActive();
+  let canvasAspect = null;
+  if (canvasJob) {
+    // Canvas: the flattened collage is picture 1, the originals follow (top layer first).
+    IMG_STUDIO.busy = true;
+    document.getElementById('imgStudioGenBtn').disabled = true;
+    document.getElementById('imgStudioStatus').textContent = T('i46c.preparing', 'Preparing the canvas…');
+    let job = null;
+    try { job = await i46cPrepareJob(prompt); } finally { IMG_STUDIO.busy = false; document.getElementById('imgStudioGenBtn').disabled = false; }
+    if (!job) return;
+    refs = job.refs;
+    prompt = job.prompt;
+    canvasAspect = job.aspect;   // the shape the collage was flattened at, not whatever the picker says now
+  }
   const body = {
     prompt,
     n: parseInt(document.getElementById('imgStudioN').value || '1', 10),
-    aspect: document.getElementById('imgStudioAspect').value || '16:9',
+    aspect: canvasAspect || document.getElementById('imgStudioAspect').value || '16:9',
     seed: parseInt(document.getElementById('imgStudioSeed').value || '-1', 10),
     engine_override: engineVal,
     ideo_preset: ideoPreset,
@@ -2744,6 +3402,16 @@ async function imgStudioGenerate() {
     // Reference bridge flag — _build_image_engine_config reads it into
     // ImageEngineConfig.ideogram_reference_bridge (ideogram branch).
     if (body.ideo_reference_bridge) fd.set('ideo_reference_bridge', '1');
+    if (engineVal.startsWith('ideogram46')) {
+      const i46Mp = document.getElementById('imgStudioIdeo46MagicPrompt');
+      const i46MpText = document.getElementById('imgStudioIdeo46MagicText');
+      const i46Sb = document.getElementById('imgStudioIdeo46Snapback');
+      const i46Draft = document.getElementById('imgStudioIdeo46Draft');
+      if (i46Mp && i46Mp.checked) fd.set('ideo46_magic_prompt', '1');   // the canvas ticks it itself (off below 24 GB)
+      if (!canvasJob && i46MpText && i46MpText.value.trim()) fd.set('ideo46_magic_prompt_text', i46MpText.value.trim());
+      fd.set('ideo46_snapback', (!canvasJob && (!i46Sb || i46Sb.checked)) ? '1' : '0');
+      if (i46Draft && i46Draft.checked) fd.set('ideo46_draft', '1');
+    }
     const mingTransEl = document.getElementById('imgStudioMingTransparent');
     if (engineVal.startsWith('ming_') && mingTransEl && mingTransEl.checked && !(body.refs && body.refs.length)) {
       fd.set('ming_transparent', '1');
@@ -2896,10 +3564,652 @@ function imgStudioCopyPath(path) {
 }
 
 
+// ====== Ideogram 4.6 Dev — drag-and-drop Canvas ================================
+const I46C = globalThis.I46C = {
+  on: false,            // Canvas tab chosen (only meaningful while an Ideogram 4.6 version is picked)
+  layers: [],           // bottom -> top: {id, type:'img'|'text', x,y,w,h, path,img,name | text,size,color}
+  selId: null,
+  seq: 1,
+  stageMode: 'edit',    // 'edit' | 'result' (what the right column shows)
+  _drag: null,
+  _raf: 0,
+  _magicSaved: null,
+  _snapSaved: null,     // Snapback as the person left it, restored when the canvas lets go
+  _ratio: null,         // frame width/height the picture layers were laid out for
+};
+
+const I46C_BG = '#34343a';          // the empty frame (the model sees it too)
+const I46C_MAX_SOURCES = 3;         // pictures 2..4 (the server takes 4 pictures in all)
+const I46C_FLAT_LONG_EDGE = 1280;   // flattened picture long edge, px
+const I46C_MIN_FRAC = 0.04;
+const I46C_COLORS = ['#FFFFFF', '#0A0A0A', '#B07CFF', '#E63946', '#2F81F7', '#3FB950'];
+
+const _i46$ = (id) => document.getElementById(id);
+const _i46Is = () => ((_i46$('imgStudioEngine') || {}).value || '').startsWith('ideogram46');
+const _i46InStudio = () => document.body.getAttribute('data-workflow') === 'studio';
+
+// ---- frame -----------------------------------------------------------------
+function i46cAspect() {
+  const v = String((_i46$('imgStudioAspect') || {}).value || '16:9');
+  const p = v.split(':');
+  const w = parseFloat(p[0]), h = parseFloat(p[1]);
+  if (!(w > 0) || !(h > 0)) return { w: 1, h: 1, label: '1:1' };   // "match" has no meaning on a canvas
+  return { w, h, label: `${w}:${h}` };
+}
+function i46cFrameRatio() { const a = i46cAspect(); return a.w / a.h; }
+
+// True while the Canvas tab is the way pictures are given to Ideogram 4.6.
+function i46cActive() { return !!I46C.on && _i46Is() && _i46InStudio(); }
+function i46cLayerCount() { return I46C.layers.length; }
+// How many pictures Generate will send: the collage + the distinct originals (max 3).
+function i46cSourceLayers(layers) {
+  const list = layers || I46C.layers;
+  const seen = new Set();
+  const out = [];
+  for (let i = list.length - 1; i >= 0; i--) {        // top layer first
+    const l = list[i];
+    if (l.type !== 'img' || !l.path || seen.has(l.path)) continue;
+    seen.add(l.path);
+    out.push(l);
+  }
+  return out;
+}
+function i46cRefCount() { return I46C.layers.length ? 1 + Math.min(I46C_MAX_SOURCES, i46cSourceLayers().length) : 0; }
+
+// ---- drawing (display and flatten share this) -------------------------------
+function i46cWrap(ctx, text, maxW) {
+  const lines = [];
+  String(text || '').split('\n').forEach(par => {
+    const words = par.split(/\s+/).filter(Boolean);
+    if (!words.length) { lines.push(''); return; }
+    let cur = '';
+    words.forEach(w => {
+      const t = cur ? cur + ' ' + w : w;
+      if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t;
+    });
+    lines.push(cur);
+  });
+  return lines;
+}
+function i46cFont(l, H) { return `700 ${Math.max(6, l.size * H)}px -apple-system, "SF Pro Text", Helvetica, Arial, sans-serif`; }
+// A text layer's height (as a fraction of the frame height) follows its wrapped lines.
+function i46cTextMetrics(ctx, l, W, H) {
+  ctx.font = i46cFont(l, H);
+  const lines = i46cWrap(ctx, l.text, Math.max(8, l.w * W));
+  return { lines, h: (Math.max(1, lines.length) * l.size * 1.2) };
+}
+function i46cDraw(ctx, W, H, layers) {
+  ctx.fillStyle = I46C_BG;
+  ctx.fillRect(0, 0, W, H);
+  (layers || I46C.layers).forEach(l => {
+    if (l.type === 'img') {
+      if (l.img && l.img.complete && l.img.naturalWidth) {
+        try { ctx.drawImage(l.img, l.x * W, l.y * H, l.w * W, l.h * H); } catch (_) {}
+      }
+    } else if (l.type === 'text') {
+      const m = i46cTextMetrics(ctx, l, W, H);
+      l.h = m.h;
+      ctx.font = i46cFont(l, H);
+      ctx.fillStyle = l.color || '#FFFFFF';
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+      m.lines.forEach((ln, i) => ctx.fillText(ln, l.x * W, (l.y + i * l.size * 1.2) * H));
+    }
+  });
+}
+
+// The frame changed shape (the size picker, or a programmatic switch such as leaving "same as
+// picture 1"): picture positions and sizes are fractions of the frame, so keeping both fractions
+// stretched every picture (review finding 5, 10 Dec 2026). Each picture keeps its centre and its
+// share of the frame width, its height follows its own aspect, and it is clamped inside the frame.
+// Text layers need nothing: their size is a share of the frame height and they re-wrap on draw.
+function i46cReflowAspect() {
+  const r = i46cFrameRatio();
+  const old = I46C._ratio;
+  I46C._ratio = r;
+  if (!(old > 0) || Math.abs(old - r) < 1e-9) return false;
+  I46C.layers.forEach(l => {
+    if (l.type !== 'img') return;
+    let ar = l.ar;
+    if (!(ar > 0) && l.img && l.img.naturalWidth && l.img.naturalHeight) ar = l.img.naturalWidth / l.img.naturalHeight;
+    if (!(ar > 0) && l.w > 0 && l.h > 0) ar = l.w * old / l.h;   // the shape it had on the old frame
+    if (!(ar > 0)) return;
+    l.ar = ar;
+    const cx = l.x + l.w / 2, cy = l.y + l.h / 2;
+    let w = Math.min(1, l.w);
+    let h = w * r / ar;
+    if (h > 1) { h = 1; w = h * ar / r; }
+    // never smaller than the resize handles allow (still the picture's own shape)
+    if (w < I46C_MIN_FRAC) { w = I46C_MIN_FRAC; h = Math.min(1, w * r / ar); }
+    if (h < I46C_MIN_FRAC) { h = I46C_MIN_FRAC; w = Math.min(1, h * ar / r); }
+    l.w = w; l.h = h;
+    l.x = Math.max(0, Math.min(1 - w, cx - w / 2));
+    l.y = Math.max(0, Math.min(1 - h, cy - h / 2));
+  });
+  return true;
+}
+
+// ---- stage DOM ---------------------------------------------------------------
+function i46cStageEl() { return _i46$('i46cStage'); }
+function i46cStageSize() {
+  const st = i46cStageEl();
+  return st ? { W: st.clientWidth, H: st.clientHeight } : { W: 0, H: 0 };
+}
+function i46cFit() {
+  i46cReflowAspect();
+  const host = _i46$('i46cHost'), st = i46cStageEl();
+  if (!host || !st || !document.body.classList.contains('i46-canvas-on')) return;
+  const cs = getComputedStyle(host);
+  const availW = host.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
+  const availH = host.clientHeight - parseFloat(cs.paddingTop || 0) - parseFloat(cs.paddingBottom || 0) - 4;
+  if (availW <= 60 || availH <= 60) return;
+  const r = i46cFrameRatio();
+  const w = Math.max(200, Math.floor(Math.min(availW, availH * r)));
+  st.style.width = w + 'px';
+  st.style.height = Math.round(w / r) + 'px';
+  i46cRender();
+}
+function i46cRender() {
+  i46cReflowAspect();
+  if (I46C._raf) return;
+  I46C._raf = requestAnimationFrame(() => {
+    I46C._raf = 0;
+    const cv = _i46$('i46cCanvas'), st = i46cStageEl();
+    if (!cv || !st) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = st.clientWidth, H = st.clientHeight;
+    if (!W || !H) return;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    i46cDraw(ctx, W, H);
+    i46cRenderSelection();
+    const empty = _i46$('i46cEmpty'); if (empty) empty.hidden = I46C.layers.length > 0;
+  });
+}
+function i46cSel() { return I46C.layers.find(l => l.id === I46C.selId) || null; }
+function i46cRenderSelection() {
+  const box = _i46$('i46cSelBox');
+  const l = i46cSel();
+  if (!box) return;
+  if (!l) { box.hidden = true; } else {
+    box.hidden = false;
+    box.style.left = (l.x * 100) + '%'; box.style.top = (l.y * 100) + '%';
+    box.style.width = (l.w * 100) + '%'; box.style.height = (l.h * 100) + '%';
+  }
+  const bar = _i46$('i46cLayerBar');
+  if (bar) bar.hidden = !l;
+  const txt = _i46$('i46cTextRow');
+  if (txt) txt.hidden = !(l && l.type === 'text');
+  if (l && l.type === 'text') {
+    const inp = _i46$('i46cTextInput');
+    if (inp && document.activeElement !== inp && inp.value !== l.text) inp.value = l.text;
+    document.querySelectorAll('#i46cSwatches [data-color]').forEach(b => b.classList.toggle('on', b.dataset.color === l.color));
+  }
+  const cropB = _i46$('i46cCropBtn');
+  if (cropB) cropB.hidden = !(l && l.type === 'img');
+  const nm = _i46$('i46cLayerName');
+  if (nm) nm.textContent = l ? (l.type === 'text' ? T('i46c.text_layer', 'Text') : (l.name || T('i46c.picture_layer', 'Picture'))) : '';
+  const cnt = _i46$('i46cCount');
+  if (cnt) {
+    const srcN = i46cSourceLayers().length;
+    cnt.textContent = srcN > I46C_MAX_SOURCES
+      ? T('i46c.count_over', '{n} pictures · the top {max} are sent in full detail', { n: srcN, max: I46C_MAX_SOURCES })
+      : (I46C.layers.length ? T('i46c.count_layers', '{n} on the canvas', { n: I46C.layers.length }) : '');
+  }
+}
+// Anything that changes what Generate will send (the button time follows).
+function i46cChanged() {
+  i46cRender();
+  if (typeof imgStudioUpdateEstimate === 'function') imgStudioUpdateEstimate();
+  if (typeof imgStudioUpdateValidity === 'function') imgStudioUpdateValidity();
+}
+
+// ---- layers -----------------------------------------------------------------
+function i46cLoadImage(url) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => rej(new Error('load'));
+    im.src = url;
+  });
+}
+async function i46cAddPath(path, name, at) {
+  if (!path) return null;
+  let im;
+  try { im = await i46cLoadImage('/image?path=' + encodeURIComponent(path) + '&w=1600'); }
+  catch (e) {
+    const s = _i46$('imgStudioStatus'); if (s) s.textContent = T('i46c.picture_load_failed', 'That picture could not be opened.');
+    return null;
+  }
+  i46cReflowAspect();   // the layers already there follow the current frame before this one joins
+  const fr = i46cFrameRatio();
+  const ar = (im.naturalWidth || 1) / (im.naturalHeight || 1);
+  // Fit inside the frame at up to 70% of its width/height; cascade a little so stacked pictures show.
+  // Width fraction: 70% of the frame width, or less when the picture is tall (height fraction = w * fr / ar stays <= 0.7).
+  // The first picture is the scene (70%); later ones come in smaller, left and right in turn, so they never land on top.
+  const nImg = I46C.layers.filter(q => q.type === 'img').length;
+  const cap = nImg ? 0.45 : 0.7;
+  const w = Math.min(cap, cap * ar / fr);
+  const h = w * fr / ar;
+  const k = Math.floor((nImg - 1) / 2) % 3;
+  let x = at ? at.x - w / 2 : (nImg ? (nImg % 2 ? 0.96 - w : 0.04) : (1 - w) / 2);
+  let y = at ? at.y - h / 2 : (1 - h) / 2 + (nImg ? (k - 1) * 0.06 : 0);
+  x = Math.max(0, Math.min(1 - w, x)); y = Math.max(0, Math.min(1 - h, y));
+  const l = { id: I46C.seq++, type: 'img', path, img: im, name: (name || String(path).split('/').pop()).replace(/^\d{8,}_/, ''), x, y, w, h, ar };
+  I46C.layers.push(l);
+  I46C.selId = l.id;
+  i46cChanged();
+  return l;
+}
+function i46cAddText(at) {
+  const l = { id: I46C.seq++, type: 'text', text: T('i46c.new_text', 'Your words'), size: 0.08, color: '#FFFFFF',
+              x: at ? Math.max(0, Math.min(0.6, at.x - 0.2)) : 0.12, y: at ? Math.max(0, Math.min(0.9, at.y)) : 0.1, w: 0.5, h: 0.1 };
+  I46C.layers.push(l);
+  I46C.selId = l.id;
+  i46cChanged();
+  setTimeout(() => { const inp = _i46$('i46cTextInput'); if (inp) { inp.focus(); inp.select(); } }, 30);
+}
+async function i46cUploadFile(file) {
+  const fd = new FormData();
+  fd.append('image', file);
+  const r = await fetch('/upload', { method: 'POST', body: fd });
+  if (!r.ok) throw new Error('upload ' + r.status);
+  const j = await r.json();
+  if (!j.path) throw new Error('nopath');
+  return j.path;
+}
+async function i46cAddFiles(files, at) {
+  const list = Array.from(files || []).filter(f => /^image\//.test(f.type) || /\.(png|jpe?g|webp)$/i.test(f.name || ''));
+  for (const f of list) {
+    try {
+      const p = await i46cUploadFile(f);
+      await i46cAddPath(p, f.name, at);
+      if (typeof imgStudioRefreshRecent === 'function') imgStudioRefreshRecent();
+    } catch (e) {
+      const s = _i46$('imgStudioStatus'); if (s) s.textContent = T('stage.upload_failed', 'Upload failed: ') + e.message;
+    }
+  }
+}
+function i46cPickFiles() {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/png,image/jpeg,image/webp'; input.multiple = true;
+  input.onchange = () => { if (input.files && input.files.length) i46cAddFiles(input.files); };
+  input.click();
+}
+function i46cDeleteSel() {
+  const i = I46C.layers.findIndex(l => l.id === I46C.selId);
+  if (i < 0) return;
+  I46C.layers.splice(i, 1);
+  I46C.selId = null;
+  i46cChanged();
+}
+function i46cMoveSel(dir) {      // +1 = forward, -1 = back
+  const i = I46C.layers.findIndex(l => l.id === I46C.selId);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= I46C.layers.length) return;
+  const t = I46C.layers[i]; I46C.layers[i] = I46C.layers[j]; I46C.layers[j] = t;
+  i46cChanged();
+}
+async function i46cCropSel() {
+  const l = i46cSel();
+  if (!l || l.type !== 'img') return;
+  const p = await picCrop(l.path);
+  if (!p) return;
+  let im;
+  try { im = await i46cLoadImage('/image?path=' + encodeURIComponent(p) + '&w=1600'); } catch (_) { return; }
+  const cx = l.x + l.w / 2, cy = l.y + l.h / 2;
+  l.path = p; l.img = im; l.ar = (im.naturalWidth || 1) / (im.naturalHeight || 1);
+  // Keep the picture's height on the frame (a face crop stays the size it was), never larger than the frame.
+  const fr = i46cFrameRatio();
+  let h = Math.min(l.h, 0.95), w = h * l.ar / fr;
+  if (w > 0.95) { w = 0.95; h = w * fr / l.ar; }
+  l.w = w; l.h = h;
+  l.x = Math.max(0, Math.min(1 - w, cx - w / 2)); l.y = Math.max(0, Math.min(1 - h, cy - h / 2));
+  i46cChanged();
+}
+function i46cClear() { I46C.layers = []; I46C.selId = null; i46cChanged(); }
+function i46cTextInput(v) { const l = i46cSel(); if (l && l.type === 'text') { l.text = v; i46cRender(); } }
+function i46cTextColor(c) { const l = i46cSel(); if (l && l.type === 'text') { l.color = c; i46cRender(); } }
+
+// ---- pointer: move / resize ------------------------------------------------------
+function _i46EvFrac(ev) {
+  const st = i46cStageEl();
+  const r = st.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height };
+}
+function i46cHit(p) {
+  for (let i = I46C.layers.length - 1; i >= 0; i--) {
+    const l = I46C.layers[i];
+    if (p.x >= l.x && p.x <= l.x + l.w && p.y >= l.y && p.y <= l.y + l.h) return l;
+  }
+  return null;
+}
+function i46cPointerDown(ev) {
+  if (ev.button != null && ev.button !== 0) return;
+  const st = i46cStageEl(); if (!st) return;
+  const handle = ev.target && ev.target.dataset && ev.target.dataset.i46cHandle;
+  const p = _i46EvFrac(ev);
+  if (handle) {
+    const l = i46cSel(); if (!l) return;
+    I46C._drag = { kind: 'resize', handle, l, ax: handle.includes('w') ? l.x + l.w : l.x, ay: handle.includes('n') ? l.y + l.h : l.y,
+                   w0: l.w, size0: l.size };
+  } else {
+    const l = i46cHit(p);
+    I46C.selId = l ? l.id : null;
+    if (l) I46C._drag = { kind: 'move', l, dx: p.x - l.x, dy: p.y - l.y };
+    i46cRenderSelection();
+  }
+  if (I46C._drag) { try { st.setPointerCapture(ev.pointerId); } catch (_) {} ev.preventDefault(); }
+  i46cRender();
+}
+function i46cPointerMove(ev) {
+  const d = I46C._drag; if (!d) return;
+  const p = _i46EvFrac(ev);
+  const l = d.l;
+  if (d.kind === 'move') {
+    l.x = Math.max(-l.w * 0.8, Math.min(1 - l.w * 0.2, p.x - d.dx));
+    l.y = Math.max(-l.h * 0.8, Math.min(1 - l.h * 0.2, p.y - d.dy));
+  } else {
+    const fr = i46cFrameRatio();
+    let nw = Math.max(I46C_MIN_FRAC, Math.abs(p.x - d.ax));
+    if (l.type === 'img') {
+      // keep the picture's own shape: width follows the pointer, height follows the shape
+      nw = Math.min(nw, 3);
+      l.w = nw; l.h = nw * fr / l.ar;
+    } else {
+      l.w = nw; l.size = Math.max(0.015, d.size0 * (nw / d.w0));
+      const st = i46cStageEl(), cv = _i46$('i46cCanvas');
+      if (st && cv) l.h = i46cTextMetrics(cv.getContext('2d'), l, st.clientWidth, st.clientHeight).h;
+    }
+    l.x = d.handle.includes('w') ? d.ax - l.w : d.ax;
+    l.y = d.handle.includes('n') ? d.ay - l.h : d.ay;
+  }
+  i46cRender();
+}
+function i46cPointerUp(ev) {
+  if (!I46C._drag) return;
+  I46C._drag = null;
+  try { i46cStageEl().releasePointerCapture(ev.pointerId); } catch (_) {}
+  i46cChanged();
+}
+function i46cDragOver(ev) { ev.preventDefault(); const h = _i46$('i46cHost'); if (h) h.classList.add('dragover'); }
+function i46cDragLeave() { const h = _i46$('i46cHost'); if (h) h.classList.remove('dragover'); }
+function i46cDrop(ev) {
+  ev.preventDefault();
+  i46cDragLeave();
+  const st = i46cStageEl();
+  const r = st.getBoundingClientRect();
+  const at = { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height };
+  const dt = ev.dataTransfer;
+  if (!dt) return;
+  const path = dt.getData('text/x-phos-path');
+  if (path) { i46cAddPath(path, '', at); return; }
+  if (dt.files && dt.files.length) i46cAddFiles(dt.files, at);
+}
+function i46cKeyDown(ev) {
+  if (!i46cActive() || I46C.stageMode !== 'edit') return;
+  const tag = (ev.target && ev.target.tagName) || '';
+  if (/INPUT|TEXTAREA|SELECT/.test(tag) || (ev.target && ev.target.isContentEditable)) return;
+  if (ev.key === 'Delete' || ev.key === 'Backspace') { if (i46cSel()) { ev.preventDefault(); i46cDeleteSel(); } }
+}
+
+// ---- recent uploads popover ------------------------------------------------------------
+// "Your pictures" tray under the canvas: everything made in this app (newest first) plus uploads.
+// Click a picture to add it, or drag it onto the frame. Opens by itself when the canvas opens.
+const I46C_TRAY = { tab: 'made', limit: 60, q: '' };
+function i46cThumb(path, name) {
+  const src = '/image?path=' + encodeURIComponent(path) + '&w=200';
+  return `<img class="i46c-recent-thumb" loading="lazy" draggable="true" src="${escapeHtml(src)}" data-path="${escapeHtml(path)}" data-name="${escapeHtml(name || '')}" title="${escapeHtml(name || '')}" alt="">`;
+}
+async function i46cLoadTray() {
+  const pop = _i46$('i46cRecent'); if (!pop) return;
+  const isMade = I46C_TRAY.tab === 'made';
+  let items = [];
+  try {
+    if (isMade) {
+      const q = I46C_TRAY.q ? '&contains=' + encodeURIComponent(I46C_TRAY.q) : '';
+      const d = await api('/library/images?limit=' + I46C_TRAY.limit + q);
+      items = ((d && d.images) || []).map(x => ({ path: x.png_path || x.path, name: (x.prompt || '').slice(0, 80) })).filter(x => x.path);
+    } else {
+      const d = await api('/uploads?limit=' + I46C_TRAY.limit);
+      items = ((d && d.uploads) || []).map(u => ({ path: u.path, name: u.name || '' })).filter(x => x.path);
+    }
+  } catch (_) {}
+  const tab = (id, label) => `<button type="button" class="isb-btn${I46C_TRAY.tab === id ? ' active' : ''}" data-i46c-tab="${id}">${escapeHtml(label)}</button>`;
+  const head = `<div class="i46c-tray-head">${tab('made', T('i46c.tray_made', 'Made here'))}${tab('up', T('i46c.tray_uploads', 'Uploads'))}`
+    + (isMade ? `<input type="search" class="i46c-tray-search" placeholder="${escapeHtml(T('i46c.tray_search', 'Search prompts'))}" value="${escapeHtml(I46C_TRAY.q)}">` : '')
+    + `<span class="hint">${escapeHtml(T('i46c.tray_hint', 'Click a picture to add it, or drag it onto the frame.'))}</span></div>`;
+  const grid = items.length ? items.map(x => i46cThumb(x.path, x.name)).join('')
+    : `<span class="hint">${escapeHtml(isMade ? T('i46c.no_made', 'No pictures made here yet.') : T('i46c.no_recent', 'No recent uploads yet.'))}</span>`;
+  const more = items.length >= I46C_TRAY.limit ? `<button type="button" class="isb-btn" data-i46c-more="1">${escapeHtml(T('i46c.tray_more', 'Show more'))}</button>` : '';
+  pop.innerHTML = head + `<div class="i46c-tray-grid">${grid}${more}</div>`;
+  pop.querySelectorAll('img').forEach(im => {
+    im.addEventListener('click', () => { i46cAddPath(im.dataset.path, im.dataset.name); });
+    im.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-phos-path', im.dataset.path); });
+  });
+  pop.querySelectorAll('[data-i46c-tab]').forEach(b => b.addEventListener('click', () => { I46C_TRAY.tab = b.dataset.i46cTab; I46C_TRAY.limit = 60; i46cLoadTray(); }));
+  const mb = pop.querySelector('[data-i46c-more]'); if (mb) mb.addEventListener('click', () => { I46C_TRAY.limit += 60; i46cLoadTray(); });
+  const sb = pop.querySelector('.i46c-tray-search');
+  if (sb) { let t = null; sb.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { I46C_TRAY.q = sb.value.trim(); i46cLoadTray().then(() => { const n = _i46$('i46cRecent').querySelector('.i46c-tray-search'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 300); }); }
+  pop.hidden = false;
+}
+async function i46cToggleRecent() {
+  const pop = _i46$('i46cRecent'); if (!pop) return;
+  if (!pop.hidden) { pop.hidden = true; I46C.trayClosed = true; return; }
+  I46C.trayClosed = false;
+  await i46cLoadTray();
+}
+
+// ---- tab / mode ---------------------------------------------------------------------
+function i46cSetMode(which) {
+  const want = which === 'canvas';
+  if (want && !_i46Is()) return;
+  if (want !== I46C.on) {
+    // Each way keeps its own prompt (first-time-user test, 10 Dec 2026: switching overwrote the other one).
+    const pr = _i46$('imgStudioPrompt');
+    if (pr) {
+      if (want) { I46C._editPrompt = pr.value; pr.value = I46C._canvasPrompt || ''; }
+      else { I46C._canvasPrompt = pr.value; pr.value = I46C._editPrompt || ''; }
+    }
+    // The precise-text editor belongs to Make or edit; two editors stacked on the canvas was the worst find.
+    if (want && typeof ideoState === 'object' && ideoState && ideoState.ideo46Advanced && typeof ideogram46ToggleAdvancedLayout === 'function') ideogram46ToggleAdvancedLayout();
+  }
+  I46C.on = want;
+  if (want) I46C.stageMode = 'edit';
+  i46cSync();
+  if (typeof imgStudioSyncAspect === 'function') imgStudioSyncAspect();   // a canvas has a real shape, never "same as picture 1"
+  i46cFit();
+  i46cChanged();
+  if (want && !I46C.trayClosed) i46cLoadTray();
+  if (!want && typeof imgStudioUpdateValidity === 'function') imgStudioUpdateValidity();   // puts the edit prompt text back
+}
+// "Use Same as picture 1" inside the keep warning.
+function i46KeepFixAspect() {
+  const a = _i46$('imgStudioAspect');
+  if (!a) return;
+  a.value = 'match';
+  a.dispatchEvent(new Event('change'));
+}
+function i46cStageMode(which) {
+  I46C.stageMode = which === 'result' ? 'result' : 'edit';
+  i46cSync();
+}
+// "Add to canvas" on a finished picture (the player's More menu).
+async function i46cAddFromResult(path) {
+  if (!path) return;
+  if (typeof setMode === 'function') setMode('image');
+  const eng = _i46$('imgStudioEngine');
+  if (eng && !eng.value.startsWith('ideogram46')) {
+    const status = (typeof _IMG_ENGINE_STATUS === 'object' && _IMG_ENGINE_STATUS) || {};
+    const ready = Object.keys(status).find(k => k.startsWith('ideogram46') && status[k].cached && status[k].fits_mac !== false) || 'ideogram46_inline';
+    eng.value = ready;
+    eng.dispatchEvent(new Event('change'));
+  }
+  I46C.on = true;
+  I46C.stageMode = 'edit';
+  await new Promise(r => setTimeout(r, 30));
+  i46cSync();
+  i46cFit();
+  await i46cAddPath(path, String(path).split('/').pop());
+  i46cSync();
+}
+function i46cActiveAddFromPlayer() {
+  const p = (typeof activePath !== 'undefined') ? activePath : null;
+  if (p) i46cAddFromResult(p);
+}
+
+// Chrome follows the engine / tab: tab buttons, column classes, body classes, Magic Prompt lock.
+function i46cSync() {
+  const is46 = _i46Is() && _i46InStudio();
+  const sec = _i46$('studioSection');
+  if (!is46) I46C.on = false;
+  const tabs = _i46$('i46Tabs'); if (tabs) tabs.hidden = !is46;
+  const rb = _i46$('i46RecentBtn'); if (rb) rb.hidden = !is46 || I46C.on;
+  if (sec) sec.classList.toggle('i46-compact', is46);
+  // Recent pictures show by default in Make or edit (owner, 10 Dec 2026); the button still hides them.
+  if (sec && is46 && !I46C._recentInit) { I46C._recentInit = true; sec.classList.add('i46-recent-open'); }
+  if (sec) sec.classList.toggle('i46-canvas', is46 && I46C.on);
+  document.querySelectorAll('#i46Tabs [data-i46-tab]').forEach(b => {
+    const on = (b.dataset.i46Tab === 'canvas') === I46C.on;
+    b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const on = is46 && I46C.on;
+  document.body.classList.toggle('i46-canvas-on', on);
+  document.body.classList.toggle('i46-stage-editing', on && I46C.stageMode === 'edit');
+  document.querySelectorAll('#i46cModeToggle .smt-btn').forEach(b => {
+    const a = b.dataset.stageMode === I46C.stageMode;
+    b.classList.toggle('active', a); b.setAttribute('aria-pressed', a ? 'true' : 'false');
+  });
+  if (on) { i46cFit(); i46cRender(); }
+  i46cApplyChrome();
+  // The prompt asks for the right thing in each mode.
+  const pr = _i46$('imgStudioPrompt');
+  if (pr && on) pr.placeholder = T('i46c.prompt_placeholder', 'Say what the photo should be, for example: the two of them sit together at a cafe table at dusk, warm evening light.');
+}
+// Magic Prompt is on for the canvas (it reads the collage); snapback is off. Show it, lock it.
+function i46cApplyChrome() {
+  const on = i46cActive();
+  const mp = _i46$('imgStudioIdeo46MagicPrompt');
+  const sb = _i46$('imgStudioIdeo46Snapback');
+  const note = _i46$('i46cMagicNote');
+  if (on) {
+    // Magic Prompt with pictures needs IDEOGRAM46_MAGIC_REFS_MIN_RAM_GB (24 GB, RAM rig 10 Dec 2026); below it the canvas runs without it.
+    const refsOk = !(typeof _IMG_HOST_RAM_GB === 'number' && _IMG_HOST_RAM_GB > 0 && _IMG_HOST_RAM_GB < 24);
+    if (mp) { if (I46C._magicSaved == null) I46C._magicSaved = mp.checked; mp.checked = refsOk; mp.disabled = true; }
+    // Snapback does not apply to a canvas job: show it off and locked, and keep the person's own
+    // choice to put back (review finding 4, 10 Dec 2026: it used to stay off for every later picture).
+    if (sb) { if (I46C._snapSaved == null) I46C._snapSaved = sb.checked; sb.checked = false; sb.disabled = true; }
+    if (note) { note.hidden = false; note.textContent = refsOk
+      ? T('i46c.magic_always_on', 'Magic Prompt is always on for the canvas: it reads your arrangement and writes the instructions.')
+      : T('i46c.magic_off_small_mac', 'Magic Prompt needs a 24 GB Mac to read pictures, so the canvas runs without it here. Describe the scene you want in the prompt.'); }
+  } else {
+    if (mp && I46C._magicSaved != null) { mp.checked = I46C._magicSaved; I46C._magicSaved = null; }
+    if (mp) mp.disabled = false;
+    if (sb && I46C._snapSaved != null) { sb.checked = I46C._snapSaved; I46C._snapSaved = null; }
+    if (sb) sb.disabled = false;
+    if (note) note.hidden = true;
+  }
+}
+
+// ---- flatten + job ------------------------------------------------------------------------
+// Everything a canvas job is made of, taken at one instant (review finding 6, 10 Dec 2026): the
+// flatten and the job used to read the live canvas on both sides of the upload wait, so an edit
+// made while it uploaded could pair the old collage with new originals, words or shape.
+function i46cSnapshot() {
+  i46cReflowAspect();
+  const a = i46cAspect();
+  const layers = I46C.layers.map(l => Object.assign({}, l));   // own copies; the decoded img is shared and immutable
+  const sources = i46cSourceLayers(layers);
+  return {
+    aspect: a,
+    layers,
+    sources: sources.slice(0, I46C_MAX_SOURCES).map(l => l.path),
+    totalSources: sources.length,
+    words: layers.filter(l => l.type === 'text' && String(l.text || '').trim()).map(l => String(l.text).trim()),
+  };
+}
+function i46cFlatten(snap) {
+  const a = snap ? snap.aspect : i46cAspect();
+  const r = a.w / a.h;
+  const W = r >= 1 ? I46C_FLAT_LONG_EDGE : Math.round(I46C_FLAT_LONG_EDGE * r);
+  const H = r >= 1 ? Math.round(I46C_FLAT_LONG_EDGE / r) : I46C_FLAT_LONG_EDGE;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  // text sizes are fractions of the frame height, so the flatten matches the display
+  i46cDraw(ctx, W, H, snap ? snap.layers : undefined);
+  return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('flatten')), 'image/png'));
+}
+// Called by imgStudioGenerate. Returns {refs, prompt} or null (the reason is on the status line).
+async function i46cPrepareJob(userPrompt) {
+  const status = _i46$('imgStudioStatus');
+  if (!I46C.layers.length) {
+    if (status) status.textContent = T('i46c.add_something', 'Drag a picture onto the canvas first, or add a text box.');
+    return null;
+  }
+  // Taken before the first await; nothing below reads the live canvas again.
+  const snap = i46cSnapshot();
+  try {
+    const blob = await i46cFlatten(snap);
+    const file = new File([blob], 'canvas.png', { type: 'image/png' });
+    const flatPath = await i46cUploadFile(file);
+    const srcs = snap.sources;
+    const n = 1 + srcs.length;
+    const words = snap.words;
+    let pre = 'Image 1 is a rough collage of pictures and words placed on a frame. Turn it into one natural, seamless picture with no visible cut edges, with matching light, scale and shadows.';
+    if (n > 1) pre += ` Use image${n > 2 ? 's 2 to ' + n : ' 2'} for the true look of each subject (faces, clothing, details).`;
+    if (words.length) pre += ' Any words in the collage must appear exactly as written: ' + words.map(w => '"' + w.replace(/"/g, "'") + '"').join(', ') + '.';
+    const prompt = (pre + (userPrompt ? ' ' + userPrompt : '')).trim();
+    return { refs: [flatPath].concat(srcs), prompt, aspect: snap.aspect.label, usedSources: srcs.length, totalSources: snap.totalSources };
+  } catch (e) {
+    if (status) status.textContent = T('stage.submit_failed', 'Submit failed: ') + e.message;
+    return null;
+  }
+}
+
+// ---- wiring ------------------------------------------------------------------------------------
+function i46cInit() {
+  const st = i46cStageEl();
+  if (!st || st.dataset.wired === '1') return;
+  st.dataset.wired = '1';
+  st.addEventListener('pointerdown', i46cPointerDown);
+  st.addEventListener('pointermove', i46cPointerMove);
+  st.addEventListener('pointerup', i46cPointerUp);
+  st.addEventListener('pointercancel', i46cPointerUp);
+  const host = _i46$('i46cHost');
+  if (host) {
+    host.addEventListener('dragover', i46cDragOver);
+    host.addEventListener('dragleave', i46cDragLeave);
+    host.addEventListener('drop', i46cDrop);
+  }
+  document.addEventListener('keydown', i46cKeyDown);
+  window.addEventListener('resize', () => { if (document.body.classList.contains('i46-canvas-on')) i46cFit(); });
+  // The frame follows the chosen size; each picture keeps its centre, width share and own shape.
+  const asp = _i46$('imgStudioAspect');
+  if (asp) asp.addEventListener('change', () => { if (I46C.on) { i46cFit(); i46cChanged(); } });
+  const sw = _i46$('i46cSwatches');
+  if (sw && !sw.children.length) {
+    sw.innerHTML = I46C_COLORS.map(c => `<button type="button" class="i46c-sw" data-color="${c}" style="background:${c}" aria-label="${c}" onclick="i46cTextColor('${c}')"></button>`).join('');
+  }
+  // Follow the engine picker, the workflow tab and the aspect without touching stage.js everywhere.
+  const mo = new MutationObserver(() => i46cSync());
+  mo.observe(document.body, { attributes: true, attributeFilter: ['data-workflow'] });
+  const eng = _i46$('imgStudioEngine');
+  if (eng) eng.addEventListener('change', () => { i46cSync(); });
+  i46cSync();
+}
+
+
 // ---- published to the page --------------------------------------------------
 // Inline handlers in the markup and the other files resolve these through
 // the global scope; everything NOT listed here is private to this module.
 Object.assign(globalThis, {
+  i46cActive, i46cRefCount, i46cPrepareJob, i46cSetMode, i46cStageMode, i46cAddFromResult, i46cActiveAddFromPlayer, i46KeepFixAspect,
+  i46cAddText, i46cPickFiles, i46cDeleteSel, i46cMoveSel, i46cCropSel, imgStudioCropRef, picCrop, i46cClear, i46cTextInput, i46cTextColor, i46cToggleRecent,
+  i46cSync, i46cApplyChrome, i46cFit, i46cLayerCount, i46cAddPath, i46cChanged, i46cInit,
   imgStudioUpdateValidity, imgStudioWireRefSlots, imgStudioRenderSlot, imgStudioUpdateRefWarning,
   imgStudioRefreshEngineStatus, imgStudioEngineStatus, ideoUpdateSetupNote, imgStudioUpdateEstimate, imgStudioRefreshRecent,
   imgStudioOnPillClick, ideoInLayout, stageSetMode, ideoSyncStage,
@@ -2914,4 +4224,6 @@ Object.assign(globalThis, {
   imgStudioEditPicture, imgStudioSyncAspect,
   mingDesignEnhance, mingDesignUndo, h3FullInstallFromImage, h3UltraUpdateProOffer, h3UltraSyncNote,
   h3ImageSkinChanged, h3ImageSkinSyncFromSettings, h3ImageSkinPref,
+  ideogram46StopDownload, ideogram46MagicToggle, ideogram46DraftToggle, ideogram46UseExample, ideogram46PreviewMagicPrompt, ideogram46ClearMagicText,
+  ideogram46ToggleAdvancedLayout, ideogram46ChainRender, ideogram46ChainJump, ideogram46ChainUndo, ideogram46ChainClear,
 });

@@ -16,7 +16,7 @@ character names.
 | | |
 |---|---|
 | **What identifies you** | One random UUID, generated on your Mac, tied to nothing |
-| **How often** | Once ever when the install is new, once per panel start, plus once per finished render, and Phosphene Bench results only when you press Submit ([`bench_result`](#bench_result)). No heartbeats |
+| **How often** | Once ever when the install is new, once per panel start, plus once per finished render, and Phosphene Bench results only when you press Submit ([`bench_result`](#bench_result)). One daily Remote pairing count |
 | **Where it goes** | PostHog (`us.i.posthog.com`), or a self-hosted endpoint you choose |
 | **Location** | None sent. Country and city are *derived* from the address your computer connects from, and kept — [details](#location) |
 | **How to turn it off** | Settings → *Anonymous usage analytics* → **Turn off**, or `PHOSPHENE_ANALYTICS_DISABLED=1` |
@@ -322,6 +322,7 @@ including image and training jobs.
 | `min_avail_gib` | int | `4` | 8 Dec 2026 — Lowest available system memory (GiB) seen during the render, rounded to the nearest 1 GiB (`0` or higher), on `render_completed` and `render_failed` when the engine already samples it (Music memory guard sidecar). No extra sampling thread; absent when not sampled during the render |
 | `mem_override` | bool | `true` | 29 Nov 2026 — Hailuo H3 only, present only when the person pressed **Try anyway** on a "not enough free memory" refusal, so the run started although the memory check said other apps held the memory. Whether these finish (`render_completed`) or fail (`render_failed`, e.g. `metal_oom`) is what decides whether the check itself can be loosened |
 | `source` | string | `"storyboard"` | v4.9.7 — which surface queued the job. **Closed vocabulary**: `form`, `batch`, `storyboard`, `characters`, `image_studio`, `retry`, `api`, `chain` (an Upscale ×2 queued automatically behind an H3 draft), `bench` (a Phosphene Bench step, see [`bench_result`](#bench_result)), `unknown`. Makes "how much of the rendering is Storyboard" a one-click breakdown |
+| `via` | string | `"remote"` | 9 Dec 2026 — present as `"remote"` on `render_completed` and `render_failed` only when the render was queued from Phosphene Remote (else absent; omitted on `render_refused`). Splits normal fleet render health by Remote vs Mac without sending phone IDs |
 | `pro_speedup` | bool | `true` | Pro edition `render_completed` for engines with a runtime execution receipt (`ltx` video and Re-voice, `h3` text/image/remake renders, `ming` image renders, and `ph3image` image renders; absent on Free renders, on failed or refused renders, and on engines without a runtime speed-up receipt): whether a Pro speed-up actually ran (`true`) or it rendered at Free speed / feature-only (`false`). For a multi-image Ming-Image batch, `true` if any successful candidate in the batch used Faster Ming-Image. Used to spot silent fallbacks to Free speed quickly |
 | `pro_fast_draft` | bool | `false` | Pro edition `render_completed` for receipt-backed engines: whether a Pro Fast draft actually ran (`true` or `false`; reports actual execution, never the form switch alone) |
 | `pro_profile` | string | `"pro"` | Pro edition `render_completed` for receipt-backed engines: coarse label for the Pro profile that ran. **Closed allowlist**: `pro` (LTX Pro speed-up), `pro_fast_draft` (LTX Pro Fast draft), `ming_faster` (Faster Ming-Image — including a mixed batch where at least one successful candidate used it), `h3_high_i2v` (Pro Hailuo H3 High picture-to-video), `h3_pro_d1` (Pro H3 fast blocks), `h3_pro_stacked` (Pro H3 stacked acceleration), `hp1` (Hailuo H3 Pro profile hp1), `h3_references` (Pro H3 References), `ph3image_fast` (Pro P-H3-Image Fast), `revoice` (Pro Re-voice), or `none` (rendered at Free speed). Anything outside this list is dropped — never free text, prompts, paths, or IDs (the 5.0 slugs `h3_flex_turbo`, `h3_fast_draft`, `h3_ultra_draft`, `h3_remake_exact`, `h3_remake_fast` moved to Free in 5.1 and report `pro_speedup: false, pro_profile: "none"`) |
@@ -902,7 +903,7 @@ and the dry-run suite aren't in the same commit, the commit is incomplete.
 starts a daemon thread and returns. Delivery has a 2-second timeout and a bare
 `except: pass` around the entire path. Nothing is retried and nothing is
 queued — a dropped event is strictly preferable to state that outlives the
-render it describes. There are no background timers and no heartbeats.
+render it describes. Remote pairing counts use a background daily heartbeat, described below.
 
 **Where it's wired.** Two call sites, both in `mlx_ltx_panel.py`:
 `_analytics_boot()` in `__main__` (never at import time, so `import
@@ -1208,3 +1209,97 @@ measure success. Paths, disk names, free-space values, prompts and arbitrary
 client properties are never accepted into this event.
 
 Hailuo H3 Remake (mode `remake`) refusals before rendering use the closed `h3_remake` reason, and its renders carry `h3_sampler` `remake_high`, `remake_exact` or `remake_fast`. Source media and consent stay out of analytics.
+
+
+## Remote usage and health (22 November / 9 December 2026)
+
+The existing Settings analytics switch and environment kill switch govern these
+Studio events, including their local log. They travel in the same envelope as
+every other Studio event — carrying the same random Studio install number
+(`distinct_id`), standard Studio super properties, and receiver-derived
+location described in [Location](#location) — and add no phone identity,
+pairing identifier, device name, prompt, filename or raw exception text.
+
+- `remote_action`: one successful authenticated phone operation, with `action`
+  (`generate`, `cancel`, `stop`, `revoice`, `media_download`) and `engine_class`
+  (`ltx`, `h3`, `qwen`, `flux`, `flux2`, `flux3`, `ideogram`, `zimage`, `yue`,
+  `yue2`, `speech`, `oneshot`, `image`, `music`, `other`). Unknown classes become
+  `other`. Image form IDs are folded to `image`. Duplicate render responses are
+  excluded. Download counts use only the first chunk, never filenames or IDs.
+- `remote_paired`: at most once per UTC day while Studio runs, including across
+  restarts: `paired` (boolean), `phones_bucket` (`0`, `1`, `2-3`, `4+`). Counts
+  confirmed pairings, not currently online phones. Disabled analytics does not
+  write the daily marker. Delivery is best effort with no retry.
+- `remote_pair`: Mac-side pairing outcome, with `outcome` (`approved`, `denied`,
+  `expired`) and `stage` (`confirm` for Allow/Deny or pending-confirmation
+  timeout; `qr` for an expired QR pairing window, deduplicated once per QR).
+- `remote_issue`: Mac-side Remote health faults (closed classes and reason codes
+  only, never raw exception text):
+  - `kind: "relay"` — outbound relay connect/auth/poll failure, with `reason`
+    (`unavailable`, `licence`, `auth`, `http`, `timeout`, `dns`, `tls`,
+    `network`, `other`). Rate-limited to at most once per 5 minutes per reason.
+  - `kind: "protocol"` — phone/Mac protocol mismatch or malformed envelope, with
+    `reason` (`version_mismatch`, `unknown_op`, `unexpected_field`,
+    `bad_message`), plus `op` (closed operation name) when applicable and coarse
+    integers `mac_proto` / `phone_proto` (0–999) on `version_mismatch`.
+    Rate-limited to at most once per minute per `(reason, op)`.
+  - `kind: "rpc"` — authenticated RPC failure by fixed reason code, with `op`
+    (`hello`, `ticket`, `options`, `status`, `submit`, `forms`, `make`, `photo`,
+    `cancel`, `stop`, `revoice`, `outputs`, `thumb`, `file`, `preview`, `other`)
+    and `reason` (`bad`, `expired`, `removed`, `disk`, `busy`, `slow`,
+    `licence`, `pro`, `refused`, `gone`, `thumb`, `mac`, `other`). Normal
+    `preview` polls with `none` (no live preview yet) are excluded. File
+    (`file`) failures are counted at most once per file request (chunk 0 or the
+    first failing chunk), and repeated RPC failures share a per-operation
+    cooldown of 60 seconds.
+- `via: "remote"` on `render_completed` and `render_failed`: present only when a
+  finished render was queued from Phosphene Remote (absent on Mac-queued renders
+  and on `render_refused`).
+
+All Studio Remote events get the existing common Studio context and receiver
+privacy directives. The hook is `panel/remote_analytics.py`, installed on Pro
+Remote's authenticated `Gateway` and `RelayClient` before boot (and on Pinokio
+when Pro parts load live); LAN `/r/rpc` and relay operations converge there.
+Request-path hooks perform only a nonblocking handoff into a bounded queue
+(dropping observations when full rather than delaying Remote requests), drained
+sequentially by a single background worker that also runs the daily heartbeat.
+`/remote/*` are Mac admin controls and are not counted as phone actions.
+No request/response schema or existing action behavior changes. Missing Pro
+still permits a daily zero pairing count. Polls (`hello`, `status`, `outputs`,
+`preview`, `thumb`, `forms`, `options`, `ticket`) and photo upload chunks are not
+user actions and are excluded from `remote_action`. Old phones cannot
+distinguish queue views, playback, cache hits or Save to Photos on the Studio:
+those require the new phone telemetry. A first-chunk download retry can count
+again; this is a request count, not a unique playback count.
+
+### Remote iOS client (0.8+)
+
+The authoritative phone event schema lives in the Remote app repository's
+`REMOTE_APPSTORE.md` (`0.8` event table) and is summarized on
+`https://phosphene.video/privacy/`. In plain words, the 0.8 phone app sends:
+
+- a separate random per-install UUID (never linked to a Mac install number,
+  Apple ID, IDFA, IDFV, or pairing identifier), app version, iOS major version,
+  device family (`iPhone`/`iPad`), and adaptive layout mode, with GeoIP
+  suppressed (`$geoip_disable: true`, `$ip: 0.0.0.0`) and person profiles
+  disabled;
+- foreground session opens (including a boolean unclean-exit estimate, with no
+  crash logs or stack traces) and backgrounded session length, layout-change,
+  and reconnect counts;
+- explicit phone-side user actions (including coarse clip load-time and
+  post-render wait buckets on clip open/load attempts), pairing funnel stages,
+  connection/reconnect events and throttled connection failures, phone-submitted
+  render outcomes with coarse failure classes, review prompt/rating link taps
+  (taps only — never whether an App Store review was submitted), and throttled
+  coarse app-issue codes. No prompts, clips, filenames, or free-text errors are
+  sent.
+
+On the phone, events are stored locally before sending, deleted on HTTP 2xx, and
+retried on the next foreground open if delivery failed, capped at 50 events and
+7 days (dropping oldest first). Turning off **Anonymous usage analytics** on
+Welcome or in Settings stops sends immediately, cancels in-flight requests, and
+clears pending local events. Debug and test builds send nothing.
+
+Phone action counts represent phone-side attempts; successful Mac operations
+(`remote_action`) remain a separate series and are never summed with phone
+attempts.

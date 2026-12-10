@@ -55,7 +55,27 @@ def agents_payload() -> dict:
                    "lengths": [k for k, l in P.H3_LENGTHS.items() if l.get("offered", True)]},
             "speech": {"available": bool(_safe(lambda: P.speech_status()["available"], False))},
             "music": {"available": bool(_safe(lambda: not P.music_paths()["missing"], False))},
-            "image": {"available": True, "note": "the engine chosen in Settings; it downloads on first use"},
+            "image": {
+                "available": True,
+                "note": "the engine chosen in Settings; pass engine='ideogram46' for Ideogram 4.6 Dev",
+                "ideogram46": _safe(
+                    lambda: (lambda st: {
+                        "available": bool(st.get("available")),
+                        "downloaded": bool(st.get("downloaded")),
+                        "licence_accepted": bool(st.get("licence_accepted")),
+                        "magic_prompt_available": bool(st.get("magic_prompt_available")),
+                        "tiers": ["standard", "high", "ultra"],
+                        "default_steps": int(st.get("steps") or 12),
+                        "draft_steps": int(P.IDEOGRAM46_DRAFT_STEPS),
+                        "max_refs": int(st.get("max_refs") or 4),
+                        "snapback": True,
+                        "install_route": "POST /image/ideogram46/install",
+                        "agent_route": "POST /image/agent",
+                        "generate_route": "POST /image/generate",
+                    })(P.ideogram46_status()),
+                    {"available": False},
+                ),
+            },
         },
         "outputs_dir": str(P.OUTPUT),
         "agents": {
