@@ -532,9 +532,10 @@ def cover_decode_reason(exc) -> str:
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--model-dir", required=True, type=Path, help="converted generator dir (conversion.json)")
-    p.add_argument("--vae-dir", required=True, type=Path, help="YuE2-Vae dir (model.safetensors + config.json)")
-    p.add_argument("--output", required=True, type=Path, help=".wav or .flac")
+    admission_only = "--admission-only" in (argv if argv is not None else sys.argv[1:])
+    p.add_argument("--model-dir", required=not admission_only, type=Path, help="converted generator dir (conversion.json)")
+    p.add_argument("--vae-dir", required=not admission_only, type=Path, help="YuE2-Vae dir (model.safetensors + config.json)")
+    p.add_argument("--output", required=not admission_only, type=Path, help=".wav or .flac")
     p.add_argument("--style", default="")
     p.add_argument("--lyrics", default=None)
     p.add_argument("--lyrics-file", type=Path, default=None)
@@ -652,9 +653,9 @@ def relax_guard():
     from lyra import measure
 
     gib, mib = measure._GIB, measure._MIB
-    min_avail = float(os.environ.get("YUE2_MIN_AVAILABLE_GIB", "1.5"))
-    swap_out = float(os.environ.get("YUE2_MAX_SWAP_OUT_MIB", "1024"))
-    swap_growth = float(os.environ.get("YUE2_MAX_SWAP_GROWTH_MIB", "2048"))
+    min_avail = float(os.environ.get("YUE2_MIN_AVAILABLE_GIB", "0.8"))
+    swap_out = float(os.environ.get("YUE2_MAX_SWAP_OUT_MIB", "12288"))
+    swap_growth = float(os.environ.get("YUE2_MAX_SWAP_GROWTH_MIB", "12288"))
     swap_avail = float(os.environ.get("YUE2_SWAP_GUARD_AVAILABLE_GIB", str(max(2.0, min_avail + 0.5))))
     hard_swap_growth = float(os.environ.get("YUE2_HARD_SWAP_GROWTH_MIB", str(max(6144.0, swap_growth * 3.0))))
     pressure_samples = max(1, int(os.environ.get("YUE2_PRESSURE_SAMPLES", "20")))
@@ -720,9 +721,11 @@ def music_admission_snapshot() -> dict:
     level = hostinfo.pressure_level()
     # Measured song peak is about 11 GiB. Leave the guard's minimum free
     # beside that peak, rather than the old 6 GiB pre-load threshold.
-    need = 11.0 + float(os.environ.get("YUE2_MIN_AVAILABLE_GIB", "1.5"))
+    # Calibrated for 16GB Apple Silicon machines:
+    min_avail = float(os.environ.get("YUE2_MIN_AVAILABLE_GIB", "0.8"))
+    need = 7.5 + min_avail if total <= 16 else 11.0 + min_avail
     verdict = ("unknown" if total <= 0 else "cannot" if total < 16 else
-               "busy" if free < need or level != 1 else "ok")
+               "busy" if free < need or level > 1 else "ok")
     return {"verdict": verdict, "need_gib": need, "free_gib": free,
             "message": "other apps are using the memory this song needs"}
 

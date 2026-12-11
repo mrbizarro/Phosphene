@@ -1,3 +1,19 @@
+export function snapCanvasForEngine(engine, w, h) {
+  w = Math.max(32, parseInt(w, 10) || 32);
+  h = Math.max(32, parseInt(h, 10) || 32);
+  const isPortrait = (h > w);
+  if (engine === 'h3') {
+    const canvases = isPortrait ?
+      [[384, 640], [448, 768], [576, 1024], [768, 1344]] :
+      [[640, 384], [768, 448], [1024, 576], [1344, 768]];
+    return canvases.reduce((best, cur) => {
+      const dCur = Math.hypot(cur[0] - w, cur[1] - h);
+      const dBest = Math.hypot(best[0] - w, best[1] - h);
+      return dCur < dBest ? cur : best;
+    }, canvases[0]);
+  }
+  return [Math.max(64, Math.round(w / 64) * 64), Math.max(64, Math.round(h / 64) * 64)];
+}
 // webapp/js/engines.js — extracted verbatim from the panel page's inline
 // script block (slice 3 of docs/ARCHITECTURE.md). ES module: top-level
 // declarations are module-private; the publish block at the bottom is
@@ -3498,7 +3514,10 @@ function h3InsertDialogueLine() {
     || T('engines.speaker_name_placeholder', 'Speaker');
   const prefix = (before && !/\n$/.test(before)) ? '\n' : '';
   const speaker = `${who}: `;
-  const placeholder = T('engines.line_here', 'line here');
+  const _dlgLang = ((document.getElementById('h3DialogueLang') || {}).value || '');
+  const placeholder = _dlgLang.includes('Arabic')
+    ? 'اكتب جملة الحوار هنا'
+    : T('engines.line_here', 'line here');
   const line = `${prefix}${speaker}${placeholder}`;
   ta.value = before + line + after;
   const selStart = before.length + prefix.length + speaker.length;

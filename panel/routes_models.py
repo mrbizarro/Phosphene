@@ -748,7 +748,7 @@ def post_model_choices(h, path, qs, ctype):
         h3_opt_changed = False
         if "h3" in ids and h3_opt in getattr(P, "H3_APP_OPTIONS", ()):
             try:
-                rec = json.loads((P.STATE_DIR / P.H3_APP_INSTALL_FILE).read_text(encoding="utf-8"))
+                rec = P.json.loads((P.STATE_DIR / P.H3_APP_INSTALL_FILE).read_text(encoding="utf-8"))
                 h3_opt_prev = rec.get("option")
             except (OSError, ValueError, AttributeError):
                 h3_opt_prev = None

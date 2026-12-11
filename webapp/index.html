@@ -1649,6 +1649,8 @@
             <option value="Mandarin Chinese" data-i18n="h3DialogueLang.mandarin">Mandarin</option>
             <option value="Korean" data-i18n="h3DialogueLang.korean">Korean</option>
             <option value="Portuguese" data-i18n="h3DialogueLang.portuguese">Portuguese</option>
+            <option value="Arabic">العربية (Arabic)</option>
+            <option value="Jordanian Arabic">اللهجة الأردنية العامية (Jordanian)</option>
           </select>
           <span class="ct-spacer"></span>
           <span class="h3-prompt-helper-words" id="h3DialogueWordCount" hidden></span>
@@ -3377,13 +3379,13 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
                    download would be. It resolves to image_engine.py's own
                    default (mflux_model = "Runpod/FLUX.2-klein-4B-mflux-4bit"),
                    named here directly. -->
-              <option value="auto" selected data-i18n="imgStudioEngine.flux_2_klein_4b">FLUX.2 [klein] 4B (recommended first model · ~4.3 GB download)</option>
+              <option value="auto" data-i18n="imgStudioEngine.flux_2_klein_4b">FLUX.2 [klein] 4B (recommended first model · ~4.3 GB download)</option>
               <option value="qwen_edit_lightning_inline" data-i18n="imgStudioEngine.reference_edit_fast_image">Reference Edit &mdash; Fast (image-to-image, Lightning 4-step, ~1:20, multi-ref)</option>
               <option value="qwen_edit_inline" data-i18n="imgStudioEngine.reference_edit_standard_image">Reference Edit &mdash; Standard (image-to-image, 8-step Q6, ~2:05, no LoRA)</option>
               <option value="qwen_edit_high_inline" data-i18n="imgStudioEngine.reference_edit_quality_image">Reference Edit &mdash; Quality (image-to-image, 40-step Q8 + CFG, ~3:50, final renders)</option>
               <option value="flux3_distilled_q8" data-i18n="imgStudioEngine.flux_3_q8_standard">FLUX 3 Q8 / Standard</option>
               <option value="flux3_distilled_q6" data-i18n="imgStudioEngine.flux_3_q6_standard">FLUX 3 Q6 / Standard</option>
-              <option value="flux3_distilled_q4" data-i18n="imgStudioEngine.flux_3_q4_standard">FLUX 3 Q4 / Standard</option>
+              <option value="flux3_distilled_q4" selected data-i18n="imgStudioEngine.flux_3_q4_standard">FLUX 3 Q4 / Standard</option>
               <option value="flux3_base_q8" data-i18n="imgStudioEngine.flux_3_q8_base">FLUX 3 Q8 / Base Quality</option>
               <option value="flux3_base_q6" data-i18n="imgStudioEngine.flux_3_q6_base">FLUX 3 Q6 / Base Quality</option>
               <option value="flux3_base_q4" data-i18n="imgStudioEngine.flux_3_q4_base">FLUX 3 Q4 / Base Quality</option>
@@ -4772,7 +4774,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
           <div class="help-pop" id="musicStyleHelp" hidden data-i18n="musicCustomPane.prose_not_fields_put">Prose, not fields. Put the tempo, the language and the singer in the sentence.</div>
           <div class="composer-tools">
             <label class="toggle-pill" id="musicInstrumentalPill" title="When on, the model is asked for a track with no vocal line. Your lyrics stay in the box and are not used." data-i18n-title="musicInstrumentalPill.title.when_on_the_model">
-              <input type="checkbox" id="musicInstrumental" onchange="musicFormChanged()"><span class="dot"></span><span data-i18n="musicInstrumentalPill.instrumental">Instrumental</span>
+              <input type="checkbox" id="musicInstrumental" onchange="musicFormChanged()"><span class="dot"></span><span data-i18n="musicInstrumentalPill.instrumental">Instrumental (No vocals / بدون غناء)</span>
             </label>
           </div>
           <!-- Instrumental is two recipes, and which one runs depends on one

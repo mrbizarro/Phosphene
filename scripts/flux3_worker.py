@@ -71,7 +71,7 @@ def cli_args(request, model, seed, output):
     args = ["mflux-generate-flux3", "--model", str(model), "--base-model", base,
             "--prompt", request["prompt"], "--seed", str(seed),
             "--width", str(request["width"]), "--height", str(request["height"]),
-            "--steps", "50" if request["variant"] == "base" else "16",
+            "--steps", str(request.get("steps") or ("4" if request["variant"] == "distilled" else "50")),
             "--output", str(output), "--metadata", "--low-ram"]
     if request["variant"] == "base":
         args += ["--guidance", "3.5"]

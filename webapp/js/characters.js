@@ -96,7 +96,14 @@ function musicPick(id, button) {
   musicFormChanged();
 }
 function musicFormChanged() {
-  const instrumental = document.getElementById('musicInstrumental').checked;
+  let instrumental = Boolean((document.getElementById('musicInstrumental') || {}).checked);
+  const lyricsVal = ((document.getElementById('musicLyrics') || {}).value || '').trim();
+  if (lyricsVal && instrumental) {
+    instrumental = false;
+    const instEl = document.getElementById('musicInstrumental');
+    if (instEl) instEl.checked = false;
+    if (typeof musicFormChanged === 'function') musicFormChanged();
+  }
   document.getElementById('musicLyrics').disabled = instrumental;
   // The lyrics editor (music.js) reads that same flag and goes quiet — the
   // words stay in the boxes, they are just not used while this is on.
@@ -238,6 +245,13 @@ function musicLoraToggled(el) {
     row.classList.toggle('active', on);
     const value = Number(row.querySelector('input[type="range"]').value);
     row.querySelector('.range-val').textContent = value.toFixed(2);
+    if (on && row.dataset.id && row.dataset.id.toLowerCase().includes('arabmaqamrock')) {
+      const modeEl = document.getElementById('musicMode');
+      if (modeEl && modeEl.value !== 'off') {
+        const offBtn = document.querySelector('#musicModePills button[data-value="off"]');
+        if (offBtn && typeof musicPick === 'function') musicPick('musicMode', offBtn);
+      }
+    }
   }
   musicFormChanged();
 }
@@ -4633,6 +4647,14 @@ function setAspect(a) {
   if (q === '1080p' && a !== 'vertical') a = 'landscape';
   document.getElementById('aspect').value = a;
   document.querySelectorAll('#aspectGroup .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.aspect === a));
+  const isV = (a === 'vertical' || a === 'portrait_4_5');
+  const h3o = document.getElementById('h3_orientation');
+  if (h3o) {
+    h3o.value = isV ? 'portrait' : 'landscape';
+    document.querySelectorAll('#h3OrientationGroup [data-h3-orientation]').forEach(b =>
+      b.classList.toggle('active', b.dataset.h3Orientation === (isV ? 'portrait' : 'landscape')));
+    try { localStorage.setItem('phos_h3_orientation', isV ? 'portrait' : 'landscape'); } catch (e) {}
+  }
   applyAspect(a);
   // Same guard as setQuality: the H3 tier pins the canvas, so an orientation
   // change (the row is hidden under H3, but boot and Load Params still call
@@ -5060,6 +5082,18 @@ if (globalThis.SHARP_CLEAN_ENABLED) {
   if (sharpMore) sharpMore.title = T('playerMorePop.title.sharpen_this_clip_clean', 'Sharpen and upscale this clip with ffmpeg — a new, crisper file lands next to it');
 }
 document.querySelectorAll('#aspectGroup .pill-btn').forEach(b => b.onclick = () => setAspect(b.dataset.aspect));
+['width', 'height'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener('change', () => {
+      let v = parseInt(el.value || '64', 10);
+      if (isNaN(v) || v < 64) v = 64;
+      el.value = String(Math.round(v / 64) * 64);
+      if (typeof updateDerived === 'function') updateDerived();
+      if (typeof updateCustomizeSummary === 'function') updateCustomizeSummary();
+    });
+  }
+});
 document.querySelectorAll('#extendModeGroup .pill-btn').forEach(b => b.onclick = () => setExtendMode(b.dataset.extendMode));
 
 

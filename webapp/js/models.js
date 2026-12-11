@@ -1594,7 +1594,7 @@ function modelsCatalog(plan) {
   }
   pushFam({
     id: 'flux', kind: 'image', name: MODELS_FLUX, thumbId: 'flux2',
-    line: T('models.flux_family_line', 'Fast pictures from text or references. Pick {flux3} on 24 GB+ Macs, or {flux2} for the smallest download.', {flux3: MODELS_FLUX3, flux2: MODELS_NAME.flux2}),
+    line: T('models.flux_family_line', 'Fast pictures from text or references. Pick {flux3} on 16 GB+ Macs, or {flux2} for the smallest download.', {flux3: MODELS_FLUX3, flux2: MODELS_NAME.flux2}),
     versions: fluxVers
   });
   pushFam({
@@ -2094,7 +2094,7 @@ function modelsMinRam(row, famId = '') {
   const id = String(row?.id || '');
   if (id === 'feature:ming' || famId === 'ming') return 16;
   if (id === 'feature:ph3image' || famId === 'ph3image' || id === 'feature:h3restyle' || famId === 'h3restyle') return 32;
-  if (id === 'hub:distilled-q4' || id === 'hub:base-q4') return 24;
+  if (id === 'hub:distilled-q4' || id === 'hub:base-q4') return 16;
   if (id.startsWith('hub:')) return 32;
   if (id === 'repo:hq_25' || id === 'repo:q8') return 48;
   if (id === 'repo:q4') return 24;

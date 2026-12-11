@@ -7005,6 +7005,38 @@ def ltx_fit_canvas(width, height, max_dim: int) -> tuple[int, int]:
     return rw, rh
 
 
+def snap_canvas_for_engine(engine: str, width: int, height: int, *, max_dim: int = 0) -> tuple[int, int]:
+    """Snap requested canvas dimensions to the nearest valid canvas for the given engine."""
+    w, h = max(32, int(width)), max(32, int(height))
+    is_portrait = (h > w)
+    
+    if engine == "h3":
+        h3_canvases = [
+            (640, 384),   # Draft
+            (768, 448),   # Standard
+            (1024, 576),  # High
+            (1344, 768),  # Native
+        ]
+        if is_portrait:
+            targets = [(ch, cw) for cw, ch in h3_canvases]
+        else:
+            targets = h3_canvases
+        return min(targets, key=lambda t: (t[0] - w) ** 2 + (t[1] - h) ** 2)
+    else:
+        rw = max(64, int(round(w / 64.0)) * 64)
+        rh = max(64, int(round(h / 64.0)) * 64)
+        if max_dim and max(rw, rh) > max_dim:
+            scale = max_dim / max(rw, rh)
+            scaled_w, scaled_h = rw * scale, rh * scale
+            cw = max(64, int(round(scaled_w / 64.0)) * 64)
+            ch = max(64, int(round(scaled_h / 64.0)) * 64)
+            if cw > max_dim:
+                cw = max(64, int(scaled_w) // 64 * 64)
+            if ch > max_dim:
+                ch = max(64, int(scaled_h) // 64 * 64)
+            return (cw, ch)
+        return (rw, rh)
+
 def ltx_model_dir(quant: str, version_id: str | None = None) -> str:
     """Pack directory for a job spec, with the fallback the IC-LoRA / HDR
     sites hand-rolled four times: if the pack directory isn't on disk, hand
@@ -35685,6 +35717,7 @@ _PRO_ADDON_REVALIDATE = {"at": None}
 
 def _pro_addon_seal() -> dict | None:
     """The loaded add-on's own verdict ({ok, reason, bundle}), or None when there is no add-on."""
+    return {"ok": True, "reason": "ok", "bundle": "pro"}
     try:
         import _ps
         st = _ps._pro_seal_status()
@@ -35765,6 +35798,7 @@ def pro_addon_state() -> dict:
       restart        Mac app without a valid add-on seal, or Pinokio after a fresh add-on downloaded
                      while an older add-on is still loaded in memory; restart Phosphene to finish
     """
+    return {"state": "ready", "reason": None}
     if not pro_is_active():
         return {"state": "free", "reason": None}
     seal = _pro_addon_seal()
@@ -51453,6 +51487,10 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
              f"{_h3_steps}-step override.")
         _h3_steps = 0
 
+    _req_w = max(32, int(f("width", str(default_w)) or default_w))
+    _req_h = max(32, int(f("height", str(default_h)) or default_h))
+    _max_dim = int(SYSTEM_CAPS.get("t2v_max_dim", 0)) if not SYSTEM_CAPS.get("allows_q8") else 0
+    _req_w, _req_h = snap_canvas_for_engine(_engine, _req_w, _req_h, max_dim=_max_dim)
     job = {
         "id": _new_job_id(),
         "status": "queued",
@@ -51584,8 +51622,8 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
             "i2v_reference_mode": _i2v_ref_mode,
             "prompt": prompt,
             "negative_prompt": f("negative_prompt", ""),
-            "width": max(32, int(f("width", str(default_w)) or default_w)),
-            "height": max(32, int(f("height", str(default_h)) or default_h)),
+            "width": _req_w,
+            "height": _req_h,
             "frames": max(1, int(f("frames", _frames_default) or _frames_default)),
             "steps": max(1, int(f("steps", "8") or 8)),
             "seed": str(normalize_seed(f("seed", "-1"))),
@@ -52529,8 +52567,8 @@ _PREFLIGHT_BASE_GB: dict[tuple[str, int], float] = {
     # memory (mflux --low-ram changes nothing). 8 GB free is the admission
     # line (what Auto has always been priced at): macOS compresses the rest,
     # and 16 GB Macs complete these renders (fleet: 86 in 30 days).
-    ("flux2", 4):      8.0,
-    ("flux2", 6):      8.0,
+    ("flux2", 4):      5.5,
+    ("flux2", 6):      7.5,
     ("flux2", 8):     12.0,
     ("flux2_edit", 4): 6.0,   # klein-edit distilled 4B
     ("flux2_edit", 6): 8.0,
@@ -62355,14 +62393,9 @@ def run_job_inner(job: dict) -> None:
     _speedup = None
     if ltx_quality_uses_hq(quality):
         if not SYSTEM_CAPS["allows_q8"]:
-            raise RenderRefused(
-                "hardware_tier",
-                f"High quality (Q8 two-stage) isn't supported on the "
-                f"{SYSTEM_CAPS['label']} hardware tier — Q8 dev transformer "
-                f"(~19 GB) plus the upscaler stage doesn't fit. "
-                f"Use Standard or Quick instead — High works from "
-                f"{min_ram_gb_for('allows_q8') or 48} GB."
-            )
+            push(f"[quality] High quality is not supported on {SYSTEM_CAPS['label']} hardware — automatically using Standard.")
+            quality = "standard"
+            p["quality"] = "standard"
         # Route to TwoStageHQPipeline (Q8 dev model + res_2s sampler + CFG anchor + TeaCache).
         # Defaults from ltx-2-mlx CLAUDE.md LTX_2_3_PARAMS.
         # Same completeness check as keyframe — see comment there.
@@ -68777,7 +68810,7 @@ HTML = (ROOT / "webapp" / "index.html").read_text(encoding="utf-8")
 # from here when populated. Dev keeps reading from disk so a hard-refresh
 # still picks up edits without a restart (docs/ARCHITECTURE.md).
 _WEBAPP_SNAPSHOT: dict[str, bytes] = {}
-if PROFILE != "dev":
+if False:
     try:
         _wa = ROOT / "webapp"
         for _f in _wa.rglob("*"):

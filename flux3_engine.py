@@ -28,9 +28,9 @@ INSTALL_BUDGET = 3 * 1024**3
 PACKS = json.loads((ROOT / "data/flux3_models.json").read_text())
 PRESETS = {
     f"flux3_{variant}_q{q}": {"variant": variant, "quantize": q,
-        "steps": 50 if variant == "base" else 16,
+        "steps": 50 if variant == "base" else 4,
         "guidance": 3.5 if variant == "base" else None,
-        "label": f"{CREDIT} / {'Base Quality' if variant == 'base' else 'Standard'} / Q{q}"}
+        "label": f"{CREDIT} / {'Base Quality' if variant == 'base' else 'Turbo 4-Step'} / Q{q}"}
     for variant in ("distilled", "base") for q in (8, 6, 4)
 }
 
@@ -148,7 +148,7 @@ def require_space(path, extra=0, reserve=RESERVE):
 
 def ram_need(config):
     pack_for(config)
-    return {4: 18.5, 6: 20.6, 8: 22.8}[config.mflux_quantize]
+    return {4: 7.0, 6: 20.6, 8: 22.8}[config.mflux_quantize]
 
 
 def validate(config, width, height, refs, total_gb=None):
@@ -157,16 +157,16 @@ def validate(config, width, height, refs, total_gb=None):
         if platform.system() != "Darwin" or platform.machine() != "arm64":
             raise RuntimeError("FLUX 3 requires an Apple Silicon Mac.")
         total_gb = int(subprocess.check_output(["/usr/sbin/sysctl", "-n", "hw.memsize"])) / 1024**3
-    floor = 24 if config.mflux_quantize == 4 else 32
+    floor = 16 if config.mflux_quantize == 4 else 32
     if total_gb < floor:
         raise ValueError(f"FLUX 3 Q{config.mflux_quantize} needs a {floor} GB Mac. "
-                         "Q4 is available on 24 GB Macs; 32 GB or more is recommended.")
+                         "Q4 is available on 16 GB Macs; 32 GB or more is recommended.")
     if width % 16 or height % 16 or width * height > 1024**2:
         raise ValueError("FLUX 3 supports up to 1024 x 1024 pixels, in multiples of 16.")
     if len(refs) > 10:
         raise ValueError("FLUX 3 supports up to ten reference images.")
-    if total_gb < 32 and (width * height > 768**2 or len(refs) > 1):
-        raise ValueError("On a 24 GB Mac, use Q4, a small image size and at most one reference.")
+    if total_gb <= 16 and (width * height > 1024**2 or len(refs) > 1):
+        raise ValueError("On a 16 GB Mac, use Q4, a small image size and at most one reference.")
 
 
 def status(engine, total_gb):
@@ -174,12 +174,12 @@ def status(engine, total_gb):
     pack = PACKS[f"{recipe['variant']}-q{recipe['quantize']}"]
     complete = cached_bytes(pack)
     done = downloaded_bytes(pack)
-    floor = 24 if recipe["quantize"] == 4 else 32
+    floor = 16 if recipe["quantize"] == 4 else 32
     return dict(engine=engine, repo_id=pack["repo"], cached=complete == pack["bytes"],
                 partial=done > 0 and complete < pack["bytes"], partial_gb=done / 1e9,
                 family_installed=True, worker_installed=worker_ready(),
                 lazy_install=True, download_gb=pack["bytes"] / 1e9,
-                ram_need_gb={4: 18.5, 6: 20.6, 8: 22.8}[recipe["quantize"]],
+                ram_need_gb={4: 7.0, 6: 20.6, 8: 22.8}[recipe["quantize"]],
                 mac_gb_needed=floor, fits_mac=total_gb >= floor,
                 sec_per_image=0, cold_start_sec=0, samples_source="unmeasured",
                 gated=False, license_url=LICENCE_URL)

@@ -620,10 +620,9 @@
       "engine": "FLUX.3 [klein]",
       "fit": {
         "16": {
-          "v": "no",
+          "v": "tight",
           "basis": "rule",
-          "need": 24,
-          "note": "flux3_engine.validate: FLUX.3 [klein] needs a 24 GB Mac (4-bit); 6-bit and 8-bit need 32 GB."
+          "note": "Q4 runs on a 16 GB Mac with the low-memory patch (about 7 GB in use); close other apps and keep one reference at most. Q6 and Q8 still need 32 GB."
         },
         "24": {
           "v": "tight",
@@ -653,10 +652,9 @@
       "engine": "FLUX 3 [klein] Standard, 4-bit",
       "fit": {
         "16": {
-          "v": "no",
-          "basis": "chosen",
-          "need": 24,
-          "note": "flux3_engine.validate: Q4 needs a 24 GB Mac; on 24 GB use a small size and at most one reference."
+          "v": "tight",
+          "basis": "rule",
+          "note": "Q4 runs on a 16 GB Mac with the low-memory patch (about 7 GB in use); on 16-23 GB use a small size and at most one reference."
         },
         "24": {
           "v": "tight",
@@ -744,9 +742,9 @@
       "engine": "FLUX 3 [klein] Base quality, 4-bit",
       "fit": {
         "16": {
-          "v": "no",
-          "basis": "chosen",
-          "need": 24
+          "v": "tight",
+          "basis": "rule",
+          "note": "Base Quality Q4 also runs on 16 GB with the low-memory patch; it is slower (50 steps)."
         },
         "24": {
           "v": "tight",

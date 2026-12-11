@@ -144,10 +144,11 @@ def _flux2_fit(p) -> tuple[bool, int]:
 
 # FLUX.3 [klein] on the first download page (owner, 30 Nov 2026: "FLUX.2 should not be there;
 # instead H3 Image and/or FLUX.3"). One download per Mac, the Standard (16-step) version at the
-# bits its memory runs: flux3_engine.validate refuses Q4 under 24 GB and Q6 / Q8 under 32 GB.
+# bits its memory runs: flux3_engine.validate refuses Q4 under 16 GB (apply_patches.py)
+# and Q6 / Q8 under 32 GB.
 # 32 to 47 GB take Q6 (20.6 GB in use, flux3_engine.status) for room beside other apps; 48 GB and
 # up take Q8. The Models page keeps every version (its hub:* rows); this card is one of them.
-FLUX3_FLOOR_GB = 24
+FLUX3_FLOOR_GB = 16
 FLUX3_Q8_FROM_GB = 48
 
 
