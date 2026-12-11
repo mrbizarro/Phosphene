@@ -4339,8 +4339,13 @@ def _generate_ideogram46(
             mode_tag = f"edit, {len(used_refs)} ref(s)" if used_refs else tier
             on_log(f"[ideogram46] {n} image(s) (warm): {mode_tag} ({aspect}), seeds {seeds}")
         try:
+            # Add 10 min to the deadline on cold start: the warm worker subprocess must load
+            # the full Ideogram 4.6 transformer before it can render, and that load time is not
+            # included in ideogram46_timeout_seconds() (which estimates render time only).
+            # On warm restarts (worker already alive) the extra budget is not needed.
+            _cold_budget = 0.0 if ideogram46_service.WORKER.alive() else 600.0
             info = ideogram46_service.WORKER.request(
-                cmd, req, env, timeout=deadline,
+                cmd, req, env, timeout=deadline + _cold_budget,
                 on_log=_emit_line,
                 register=_register_active_proc,
                 unregister=_unregister_active_proc,

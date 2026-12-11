@@ -286,32 +286,71 @@ MODEL_FILES = {
 }
 
 
+def _cached_snapshot_path(hf_home: str) -> 'Path | None':
+    """Check the HF cache directly for the pinned whisper model — no network call.
+
+    Issue #153: snapshot_download(local_files_only=True) still contacts
+    huggingface.co/api to verify the revision commit, and that call hangs
+    for users whose network blocks huggingface.co.  We bypass it by checking
+    the cache directory structure directly.  Returns the snapshot dir when
+    both model files are present, None otherwise.
+    """
+    slug = 'models--' + MODEL.replace('/', '--')
+    snap = Path(hf_home) / 'hub' / slug / 'snapshots' / MODEL_REVISION
+    try:
+        if snap.is_dir() and all((snap / name).is_file() for name in MODEL_FILES):
+            return snap
+    except OSError:
+        pass
+    return None
+
+
 def speech_model():
-    """Pinned speech model, checked before first use and again if its files change."""
+    """Pinned speech model; never makes a network call when the model is cached."""
     import hashlib
-    from huggingface_hub import snapshot_download
-    from huggingface_hub.errors import LocalEntryNotFoundError
-    try:
-        path = Path(snapshot_download(MODEL, revision=MODEL_REVISION, allow_patterns=list(MODEL_FILES), local_files_only=True))
-    except LocalEntryNotFoundError:
-        path = Path(snapshot_download(MODEL, revision=MODEL_REVISION, allow_patterns=list(MODEL_FILES)))
-    stamps = {name: [str((path / name).resolve()), (path / name).stat().st_size,
-                     (path / name).stat().st_mtime_ns] for name in MODEL_FILES}
-    marker = Path(os.environ.get('HF_HOME', str(Path.home() / '.cache/huggingface'))) / ('captions-verified-' + MODEL_REVISION + '.json')
-    try:
-        verified = json.loads(marker.read_text()) == stamps
-    except (OSError, ValueError):
-        verified = False
-    if not verified:
-        for name, wanted in MODEL_FILES.items():
-            digest = hashlib.sha256()
-            with (path / name).open('rb') as f:
-                for chunk in iter(lambda: f.read(1 << 20), b''):
-                    digest.update(chunk)
-            if digest.hexdigest() != wanted:
-                raise RuntimeError('The speech model failed its file check. Download it again before making captions.')
-        marker.parent.mkdir(parents=True, exist_ok=True)
-        part = marker.with_suffix('.tmp')
-        part.write_text(json.dumps(stamps))
-        part.replace(marker)
+    hf_home = os.environ.get('HF_HOME', str(Path.home() / '.cache/huggingface'))
+    marker = Path(hf_home) / ('captions-verified-' + MODEL_REVISION + '.json')
+
+    # Fast path: files are in the HF cache and the stamps marker confirms they
+    # have not changed since the last SHA-256 pass.  Return at once — no network.
+    path = _cached_snapshot_path(hf_home)
+    if path is not None:
+        try:
+            stamps_now = {name: [str((path / name).resolve()),
+                                 (path / name).stat().st_size,
+                                 (path / name).stat().st_mtime_ns]
+                          for name in MODEL_FILES}
+            if json.loads(marker.read_text()) == stamps_now:
+                return str(path)
+        except (OSError, ValueError):
+            pass  # fall through to verify (and rewrite the marker)
+
+    # Slow path: download when the cache is absent.
+    if path is None:
+        from huggingface_hub import snapshot_download
+        from huggingface_hub.errors import LocalEntryNotFoundError
+        try:
+            path = Path(snapshot_download(MODEL, revision=MODEL_REVISION,
+                                          allow_patterns=list(MODEL_FILES),
+                                          local_files_only=True))
+        except LocalEntryNotFoundError:
+            path = Path(snapshot_download(MODEL, revision=MODEL_REVISION,
+                                          allow_patterns=list(MODEL_FILES)))
+
+    # Verify files and write (or refresh) the stamps marker.
+    stamps = {name: [str((path / name).resolve()),
+                     (path / name).stat().st_size,
+                     (path / name).stat().st_mtime_ns]
+              for name in MODEL_FILES}
+    for name, wanted in MODEL_FILES.items():
+        digest = hashlib.sha256()
+        with (path / name).open('rb') as f:
+            for chunk in iter(lambda: f.read(1 << 20), b''):
+                digest.update(chunk)
+        if digest.hexdigest() != wanted:
+            raise RuntimeError('The speech model failed its file check. Download it again before making captions.')
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    part = marker.with_suffix('.tmp')
+    part.write_text(json.dumps(stamps))
+    part.replace(marker)
     return str(path)
