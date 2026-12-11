@@ -1027,6 +1027,22 @@ select toDate(timestamp) as day, count() as fires, count(distinct distinct_id) a
 from events where event='queue_paused_breaker' and timestamp > now() - interval 14 day group by day order by day
 ```
 
+### `pro_lane_failed`
+
+(11 Dec 2026, issue #153.) A Pro add-on's one-time install ended without the add-on. Today only
+the LTX speed-up (`_ps.ltx_speed('prepare')` returning `ok: false`); a user's own stop is not sent.
+Before this a Founding member in China saw the speed-up never install while the fleet heard nothing.
+The Studio log also gets one "Pro speed-up install failed (<error>)" line, so the support report's
+`recent_errors` shows it. Closed fields only, no paths, URLs, host names or byte counts:
+
+| prop | type | values | why |
+|---|---|---|---|
+| `lane` | string | `ltx_speedup` | Which add-on |
+| `error` | string | `disk`, `check`, `stopped`, `unavailable`, `network`, `timeout`, `http`, `other` | Why: `check` = the file's size or SHA-256 did not match; `network` = the server was never reached |
+| `hf_blocked` | bool or null | | This session had already decided huggingface.co is unreachable (the China mirror rule), null when it had not probed |
+| `version` | string | | The Studio version |
+| `ram_gb` | int | | Rounded RAM |
+
 ### `pro_click`
 
 (5.0.7, owner 8 Nov 2026; widened in 5.0.24, owner 14 Nov 2026: "I want to know how many people

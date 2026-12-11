@@ -30106,7 +30106,7 @@ _ANALYTICS_EVENTS = (
     # 5.0.7 (owner, 8 Nov 2026): the last step before a purchase. `pro_click`: someone
     # opened Pro or pressed Get Pro, and from which surface (closed list). `pro_hint`:
     # the one quiet "Pro would have made this faster" line was shown / dismissed / opened.
-    "pro_click", "pro_hint",
+    "pro_click", "pro_hint", "pro_lane_failed",
     # 5.0.42 (owner, 17 Nov 2026: GitHub first, our server only as a backup): one per
     # finished pack download, naming which KIND of place served it (closed list), so a
     # failover to our server shows up instead of silently costing bandwidth.
@@ -36460,8 +36460,83 @@ def ltx_speedup_check_contract_async() -> bool:
     return True
 
 
+# Issue #153 (11 Dec 2026): a Founding Pro member in China saw the LTX speed-up never install
+# while the support report's recent_errors stayed empty and the fleet heard nothing. Every
+# ok=false from _ps.ltx_speed('prepare') now leaves one log line the support report reads and
+# one anonymous `pro_lane_failed` event. Closed words only: no paths, URLs or byte counts.
+_PRO_LANE_FAIL_WORDS = ("disk", "check", "stopped", "unavailable", "network", "timeout", "http", "other")
+
+
+def _pro_lane_fail_word(error) -> str:
+    e = str(error or "").strip()
+    low = e.lower()
+    if low in ("disk", "disk_full") or e == "DiskSpaceError":
+        return "disk"
+    if low in ("check", "stopped", "unavailable"):
+        return low
+    if e == "HTTPError":
+        return "http"
+    if e in ("TimeoutError", "timeout", "ReadTimeout") or "timeout" in low:
+        return "timeout"
+    if e in ("URLError", "ConnectionError", "ConnectionResetError", "ConnectionRefusedError",
+             "ConnectionAbortedError", "RemoteDisconnected", "gaierror", "SSLError",
+             "SSLEOFError", "IncompleteRead", "BrokenPipeError"):
+        return "network"
+    return "other"
+
+
+def _pro_lane_hf_blocked():
+    """True/False when this session already decided Hugging Face is unreachable / reachable,
+    None when unknown. Reads the remembered probe only (never probes from here)."""
+    try:
+        hs = _hf_source()
+        if hs is None:
+            return None
+        if hs.mode() == "mirror":
+            return True
+        got = hs._read_cache()
+        return None if got is None else (not bool(got))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _ltx_speedup_report_failure(doc) -> None:
+    """One log line + one `pro_lane_failed` event for a failed LTX speed-up preparation."""
+    try:
+        error = (doc or {}).get("error") if isinstance(doc, dict) else None
+        word = _pro_lane_fail_word(error)
+        blocked = _pro_lane_hf_blocked()
+        push("Pro speed-up install failed (%s)%s." % (
+            word, "; Hugging Face unreachable, the China mirror was used" if blocked else ""))
+        _analytics_capture("pro_lane_failed", {
+            "lane": "ltx_speedup",
+            "error": word,
+            "hf_blocked": blocked,
+            "version": running_version(),
+            "ram_gb": int(round(SYSTEM_RAM_GB)),
+        })
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _ltx_speedup_run_prepare_sync(tracker: pro_install.TransferTracker | None = None,
                                   check_disk=None) -> dict:
+    """Run the one-time LTX speed-up preparation; a failure is logged and reported (#153)."""
+    try:
+        doc = _ltx_speedup_run_prepare_sync_raw(tracker=tracker, check_disk=check_disk)
+    except pro_install.DiskSpaceError:
+        _ltx_speedup_report_failure({"ok": False, "error": "disk"})
+        raise
+    except Exception as exc:  # noqa: BLE001
+        _ltx_speedup_report_failure({"ok": False, "error": type(exc).__name__})
+        raise
+    if not (isinstance(doc, dict) and doc.get("ok")) and (doc or {}).get("error") != "stopped":
+        _ltx_speedup_report_failure(doc)
+    return doc
+
+
+def _ltx_speedup_run_prepare_sync_raw(tracker: pro_install.TransferTracker | None = None,
+                                      check_disk=None) -> dict:
     """Run the one-time LTX speed-up preparation with render pause/resume coordination and
     continuous file_size + 15 GB disk enforcement."""
     size_bytes = int(pro_install.LANE_SPECS["ltx_speedup"]["size_bytes"])
@@ -59617,6 +59692,42 @@ def _outpaint_lora_ok(path: Path, spec: dict) -> bool:
         return False
 
 
+def _outpaint_lora_from_mirror(spec: dict, dest: Path, after: BaseException | None = None):
+    """Issue #153: the AI fill adapter on a Mac that cannot reach huggingface.co. Uses the China
+    mirror (scripts/hf_source.py) when this session already decided Hugging Face is unreachable,
+    or when the Hugging Face download `after` failed to connect; otherwise None (the normal
+    hf_hub_download path). The bytes are checked against the add-on's own size + SHA-256
+    (and the shipped mirror catalog pins the same file), so the mirror is never trusted."""
+    hs = _hf_source()
+    if hs is None:
+        return None
+    try:
+        if after is not None:
+            # huggingface_hub wraps a blocked connection in its own errors (requests'
+            # ConnectionError, LocalEntryNotFoundError), so ask a fresh probe instead of
+            # reading the exception's type. A 401/404 from a reachable Hugging Face stays.
+            if hs.mode() == "hf" or not hs.mirror_base() or hs.hf_reachable(force=True):
+                return None
+        elif not hs.use_mirror():
+            return None
+        repo, name = str(spec["repo"]), str(spec["file"])
+        rev = str(spec.get("revision") or "")
+        if not rev:
+            entry = hs.catalog_repo(repo) or {}
+            if any(f.get("path") == name for f in entry.get("files") or []):
+                rev = str(entry.get("revision") or "")
+        url = hs.to_mirror(f"{hs.HF}/{repo}/resolve/{rev or 'main'}/{urllib.parse.quote(name)}")
+        if not url:
+            return None
+        hs.announce(push)
+        push("Make it vertical: Hugging Face unreachable, downloading the AI fill add-on from the China mirror…")
+        hs.fetch_verified(url, dest, int(spec["bytes"]), str(spec["sha256"]), log=push)
+        return dest
+    except Exception as exc:  # noqa: BLE001
+        push(f"Make it vertical: the AI fill add-on download from the China mirror failed ({type(exc).__name__}).")
+        return None
+
+
 def _ensure_outpaint_lora(spec: dict) -> str:
     """The AI fill's adapter on disk, fetched on first use (once), as the Pro add-on names it.
 
@@ -59634,10 +59745,17 @@ def _ensure_outpaint_lora(spec: dict) -> str:
     if free < size + 2 * 1024 ** 3:
         raise RuntimeError(f"not enough free disk space to download the AI fill add-on ({gb})")
     push(f"Make it vertical: downloading the AI fill add-on ({gb}, first time only)…")
-    from huggingface_hub import hf_hub_download
-    kw = {"revision": spec["revision"]} if spec.get("revision") else {}
-    got = Path(hf_hub_download(repo_id=str(spec["repo"]), filename=str(spec["file"]),
-                               local_dir=str(dest_dir), **kw))
+    got = _outpaint_lora_from_mirror(spec, dest)
+    if got is None:
+        from huggingface_hub import hf_hub_download
+        kw = {"revision": spec["revision"]} if spec.get("revision") else {}
+        try:
+            got = Path(hf_hub_download(repo_id=str(spec["repo"]), filename=str(spec["file"]),
+                                       local_dir=str(dest_dir), **kw))
+        except Exception as exc:  # noqa: BLE001
+            got = _outpaint_lora_from_mirror(spec, dest, after=exc)
+            if got is None:
+                raise
     if not _outpaint_lora_ok(got, spec) or _sha256_file(got) != str(spec["sha256"]):
         try:
             got.unlink()
