@@ -3960,8 +3960,12 @@ def ideogram46_estimate_seconds(
     steps: int = 12,
     ram_gb: float | None = None,
     magic_prompt: bool = False,
+    ref_sizes: list[tuple[int, int]] | None = None,
 ) -> float:
-    """Measured/advertised wall-time estimate (seconds) for an Ideogram 4.6 Dev render."""
+    """Measured/advertised wall-time estimate (seconds) for an Ideogram 4.6 Dev render.
+
+    ``ref_sizes`` (pixel sizes of the reference pictures) prices the references by the tokens they add
+    to every step; without it each reference adds a flat 44 %."""
     t = str(tier or "standard").strip().lower()
     if t not in ("standard", "high", "ultra"):
         t = "standard"
@@ -3995,9 +3999,62 @@ def ideogram46_estimate_seconds(
 
     step_scale = max(1, int(steps or 12)) / 12.0
     ref_scale = 1.0 + 0.44 * max(0, int(refs_count or 0))
+    if ref_sizes:
+        ref_scale = max(ref_scale, _ideogram46_ref_cost_scale(t, a, ref_sizes))
     per_image = base * step_scale * ref_scale
     total = per_image * max(1, int(n or 1)) + (60.0 if magic_prompt else 0.0)
     return round(total, 1)
+
+
+# Per-step cost of a sequence of L tokens, c(L) = L + L^2 / K. Reference pictures join the same sequence
+# at 32 px per token (pins.REF_GRID_PX), so a 12 MP phone photo adds ~11.8k tokens to a 4k-token Standard
+# canvas. Measured 12 Dec 2026 on M4 Max 64 GB, Standard 16:9, 5.2.6 + L357 runner (notes/fw-20261211-1843):
+#   no reference 6.49 s/step; 1 ref 1344x768 8.48 (x1.31, model x1.29);
+#   1 ref 4800x2700 = 12600 tokens 38.9 (x6.0, model x5.9); 2 refs 4800x2700 = 20480 tokens 62.0 (x9.6, model x10.4).
+# K = 25000 also matches the no-reference table above (Ultra 16:9 / Standard 15.4x measured, 15.9x model).
+# Fleet 11-12 Dec 2026 (fw-20261211-1843): the flat +44 % per reference kept such renders on a 600 s
+# deadline they cannot meet on most Macs ("warm worker timed out", also on 5.2.6).
+IDEOGRAM46_TOKEN_COST_K = 25_000.0
+
+
+def _ideogram46_token_cost(tokens: float) -> float:
+    return float(tokens) + float(tokens) ** 2 / IDEOGRAM46_TOKEN_COST_K
+
+
+def _ideogram46_ref_cost_scale(tier: str, aspect: str, ref_sizes: list[tuple[int, int]]) -> float:
+    """How much longer each step gets once the reference tokens join the output tokens (>= 1)."""
+    try:
+        from scripts.ideogram46 import pins as _i46_pins
+        a = aspect if aspect not in ("match", "auto", "") else "1:1"
+        w, h = _i46_pins.resolve_canvas(tier, a)
+        out_tok = (w // _i46_pins.OUTPUT_GRID_PX) * (h // _i46_pins.OUTPUT_GRID_PX)
+        try:
+            snapped = _i46_pins.check_reference_sizes([(int(rw), int(rh)) for rw, rh in ref_sizes])
+        except ValueError:
+            snapped = [_i46_pins.snap_reference_size(int(rw), int(rh)) for rw, rh in ref_sizes]
+        ref_tok = sum((rw // _i46_pins.REF_GRID_PX) * (rh // _i46_pins.REF_GRID_PX) for rw, rh in snapped)
+        ref_tok = min(ref_tok, _i46_pins.MAX_REF_TOKENS)
+        return max(1.0, _ideogram46_token_cost(out_tok + ref_tok) / _ideogram46_token_cost(out_tok))
+    except Exception:
+        return 1.0
+
+
+def ideogram46_ref_sizes(paths) -> list[tuple[int, int]]:
+    """Pixel sizes of reference pictures (header read only); unreadable files are skipped."""
+    sizes: list[tuple[int, int]] = []
+    for p in paths or []:
+        try:
+            from PIL import Image as _PILImage
+            with _PILImage.open(str(p)) as im:
+                sizes.append((int(im.size[0]), int(im.size[1])))
+        except Exception:
+            continue
+    return sizes
+
+
+def ideogram46_stall_seconds(deadline: float) -> float:
+    """How long a render past its estimate may stay silent before it counts as stuck."""
+    return round(max(300.0, float(deadline) / 4.0), 1)
 
 
 def ideogram46_timeout_seconds(
@@ -4009,6 +4066,7 @@ def ideogram46_timeout_seconds(
     steps: int = 12,
     ram_gb: float | None = None,
     magic_prompt: bool = False,
+    ref_sizes: list[tuple[int, int]] | None = None,
 ) -> float:
     """Render timeout scaled to the measured estimate for this size and Mac: >= estimate * 2 + 5 min."""
     est = ideogram46_estimate_seconds(
@@ -4019,6 +4077,7 @@ def ideogram46_timeout_seconds(
         steps=steps,
         ram_gb=ram_gb,
         magic_prompt=magic_prompt,
+        ref_sizes=ref_sizes,
     )
     return round(max(est * 2.0 + 300.0, 600.0), 1)
 
@@ -4057,6 +4116,13 @@ def _ideogram46_plain_error(raw: str, rc: int | None = None) -> str:
         )
     if "reference picture" in low or "reference image" in low or "outside ideogram 4.6 limits" in low:
         return msg
+    if "timed out" in low or "took too long" in low:
+        why = msg.split(":", 1)[1].strip().rstrip(".") if ":" in msg else ""
+        return (
+            "Ideogram 4.6 Dev took too long and was stopped"
+            + (f" ({why})" if why else "")
+            + ". Try Standard size, fewer or smaller reference pictures, or close other apps."
+        )
     if "licence" in low or "license" in low:
         return "Accept the Ideogram 4.6 Dev licence first, then try again."
     if "not installed" in low or "no safetensors" in low or "missing" in low:
@@ -4268,7 +4334,9 @@ def _generate_ideogram46(
             steps=int(config.ideogram46_steps or 12),
             ram_gb=(float(config.ideogram46_ram_gb) if getattr(config, "ideogram46_ram_gb", 0) > 0 else None),
             magic_prompt=run_magic_prompt,
+            ref_sizes=ideogram46_ref_sizes(used_refs),
         )
+    stall_s = ideogram46_stall_seconds(deadline)
 
     def _emit_line(line: str) -> None:
         if "low_memory=" in line:
@@ -4346,6 +4414,8 @@ def _generate_ideogram46(
             _cold_budget = 0.0 if ideogram46_service.WORKER.alive() else 600.0
             info = ideogram46_service.WORKER.request(
                 cmd, req, env, timeout=deadline + _cold_budget,
+                stall_seconds=stall_s,
+                hard_timeout=deadline * 3.0 + _cold_budget,
                 on_log=_emit_line,
                 register=_register_active_proc,
                 unregister=_unregister_active_proc,
@@ -4413,21 +4483,34 @@ def _generate_ideogram46(
             errors="replace", env=env, start_new_session=True,
         )
         _register_active_proc(proc)
-        timed_out = {"v": False}
+        timed_out = {"v": False, "why": ""}
+        _t0 = time.monotonic()
+        _last = {"t": _t0}
+        _wd_stop = threading.Event()
 
-        def _kill():
-            timed_out["v"] = True
-            try:
-                proc.kill()
-            except ProcessLookupError:
-                pass
+        def _watchdog():
+            # Same rule as the warm worker: past the estimate, only a silent or runaway render is stopped.
+            import ideogram46_service as _i46svc
+            while not _wd_stop.wait(1.0):
+                now = time.monotonic()
+                why = _i46svc.deadline_verdict(
+                    now - _t0, now - _last["t"], deadline,
+                    stall_seconds=stall_s, hard_timeout=deadline * 3.0,
+                )
+                if why:
+                    timed_out["v"], timed_out["why"] = True, why
+                    try:
+                        proc.kill()
+                    except ProcessLookupError:
+                        pass
+                    return
 
-        wd = threading.Timer(deadline, _kill)
-        wd.daemon = True
+        wd = threading.Thread(target=_watchdog, daemon=True)
         wd.start()
         try:
             if proc.stdout is not None:
                 for line in proc.stdout:
+                    _last["t"] = time.monotonic()
                     line = line.rstrip()
                     if "[ideogram46] error " in line:
                         last_err_line = line.split("[ideogram46] error ", 1)[1].strip()
@@ -4438,12 +4521,12 @@ def _generate_ideogram46(
             proc.wait()
             raise
         finally:
-            wd.cancel()
+            _wd_stop.set()
             _unregister_active_proc(proc)
             if proc.stdout is not None:
                 proc.stdout.close()
         if timed_out["v"]:
-            raise RuntimeError(f"Ideogram 4.6 Dev exceeded its {deadline:.0f}s deadline and was stopped.")
+            raise RuntimeError(f"Ideogram 4.6 Dev took too long and was stopped: {timed_out['why']}.")
         if rc in (-15, 143, -9, 137, -2, 130):
             raise ImageJobCancelled(f"Ideogram 4.6 Dev cancelled by /stop (rc={rc})")
         if rc != 0:

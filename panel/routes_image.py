@@ -806,6 +806,7 @@ def post_image_ideogram46_magic_prompt(h, path, qs, ctype) -> None:
         wait_limit = max(3600.0, P.agent_image_engine.ideogram46_timeout_seconds(
             tier, aspect=aspect, refs_count=len(refs_resolved),
             ram_gb=float(P.SYSTEM_RAM_GB or 0) or None, magic_prompt=True,
+            ref_sizes=P.agent_image_engine.ideogram46_ref_sizes(refs_resolved),
         ))
         if ev is not None and not ev.wait(timeout=wait_limit):
             h._json({"ok": False, "error": "Magic Prompt timed out waiting for the GPU queue.", "job_id": jid}, 504)
@@ -1178,7 +1179,8 @@ def post_image_agent(h, path, qs, ctype) -> None:
             steps=eff_steps,
             ram_gb=float(P.SYSTEM_RAM_GB or 0) or None,
             magic_prompt=magic_prompt,
-        ) + 300.0
+            ref_sizes=P.agent_image_engine.ideogram46_ref_sizes(refs_resolved_46),
+        ) * 3.0 + 900.0   # the render may run to 3x its estimate deadline while it still makes progress, + cold start
         deadline_46 = P.time.time() + _wait_to_46
         poll_t0 = P.time.time()
         while True:

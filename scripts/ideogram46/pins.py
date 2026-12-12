@@ -272,18 +272,52 @@ def check_image_size(name: str, width: int, height: int) -> None:
         )
 
 
-def snap_reference_size(width: int, height: int) -> tuple[int, int]:
-    scale = min(1.0, math.sqrt(MAX_REF_PIXELS / float(max(1, width * height))))
-    nw = max(REF_GRID_PX, int(width * scale) // REF_GRID_PX * REF_GRID_PX)
-    nh = max(REF_GRID_PX, int(height * scale) // REF_GRID_PX * REF_GRID_PX)
+def _snap_scaled(width: int, height: int, scale: float) -> tuple[int, int]:
+    """Scale (width, height) and snap to the reference grid, never below MIN_IMAGE_SIDE.
+
+    The short side is rounded UP to the grid when flooring would take it under the minimum."""
+    def side(v: float) -> int:
+        return max(REF_GRID_PX, int(v) // REF_GRID_PX * REF_GRID_PX)
+    nw, nh = side(width * scale), side(height * scale)
+    if min(nw, nh) < MIN_IMAGE_SIDE:
+        up = MIN_IMAGE_SIDE / float(max(1, min(width, height) * scale))
+        nw = max(nw, -(-int(math.ceil(width * scale * up)) // REF_GRID_PX) * REF_GRID_PX)
+        nh = max(nh, -(-int(math.ceil(height * scale * up)) // REF_GRID_PX) * REF_GRID_PX)
     return nw, nh
 
 
+def snap_reference_size(width: int, height: int) -> tuple[int, int]:
+    # Fleet 11 Dec 2026 (5.2.4): a 320x213 picture floored to 320x192, under the 256 px minimum, and every
+    # edit of it was refused ("outside Ideogram 4.6 limits"). Small pictures are now enlarged until the
+    # short side reaches MIN_IMAGE_SIDE; large ones are still shrunk to MAX_REF_PIXELS.
+    w, h = max(1, int(width)), max(1, int(height))
+    scale = min(1.0, math.sqrt(MAX_REF_PIXELS / float(w * h)))
+    return _snap_scaled(w, h, scale)
+
+
+def _ref_tokens(sizes: list[tuple[int, int]]) -> int:
+    return sum((w // REF_GRID_PX) * (h // REF_GRID_PX) for w, h in sizes)
+
+
 def check_reference_sizes(sizes: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    # Fleet 11 Dec 2026 (5.2.4): the screen takes up to 4 pictures, but each one was sized on its own
+    # (up to 16 MP) and only then summed, so 2-4 ordinary photos needed 21k-35k tokens against the
+    # 20480 budget and the render was refused. The pictures now share the budget: when the sum is
+    # over, every picture is shrunk by the same factor until it fits.
     snapped = [snap_reference_size(w, h) for w, h in sizes]
+    tokens = _ref_tokens(snapped)
+    if tokens > MAX_REF_TOKENS:
+        base = [(max(1, int(w)), max(1, int(h))) for w, h in sizes]
+        own = [min(1.0, math.sqrt(MAX_REF_PIXELS / float(w * h))) for w, h in base]
+        f = math.sqrt(MAX_REF_TOKENS / float(tokens))
+        for _ in range(64):
+            snapped = [_snap_scaled(w, h, s * f) for (w, h), s in zip(base, own)]
+            tokens = _ref_tokens(snapped)
+            if tokens <= MAX_REF_TOKENS:
+                break
+            f *= 0.97
     for i, ((ow, oh), (sw, sh)) in enumerate(zip(sizes, snapped)):
         check_image_size(f"reference image {i + 1} ({ow}x{oh})", sw, sh)
-    tokens = sum((w // REF_GRID_PX) * (h // REF_GRID_PX) for w, h in snapped)
     if tokens > MAX_REF_TOKENS:
         raise ValueError(
             f"{len(sizes)} reference image(s) need {tokens} tokens, exceeding limit {MAX_REF_TOKENS}."
@@ -310,6 +344,10 @@ def resolve_canvas(
     if t not in CANVAS_TIERS:
         raise ValueError(f"Unknown tier {tier!r} (expected one of {list(CANVAS_TIERS)}).")
     a = (aspect or "1:1").strip()
+    # Fleet 11 Dec 2026: "match" (the shape of picture 1) reached here on a job with no usable picture
+    # and was refused as "Unknown aspect ratio 'match'". With nothing to match, use a square.
+    if a.lower() in ("match", "auto"):
+        a = "1:1"
     if a in CANVAS_TIERS[t]:
         return CANVAS_TIERS[t][a]
     # Parse custom W:H aspect ratios onto the tier's target pixel area

@@ -1841,6 +1841,10 @@ class Ideogram46Engine:
         vae: Flux2Autoencoder | None = None
         try:
             for im, (sw, sh) in zip(ref_images, snapped):
+                # check_reference_sizes may shrink every picture together to fit the shared token budget;
+                # encode_image and the cache key size each picture on its own, so hand them the shared size.
+                if pins.snap_reference_size(*im.size) != (sw, sh):
+                    im = im.convert("RGB").resize((sw, sh), Image.Resampling.BICUBIC)
                 use_tile = self._should_tile_vae(sw, sh)
                 key = self._ref_cache_key(im, use_tile) if self.ref_cache_enabled else ""
                 hit = None
