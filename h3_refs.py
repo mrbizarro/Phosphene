@@ -61,10 +61,9 @@ SOURCE_DIRNAME = "h3-ref2va-source"
 DISK_NEED_GB = 66.0
 # The adapter alone (the model already built): the download plus its re-laid copy, with room.
 ADAPTER_ONLY_NEED_GB = 2.8
-# Memory floor until a smaller Mac is measured: the reference pack is the 8-bit model (about 20 GB of
-# weights) and a 5 s Standard clip peaked at 27 GB on a 64 GB Mac (17 Nov 2026). The add-on may name
-# its own floor (`min_ram_gb`) once a 16/24 GB proof exists; the Studio never goes below what it names.
-MIN_RAM_GB = 32.0
+# The smaller simulated Mac paged out reserved memory on the repeat run.
+# Keep one minimum for every picture count and for saved voices.
+MIN_RAM_GB = 32
 # What the add-on is expected to name, for the explanation shown BEFORE the download starts.
 DOWNLOAD_GB_DEFAULT = 42.8
 KEEP_GB_DEFAULT = 22.5
@@ -104,9 +103,37 @@ def _url(part: dict) -> str:
 
 def min_ram_gb(spec) -> float:
     try:
-        return max(16.0, float((spec or {}).get("min_ram_gb") or MIN_RAM_GB))
+        return max(MIN_RAM_GB, float((spec or {}).get("min_ram_gb") or 0))
     except (TypeError, ValueError):
         return MIN_RAM_GB
+
+
+def ram_fits(ram_gb, floor) -> bool:
+    return ram_gb is None or float(ram_gb) + 0.5 >= floor
+
+
+def selection_refusal(spec, params, ram_gb) -> dict | None:
+    floor = min_ram_gb(spec)
+    if not ram_fits(ram_gb, floor):
+        message = (f"{NAME} needs a Mac with {floor:g} GB of memory or more; this Mac has {ram_gb:.0f} GB. "
+                   "Switch References off to render with Face to keep.")
+        return {"code": "h3_refs_ram", "reason": "ram", "min_ram_gb": floor, "ram_gb": ram_gb, "error": message}
+    if params is None:  # Setup and readiness have no picture selection yet.
+        return None
+    slots = [str(params.get(key) or "").strip() for key in ("h3_reference", "h3_reference2", "h3_reference3")]
+    pictures = sum(bool(path) for path in slots)
+    if not pictures:
+        return {"code": "h3_refs_pictures", "error": f"{NAME} needs at least one picture."}
+    if not slots[0]:
+        return {"code": "h3_refs_pictures",
+                "error": "Picture 1 is empty. Put your first picture in Picture 1 before generating."}
+    if slots[2] and not slots[1]:
+        return {"code": "h3_refs_pictures", "reason": "gap",
+                "error": "Move Picture 3 to Picture 2 and update the prompt."}
+    voice = params.get("voice_route") == "h3_reference"
+    if pictures + int(voice) > int((spec or {}).get("max_pictures") or MAX_PICTURES):
+        return {"code": "h3_refs_pictures", "error": "Too many reference pictures. Remove one picture."}
+    return None
 
 
 def plan(models_root, spec, free_gb=None, ram_gb=None) -> dict:
@@ -134,13 +161,16 @@ def plan(models_root, spec, free_gb=None, ram_gb=None) -> dict:
     need_gb = ((1.0 if adapter_have else ADAPTER_ONLY_NEED_GB) if built
                else max(1.0, DISK_NEED_GB - have_gb))
     floor = min_ram_gb(spec)
+    fits = ram_fits(ram_gb, floor)
     return {
         "download_gb": round(download_gb, 1), "keep_gb": round(keep_gb, 1),
         "disk_need_gb": round(need_gb), "have_gb": round(have_gb, 1),
         "free_gb": None if free_gb is None else round(float(free_gb)),
         "disk_ok": free_gb is None or float(free_gb) >= need_gb,
         "min_ram_gb": int(floor), "ram_gb": None if ram_gb is None else round(float(ram_gb)),
-        "ram_ok": ram_gb is None or float(ram_gb) + 0.5 >= floor,
+        "ram_ok": fits,
+        "multi_picture_min_ram_gb": int(floor), "multi_picture_ram_ok": fits,
+        "voice_min_ram_gb": int(floor), "voice_ram_ok": fits,
     }
 
 
@@ -541,7 +571,10 @@ def build(models_root: Path, spec: dict, h3_root: Path, python: Path, push=print
             _set(step="build")
         push("[h3-refs] building the 8-bit model on this Mac (about 5-10 minutes)")
         shutil.rmtree(tmp, ignore_errors=True)
-        r = run([str(python), str(Path(h3_root) / "scripts" / "quantize_stream.py"),
+        # Validate one shard at a time after the converter releases its source and probe.
+        validator = Path(__file__).parent / "scripts" / "h3_refs_validate.py"
+        converter = Path(h3_root) / "scripts" / "quantize_stream.py"
+        r = run([str(python), str(validator), str(converter),
                  "--src", str(src), "--out", str(tmp)], cwd=str(h3_root),
                 pidfile=models_root / BUILD_PIDFILE)
         if getattr(r, "returncode", 1) != 0:

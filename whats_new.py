@@ -471,7 +471,17 @@ def card(root: Path, state_dir: Path, version: str, pro_active: bool, force: boo
     pro = _merge(picked, "pro", extra, pro_active)
     # A tease alone never opens the window: it rides along with a release that has something to say.
     has_nip_trigger = bool(free or pro or any(_perk_lines(e, perks_path, lang, mac_app=is_mac) for _, e in picked))
-    nip = now_in_pro(picked, pro, pro_active, perks_path, lang, mac_app=is_mac) if has_nip_trigger else None
+    # Owner, 12 Dec 2026: a small release keeps the last big release's Pro news and its buy buttons in the window
+    # ("the big release stays on until we have a new big release, and the small stuff keeps changing"). When the
+    # versions shown name no Pro perk, the Pro box carries the newest earlier release that did. Pro users get the
+    # same block (CONVERSION_RULES.md: both windows lead with it; theirs carries the small "What's in Pro" link).
+    nip_picked = picked
+    if has_nip_trigger and not pro and not any(_perk_lines(e, perks_path, lang, mac_app=is_mac) for _, e in picked):
+        for v, e in sorted(pub.items(), key=lambda kv: vkey(kv[0]), reverse=True):
+            if vkey(v) <= cur and _perk_lines(e, perks_path, lang, mac_app=is_mac):
+                nip_picked = picked + [(v, {"pro_perks": e.get("pro_perks")})]
+                break
+    nip = now_in_pro(nip_picked, pro, pro_active, perks_path, lang, mac_app=is_mac) if has_nip_trigger else None
     seen_now = bool(last) and vkey(last) >= cur
     newest = sorted(picked, key=lambda e: vkey(e[0]), reverse=True)
     hero = next((h for h in (_hero(e.get("hero")) for _, e in newest) if h), None)

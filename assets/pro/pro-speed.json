@@ -38,12 +38,12 @@
    "applies_when": ""
   },
   "h3-fast-draft": {
-   "min_ram_gb": 36,
+   "min_ram_gb": 18,
    "mac_app_only": false,
    "applies_when": ""
   },
   "h3-quick-draft": {
-   "min_ram_gb": 36,
+   "min_ram_gb": 18,
    "mac_app_only": false,
    "applies_when": ""
   },

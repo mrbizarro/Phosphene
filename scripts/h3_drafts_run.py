@@ -13,11 +13,11 @@ References and Restyle wrappers). The add-on's loader and decoder live beside th
 
 Refused here, before any model loads: References pictures, the tiny draft decoder and the live
 preview (the add-on comes out posterised through the tiny decoder), extend/video-to-audio,
-Clean up sound, other samplers, and the low-memory streamed model (the add-on
-replaces whole layers of the last blocks, which a streamed block would overwrite).
+Clean up sound and other samplers. Studio selects streamed drafts with --stream-dit.
 """
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import os
 import sys
@@ -55,13 +55,18 @@ def pop_flag(argv: list[str], flag: str) -> str | None:
     return val
 
 
-def refusal(argv: list[str]) -> str | None:
+def refusal(argv: list[str], *, allow_stream: bool = False) -> str | None:
     """The first reason these runner arguments cannot run as a draft, or None. Pure, testable."""
+    # Preserve resident argument handling, including --low-memory=value.
+    argv = [part for arg in argv for part in
+            (arg.split("=", 1) if (allow_stream and arg.startswith("--")) or
+             arg.startswith("--low-memory=") else [arg])]
     for flag, why in REFUSED:
+        if allow_stream and flag in ("--stream-dit", "--low-memory"):
+            continue
         if flag in argv:
             if flag in ("--live-preview", "--low-memory"):
-                i = argv.index(flag)
-                if i + 1 < len(argv) and argv[i + 1] == "off":
+                if all(argv[i + 1:i + 2] == ["off"] for i, arg in enumerate(argv) if arg == flag):
                     continue
             return f"{flag}: {why}"
     if "--sampler" in argv:
@@ -69,6 +74,77 @@ def refusal(argv: list[str]) -> str | None:
         if i + 1 < len(argv) and argv[i + 1] != "euler":
             return "--sampler: the drafts run their own sampler"
     return None
+
+
+def stream_argv(argv, adapter, full_weight_blocks):
+    """Enable streaming only for an explicit runner request from Studio or the test override."""
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("--stream-dit", action="store_true")
+    parser.add_argument("--low-memory", choices=("off", "on", "auto"), default="off")
+    parser.add_argument("--dit-resident")
+    opts, rest = parser.parse_known_args(argv)
+    if not opts.stream_dit and opts.low_memory == "off":
+        return argv, False
+    if opts.dit_resident not in (None, "none"):
+        parser.error("the draft add-on determines --dit-resident")
+    if "--stream-vae-decoder" in rest:
+        parser.error("the drafts use their own decoder")
+    blocks = sorted(full_weight_blocks(adapter))
+    policy = ",".join(f"blocks:{block}" for block in blocks) or "none"
+    # Force the low-memory plan even when auto on a roomy host would choose resident.
+    return rest + ["--low-memory", "on", "--stream-dit", "--stream-text-encoder",
+                   "--dit-resident", policy], True
+
+
+# Five-second Q8 I2V process peaks, rounded up, from the 12 Dec 2026 RAM rig
+# (simulated 16 and 24 GB Macs, streamed: Fast 7.96 GiB, Ultra-fast 7.58 GiB).
+FAST_PROCESS_GIB = 8.0
+ULTRA_PROCESS_GIB = 7.6
+DRAFT_MARGIN_GIB = 1.0
+DRAFT_BLOCKS_GIB = 2.2
+# Fast decode phase in the accompanying ramc-fast-24gb/metrics.json.
+DRAFT_DECODE_GIB = 4.98
+RIG_FRAMES = 124
+
+
+def recorded_peak_gib(width, height):
+    return ULTRA_PROCESS_GIB if sorted((width, height)) == [288, 512] else FAST_PROCESS_GIB
+
+
+def install_stream_plan(memory_plan):
+    estimate_base = memory_plan.estimate
+
+    def estimate(sizes, rows, width, height, *, lowmem, frames=None, **kwargs):
+        passes = estimate_base(sizes, rows, width, height, lowmem=lowmem, frames=frames, **kwargs)
+        if lowmem:
+            # The planner passes window frames × window count, including frames held
+            # for stitching. Scale the measured base linearly above 124 frames and
+            # retain the entire five-second floor for shorter requests.
+            scale = max(1.0, (frames or RIG_FRAMES) / RIG_FRAMES)
+            process_peak = recorded_peak_gib(width, height)
+            passes["denoise"] = round(passes["denoise"] + DRAFT_BLOCKS_GIB, 2)
+            passes["decode"] = DRAFT_DECODE_GIB * scale
+            # Keep the process measurement distinct from the MLX phase estimates.
+            passes["making the clip"] = process_peak * scale + DRAFT_MARGIN_GIB
+        return passes
+
+    # Install before choose()/admit() so --admission-only and render price the same passes.
+    memory_plan.estimate = estimate
+
+    # The stock planner can select a streamed full VAE. Its loader bypasses the
+    # draft decoder hook. Keep admission and cache settings, route decode through
+    # the wrapper. The DiT stream flag selects encoder-only loading for keyframes.
+    original = memory_plan.plan_for_request
+
+    def plan_for_request(args, *a, **kw):
+        plan = original(args, *a, **kw)
+        args.stream_vae_decoder = False
+        plan["stream_vae_decoder"] = False
+        plan["draft_decoder"] = True
+        plan["draft_resident_blocks_gib"] = DRAFT_BLOCKS_GIB
+        return plan
+
+    memory_plan.plan_for_request = plan_for_request
 
 
 def _load(name: str, path: str):
@@ -89,6 +165,7 @@ def install(
     *,
     max_raw_t: float | None = None,
     final_scale: float = 0.6,
+    streaming: bool = False,
 ) -> dict:
     """Patch the loaded runner module `g` for one draft render. Returns the shared state (tests)."""
     import mlx.core as mx
@@ -144,9 +221,15 @@ def install(
         # Encodes (the first frame) run before the denoise and keep the real video VAE; once the
         # denoise has left its features, the decode loads the add-on's own pixel decoder instead.
         if state["features"] is None:
+            if streaming:
+                raise RuntimeError("missing final draft features for the pixel decoder")
             return orig_load_vae(path)
         print("[h3-drafts] decoding with the draft's own pixel decoder", flush=True)
-        return dwd.CleanSolH3DWDDecoder(adapter, dtype=mx.bfloat16)
+        model = dwd.CleanSolH3DWDDecoder(adapter, dtype=mx.bfloat16)
+        if streaming:
+            # The runner checks this on decode errors. DWD has no VAE tile retry.
+            model.decode_batch = 1
+        return model
 
     def decode_video(model, rows, frames, latent_frames, latent_h, latent_w, patch):
         if not isinstance(model, dwd.CleanSolH3DWDDecoder):
@@ -188,7 +271,9 @@ def main() -> int:
         raise SystemExit(f"[h3-drafts] the draft add-on file is missing: {adapter}")
     if not table or not os.path.isfile(table):
         raise SystemExit(f"[h3-drafts] the draft time curve file is missing: {table}")
-    why = refusal(argv)
+    override = os.environ.get("H3_DRAFTS_STREAM")
+    allow_stream = override == "1" or (override != "0" and "--stream-dit" in argv)
+    why = refusal(argv, allow_stream=allow_stream)
     if why:
         raise SystemExit(f"[h3-drafts] cannot run as a draft: {why}")
     # The runner counts sigma points: K forwards = K + 1 points. Whatever the caller passed, the
@@ -206,7 +291,15 @@ def main() -> int:
     dwd = _load("h3_drafts_dwd", os.path.join(LIB, "dwd_head.py"))
     import generate_staged as g
 
-    install(g, adapter, table, steps, pih3, dwd, max_raw_t=max_raw_t, final_scale=final_scale)
+    streaming = False
+    if allow_stream:
+        argv, streaming = stream_argv(argv, adapter, pih3.pih3_full_weight_blocks)
+    if streaming:
+        from minimax_h3_mlx import memory_plan
+
+        install_stream_plan(memory_plan)
+    install(g, adapter, table, steps, pih3, dwd, max_raw_t=max_raw_t, final_scale=final_scale,
+            streaming=streaming)
     print("[h3-drafts] starting draft render", flush=True)
     sys.argv = [os.path.join(engine, "scripts", "generate_staged.py")] + argv
     return int(g.main() or 0)

@@ -124,15 +124,23 @@ function h3ResolveTierKey(key) {
   if (!k) return '';
   return ((H3.aliases || {})[k]) || k;
 }
+function h3CellForMode(cell) {
+  const mode = typeof currentMode === 'undefined' ? 't2v' : currentMode;
+  if (cell && cell.draft_modes && !cell.draft_modes.includes(mode)) {
+    return { ...cell, available: false, needs_install: false,
+      unavailable_code: 'ram', unavailable_gb: cell.draft_mode_gb, unavailable_reason: cell.draft_mode_reason };
+  }
+  return cell;
+}
 function h3TierByKey(key) {
   const k = h3ResolveTierKey(key);
-  return (H3.tiers || []).find(t => t.key === k) || (H3.tiers || [])[0] || null;
+  return h3CellForMode((H3.tiers || []).find(t => t.key === k) || (H3.tiers || [])[0] || null);
 }
 // The cell at (quality, length), or null. This is what both strips read: a chip
 // prints the eta of the cell it WOULD select, which is how the estimate stays
 // live as either axis moves.
 function h3CellFor(quality, length) {
-  return (H3.tiers || []).find(t => t.quality === quality && t.length === length) || null;
+  return h3CellForMode((H3.tiers || []).find(t => t.quality === quality && t.length === length) || null);
 }
 // Fast draft and Ultra-fast draft moved to Free in 5.1; never Pro-locked.
 function h3CellProLocked(cell) {
@@ -2511,6 +2519,10 @@ const TIER_ENGINES = {
     // (ltx_tiers_payload -> compute_upscale_plan); equals item.canvas
     // whenever nothing is exported, so this is a no-op everywhere else.
     qualitySpec: (item, cell) => {
+      if (cell?.picker_size) {
+        const render = `${cell.width}×${cell.height}`;
+        return `${cell.delivered_differs ? render + ' → ' + cell.delivered_spec : render} · ${cell.frames}f`;
+      }
       const canvas = (item.delivered_canvas && item.delivered_canvas !== item.canvas)
         ? `${item.canvas} → ${item.delivered_canvas}` : item.canvas;
       return `${canvas} · ${cell ? cell.frames : '—'}f`;
@@ -2839,6 +2851,16 @@ function renderH3Axes() {
 function ltxCellFor(quality, length) {
   let cell = ((BOOT.ltx || {}).tiers || [])
     .find(t => t.quality === quality && t.length === length) || null;
+  const sizes = BOOT.ltx?.picker_sizes?.[`${quality}_${length}`];
+  let size;
+  if (sizes && ['t2v', 'i2v', 'i2v_clean_audio'].includes(document.getElementById('mode')?.value)) {
+    const w = document.getElementById('width');
+    const explicit = sizes.explicit;
+    size = explicit && !w.dataset.ltxPickerSize
+        && explicit.requested === w.value + 'x' + document.getElementById('height').value
+      ? explicit : sizes[document.getElementById('aspect')?.value || 'landscape'];
+  }
+  if (cell && size) return { ...cell, ...size, picker_size: true };
   if (quality === '1080p') {
     const st1080 = globalThis.proSpeedStatus;
     const frameSt = (cell && cell.frames && typeof proSpeed1080FrameStatus === 'function')
@@ -2882,6 +2904,7 @@ function ltxCellFor(quality, length) {
     pack: q.pack, pipeline: q.pipeline,
     eta: 'custom', eta_measured: false, available: true, note: '',
     blurb: q.blurb || '',
+    ...(size ? { ...size, picker_size: true } : {}),
   };
 }
 function ltxCurrentQuality() {
@@ -3137,6 +3160,16 @@ function _h3FallbackCell(cell) {
 // greys with its own coded reason (ram_15s).
 function cellUnavailableReason(cell) {
   if (!cell) return '';
+  if (cell.pro_draft && cell.unavailable_code === 'ram' && cell.unavailable_gb) {
+    if (cell.quality === 'ultra_draft') {
+      return T('engines.h3_ultra_draft_needs_memory',
+        'Ultra-fast draft needs a Mac with {gb} GB of memory or more. Draft works on this Mac.',
+        {gb: cell.unavailable_gb});
+    }
+    return T('engines.h3_fast_draft_needs_memory',
+      'Fast draft needs a Mac with {gb} GB of memory or more. Draft works on this Mac.',
+      {gb: cell.unavailable_gb});
+  }
   if (cell.unavailable_code === 'ram_long') {
     const gb = Math.round(Number(cell.unavailable_gb) || 0) || 16;
     return T('engines.h3_long_needs_more_memory',
@@ -3767,7 +3800,7 @@ function _ltxProRecipeEligible(cell, opts) {
     if (cell && cell.quality === '1080p' && longMode && longMode !== 'native') return false;
     if (cell && cell.quality === 'standard' && st.standard_720) {
       let _cw = Number(cell.width || 0), _ch = Number(cell.height || 0);
-      if (opts.aspect && typeof _aspectDims === 'function') {
+      if (!cell.picker_size && opts.aspect && typeof _aspectDims === 'function') {
         const d = _aspectDims(opts.aspect, 'standard');
         if (d && d.w && d.h) { _cw = Number(d.w); _ch = Number(d.h); }
       }

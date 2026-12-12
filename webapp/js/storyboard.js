@@ -1768,7 +1768,7 @@ function sbShotCard(s, r, errs) {
     </div>` : '';
 
   const failBlock = (s.status === 'failed') ? (() => {
-    const fe = friendlyJobError(s.error || '', s.engine);
+    const fe = friendlyJobError(s.error || '', s.engine, s.h3_refs_refusal);
     return `<div class="sb-shot-err"><div class="sb-err-row"><span class="sb-err-dot"></span>
       <span><b>Shot ${n} failed.</b> ${escapeHtml(fe.friendly)} — ${escapeHtml(fe.hint)}</span>
       <button type="button" class="sb-err-fix" data-act="retry">${T('storyboard.retry_this_shot', 'Retry this shot')}</button>

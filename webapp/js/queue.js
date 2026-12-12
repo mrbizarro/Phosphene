@@ -297,6 +297,9 @@ function _ltxFinishRecipeOpts(cell, source) {
   }
   if (r.aspect) opts.aspect = String(r.aspect);
   if (r.schedule_preset != null) opts.schedulePreset = String(r.schedule_preset);
+  if (r.pro_speedup_choice != null) opts.proSpeedupChoice = r.pro_speedup_choice;
+  if (r.has_character != null) opts.hasCharacter = r.has_character;
+  if (r.hdr != null) opts.hasHdr = r.hdr;
   return Object.keys(opts).length ? opts : undefined;
 }
 
@@ -529,9 +532,11 @@ async function h3FinishActive() {
 // above) — Extend and Keyframe don't carry a "same length, higher quality"
 // concept the way a fixed-duration T2V/I2V render does.
 
-function ltxTierByKeyExact(key) {
+function ltxTierByKeyExact(key, recipe) {
   if (!key) return null;
-  return ((BOOT.ltx || {}).tiers || []).find(t => t.key === key) || null;
+  const cell = ((BOOT.ltx || {}).tiers || []).find(t => t.key === key) || null;
+  const size = recipe?.sizes?.[key];
+  return cell && size ? { ...cell, ...size, picker_size: true } : cell;
 }
 
 // The length KEY for a raw frame count — the mirror of ltxCurrentLength()'s
@@ -548,18 +553,19 @@ function _ltxLengthKeyForFrames(frames) {
 
 // The cells a clip can be finished at: same length, every quality above the
 // one it was rendered at, offered and available on this install.
-function ltxFinishTargets(srcCell) {
+function ltxFinishTargets(srcCell, recipe) {
   if (!srcCell) return [];
   const order = ((BOOT.ltx || {}).qualities || []).map(q => q.key);
   const from = order.indexOf(srcCell.quality);
   if (from < 0) return [];
   return order.slice(from + 1)
-    .map(q => ltxCellFor(q, srcCell.length))
+    .map(q => recipe?.sizes?.[q + '_' + srcCell.length]
+      ? ltxTierByKeyExact(q + '_' + srcCell.length, recipe) : ltxCellFor(q, srcCell.length))
     .filter(c => c && c.available !== false);
 }
 
-function ltxFinishTierKey(srcCell) {
-  const targets = ltxFinishTargets(srcCell);
+function ltxFinishTierKey(srcCell, recipe) {
+  const targets = ltxFinishTargets(srcCell, recipe);
   if (!targets.length) return null;
   let saved = null;
   try { saved = localStorage.getItem('phos_ltx_finish_quality'); } catch (e) {}
@@ -578,11 +584,11 @@ function ltxFinishSetTier(key) {
 // render's sidecar params and the tier to finish at, the exact #genForm
 // field→value map that reproduces the clip at the new quality, or null when
 // the sidecar isn't a finishable LTX t2v/i2v draft.
-function ltxFinishFieldsFromSidecar(p, tierKey) {
+function ltxFinishFieldsFromSidecar(p, tierKey, recipe) {
   if (!p || typeof p !== 'object') return null;
   if (p.engine && p.engine !== 'ltx') return null;
   if (!tierKey) return null;
-  const target = ltxTierByKeyExact(tierKey);
+  const target = ltxTierByKeyExact(tierKey, recipe);
   if (!target) return null;
   // Codex UI-2: only a plain t2v/i2v draft has a "same shot, more detail"
   // re-render. Every other mode (keyframe, extend, a2v, i2v_clean_audio,
@@ -595,7 +601,7 @@ function ltxFinishFieldsFromSidecar(p, tierKey) {
   // whatever the FORM's aspect was (a landscape clip finished as portrait when
   // the form was left on Portrait). Read it off the clip's own canvas.
   const sw = Number(p.width) || 0, sh = Number(p.height) || 0;
-  const aspect = !(sw > 0 && sh > 0) ? ''
+  const aspect = !(sw > 0 && sh > 0) ? (target.picker_size ? 'landscape' : '')
     : (sw === sh) ? 'square'
     : (sh > sw) ? ((Math.abs(sw / sh - 0.8) < 0.02) ? 'portrait_4_5' : 'vertical')
     : 'landscape';
@@ -657,8 +663,8 @@ function _syncLtxFinishAffordance(o) {
   const lengthKey = o ? _ltxLengthKeyForFrames(o.frames) : null;
   const srcTier = (o && o.engine === 'ltx' && lengthKey && _ltxFinishableMode(o.mode))
     ? ltxCellFor(o.quality, lengthKey) : null;
-  const targetKey = srcTier ? ltxFinishTierKey(srcTier) : null;
-  const target = targetKey ? ltxTierByKeyExact(targetKey) : null;
+  const targetKey = srcTier ? ltxFinishTierKey(srcTier, o.finish_recipe) : null;
+  const target = targetKey ? ltxTierByKeyExact(targetKey, o.finish_recipe) : null;
   if (!srcTier || !target) return false;
   wrap.style.display = '';
   const name = String(target.label).replace(/\s*·\s*/g, ' ').trim();
@@ -674,7 +680,7 @@ function _syncLtxFinishAffordance(o) {
     btn.onclick = ltxFinishActive;
   }
   if (sel) {
-    const opts = ltxFinishTargets(srcTier)
+    const opts = ltxFinishTargets(srcTier, o.finish_recipe)
       .map(t => `<option value="${escapeHtml(t.key)}"${t.key === target.key ? ' selected' : ''}>`
               + `${escapeHtml(t.label)} · ${escapeHtml(_ltxEta(t))}</option>`)
       .join('');
@@ -722,8 +728,8 @@ async function ltxFinishActive() {
   const srcTier = (o && o.engine === 'ltx' && lengthKey && _ltxFinishableMode(o.mode))
     ? ltxCellFor(o.quality, lengthKey) : null;
   if (!srcTier) return;                     // button shouldn't be visible
-  const targetKey = ltxFinishTierKey(srcTier);
-  const target = targetKey ? ltxTierByKeyExact(targetKey) : null;
+  const targetKey = ltxFinishTierKey(srcTier, o.finish_recipe);
+  const target = targetKey ? ltxTierByKeyExact(targetKey, o.finish_recipe) : null;
   if (!target) return;
 
   let p = null;
@@ -738,7 +744,8 @@ async function ltxFinishActive() {
     }
     return;
   }
-  const fields = ltxFinishFieldsFromSidecar(p, target.key);
+  if (o.path && activePath !== o.path) return;
+  const fields = ltxFinishFieldsFromSidecar(p, target.key, o.finish_recipe);
   if (!fields) {
     if (typeof phosToast === 'function') {
       phosToast('Finish: this clip\'s sidecar is missing what the re-render needs.',
@@ -777,6 +784,19 @@ async function ltxFinishActive() {
     if (typeof _setCropFocus === 'function') _setCropFocus('image', fields.image_crop_focus);
   }
   // Adapters before the shape, same ordering h3FinishActive uses.
+  if (target.picker_size) {
+    // A previous selection in Manual must not leak into Finish. Restore the
+    // source's cast and voice before rebuilding its quality preset.
+    const cast = p.character_ids || (p.character_id ? [p.character_id] : []);
+    if (typeof applyCharacterSelections === 'function') applyCharacterSelections(cast);
+    const voice = document.getElementById('renderVoice');
+    if (voice) voice.value = p.voice_id || (p.voice_phrases?.length ? 'inherit' : 'default');
+    const method = document.getElementById('renderVoiceMethod');
+    if (method) method.value = p.voice_method || 'voice_pass';
+    const noVoice = document.getElementById('noVoice');
+    if (noVoice) noVoice.checked = !!p.no_voice;
+    if (p.voice_id && p.voice_adapter) fields.loras = fields.loras.filter(l => l.path !== p.voice_adapter);
+  }
   _restoreLoraPicker(fields.loras);
   const accelEl = document.getElementById('accel');
   if (accelEl) accelEl.value = fields.accel;
@@ -794,6 +814,16 @@ async function ltxFinishActive() {
   // (a 720p-exported draft finished with export off). Method rides along.
   if (fields.upscale && typeof setUpscale === 'function') setUpscale(fields.upscale);
   if (fields.upscale_method && typeof setUpscaleMethod === 'function') setUpscaleMethod(fields.upscale_method);
+  if (target.picker_size) {
+    setSchedPreset(p.schedule_preset || '');
+    setI2vRefMode(p.i2v_reference_mode || 'anchor');
+    setTemporalMode(p.long_mode === 'windows' ? 'windows' : p.temporal_mode || 'native');
+    document.getElementById('hdr').value = p.hdr ? 'on' : 'off';
+    document.getElementById('crisperToggle').checked = !!p.crisper_detail;
+    document.getElementById('pro_speedup_choice').value = p.pro_speedup_choice || 'on';
+    document.getElementById('pro_fast_draft').value = p.pro_fast_draft || 'off';
+    refreshLtxPickerSizes({force: true, finishTarget: target});
+  }
   document.getElementById('seed').value = fields.seed;
   if (typeof _syncSeedLockChip === 'function') { try { _syncSeedLockChip(); } catch (e) {} }
   if (typeof updateCustomizeSummary === 'function') { try { updateCustomizeSummary(); } catch (e) {} }
@@ -809,7 +839,9 @@ async function ltxFinishActive() {
     return;
   }
   if (typeof phosToast === 'function') {
-    const _ltxFinEta = (typeof _ltxFinishTargetEta === 'function') ? _ltxFinishTargetEta(target, fields) : ((typeof ltxCellEta === 'function' && ltxCellEta(target)) || target.pro_eta || target.eta);
+    const _ltxFinEta = (typeof _ltxFinishTargetEta === 'function')
+      ? _ltxFinishTargetEta(target, target.picker_size ? o : fields)
+      : ((typeof ltxCellEta === 'function' && ltxCellEta(target)) || target.pro_eta || target.eta);
     phosToast(`Finishing at ${target.label} · ${_ltxFinEta} · seed ${fields.seed}`,
               { kind: 'success' });
   }
@@ -1004,6 +1036,7 @@ function setEngine(engine, opts) {
                 h: (_asp === 'vertical' ? _preset.w : _preset.h) };
           _wEl.value = String(_dims.w);
           _hEl.value = String(_dims.h);
+          if (typeof rememberLtxPickerSize === 'function') rememberLtxPickerSize();
         }
       }
     }
@@ -1901,6 +1934,12 @@ function _aspectDims(aspectKey, qualityKey) {
     const p1080 = QUALITY_PRESETS['1080p'] || QUALITY_PRESETS['standard'];
     return aspectKey === 'vertical' ? { w: p1080.h, h: p1080.w } : { w: p1080.w, h: p1080.h };
   }
+  if (typeof BOOT !== 'undefined' && BOOT.ltx?.picker_sizes && typeof ltxCurrentLength === 'function'
+      && ['t2v', 'i2v', 'i2v_clean_audio'].includes(document.getElementById('mode')?.value)) {
+    const size = BOOT.ltx.picker_sizes[`${qualityKey}_${ltxCurrentLength()}`]?.[aspectKey]
+      || BOOT.ltx.picker_safe?.[`${qualityKey}_5s`]?.[aspectKey];
+    if (size) return { w: size.width, h: size.height };
+  }
   const fixed = ASPECTS[aspectKey];
   if (fixed && (aspectKey === 'square' || aspectKey === 'portrait_4_5')) {
     return { w: fixed.w, h: fixed.h };
@@ -1997,6 +2036,7 @@ function applyAspect(key) {
   const dims = _aspectDims(key, q);
   document.getElementById('width').value  = dims.w;
   document.getElementById('height').value = dims.h;
+  if (typeof rememberLtxPickerSize === 'function' && rememberLtxPickerSize()) renderTierAxes('ltx');
   updateCustomizeSummary();
   updateDerived();
 }
@@ -2158,7 +2198,98 @@ function updateDerivedForClampedMode(mode) {
   const qualityMeta = document.getElementById('qualityMeta');
   if (qualityMeta && card) qualityMeta.textContent = `${card.width}×${card.height}`;
 }
+// Old drafts and clips have no preset marker. Only recognise the two full
+// source canvases, never a smaller saved size that happens to match a clamp.
+function rememberLtxPickerSize(restored) {
+  if (typeof BOOT === 'undefined' || !BOOT.ltx?.picker_sizes) return;
+  const w = document.getElementById('width'), h = document.getElementById('height');
+  delete w.dataset.ltxPickerSize;
+  const qualities = ['balanced', 'standard'];
+  if (!qualities.includes(ltxCurrentQuality())) return;
+  if (restored && !restored.pickerPreset) {
+    const vertical = document.getElementById('aspect').value === 'vertical';
+    const full = BOOT.ltx.qualities.some(q => qualities.includes(q.key)
+      && q.native_width === Number(vertical ? h.value : w.value)
+      && q.native_height === Number(vertical ? w.value : h.value));
+    if (!full || restored.engine === 'h3') return;
+  }
+  w.dataset.ltxPickerSize = w.value + 'x' + h.value;
+  return true;
+}
+
+let ltxPickerQuery;
+let ltxPickerTimer;
+function refreshLtxPickerSizes(opts) {
+  opts = opts || {};
+  if (typeof BOOT === 'undefined' || !BOOT.ltx?.picker_sizes) return;
+  if (currentEngine() !== 'ltx' || !['t2v', 'i2v', 'i2v_clean_audio'].includes(document.getElementById('mode')?.value)) {
+    clearTimeout(ltxPickerTimer);
+    ltxPickerQuery = undefined;
+    return;
+  }
+  const form = new FormData(document.getElementById('genForm'));
+  const query = new URLSearchParams();
+  for (const key of ['mode', 'quality', 'frames', 'prompt', 'prompt_plain', 'dialogue_lang',
+    'character_id', 'character_ids', 'voice_character_id', 'voice_id', 'voice_method',
+    'speaker_voices', 'no_voice', 'hdr', 'crisper_detail', 'pro_speedup_choice', 'pro_fast_draft',
+    'schedule_preset', 'temporal_mode', 'accel', 'i2v_reference_mode', 'upscale', 'upscale_method']) {
+    if (form.get(key)) query.set(key, form.get(key));
+  }
+  if (!document.getElementById('width').dataset.ltxPickerSize) {
+    query.set('width', form.get('width'));
+    query.set('height', form.get('height'));
+  }
+  query.set('styles', (form.get('loras') && form.get('loras') !== '[]') ? '1' : '0');
+  // A Pro installation may become offered while the same form is open.
+  const signature = JSON.stringify([query.toString(), form.get('loras'), !!globalThis.proSpeedStatus?.offered]);
+  if (!opts.force && ltxPickerQuery?.signature === signature) return;
+  // Compare request identities too: on -> off -> on may return out of order.
+  const request = { signature };
+  ltxPickerQuery = request;
+  clearTimeout(ltxPickerTimer);
+  // Never display a previous recipe while the server resolves the new one.
+  // Both tables come from the worker's sizing rule. Preserve custom inputs.
+  const repaint = sizes => {
+    BOOT.ltx.picker_sizes = sizes;
+    const w = document.getElementById('width'), h = document.getElementById('height');
+    if (w.dataset.ltxPickerSize === w.value + 'x' + h.value) {
+      const dims = _aspectDims(document.getElementById('aspect').value, ltxCurrentQuality());
+      w.value = dims.w;
+      h.value = dims.h;
+      rememberLtxPickerSize();
+    }
+    renderTierAxes('ltx');
+    updateCustomizeSummary();
+    if (!opts.deriving || sizes !== BOOT.ltx.picker_safe) updateDerived();
+  };
+  const safe = BOOT.ltx.picker_safe;
+  // Finish has already been priced by the server. Mirror only that one
+  // resolved cell while fetching the remaining choices for the loaded form.
+  const target = opts.finishTarget;
+  const aspect = document.getElementById('aspect').value;
+  repaint(target ? { ...safe, [target.key]: { ...safe[target.key], [aspect]: target } } : safe);
+  if (ltxPickerQuery !== request) return;
+  ltxPickerTimer = setTimeout(async () => {
+    try {
+      const response = await fetch('/ltx/picker-sizes', {method: 'POST', body: query});
+      if (!response.ok) throw new Error();
+      const sizes = await response.json();
+      if (ltxPickerQuery !== request || currentEngine() !== 'ltx'
+          || document.getElementById('mode').value !== query.get('mode')) return;
+      if (!sizes?.standard_5s || !sizes?.balanced_5s) throw new Error();
+      repaint(sizes);
+    } catch (_) {
+      // Leave the compact table in place. Allow the next edit to retry.
+      if (ltxPickerQuery === request) {
+        if (target) repaint(safe);
+        ltxPickerQuery = undefined;
+      }
+    }
+  }, 100);
+}
+
 function updateDerived() {
+  if (typeof refreshLtxPickerSizes === 'function') refreshLtxPickerSizes({deriving: true});
   // S7HT9P7G: guarded like windowPromptsInput below; the fake-browser
   // harnesses extract updateDerived without the Face Fix plan helper.
   if (typeof refreshFaceFixPlan === 'function') refreshFaceFixPlan();
@@ -2263,7 +2394,9 @@ function updateDerived() {
           const cell = ltxCurrentCell();
           if (!cell || !cell.quality_label) return null;
           let deliveredRes = `${w}×${h}`;
-          if (upscale === 'fit_720p') {
+          if (cell.picker_size && BOOT.ltx.picker_sizes !== BOOT.ltx.picker_safe) {
+            deliveredRes = cell.delivered_spec;
+          } else if (upscale === 'fit_720p') {
             deliveredRes = (w >= h) ? '1280×720' : '720×1280';
           } else if (upscale === 'x2') {
             deliveredRes = `${w * 2}×${h * 2}`;
@@ -2728,8 +2861,10 @@ function _h3RefsUpdate() {
   const more = document.getElementById('h3RefsMore');
   if (more) more.style.display = (on && info.available) ? '' : 'none';
   const get = document.getElementById('h3RefsGet');
-  if (get) get.style.display = (on && !info.available) ? '' : 'none';
-  if (on && !info.available) _h3RefsGetRender(info);
+  const gap = on && document.getElementById('h3_reference3')?.value && !document.getElementById('h3_reference2')?.value;
+  const selection = gap ? {reason: 'gap'} : null;
+  if (get) get.style.display = (on && (!info.available || selection)) ? '' : 'none';
+  if (on && (!info.available || selection)) _h3RefsGetRender(info, selection);
   if (!on) {
     for (const k of ['h3_reference2', 'h3_reference3']) {
       const el = document.getElementById(k);
@@ -2740,7 +2875,7 @@ function _h3RefsUpdate() {
 // The Get panel: what the download takes (always visible before it starts), whether this Mac has the
 // memory and the disk for it (said BEFORE anything is fetched), then live progress, then a plain
 // reason and "Resume" when it stopped.
-function _h3RefsGetRender(info) {
+function _h3RefsGetRender(info, selection) {
   const pl = info.plan || {};
   const plan = document.getElementById('h3RefsPlan');
   if (plan) plan.textContent = _h3RefsPlanText(pl);
@@ -2752,7 +2887,10 @@ function _h3RefsGetRender(info) {
   // The installed Hailuo H3 is too old for References (its runner has no reference pass): the
   // download would not help, so the one line says to update Hailuo H3 instead of the Get panel.
   const oldRunner = info.reason === 'runner';
-  if (oldRunner) {
+  if (selection) blocker = h3RefsRefusalText(selection);
+  else if (info.reason === 'base') blocker = info.blocker?.error;
+  else if (info.reason === 'reader') blocker = h3RefsRefusalText(info);
+  else if (oldRunner) {
     blocker = T('queue.h3_refs_update_h3', 'References needs a newer Hailuo H3. ')
       + distText(T('queue.h3_refs_update_h3_pinokio', 'Press Update in Pinokio (your downloads stay), then come back.'),
                  T('queue.h3_refs_update_h3_mac', 'Phosphene updates it by itself; if this stays, quit and reopen Phosphene.'));
@@ -2765,11 +2903,11 @@ function _h3RefsGetRender(info) {
     check.hidden = !blocker;
     check.textContent = blocker;
   }
-  // A Mac below the memory floor gets the one line only: no download to explain, no button to press.
-  const tooSmall = pl.ram_ok === false || oldRunner;
-  if (plan) plan.hidden = tooSmall;
+  // When a download cannot resolve the refusal, show just the remedy.
+  const hideDownload = !!selection || pl.ram_ok === false || oldRunner || ['reader', 'base'].includes(info.reason);
+  if (plan) plan.hidden = hideDownload;
   const row = document.querySelector('#h3RefsGet .h3-refs-get-row');
-  if (row) row.hidden = tooSmall;
+  if (row) row.hidden = hideDownload;
   if (btn) {
     btn.disabled = !!info.installing || !!blocker;
     const resume = !!info.error || Number(pl.have_gb || 0) > 0.5;
@@ -2848,6 +2986,7 @@ function _h3RefsRestore(on, ref2, ref3) {
   if (!sw) return;
   const info = _h3RefsInfo();
   sw.checked = !!on && !!info.offered && !info.locked;
+  if (typeof PX !== 'undefined') PX.singleRefsPath = sw.checked && !ref2 && !ref3 ? _pxVal('h3_reference') : '';
   if (typeof pickerSetImage === 'function') {
     try { pickerSetImage('h3_reference2', sw.checked ? (ref2 || '') : '', { snapAspect: false }); } catch (e) {}
     try { pickerSetImage('h3_reference3', sw.checked ? (ref3 || '') : '', { snapAspect: false }); } catch (e) {}
@@ -2905,18 +3044,25 @@ function h3RefsSubmitBlock(fd) {
   const wants = !!(sw && sw.checked) || !!(fd && fd.get('h3_refs'));
   if (!wants) return false;
   const info = _h3RefsInfo();
-  if (!info.offered || info.locked || info.available) return false;
+  if (!info.offered || info.locked) return false;
   const pl = info.plan || {};
-  const warn = (m) => {
-    if (typeof phosToast === 'function') phosToast(m, { kind: 'warn', duration: 6000 });
-    else alert(m);
-  };
+  const warn = h3RefsWarn;
+  if (pl.ram_ok === false) {
+    warn(h3RefsRefusalText({reason: 'ram', min_ram_gb: pl.min_ram_gb, ram_gb: pl.ram_gb}));
+    return true;
+  }
+  const picture = key => String((fd ? fd.get(key) : document.getElementById(key)?.value) || '').trim();
+  if (picture('h3_reference3') && !picture('h3_reference2')) {
+    warn(h3RefsRefusalText({reason: 'gap'}));
+    return true;
+  }
+  if (info.available) return false;
   if (info.installing) {
     _h3RefsFocusGet();
     warn(T('queue.h3_refs_submit_installing', 'References is still downloading and setting up on this Mac. Generate again when it finishes, or switch References off.'));
     return true;
   }
-  if (info.reason === 'runner' || pl.ram_ok === false || pl.disk_ok === false) {
+  if (info.reason === 'base' || info.reason === 'reader' || info.reason === 'runner' || pl.disk_ok === false) {
     _h3RefsUpdate();
     _h3RefsFocusGet();
     const chk = document.getElementById('h3RefsCheck');
@@ -3427,6 +3573,7 @@ async function deleteUpload(path) {
 // #characterIdInput is disabled while this area is in use, because a posted character_id makes
 // make_job overwrite the three picture fields with that one character's pictures.
 const PX = {
+  singleRefsPath: '',
   list: [],        // [{path, kind: 'face'|'char'|'where', id, name, pics}] people first, the place last
   target: null,    // {slot: 'start'|'who'|'where', n}
   start: '',       // the ORIGINAL start picture (#image may hold a framed copy of it)
@@ -3528,7 +3675,21 @@ function _pxSlots() {
     .forEach((path, k) => out.push({ item: it, kind: it.kind, path, k })));
   return out.slice(0, Math.max(cap, 1));
 }
+function _pxSingleRefsAllowed(slots) {
+  return currentMode === 't2v' && _pxRefsShown() && !_pxLocked()
+    && slots.length === 1 && slots[0].kind !== 'where';
+}
+function _pxWantsRefs(slots) {
+  return _pxNeedRefs(slots) || (_pxSingleRefsAllowed(slots) && PX.singleRefsPath === slots[0].path);
+}
+function picturesSingleRefsChanged(input) {
+  PX.singleRefsPath = input.checked ? _pxVal('h3_reference') : '';
+  _pxWrite();
+}
 function _pxExpected() {
+  // A redraw of an old recipe must not silently move Picture 3 into slot 2.
+  // A deliberate picture edit clears PX.restored and rebuilds the slots.
+  if (PX.restored && PX.written?.[2] && !PX.written[1] && _pxCap() > 1) return PX.written.slice();
   const used = _pxSlots();
   const paths = used.map(x => x.path);
   if (!_pxNeedRefs(used)) return [paths[0] || '', '', ''];
@@ -3543,7 +3704,8 @@ function _pxWrite() {
   const used = _pxSlots();
   const want = _pxExpected();
   const sw = document.getElementById('h3_refs');
-  if (sw) sw.checked = _pxNeedRefs(used) && _pxRefsShown() && !_pxLocked();
+  if (!used.some(slot => slot.path === PX.singleRefsPath)) PX.singleRefsPath = '';
+  if (sw) sw.checked = _pxWantsRefs(used) && _pxRefsShown() && !_pxLocked();
   PX.written = want.slice();
   // One write: the per-field updates below each run updateDerived(); none of them may read a
   // half-written set as someone else's change (that turned a place into a face).
@@ -4036,9 +4198,12 @@ function picturesSync() {
     const whoSlots = whoGroup.querySelector('.px-slots');
     if (whoSlots) whoSlots.hidden = flexOn || compactTextEmpty;
   }
-  const people = _pxPeople(), used = _pxUsed(), slots = _pxSlots(), refs = _pxNeedRefs(slots);
+  const people = _pxPeople(), used = _pxUsed(), slots = _pxSlots(), refs = _pxWantsRefs(slots);
+  _pxSyncSingleRefs(slots, refs);
   const usedSet = new Set(used);
-  const nosOf = (it) => slots.map((s, i) => s.item === it ? i + 1 : 0).filter(Boolean);
+  const gap = PX.restored && fields[2] && !fields[1];
+  const numberOf = i => gap && i === 1 ? 3 : i + 1;
+  const nosOf = (it) => slots.map((s, i) => s.item === it ? numberOf(i) : 0).filter(Boolean);
   const picNo = (it) => { const ns = nosOf(it); return ns.length > 1 && ns[ns.length - 1] - ns[0] === ns.length - 1 ? ns[0] + '–' + ns[ns.length - 1] : ns.join(', '); };
   const pathsOf = (it) => slots.filter(s => s.item === it).map(s => s.path);
   sec.querySelectorAll('[data-px-slot="who"]').forEach(el => {
@@ -4113,7 +4278,7 @@ function picturesSync() {
     meter.hidden = !show;
     if (show) {
       const cells = Array.from({ length: cap }, (_, i) => {
-        const s = slots[i];
+        const s = slots.find((_, k) => numberOf(k) === i + 1);
         if (!s) return `<span class="px-meter-cell is-free" title="${escapeHtml(T('pictures.meter_free', 'Free'))}"></span>`;
         const who = s.kind === 'char' ? s.item.name : s.kind === 'where' ? T('pictures.the_place', 'the place') : T('pictures.a_person', 'a person');
         const src = s.kind === 'char' ? _pxCharThumb(s.item.id, s.item.pics.indexOf(s.path)) : _pxThumbFor(s.item);
@@ -4125,7 +4290,7 @@ function picturesSync() {
     }
   }
   if (lab) {
-    const parts = slots.map((s, i) => T('pictures.picture_n', 'Picture {n}', { n: i + 1 }) + ' = '
+    const parts = slots.map((s, i) => T('pictures.picture_n', 'Picture {n}', { n: numberOf(i) }) + ' = '
       + (s.kind === 'char' ? s.item.name : s.kind === 'where' ? T('pictures.the_place', 'the place') : T('pictures.a_person', 'a person')));
     lab.textContent = T('pictures.three_total', 'A shot takes {cap} pictures in total. Each character and the place get one; free ones go to characters with more pictures of their own. Click a small picture under a character to swap which one it uses.', { cap })
       + (refs ? ' ' + T('pictures.labels', 'Your prompt can name them: {list}. These pictures are not the first frame; clips of 3 or 5 seconds.', { list: parts.join(', ') }) : '');
@@ -4436,7 +4601,7 @@ async function api(path, method = 'GET', body = null) {
     // carefully written ("That's the model this build renders with.") and
     // throwing a bare status turned every one of them into "…: 400".
     let msg = '', code = '', body = null;
-    try { const b = (await r.json()) || {}; body = b; msg = b.error || ''; code = b.code || ''; } catch (e) {}
+    try { const b = (await r.json()) || {}; body = b; msg = h3RefsResponseError(b) || ''; code = b.code || ''; } catch (e) {}
     const err = new Error(msg || `${path}: ${r.status}`);
     // A refusal the SERVER wrote (EST-10) — callers tell it apart from an
     // unreachable panel by these, and act on `code` (pack_missing -> Models).
@@ -4978,10 +5143,10 @@ function nowCardFailureActions(last, info) {
           `<svg class="ph" aria-hidden="true"><use href="#ph-arrow-clockwise"/></svg>` +
           `<span>${T('queue.h3_make_smaller', 'Make it smaller')}</span></button>`
         : '') +
-      `<button type="button" class="now-card-retry" data-action="retry-anyway" ` +
+      (last.h3_requires_fit ? '' : `<button type="button" class="now-card-retry" data-action="retry-anyway" ` +
       `title="${escapeHtml(T('queue.h3_try_anyway_title', 'Start it now. macOS may make room by compressing memory; it can be slower, and stops if the Mac runs out.'))}">` +
       (sm ? '' : `<svg class="ph" aria-hidden="true"><use href="#ph-arrow-clockwise"/></svg>`) +
-      `<span>${T('queue.h3_try_anyway', 'Try anyway')}</span></button>` +
+      `<span>${T('queue.h3_try_anyway', 'Try anyway')}</span></button>`) +
       `<button type="button" class="now-card-retry" data-action="retry" ` +
       `title="${escapeHtml(T('queue.retry_after_quitting', 'Retry after quitting some apps'))}">` +
       `<span>${T('queue.retry', 'Retry')}</span></button>` + dismiss;
@@ -5024,7 +5189,11 @@ function nowCardFailureActions(last, info) {
               `<svg class="ph" aria-hidden="true"><use href="#ph-arrow-clockwise"/></svg>` +
               `<span>${T('queue.retry', 'Retry')}</span></button>`) + dismiss;
 }
-function friendlyJobError(raw, engine) {
+function friendlyJobError(raw, engine, refsRefusal) {
+  if (refsRefusal) {
+    const remedy = h3RefsRefusalText(refsRefusal);
+    if (remedy) return {friendly: remedy, hint: '', smaller: false};
+  }
   raw = raw || 'unknown error';
   if (/Picture stalled;|mflux.*stalled: no output for/i.test(raw)) {
     return { friendly: T('queue.picture_stall_help', 'The picture engine stopped responding for 30 minutes, so Phosphene stopped it. Press Generate again; if a download was running it continues where the finished files left off. If it happens again, restart Phosphene.'), hint: '', smaller: false, details: raw };
@@ -5991,7 +6160,7 @@ async function poll() {
       // event back. Tell the user how to recover instead of leaving them
       // with the engine wording.
       const { friendly, hint, smaller, details, action, docsAnchor, splitSec } = friendlyJobError(last.error || 'unknown error',
-        last.params && last.params.engine);
+        last.params && last.params.engine, last.h3_refs_refusal);
       nowCard.querySelector('.ttl').innerHTML =
         `<span style="color: var(--danger, #f85149)"><svg class="ph" aria-hidden="true" style="margin-right:4px;vertical-align:-2px"><use href="#ph-warning-fill"/></svg>${escapeHtml(friendly)}</span>`;
       // SYS-07: `details` (crashlog / bug-report ask) goes behind a <details>
@@ -7019,7 +7188,7 @@ async function retryJob(jobId, opts) {
           && _videoModelOfferDownloadModal(data.error, { downloading: !!data.downloading })) {
         return;
       }
-      alert(T('queue.retry_failed', 'Retry failed: ') + (data.error || ('HTTP ' + r.status)));
+      alert(T('queue.retry_failed', 'Retry failed: ') + (h3RefsResponseError(data) || ('HTTP ' + r.status)));
       return;
     }
     // Force one immediate poll so the queue badge updates without the
@@ -9838,7 +10007,7 @@ function requestClearQueue() {
     const n = Number((d && d.cleared) || 0);
     const token = d && d.undo_token;
     if (!n) return;
-    const el = phosToast(`Cleared ${n} queued render${n === 1 ? '' : 's'} (the running one continues)`,
+    let el = phosToast(`Cleared ${n} queued render${n === 1 ? '' : 's'} (the running one continues)`,
       { kind: 'success', duration: 8000 });
     if (!el || !token) return;
     const a = document.createElement('a');
@@ -9851,9 +10020,18 @@ function requestClearQueue() {
           body: JSON.stringify({ token }),
         });
         const d = await r.json().catch(() => ({}));
-        if (!r.ok || !d.ok) throw new Error((d && d.error) || ('HTTP ' + r.status));
-        const restored = (typeof d.restored === 'number') ? d.restored : n;
-        phosToast(`Restored ${restored} render${restored === 1 ? '' : 's'}`, { kind: 'success' });
+        const pending = d.refused || [];
+        if ((!r.ok || !d.ok) && !pending.length) throw new Error(h3RefsResponseError(d) || ('HTTP ' + r.status));
+        const restored = (typeof d.restored === 'number') ? d.restored : (d.ok ? n : 0);
+        if (restored) phosToast(`Restored ${restored} render${restored === 1 ? '' : 's'}`, { kind: 'success' });
+        if (pending.length) {
+          const message = [...new Set(pending.map(h3RefsResponseError))].join(' ');
+          el = phosToast(message, { kind: 'warning', duration: d.retry_ms || 7000 });
+          if (el && d.retry_ms > 0) {
+            a.textContent = T('queue.retry', 'Retry');
+            el.appendChild(a);
+          }
+        }
       } catch (e) {
         phosToast(T('queue.could_not_restore_the_queue', 'Could not restore the queue: ') + (e.message || e), { kind: 'danger', duration: 7000 });
       }
@@ -10260,9 +10438,14 @@ async function loadParams(recipe) {
     if (p.quality === '1080p' && p.width && p.height) {
       setAspect(Number(p.height) > Number(p.width) ? 'vertical' : 'landscape');
     } else if (p.quality !== 'quick' && p.width && p.height) {
-      for (const [k, a] of Object.entries(ASPECTS)) {
-        if ((a.w === p.width && a.h === p.height) ||
-            (a.h === p.width && a.w === p.height)) { setAspect(k); break; }
+      if (typeof BOOT !== 'undefined' && BOOT.ltx?.picker_sizes && p.engine !== 'h3'
+          && ['balanced', 'standard'].includes(p.quality)) {
+        setAspect(ltxSavedAspect(p));
+      } else {
+        for (const [k, a] of Object.entries(ASPECTS)) {
+          if ((a.w === p.width && a.h === p.height) ||
+              (a.h === p.width && a.w === p.height)) { setAspect(k); break; }
+        }
       }
     }
     // Now load explicit dims — overrides whatever the preset/aspect set,
@@ -10270,6 +10453,7 @@ async function loadParams(recipe) {
     if (p.quality !== '1080p') {
       if (p.width) document.getElementById('width').value = p.width;
       if (p.height) document.getElementById('height').value = p.height;
+      if (p.width && typeof rememberLtxPickerSize === 'function') rememberLtxPickerSize(p);
     }
   }
   if (p.accel) setAccel(p.accel);
@@ -11277,7 +11461,7 @@ async function updateQueuedJob() {
   try { r = await (await fetch('/queue/update', { method: 'POST', body: new URLSearchParams(fd) })).json(); }
   catch (e) { r = { ok: false, error: String(e) }; }
   if (!r || !r.ok) {
-    phosToast((r && r.error) || 'Could not update the job.', { kind: 'danger', duration: 7000 });
+    phosToast(h3RefsResponseError(r) || 'Could not update the job.', { kind: 'danger', duration: 7000 });
     return;
   }
   phosToast(T('queue.queued_job_updated', 'Queued job updated.'), { kind: 'success' });
@@ -11707,6 +11891,13 @@ function _prepareAndValidateVideoForm(fd, opts) {
   };
   const eng = String(fd.get('engine') || 'ltx');
   const modeNow = String(fd.get('mode') || (typeof currentMode !== 'undefined' ? currentMode : '') || 't2v');
+
+  if (eng === 'ltx' && ['t2v', 'i2v', 'i2v_clean_audio'].includes(modeNow)) {
+    const preset = document.getElementById('width')?.dataset?.ltxPickerSize;
+    if (preset && preset === fd.get('width') + 'x' + fd.get('height')) {
+      fd.set('ltx_canvas_preset', fd.get('aspect') || 'landscape');
+    }
+  }
 
   if (!opts.skipAvoidWarn
       && (fd.get('negative_prompt') || '').toString().trim()
@@ -12159,12 +12350,21 @@ document.getElementById('genForm').addEventListener('submit', async e => {
 // that would take the rest of boot down with it.
 const DRAFT_LS_KEY = 'phos_video_draft_v1';
 
+function ltxSavedAspect(p) {
+  const w = Number(p.width), h = Number(p.height);
+  if (w === h) return 'square';
+  if (h > w && Math.abs(w / h - 0.8) < 0.02) return 'portrait_4_5';
+  return h > w ? 'vertical' : 'landscape';
+}
+
 function _draftSnapshot() {
   const val = (id) => { const el = document.getElementById(id); return el ? el.value : undefined; };
   return {
     v: 1,
     mode: val('mode'),
     quality: val('quality'),
+    aspect: val('aspect'),
+    pickerPreset: document.getElementById('width')?.dataset?.ltxPickerSize === val('width') + 'x' + val('height'),
     prompt: val('prompt'),
     negative_prompt: val('negative_prompt'),
     seed: val('seed'),
@@ -12245,7 +12445,11 @@ function restoreDraftOnBoot() {
       if (snap.quality === '1080p' && snap.width && snap.height && typeof setAspect === 'function') {
         setAspect(Number(snap.height) > Number(snap.width) ? 'vertical' : 'landscape');
       } else if (snap.quality !== '1080p') {
+        if (typeof setAspect === 'function' && (snap.aspect || (snap.width && snap.height))) {
+          setAspect(snap.aspect || ltxSavedAspect(snap));
+        }
         setVal('width', snap.width); setVal('height', snap.height);
+        if (snap.width && typeof rememberLtxPickerSize === 'function') rememberLtxPickerSize(snap);
       }
     }
     setVal('frames', snap.frames); setVal('duration', snap.duration);
@@ -12296,6 +12500,18 @@ function clearDraftForm() {
 function draftAutosaveInstall() {
   const form = document.getElementById('genForm');
   if (!form) return;
+  if (typeof BOOT !== 'undefined' && BOOT.ltx?.picker_sizes) {
+    const onControl = e => {
+      if (e.target.id === 'width' || e.target.id === 'height') {
+        delete document.getElementById('width').dataset.ltxPickerSize;
+      }
+      refreshLtxPickerSizes();
+    };
+    form.addEventListener('input', onControl);
+    form.addEventListener('change', onControl);
+    // Several pill controls and adapter buttons update hidden fields on click.
+    form.addEventListener('click', () => queueMicrotask(refreshLtxPickerSizes));
+  }
   form.addEventListener('input', _draftSaveDebounced);
   form.addEventListener('change', _draftSaveDebounced);
   // Catches mode/quality/LoRA changes made by clicking a pill rather than
@@ -12320,7 +12536,7 @@ Object.assign(globalThis, {
   ltxFinishSetTier, ltxFinishActive, _syncFinishAffordance,
   ltxFinishTargets, ltxFinishTierKey, ltxFinishFieldsFromSidecar, ltxTierByKeyExact,
   currentEngine, _syncEngineForMode, openH3InstallCard, closeH3InstallCard,
-  enhancePrompt, enhanceLoraNote, applyAspect, applyQuality, updateDerived, updateDerivedForClampedMode, keyframePriceFor,
+  rememberLtxPickerSize, refreshLtxPickerSizes, enhancePrompt, enhanceLoraNote, applyAspect, applyQuality, updateDerived, updateDerivedForClampedMode, keyframePriceFor,
   _aspectDims, refreshPickerCropOverlays, refreshExtendClampNote, _setCropFocus, _cropFocusFromParams,
   pickerSetImage, pickerUploadFile, pickerWire, refreshUploadsStrip,
   refreshIngredientRecent, ingredientPickerWire, fmtMin, snippet,
@@ -12607,7 +12823,7 @@ function _videoModelOfferDownloadModal(bodyText, opts) {
 
 Object.assign(globalThis, {proHintSee, proHintDismiss});
 Object.assign(globalThis, {h3AppInstallStart, h3AppInstallStop, h3AppInstallRender, _h3SizeGb});
-Object.assign(globalThis, {_h3RefsUpdate, _h3RefsRestore, h3RefsGet, h3RefsChanged, _h3RefsEtaMin,
+Object.assign(globalThis, {h3RefsResponseError, _h3RefsUpdate, _h3RefsRestore, h3RefsGet, h3RefsChanged, _h3RefsEtaMin,
   _h3RefsFocusGet, _h3RefsOfferDownloadModal, h3RefsSubmitBlock,
   _videoModelOfferDownloadModal, _imageModelOfferDownloadModal, _h3TextEncoderOfferModal});
 
@@ -12966,7 +13182,7 @@ function revoiceWeakText(weak) {
     one: 'Line {lines} may look out of sync: {why}.',
     other: 'Lines {lines} may look out of sync: {why}.'}, {lines, why});
 }
-Object.assign(globalThis, { picturesPickedChars, _h3RefsOn });
+Object.assign(globalThis, { picturesPickedChars, picturesSingleRefsChanged, _h3RefsOn });
 // Feedback 6: the recent-clips picker, and two helpers the keyframe grid (boot.js) uses.
 Object.assign(globalThis, { clipPickRenderAll, clipPickMarkAll, clipPickChoose, clipPickUpload, clipPickVideos, _thumbUrl, deleteUpload });
 
@@ -13010,3 +13226,37 @@ function _maybeAutoSelectH3(s, next) {
   return settled === 'h3';
 }
 Object.assign(globalThis, { _savedVideoEngine, _h3CanServeCurrentMode, _preferredAvailableEngine, _maybeAutoSelectH3 });
+
+function h3RefsRefusalText(data) {
+  if (!data) return '';
+  const min = data.min_ram_gb;
+  if (data.reason === 'reader') return T('queue.h3_refs_reader', 'For References, choose {compact} or {full} in Models.',
+    {compact: T('models.h3_opt_q4', 'Compact'), full: T('models.h3_opt_full', 'Full quality')});
+  if (data.reason === 'gap') return T('queue.h3_refs_gap', 'Move Picture 3 to Picture 2 and update the prompt.');
+  if (data.reason === 'ram') return T('queue.h3_refs_too_small', 'References needs a Mac with {min} GB of memory or more; this Mac has {ram} GB. Face to keep above works on this Mac.', {min, ram: data.ram_gb});
+  return '';
+}
+
+function h3RefsResponseError(data) {
+  return (data?.code?.startsWith('h3_refs_') && h3RefsRefusalText(data)) || data?.error;
+}
+
+function h3RefsWarn(message) {
+  if (typeof phosToast === 'function') phosToast(message, { kind: 'warn', duration: 6000 });
+  else alert(message);
+}
+
+function _pxSyncSingleRefs(slots, refs) {
+  const singleRow = document.getElementById('pxSingleRefsRow');
+  if (singleRow) {
+    document.getElementById('pxSingleRefsLabel').textContent = T('engines.references', 'References');
+    singleRow.hidden = !_pxSingleRefsAllowed(slots);
+    document.getElementById('pxSingleRefs').checked = !singleRow.hidden && refs;
+    // Coming back from Image can leave the same paths in the fields with the switch cleared.
+    const sw = document.getElementById('h3_refs');
+    if (!PX.writing && !singleRow.hidden && sw.checked !== refs) {
+      sw.checked = refs;
+      _h3RefsUpdate();
+    }
+  }
+}

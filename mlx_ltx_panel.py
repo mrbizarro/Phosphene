@@ -10127,9 +10127,8 @@ def _detect_tier() -> str:
 # 1024x576 5 s peaks at 17.03 GiB MLX / 21.04 GiB process footprint with 0 MB swap growth (4 Dec
 # 2026 lab simulation), removing the inversion where 24 GB got 1024x576 while 32 and 36 GB were
 # capped at 768x448. Everything else keeps the tier's 768 (the tier row, CAPABILITIES["base"], is
-# unchanged): Quick and Balanced, square shapes, longer clips, and every other mode that reads
-# tier_max_dim (A2V, Extend, storyboard, upscale...). 16 and 18 GB Macs keep 768 (only ~1.3 GB of
-# headroom at 1024); 48 GB and up keep their uncapped tier (1280x704).
+# unchanged): Quick, square shapes, longer clips, and every other mode that reads
+# tier_max_dim (A2V, Extend, storyboard, upscale...). 48 GB and up keep their uncapped tier (1280x704).
 BASE_CANVAS_24GB = 1024
 _LIFT_MAX_PIXELS = 1024 * 576
 _LIFT_MAX_FRAMES = 121
@@ -10147,18 +10146,87 @@ def ltx_standard_lift_on() -> bool:
     return SYSTEM_TIER == "base" and 24 <= float(SYSTEM_RAM_GB or 0) < TIER_MIN_RAM_GB["standard"]
 
 
-def ltx_job_canvas_cap(kind: str, quality, width: int, height: int, model_frames=None) -> int:
-    """The long-side cap for one T2V/I2V job: the tier's (tier_max_dim), lifted to 1024 for
-    24, 32 and 36 GB Macs' Balanced and Standard clips up to 5 s (see BASE_CANVAS_24GB)."""
+# RAM rig, 12 Dec 2026: an M4 Max 64 GB squeezed to an 18 GB Mac (12 GiB budget,
+# locked hold not paged out), streamed Q4 Standard I2V 1024x576, 121 frames:
+# 185.7 s, 7.35 GiB process peak, 4.65 GiB spare, frames matched the 9 Dec
+# reference. Rig, not a real 18 GB Mac.
+LTX_STREAMED_1024_MIN_GB = 18
+LTX_PICKER_MODES = ("t2v", "i2v", "i2v_clean_audio")
+
+
+def _ltx_small_canvas_mac() -> bool:
+    return (ACTIVE_MODEL_VERSION == "ltx25" and SYSTEM_TIER == "base"
+            and LTX_STREAMED_1024_MIN_GB <= float(SYSTEM_RAM_GB or 0) < 24)
+
+
+def _ltx_plain_streamed_canvas(p, mode, quality, width, height, frames, *, speed_offered=None) -> bool:
+    """The measured recipe, evaluated on resolved job parameters at every boundary."""
+    # Standard starts at 1280x704. Only it and the exact Balanced canvas
+    # (or their portrait twins) may map to the measured 1024x576 shape.
+    if (not _ltx_small_canvas_mac() or (p.get("model_version") or ACTIVE_MODEL_VERSION) != "ltx25"
+            or mode not in ("t2v", "i2v") or quality not in _LIFT_QUALITIES
+            or not frames or not 0 < int(frames) <= _LIFT_MAX_FRAMES
+            or (int(width), int(height)) not in ((1024, 576), (576, 1024), (1280, 704), (704, 1280))
+            or not low_ram_streaming_enabled() or ltx_standard_model_pack() != "q4"):
+        return False
+    # Balanced's default export is a post-render fit. A model upscale is
+    # separate work and is outside the measured recipe.
+    export = p.get("upscale") or "off"
+    if export not in ("off", "native") and not (
+            quality == "balanced" and export == "fit_720p" and (p.get("upscale_method") or "lanczos") == "lanczos"):
+        return False
+    if (p.get("engine", "ltx") != "ltx" or p.get("hdr") or p.get("loras")
+            or p.get("character_face_lora", bool(p.get("character_id")))
+            or p.get("voice_route") or p.get("voice_adapter") or p.get("voice_phrases")
+            or p.get("crisper_detail") or p.get("pro_speedup") or p.get("take")
+            or (p.get("accel") or "off") != "off"
+            or pro_speedup.draft_on(p.get("pro_fast_draft"))
+            or (p.get("temporal_mode") or "native") != "native"
+            or (p.get("long_mode") or "native") != "native"
+            or (p.get("schedule_preset") or "") not in ("", "default")
+            or (p.get("i2v_reference_mode") or "anchor") == "inspire"):
+        return False
+    # The switch defaults to on even for Free. An offered speed-up can finish
+    # installing while a queued job waits, so reserve its existing compact canvas.
+    if pro_speedup.toggle_on(p.get("pro_speedup_choice")):
+        if speed_offered is None:
+            speed_offered = ltx_speedup_status().get("offered")
+        return not speed_offered
+    return True
+
+
+def ltx_job_canvas_cap(kind: str, quality, width: int, height: int, model_frames=None, *,
+                       recipe=None, speed_offered=None) -> int:
+    """Long-side cap. Before the full recipe is known, keep the base tier
+    conservative on smaller Macs. The older 24+ rule is recipe-independent."""
     # SYSTEM_CAPS directly, not tier_max_dim(): this runs at import, while the quality table is
     # built, long before tier_max_dim is defined (a base-tier Mac crashed at start without it).
     cap = int(SYSTEM_CAPS.get(f"{kind}_max_dim", 0) or 0)
+    if cap and kind in ("t2v", "i2v") and recipe is not None and _ltx_plain_streamed_canvas(
+            recipe, recipe.get("mode", kind), quality, width, height, model_frames, speed_offered=speed_offered):
+        return BASE_CANVAS_24GB
     if (cap and kind in ("t2v", "i2v") and str(quality or "") in _LIFT_QUALITIES and ltx_standard_lift_on()
             and (model_frames is None or int(model_frames) <= _LIFT_MAX_FRAMES)):
         w, h = ltx_fit_canvas(int(width), int(height), BASE_CANVAS_24GB)
         if w * h <= _LIFT_MAX_PIXELS:
             return BASE_CANVAS_24GB
     return cap
+
+
+def _ltx_small_canvas(p, quality, frames, width=None, height=None, *, preset="", speed_offered=None):
+    """Resolve a preset from its source size, or clamp an explicit canvas without enlarging it."""
+    mode = p.get("mode", "t2v")
+    if isinstance(preset, str) and preset in _ASPECT_EXACT_RATIOS:
+        fixed = aspect_presets_for_this_mac()[preset]
+        width, height = fixed["w"], fixed["h"]
+    elif preset in ("landscape", "vertical") or not (width or height):
+        q = LTX_QUALITIES[quality]
+        width, height = q["native_width"], q["native_height"]
+        if preset == "vertical":
+            width, height = height, width
+    cap = ltx_job_canvas_cap("t2v" if mode == "t2v" else "i2v", quality, width, height,
+                             frames, recipe=p, speed_offered=speed_offered)
+    return ltx_fit_canvas(width, height, cap)
 
 
 SYSTEM_TIER = _detect_tier()
@@ -11180,13 +11248,10 @@ H3_PRO_DRAFT_MEASURED_I2V: dict[tuple[str, str], tuple[float, str]] = {
     (h3_drafts.FAST, "10s"): (5.82, "~6 min"),
     (h3_drafts.FAST, "10s_dense"): (6.00, "~6 min"),
 }
-# Evidence: 36 GB floor kept per 2026-12-09 memory measurement (the H3 prompt reader alone needs
-# about 30 GB). All five H3 lengths (3s, 5s, 10s, 15s, 10s single pass) are open on both drafts,
-# matching normal H3.
-H3_PRO_DRAFT_LENGTHS = ("3s", "5s", "10s", "15s", "10s_dense")
-# Drafts run through scripts/h3_drafts_run.py, which supports first/last-frame conditioning
-# (Keyframes) and audio-drive (Lip-sync) across all supported draft lengths.
-H3_PRO_DRAFT_MODES = ("t2v", "i2v", "keyframe", "a2v")
+# Five-second rig evidence and admission-guarded shapes are recorded at the
+# shared definitions in h3_drafts (lab-h3drafts/RESULT_RIG.md).
+H3_PRO_DRAFT_LENGTHS = h3_drafts.STREAM_LENGTHS
+H3_PRO_DRAFT_MODES = h3_drafts.STREAM_MODES
 
 # ---- The cost model --------------------------------------------------------
 # Every cell's estimate is COMPUTED from its own geometry. It has to be: the
@@ -14034,6 +14099,12 @@ H3_FINISH_QUALITY_DEFAULT = ""
 H3_TIER_FINISH_DEFAULT = "standard_5s"
 
 
+def h3_cell_canvas(cell: dict, orientation: str | None) -> tuple[int, int]:
+    # Rotate the chosen cell, preserving its pixel count even on a smaller retry.
+    width, height = cell["width"], cell["height"]
+    return (height, width) if orientation == "portrait" else (width, height)
+
+
 def h3_resolve_tier(key: str | None) -> str | None:
     """A tier key — new composite, or any legacy key ever written — mapped to the
     cell it means. None when it means nothing at all."""
@@ -14141,7 +14212,7 @@ def h3_chain_15s_ram_reason(ram_gb: float | None = None) -> str:
             "Longer clips run out of memory here, so make a 10 s clip.")
 
 
-def h3_cell_gate(cell: dict) -> tuple[bool, str]:
+def h3_cell_gate(cell: dict, mode: str = "t2v") -> tuple[bool, str]:
     """Can THIS install render this cell right now, and if not, why not.
 
     Runtime, not build time: it asks the INSTALLED runner what flags it has.
@@ -14149,7 +14220,7 @@ def h3_cell_gate(cell: dict) -> tuple[bool, str]:
     can fall back with the same sentence in the log — one predicate, two
     consumers, no drift."""
     if cell.get("pro_draft"):
-        ok, reason, _code = h3_drafts_gate(cell)
+        ok, reason, _code = h3_drafts_gate(cell, mode)
         if not ok:
             return (False, reason)
     if cell.get("quality") == "high_720p":
@@ -16062,6 +16133,10 @@ def job_recipe_minutes(params: dict, *, calibration: bool = False) -> tuple[str,
     cell = LTX_TIERS.get(key) if key else None
     if not cell or not cell.get("eta_min"):
         return None
+    if (_ltx_small_canvas_mac() and _req_q in _LIFT_QUALITIES and mode in LTX_PICKER_MODES
+            and bool(width) == bool(height)):
+        width, height = _ltx_small_canvas(p, _req_q, frames, width, height,
+                                          preset=p.get("aspect", "") if not width else "")
     minutes = float(cell["eta_min"])
     sched = str(p.get("schedule_preset") or "").strip().lower()
     if sched == "fast":
@@ -16120,15 +16195,20 @@ def job_recipe_minutes(params: dict, *, calibration: bool = False) -> tuple[str,
         # Another canvas (1:1, 4:5, a custom W×H): the cell does not price it.
         if calibration:
             return None
-        q = LTX_QUALITIES.get(str(cell.get("quality") or "")) or {}
-        s1, s2 = int(q.get("stage1") or 0), int(q.get("stage2") or 0)
-        ev = int(q.get("stage2_evals") or 1)
-        here = ltx_estimate_minutes(width, height, frames, s1, s2, ev)
-        ref = ltx_estimate_minutes(cw, ch, frames, s1, s2, ev)
-        if not (here > 0 and ref > 0):
+        scale = _ltx_canvas_ratio(cell, width, height)
+        if not scale:
             return None
-        minutes *= here / ref
+        minutes *= scale
     return "ltx", minutes
+
+
+def _ltx_canvas_ratio(cell, width, height):
+    """Scale the same priced cell for the picker and queue."""
+    q = LTX_QUALITIES[cell["quality"]]
+    steps = int(q["stage1"]), int(q["stage2"]), int(q.get("stage2_evals") or 1)
+    here = ltx_estimate_minutes(width, height, cell["frames"], *steps)
+    ref = ltx_estimate_minutes(cell["width"], cell["height"], cell["frames"], *steps)
+    return here / ref if here > 0 and ref > 0 else 0
 
 
 def job_priced_eta_sec(params: dict) -> float | None:
@@ -16238,6 +16318,68 @@ def _ltx_price_delivered_quality_canvases(qualities: list[dict]) -> None:
         default_upscale = "fit_720p" if q["key"] == "balanced" else "off"
         plan = compute_upscale_plan(int(q["width"]), int(q["height"]), default_upscale)
         q["delivered_canvas"] = f"{plan['target_w']}×{plan['target_h']}" if plan else q["canvas"]
+
+
+def ltx_picker_canvases(recipe, *, custom_frames=0, explicit=None, finish_aspect="", speed_offered=None):
+    """Per-length render, delivery and price for the two recipe-dependent presets.
+    Finish requests only the source aspect and receives one row per target key.
+    """
+    if not _ltx_small_canvas_mac():
+        return {}
+    offered = ltx_speedup_status().get("offered") if speed_offered is None else speed_offered
+    rows = {}
+    lengths = {k: v["frames"] for k, v in LTX_LENGTHS.items()}
+    if finish_aspect:
+        # Finish changes quality only. Use the clip's export on every
+        # target and price just its own length and orientation.
+        lengths = {k: f for k, f in lengths.items() if f == custom_frames}
+    elif custom_frames > 0 and custom_frames not in lengths.values():
+        # Match make_job's floor even while the frame field is still being edited.
+        lengths[""] = ((custom_frames - 1) // 8) * 8 + 1
+    for quality in _LIFT_QUALITIES:
+        export = "fit_720p" if quality == "balanced" else "off"
+        if finish_aspect or quality == recipe.get("quality", quality):
+            export = recipe.get("upscale") or export
+        row_recipe = {**recipe, "upscale": export}
+        for length, frames in lengths.items():
+            cell = LTX_TIERS.get(f"{quality}_{length}")
+            sizes = {}
+            aspects = [finish_aspect] if finish_aspect else ["landscape", "vertical", "square", "portrait_4_5"]
+            if explicit and quality == recipe.get("quality") and (not length or frames == custom_frames):
+                aspects.append("explicit")
+            for aspect in aspects:
+                dims = ltx_floor_canvas(*explicit) if aspect == "explicit" else ()
+                w, h = _ltx_small_canvas(row_recipe, quality, frames, *dims,
+                                         preset=aspect, speed_offered=offered)
+                plan = compute_upscale_plan(w, h, export)
+                dw, dh = (plan["target_w"], plan["target_h"]) if plan else (w, h)
+                row = {"width": w, "height": h, "aspect": _h3_aspect(w, h),
+                       "spec": f"{w}×{h} · {frames}f", "frames": frames,
+                       "delivered_width": dw, "delivered_height": dh,
+                       "delivered_spec": f"{dw}×{dh}", "delivered_differs": (w, h) != (dw, dh)}
+                if aspect == "explicit":
+                    row["requested"] = f"{explicit[0]}x{explicit[1]}"
+                if cell and (w, h) != (cell["width"], cell["height"]):
+                    # The base note describes the landscape clamp, even on a rotated chip.
+                    notes = [n for n in cell["notes"] if n != LTX_QUALITIES[quality]["note"]]
+                    row.update(note=" ".join(notes), notes=notes)
+                if cell and sorted((w, h)) != sorted((cell["width"], cell["height"])):
+                    scale = _ltx_canvas_ratio(cell, w, h)
+                    minutes = float(cell["eta_min"]) * scale
+                    row.update(eta_min=minutes, eta=_fmt_eta(minutes), eta_measured=False,
+                               eta_range=_fmt_eta_range(minutes, minutes * 1.4), fleet_range=None)
+                    if max(w, h) == BASE_CANVAS_24GB:
+                        # A plain-only canvas has no measured Pro or fast-schedule price.
+                        for field in ("pro_eta", "pro_eta_min", "pro_speed_eta", "pro_speed_min",
+                                      "pro_draft_eta", "pro_draft_min", "pro_draft_eta_min",
+                                      "fast_eta", "fast_min"):
+                            row[field] = None
+                    elif cell.get("fast_min"):
+                        fast = cell["fast_min"] * scale
+                        row.update(fast_min=fast, fast_eta=_fmt_eta(fast))
+                sizes[aspect] = row
+            rows[f"{quality}_{length}"] = sizes[finish_aspect] if finish_aspect else sizes
+    return rows
 
 
 def ltx_tiers_payload() -> dict:
@@ -16398,6 +16540,9 @@ def ltx_tiers_payload() -> dict:
         # generation (the i2v Anchor/Inspire pills, the Ingredients gate)
         # read one authoritative flag instead of parsing a label string.
         "generation": ACTIVE_MODEL_VERSION,
+        **({"picker_sizes": ltx_picker_canvases({}),
+            "picker_safe": ltx_picker_canvases({"mode": "", "upscale": "off"}, speed_offered=False)}
+           if _ltx_small_canvas_mac() else {}),
         # Inspire (loose-reference i2v) exists only where the engine's
         # masked-sample re-pin is version-resolved on — 2.5.
         "inspire_available": ACTIVE_MODEL_VERSION == "ltx25",
@@ -17469,7 +17614,7 @@ def h3_pack_state(kind: str) -> dict:
     return {**st, "kind": "small"}
 
 
-def h3_pack_choice(ram_gb: float | None = None) -> str | None:
+def h3_pack_choice(ram_gb: float | None = None, *, references: bool = False) -> str | None:
     """Which H3 install renders on this Mac: "q4" (Compact), "small" (Smallest), "full" (today's
     big install) or None (none is ready).
 
@@ -17490,6 +17635,11 @@ def h3_pack_choice(ram_gb: float | None = None) -> str | None:
     full_ok = bool(_h3_full_paths()["weights_ok"])
     ready = {"small": bool(small["ready"]), "q4": q4_ok, "full": full_ok}
     pref = str(get_settings().get("h3_pack") or "auto").strip().lower()
+    if references:
+        # References replaces the trunk. A Smallest install with the full text encoder
+        # beside its decoders can use that reader directly, bypassing the Gemma launcher.
+        ready["full"] = full_ok or bool((small.get("ready") or q4_ok) and small.get("encoder"))
+        ready["small"] = False
     if pref in ready and ready[pref]:
         return pref
     order = (("q4", "small", "full") if ram <= float(small.get("ram_gb_max") or 48) + 0.5
@@ -17617,6 +17767,8 @@ def h3_small_pictures_refusal(params: dict | None) -> dict | None:
     if str(p.get("engine") or "ltx").strip().lower() != "h3":
         return None
     try:
+        if p.get("h3_refs") and p.get("mode", "t2v") in h3_refs.MODES:
+            return None  # References selects and checks its own picture reader.
         if h3_pack_choice() != "small" or not h3_small_job_has_pictures(p):
             return None
         st = h3_small_pack_state()
@@ -19154,7 +19306,36 @@ def _h3_refs_free_gb(root: Path | None) -> float | None:
         return None
 
 
-def h3_refs_status() -> dict:
+def h3_refs_runner_update_note() -> str:
+    return (f"{h3_refs.NAME} needs a newer Hailuo H3. "
+            + _dist.say("Press Update in Pinokio (your downloads stay), then come back.",
+                        "Phosphene updates it by itself; if this stays, quit and reopen Phosphene."))
+
+
+def _h3_job_tier(p: dict) -> str:
+    return (h3_compose_tier(p.get("h3_quality"), p.get("h3_length"))
+            or h3_resolve_tier(p.get("h3_tier"))
+            or H3_TIER_DEFAULT)
+
+
+def h3_refs_eligibility(spec, params, reader) -> dict | None:
+    refusal = h3_refs.selection_refusal(spec, params, SYSTEM_RAM_GB or None)
+    if refusal:
+        return refusal
+    if not h3_available():
+        return {"code": "h3_refs_base", "reason": "base", "error": "Install Hailuo H3 first."}
+    if not h3_supports_reference():
+        return {"code": "h3_refs_runner", "reason": "runner", "error": h3_refs_runner_update_note()}
+    verdict = h3_ram_verdict()
+    if verdict["blocked"]:
+        return {"code": "h3_refs_base", "reason": "base", "error": verdict["message"]}
+    if reader not in ("full", "q4"):
+        return {"code": "h3_refs_reader", "reason": "reader",
+                "error": "For References, choose Compact or Full quality in Models."}
+    return None
+
+
+def h3_refs_status(base_available=True) -> dict:
     """/status h3.references: offered / ready / building, and why not (no recipe).
 
     THE TIER IS ONE SWITCH: `locked` (Free sees the familiar switch greyed with one line) is
@@ -19164,17 +19345,20 @@ def h3_refs_status() -> dict:
     spec = h3_refs_spec() if active else None
     paths = h3_refs_paths(spec) if spec else {"files_ok": False, "missing": []}
     st = h3_refs.state()
+    refusal = h3_refs_eligibility(spec, None, h3_pack_choice(references=True)) if spec else None
     root = _h3_refs_models_root()
+    plan = h3_refs.plan(root, spec, _h3_refs_free_gb(root) if spec else None, SYSTEM_RAM_GB or None)
     return {
-        "pro": True, "pro_active": active, "offered": spec is not None, "locked": not active,
-        "plan": h3_refs.plan(root, spec, _h3_refs_free_gb(root) if spec else None,
-                             float(SYSTEM_RAM_GB or 0) or None),
-        "available": bool(spec is not None and paths["files_ok"] and h3_supports_reference()),
+        "pro": True, "pro_active": active, "offered": base_available and spec is not None,
+        "locked": base_available and not active,
+        "blocker": refusal, "plan": plan,
+        "available": bool(spec is not None and paths["files_ok"] and not refusal),
+        "files_ok": paths["files_ok"],
         "installing": st.get("status") == "running", "step": st.get("step") or "",
         "mb": int(st.get("mb") or 0), "total_mb": int(st.get("total_mb") or 0),
         "error": st.get("error") if st.get("status") == "failed" else None,
         "reason": ("pro_required" if not active else "not_in_this_install" if spec is None
-                   else "runner" if not h3_supports_reference()
+                   else refusal["reason"] if refusal
                    else "not_downloaded" if not paths["files_ok"] else "ok"),
         "missing": paths.get("missing") or [],
         "gb": (spec or {}).get("gb"), "download_gb": (spec or {}).get("download_gb"),
@@ -19188,6 +19372,10 @@ def h3_refs_status() -> dict:
 def h3_refs_install(push_log) -> dict:
     """POST /h3/references/install: fetch and build References on this Mac (Pro, one at a time)."""
     spec = h3_refs_spec()
+    if spec:
+        refusal = h3_refs_eligibility(spec, None, h3_pack_choice(references=True))
+        if refusal:
+            return {"ok": False, **refusal}
     root = _h3_refs_models_root()
     paths = h3_paths()
     return h3_refs.start(root, spec, H3_ROOT, paths.get("python"), push_log,
@@ -19212,21 +19400,9 @@ def h3_refs_refusal(params: dict | None) -> dict | None:
                       "on this Mac. Switch References off to render with Face to keep."),
             "code": "h3_refs_unavailable",
         }
-    floor = h3_refs.min_ram_gb(spec)
-    if SYSTEM_RAM_GB and float(SYSTEM_RAM_GB) + 0.5 < floor:
-        return {
-            "error": (f"{h3_refs.NAME} needs a Mac with {floor:.0f} GB of memory or more; "
-                      f"this Mac has {float(SYSTEM_RAM_GB):.0f} GB. Switch References off to "
-                      "render with Face to keep."),
-            "code": "h3_refs_ram",
-        }
-    if h3_available() and not h3_supports_reference():
-        return {
-            "error": (f"{h3_refs.NAME} needs a newer Hailuo H3. "
-                      + _dist.say("Press Update in Pinokio (your downloads stay), then come back.",
-                                  "Phosphene updates it by itself; if this stays, quit and reopen Phosphene.")),
-            "code": "h3_refs_runner",
-        }
+    refusal = h3_refs_eligibility(spec, p, h3_pack_choice(references=True))
+    if refusal:
+        return refusal
     paths = h3_refs_paths(spec)
     if paths["files_ok"]:
         return None
@@ -19655,7 +19831,7 @@ _h3_flex_turbo_dl_state: dict = {"status": "idle", "mb": 0, "total_mb": 0, "erro
 
 # ---- Hailuo H3 fast drafts: Fast draft and Ultra-fast draft (h3_drafts.py) ---------------
 # Moved from Pro to Free in 5.1. The pinned recipe (files, revision, checksums, step count)
-# lives in h3_drafts.PINNED_SPEC; both Free and Pro run them on Macs with 36 GB or more.
+# lives in h3_drafts.PINNED_SPEC and is shared by Free and Pro.
 H3_PRO_DRAFT_LENGTH_REASON = "Fast draft and Ultra-fast draft support 3s, 5s, 10s, 15s and 10s single pass."
 
 
@@ -19684,21 +19860,36 @@ def h3_drafts_allowed() -> bool:
     return h3_drafts_spec() is not None
 
 
-def h3_drafts_ram_reason(floor: float) -> str:
-    return (f"Fast draft and Ultra-fast draft keep the whole model in memory, so they need a Mac with "
-            f"{int(floor)} GB of memory or more. Draft works on this Mac.")
+def h3_drafts_ram_reason(floor: float, quality=None) -> str:
+    # The shared installer quotes the first quality this Mac could use.
+    if quality is None:
+        quality = min(h3_drafts.QUALITIES, key=h3_drafts.mac_class_gb)
+    gb = int(max(h3_drafts.mac_class_gb(quality), floor))
+    return f"{h3_drafts.LABELS[quality]} needs a Mac with {gb} GB of memory or more. Draft works on this Mac."
 
 
-def h3_drafts_gate(cell: dict) -> tuple[bool, str, str]:
+# Engine-side options added by scripts/h3_drafts_run.py and Studio's probe.
+_H3_DRAFT_RUNNER_FLAGS = ("--steps", "--low-memory", "--stream-dit", "--stream-text-encoder",
+                          "--dit-resident", "--admission-only")
+
+
+def h3_drafts_floor(spec, length: str, mode: str | None, quality=None) -> float:
+    if (h3_drafts.stream_shape(length, mode) and os.environ.get("H3_DRAFTS_STREAM") != "0"
+            and all(_h3_runner_has_flag(flag) for flag in _H3_DRAFT_RUNNER_FLAGS)):
+        return h3_drafts.min_ram_gb(spec, quality)
+    return max(h3_drafts.RESIDENT_MIN_RAM_GB, h3_drafts.min_ram_gb(spec, quality))
+
+
+def h3_drafts_gate(cell: dict, mode: str | None = "t2v") -> tuple[bool, str, str]:
     """(ok, reason, code) for an H3 fast draft cell. code: length | ram."""
     if str(cell.get("length") or "") not in H3_PRO_DRAFT_LENGTHS:
         return (False, H3_PRO_DRAFT_LENGTH_REASON, "length")
     spec = h3_drafts_spec()
     if spec is None:
         return (False, "Fast draft and Ultra-fast draft are not configured.", "config")
-    floor = h3_drafts.min_ram_gb(spec)
-    if 0 < float(SYSTEM_RAM_GB or 0) and float(SYSTEM_RAM_GB) + 0.5 < floor:
-        return (False, h3_drafts_ram_reason(floor), "ram")
+    floor = h3_drafts_floor(spec, cell["length"], mode, cell["quality"])
+    if not h3_drafts.meets_ram_floor(float(SYSTEM_RAM_GB or 0), floor):
+        return (False, h3_drafts_ram_reason(floor, cell["quality"]), "ram")
     return (True, "", "")
 
 
@@ -19723,7 +19914,7 @@ def h3_drafts_status() -> dict:
         "installing": dl.get("status") == "downloading",
         "download": dl,
         "download_gb": h3_drafts.download_gb(dl_spec or spec),
-        "min_ram_gb": int(h3_drafts.min_ram_gb(spec)),
+        "min_ram_gb": max(h3_drafts.STREAM_MAC_CLASS_GB, h3_drafts_floor(spec, "5s", "t2v")),
         "missing": list(resolved["missing"]),
         "labels": dict(h3_drafts.LABELS),
         "qualities": list(h3_drafts.QUALITIES),
@@ -19735,6 +19926,9 @@ def _h3_install_drafts(push_log) -> dict:
     spec = h3_drafts_download_spec()
     if spec is None:
         return {"ok": False, "error": "Fast draft and Ultra-fast draft are not configured."}
+    floor = h3_drafts_floor(spec, "5s", "t2v")
+    if not h3_drafts.meets_ram_floor(float(SYSTEM_RAM_GB or 0), floor):
+        return {"ok": False, "error": h3_drafts_ram_reason(floor)}
     paths = h3_paths()
     if paths["missing"]:
         return {"ok": False,
@@ -25501,12 +25695,18 @@ def h3_visible_tiers() -> list[dict]:
             t["unavailable_code"] = H3_NATIVE_RAM_CODE
             t["unavailable_gb"] = int(round(SYSTEM_RAM_GB))
         if t.get("pro_draft"):
-            # Included in Free (36 GB+ floor, all H3 lengths): without the add-on file on disk
-            # the chip itself is a download offer stating the size.
+            # Send the same floor to the localized refusal as to the queue.
             _ok, _why, _code = h3_drafts_gate(t)
             t["pro_required"] = False
             t["unavailable_code"] = _code or t.get("unavailable_code")
+            if _code == "ram":
+                floor = h3_drafts_floor(h3_drafts_spec(), t["length"], "t2v", t["quality"])
+                t["unavailable_gb"] = max(h3_drafts.mac_class_gb(t["quality"]), floor)
             if ok:
+                if not h3_drafts.meets_ram_floor(SYSTEM_RAM_GB, h3_drafts.RESIDENT_MIN_RAM_GB):
+                    t["draft_modes"] = h3_drafts.STREAM_MODES
+                    t["draft_mode_gb"] = h3_drafts.RESIDENT_MIN_RAM_GB
+                    t["draft_mode_reason"] = h3_drafts_ram_reason(h3_drafts.RESIDENT_MIN_RAM_GB, t["quality"])
                 _dst = h3_drafts_status()
                 t["needs_install"] = not _dst["downloaded"]
                 t["install_gb"] = _dst["download_gb"]
@@ -25755,10 +25955,7 @@ def h3_status() -> dict:
         "reference": {"supported": bool(available and h3_supports_reference()),
                       "modes": list(H3_REFERENCE_MODES), "size": H3_REFERENCE_SIZE},
         # References (Pro): MiniMax H3's own reference model, up to three pictures.
-        "references": (h3_refs_status() if available else
-                       {"pro": True, "offered": False, "locked": False, "available": False, "installing": False,
-                        "reason": "h3_" + paths["reason"], "name": h3_refs.NAME,
-                        "max_pictures": h3_refs.MAX_PICTURES, "modes": list(h3_refs.MODES)}),
+        "references": h3_refs_status(base_available=available),
         "revoice": (h3_revoice_status() if available else
                     {"supported": False, "default": H3_REVOICE_DEFAULT,
                      "points": H3_REVOICE_POINTS, "label": H3_REVOICE_LABEL}),
@@ -33603,6 +33800,10 @@ def honest_tier_times() -> dict:
         return _fmt_eta(minutes).lstrip("~")  # the modal's own template adds "~ "
 
     t2v_standard = LTX_TIERS.get("standard_5s", {})
+    if _ltx_small_canvas_mac() and t2v_standard:
+        w, h = _ltx_small_canvas({}, "standard", t2v_standard["frames"])
+        if (w, h) != (t2v_standard["width"], t2v_standard["height"]):
+            t2v_standard = {"eta_min": t2v_standard["eta_min"] * _ltx_canvas_ratio(t2v_standard, w, h)}
     out = {
         "t2v_draft": _min_str(LTX_TIERS["quick_5s"]["eta_min"]),
         "t2v_standard": _min_str(t2v_standard.get("eta_min", 0)) if t2v_standard else None,
@@ -35260,6 +35461,7 @@ def list_outputs(
     # The successful render wins — remove it from the exclusion set.
     failed_paths -= succeeded_paths
     inflight_mtime_cutoff = time.time() - 2.0
+    finish_speed_offered = None
     out = []
     for p in files:
         path_s = str(p)
@@ -35495,6 +35697,18 @@ def list_outputs(
                             ),
                             "accel": str(_sc_params.get("accel") or "off"),
                         }
+                        if (_ltx_small_canvas_mac() and ltx_quality in ("quick", "balanced")
+                                and _sc_params.get("mode", "t2v") in ("t2v", "i2v")):
+                            if finish_speed_offered is None:
+                                finish_speed_offered = bool(ltx_speedup_status().get("offered"))
+                            finish_recipe.update(
+                                schedule_preset=_sc_params.get("schedule_preset") or "",
+                                pro_speedup_choice=_sc_params.get("pro_speedup_choice") or "on",
+                                has_character=bool(_sc_params.get("character_id")),
+                                hdr=bool(_sc_params.get("hdr")),
+                                sizes=ltx_picker_canvases(
+                                    _sc_params, custom_frames=ltx_frames, finish_aspect=_ltx_aspect or "landscape",
+                                    speed_offered=finish_speed_offered))
                 # VC-36: prompt snippet, engine-agnostic (works for LTX, H3,
                 # One Shot alike — all three write `prompt` under params).
                 _pr = _sc_params.get("prompt") or meta.get("prompt")
@@ -37419,8 +37633,8 @@ def _pro_install_check_lane(lane_id: str) -> dict:
         if dl_spec is None:
             return {**base, "reason": "not_configured"}
         resolved = h3_drafts.paths(H3_MODELS, dl_spec)
-        min_ram = float(h3_drafts.min_ram_gb(dl_spec))
-        ram_ok = ram <= 0 or ram + 0.5 >= min_ram
+        min_ram = h3_drafts_floor(dl_spec, "5s", "t2v")
+        ram_ok = h3_drafts.meets_ram_floor(ram, min_ram)
         size_b = int((dl_spec.get("adapter") or {}).get("bytes") or spec["size_bytes"])
         return {
             **base,
@@ -37428,7 +37642,7 @@ def _pro_install_check_lane(lane_id: str) -> dict:
             "can_use": bool(ram_ok),
             "size_bytes": size_b,
             "disk_bytes": size_b,
-            "min_ram_gb": min_ram,
+            "min_ram_gb": max(h3_drafts.STREAM_MAC_CLASS_GB, min_ram),
             "reason": "ok" if resolved["files_ok"] else ("ram" if not ram_ok else "not_installed"),
         }
 
@@ -40622,22 +40836,38 @@ def queue_restore_cleared(token: str) -> dict:
             return {"ok": False, "status": 410,
                     "error": "This Undo has expired — the cleared renders "
                              "can't be brought back any more."}
-        _QUEUE_UNDO.clear()
+        pending = []
         known = {j.get("id") for j in STATE["queue"]} | \
                 {j.get("id") for j in STATE["history"]}
         if STATE.get("current"):
             known.add(STATE["current"].get("id"))
         restored = []
+        refused = []
         for j in live:
             if j.get("id") in known:
                 continue    # the same job is already back/running — never twice
+            refusal = h3_refs_refusal(j.get("params"))
+            if refusal:
+                refused.append({"id": j.get("id"), **refusal})
+                pending.append(j)
+                continue
             j["status"] = "queued"
             restored.append(j)
+            known.add(j.get("id"))
+        # Retry only the outstanding jobs, without extending the original expiry.
+        retry_ms = 0
+        if pending:
+            _QUEUE_UNDO["jobs"] = pending
+            retry_ms = max(0, int(1000 * (QUEUE_UNDO_TTL_SEC - (time.monotonic() - _QUEUE_UNDO["at"]))))
+        else:
+            _QUEUE_UNDO.clear()
         # Ahead of anything queued since the Clear: these were waiting first.
         STATE["queue"][0:0] = restored
         if restored:
             QUEUE_COND.notify_all()
-    return {"ok": True, "restored": len(restored),
+    if refused and not restored:
+        return {"ok": False, "status": 400, **refused[0], "refused": refused, "retry_ms": retry_ms}
+    return {"ok": True, "refused": refused, "retry_ms": retry_ms, "restored": len(restored),
             "ids": [j.get("id") for j in restored]}
 
 
@@ -42593,6 +42823,9 @@ def _sb_reconcile(board: dict) -> bool:
                 if s.get("status") != "failed":
                     s["status"] = "failed"
                     changed = True
+                if s.get("h3_refs_refusal") != job.get("h3_refs_refusal"):
+                    s["h3_refs_refusal"] = job.get("h3_refs_refusal")
+                    changed = True
                 if s.get("error") != job.get("error"):
                     s["error"] = job.get("error")
                     changed = True
@@ -43727,6 +43960,9 @@ def _sb_enqueue(job_form: dict) -> str:
     _h3_ref = h3_job_settings_refusal(job.get("params") or {})
     if _h3_ref:
         raise CharacterRequestError(_h3_ref[1])
+    refusal = h3_refs_refusal(job["params"])
+    if refusal:
+        raise ReferencesRequestError(refusal)
     _base = base_models_refusal(job.get("params") or {})
     if _base:
         raise CharacterRequestError(_base["error"])
@@ -44128,8 +44364,10 @@ def _sb_render_thread(board_id: str, pass_name: str, only: list | None) -> None:
                 except Exception as exc:                          # noqa: BLE001
                     push(f"[storyboard] shot {shot.get('n')} could not be queued: {exc}")
                     shot["status"] = "failed"
+                    shot["h3_refs_refusal"] = exc.refusal if isinstance(exc, ReferencesRequestError) else None
                     shot["error"] = str(exc)
                     continue
+                shot.pop("h3_refs_refusal", None)
                 shot[key] = jid
                 shot["status"] = "queued"
                 shot["error"] = None
@@ -48405,6 +48643,12 @@ class CharacterRequestError(ValueError):
     """A character request cannot preserve the face + voice contract."""
 
 
+class ReferencesRequestError(CharacterRequestError):
+    def __init__(self, refusal: dict):
+        super().__init__(refusal["error"])
+        self.refusal = refusal
+
+
 class MusicRequestError(CharacterRequestError):
     """A song request that would render something other than what was asked.
 
@@ -50002,7 +50246,7 @@ def h3_refs_settings_refusal(params: dict) -> str | None:
             f"{h3_refs.NAME} runs on its own sampler and cannot use {', '.join(bad)}. "
             f"{fix_text[0].upper() + fix_text[1:]}, or switch {h3_refs.NAME} off."
         )
-    tier_cfg = H3_TIERS.get(str(p.get("h3_tier") or "")) or {}
+    tier_cfg = H3_TIERS[_h3_job_tier(p)]
     chain_windows = int(p.get("h3_chain_windows") or tier_cfg.get("chain_windows") or 1)
     if chain_windows > 1:
         return (
@@ -50373,7 +50617,7 @@ def _copy_reference_form(form: dict) -> dict:
 
 
 def make_job(form: dict[str, list[str]] | dict[str, str], *,
-             override_prompt: str | None = None) -> dict:
+             override_prompt: str | None = None, _canvas_preview: bool = False) -> dict:
     # Hailuo H3 Remake is its own job (mode=remake); the LTX-2.5 Remake stays mode=control + remake=1.
     _mode = form.get("mode", "") if isinstance(form, dict) else ""
     _mode = _mode[0] if isinstance(_mode, list) and _mode else _mode
@@ -51120,16 +51364,24 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
     _h3_chain_prompts: list[str] = []
     _fh_720_fallback: dict | None = None
     if _engine == "h3":
+        # LTX fallback clears the pictures. Explicit References must stop instead.
+        _h3_refs_on = _h3_refs and mode_in in h3_refs.MODES
         # The same predicate the switcher uses for the affordance, so the two
         # can't drift — and this is the copy that decides. Reads `modes` +
         # `excluded_modes` off the registry row instead of H3_MODES directly,
         # which is what makes 'i2v_clean_audio' (a real backend mode H3 must
         # never get) a table entry rather than a second hardcoded condition.
         if not engine_serves_mode(engine_by_id("h3") or {}, mode_in):
+            if _h3_refs_on:
+                raise ReferencesRequestError({"code": "h3_refs_runner", "reason": "runner",
+                                              "error": h3_refs_runner_update_note()})
             push(f"engine=h3 requested for mode={mode_in!r} — Hailuo H3 only "
                  f"serves {', '.join(H3_MODES)}; falling back to LTX.")
             _engine = "ltx"
         elif (mode_in != "v2a" and h3_available() and not h3_mode_supported(mode_in)):
+            if _h3_refs_on:
+                raise ReferencesRequestError({"code": "h3_refs_runner", "reason": "runner",
+                                              "error": h3_refs_runner_update_note()})
             # A mode the INSTALLED runner predates: render it on LTX with a
             # sentence rather than queue an argparse failure. (Add sound has no
             # LTX lane; the worker refuses it with the update sentence.)
@@ -51142,12 +51394,15 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                 + " Rendering this one on LTX."))
             _engine = "ltx"
         elif not h3_capable():
+            if _h3_refs_on:
+                raise ReferencesRequestError({"code": "h3_refs_base", "reason": "base",
+                                              "error": h3_ram_verdict()["message"]})
             # Same verdict the refusal raises: the floor depends on the lane,
             # and on a 46-60 GB Mac the answer is a build step, not a number.
             push("engine=h3 requested — falling back to LTX. "
                  + h3_ram_verdict()["message"])
             _engine = "ltx"
-        elif h3_available() and not h3_cell_gate(H3_TIERS[_h3_tier])[0]:
+        elif h3_available() and not h3_cell_gate(H3_TIERS[_h3_tier], mode_in)[0]:
             # The cell can't run here — a 10 s / 15 s length on a pack whose
             # runner predates `--chain-windows`, or the lab dense pass on a
             # canvas it would OOM at. Fall back rather than queueing a job that
@@ -51156,7 +51411,7 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
             # through. h3_fallback_tier keeps the CANVAS the user chose and
             # gives up length instead — the old code fell back to `hq_5s` by
             # name, which silently changed the canvas out from under them.
-            _reason = h3_cell_gate(H3_TIERS[_h3_tier])[1]
+            _reason = h3_cell_gate(H3_TIERS[_h3_tier], mode_in)[1]
             _fallback = h3_fallback_tier(_h3_tier)
             push(f"h3_tier={_h3_tier!r} can't render here: {_reason} "
                  f"Rendering {_fallback!r} instead.")
@@ -51178,7 +51433,6 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                 # Analytics (length_capped_from): this Mac's memory shortened the clip.
                 _h3_capped_from = H3_TIERS[_h3_tier]["length"]
             _h3_tier = _fallback
-        _h3_refs_on = bool(_h3_refs and mode_in in h3_refs.MODES)
         if H3_TIERS[_h3_tier].get("pro_draft") and h3_available():
             if _h3_refs_on or mode_in not in H3_PRO_DRAFT_MODES:
                 # The drafts do not take References pictures, Extend, or Add sound.
@@ -51374,9 +51628,7 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
         if not _h3_upscale:
             _h3_upscale = h3_default_upscale_for_tier(_h3_final_cell)
         if _h3_upscale in ("fit_720p", "fit_1080p"):
-            _tw_h3, _th_h3 = int(_h3_final_cell["width"]), int(_h3_final_cell["height"])
-            if _h3_orientation == "portrait":
-                _tw_h3, _th_h3 = _th_h3, _tw_h3
+            _tw_h3, _th_h3 = h3_cell_canvas(_h3_final_cell, _h3_orientation)
             if compute_upscale_plan(_tw_h3, _th_h3, _h3_upscale) is None:
                 # Already at or above the fit target (e.g. Native 1344x768 with
                 # fit_720p): never shrink and never claim a no-op fit pass.
@@ -51454,7 +51706,7 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
         _h3_steps = 0
 
     job = {
-        "id": _new_job_id(),
+        "id": "" if _canvas_preview else _new_job_id(),
         "status": "queued",
         "queued_at": iso_now(),
         "started_at": None,
@@ -51833,12 +52085,7 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
         job["params"]["h3_lora_scale_v"] = H3_LORA_SCALE_VERSION
         # Portrait = the cell's own canvas, rotated. Identical pixel count and
         # packed-row count, so the tier's measured estimate stays honest.
-        if _h3_orientation == "portrait":
-            job["params"]["width"] = _tier_cfg["height"]
-            job["params"]["height"] = _tier_cfg["width"]
-        else:
-            job["params"]["width"] = _tier_cfg["width"]
-            job["params"]["height"] = _tier_cfg["height"]
+        job["params"]["width"], job["params"]["height"] = h3_cell_canvas(_tier_cfg, _h3_orientation)
         if job["params"].get("mode") == "a2v":
             # Lip-sync's length is the form's duration (the audio's), not the
             # cell's: keep what was asked before the cell's frames land below.
@@ -52483,7 +52730,23 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
     except ValueError as exc:
         raise CharacterRequestError(str(exc)) from exc
 
+    if _canvas_preview:
+        # The picker resolves each length separately, before auto-Boost.
+        return job
     _apply_generation_profile_to_job(job)
+    params = job["params"]
+    if (_ltx_small_canvas_mac() and params.get("engine") == "ltx"
+            and params["mode"] in LTX_PICKER_MODES and params["quality"] in _LIFT_QUALITIES
+            and not pro_speedup.is_1080_request(
+                engine="ltx", mode=params["mode"], quality=params["quality"],
+                width=params["width"], height=params["height"], pro_1080=params.get("pro_1080", False))):
+        # Preserve raw 1080 requests above for the existing refusal. Re-evaluate
+        # marked presets even if Generate beat the latest browser preview.
+        preset = f("ltx_canvas_preset")
+        if not f("width") and not f("height") and not _character_quality:
+            preset = preset or f("aspect", "landscape")
+        params["width"], params["height"] = _ltx_small_canvas(
+            params, params["quality"], params["frames"], params["width"], params["height"], preset=preset)
 
     lora_artifact_neg = _lora_artifact_negative_prompt(job["params"].get("loras") or [])
     if lora_artifact_neg:
@@ -55397,10 +55660,47 @@ def _h3_mem_pair_words(need_gib, free_gib) -> tuple[str, str]:
     if need_gib is not None and free_gib is not None:
         n, f = float(need_gib), float(free_gib)
         fmt = ".1f" if (round(n) == round(f) or 0.0 < n - f < 1.0) else ".0f"
+        if n > f and round(n, 1) == round(f, 1):
+            fmt = ".2f"
         return f"about {n:{fmt}} GB", f" and {f:{fmt}} GB is free"
     need = f"about {float(need_gib):.0f} GB" if need_gib is not None else "more memory"
     free = f" and {float(free_gib):.0f} GB is free" if free_gib is not None else ""
     return need, free
+
+
+def _h3_streamed_draft(cmd) -> bool:
+    return "--draft-adapter" in cmd and "--stream-dit" in cmd
+
+
+def _h3_probe_failed_message() -> str:
+    lang = _i18n.resolve(get_settings().get("ui_language", "auto"))
+    return _i18n.live_strings(lang).get("queue.face_fix_check_failed",
+                                        "Could not check this clip. Choose it again to retry.")
+
+
+def _h3_draft_fits(cmd, plan, adm) -> bool:
+    # Exit zero alone must never launch a streamed draft. Check the runner's
+    # peak and both caps as well as the measured floor for the rotated canvas.
+    from scripts.h3_drafts_run import recorded_peak_gib
+
+    if plan.get("mode") != "lowmem":
+        return False
+    need, peak = adm.get("need_gib"), plan.get("peak_gib")
+    limits = [plan.get("budget_gib"), adm.get("mac_can_give_gib"), adm.get("free_now_gib")]
+    if "machine" in plan:
+        if not isinstance(plan["machine"], dict):
+            return False
+        limits.append(plan["machine"].get("available_gib"))
+    try:
+        width = int(cmd[cmd.index("--width") + 1])
+        height = int(cmd[cmd.index("--height") + 1])
+        if "--memory-gb" in cmd:
+            limits.append(float(cmd[cmd.index("--memory-gb") + 1]))
+    except (ValueError, IndexError):
+        return False
+    if not all(type(v) in (int, float) and 0 < v <= sys.float_info.max for v in (need, peak, *limits)):
+        return False
+    return max(peak, recorded_peak_gib(width, height)) <= need <= min(limits)
 
 
 def h3_admission_check(cmd: list[str], env: dict | None, cwd: str | None = None, *,
@@ -55408,9 +55708,8 @@ def h3_admission_check(cmd: list[str], env: dict | None, cwd: str | None = None,
     """Run the H3 runner with `--admission-only` and return its verdict:
     {verdict: ok|busy|cannot|unknown, need_gib, free_gib, mode, message}. Nothing
     loads; the runner exits 0 / 76 / 77 after printing one H3_ADMISSION line.
-    Anything else (a crash, a timeout, an older runner) is "unknown", and the
-    caller then runs the render as before - this check never blocks a render
-    the runner itself would start."""
+    Streamed drafts require one matching receipt. Ordinary runners retain
+    their exit-code verdict when the receipt is absent."""
     out = {"verdict": "unknown", "need_gib": None, "free_gib": None, "mode": "", "message": ""}
     try:
         res = subprocess.run(list(cmd) + ["--admission-only"], cwd=cwd, env=env,
@@ -55419,20 +55718,50 @@ def h3_admission_check(cmd: list[str], env: dict | None, cwd: str | None = None,
                              timeout=120)
     except Exception:                                           # noqa: BLE001
         return out
-    plan = {}
-    for line in (res.stdout or "").splitlines():
-        if line.startswith("H3_ADMISSION "):
-            try:
-                plan = json.loads(line[len("H3_ADMISSION "):]) or {}
-            except ValueError:
-                plan = {}
-    adm = plan.get("admission") or {}
-    out["need_gib"] = adm.get("need_gib")
+    draft = _h3_streamed_draft(cmd)
+    verdict = {0: "ok", H3_EXIT_CANNOT: "cannot", H3_EXIT_BUSY: "busy"}.get(res.returncode)
+    if verdict is None:
+        return out
+    if not draft:
+        out["verdict"] = verdict
+    lines = [line for line in (res.stdout or "").splitlines() if line.startswith("H3_ADMISSION ")]
+    if not lines or (draft and len(lines) != 1):
+        return out
+    try:
+        plan = json.loads(lines[-1][len("H3_ADMISSION "):])
+    except (ValueError, RecursionError):
+        return out
+    if not isinstance(plan, dict) or not isinstance(plan.get("admission"), dict):
+        return out
+    adm = plan["admission"]
+    if draft and adm.get("verdict") != verdict:
+        return out
+    if draft and verdict == "ok" and not _h3_draft_fits(cmd, plan, adm):
+        lang = _i18n.resolve(get_settings().get("ui_language", "auto"))
+        out["refusal_reason"] = "memory_low"
+        out["message"] = _i18n.live_strings(lang).get("queue.not_enough_free_memory",
+                                                      "Not enough free memory right now.")
+        return out
+    if draft and plan.get("mode", "lowmem") != "lowmem":
+        return out
+    for field in ("need_gib", "free_now_gib", "mac_can_give_gib"):
+        value = adm.get(field)
+        if value is not None and (type(value) not in (int, float) or not 0 <= value <= sys.float_info.max):
+            return out
+    if not isinstance(adm.get("message", ""), str):
+        return out
+    need = adm.get("need_gib")
+    out["need_gib"] = need
     out["free_gib"] = adm.get("free_now_gib")
     out["mode"] = str(plan.get("mode") or "")
     out["message"] = str(adm.get("message") or "")
-    out["verdict"] = {0: "ok", H3_EXIT_CANNOT: "cannot", H3_EXIT_BUSY: "busy"}.get(
-        res.returncode, "unknown")
+    # The runner rounds the shortfall to "about 0 GB" for close calls.
+    if (draft and verdict == "busy" and need is not None and out["free_gib"] is not None
+            and 0 < need - out["free_gib"] < 1):
+        needed, free = _h3_mem_pair_words(need, out["free_gib"])
+        out["message"] = (f"Not enough free memory to start this Hailuo H3 clip: it needs {needed}{free}. "
+                          "Quit some apps, then press Retry.")
+    out["verdict"] = verdict
     return out
 
 
@@ -55516,11 +55845,12 @@ def h3_smaller_candidates(tier_key: str) -> list[str]:
     return out
 
 
-def h3_argv_for_cell(cmd: list[str], cell: dict) -> list[str]:
+def h3_argv_for_cell(cmd: list[str], cell: dict, orientation: str = H3_ORIENTATION_DEFAULT) -> list[str]:
     """The same runner argv reshaped to another cell (canvas, window frames, chain)."""
     out = list(cmd)
-    _argv_set(out, "--width", cell["width"])
-    _argv_set(out, "--height", cell["height"])
+    width, height = h3_cell_canvas(cell, orientation)
+    _argv_set(out, "--width", width)
+    _argv_set(out, "--height", height)
     _argv_set(out, "--frames", cell["window_frames"])
     windows = int(cell.get("chain_windows") or 1)
     if windows <= 1:
@@ -55530,6 +55860,34 @@ def h3_argv_for_cell(cmd: list[str], cell: dict) -> list[str]:
         _argv_set(out, "--chain-windows", windows)
         _argv_set(out, "--chain-total-frames", cell["frames"])
     return out
+
+
+def _h3_probe_smaller_cell(cmd, cell, params, check, env, cwd):
+    probe = h3_argv_for_cell(cmd, cell, params.get("h3_orientation"))
+    if "--chain-prompts" not in cmd:
+        return check(probe, env, cwd)
+
+    # The original shot list replaced the positional prompt. A shorter chain
+    # needs its own list, and a single window needs the guarded main prompt back.
+    windows = int(cell.get("chain_windows") or 1)
+    asked = h3_normalize_chain_prompts(params.get("h3_chain_prompts"), windows)
+    prompt = (params.get("prompt") or "").strip()
+    mode = params.get("mode") or "t2v"
+    guards = h3_prompt_guards.parse_guard_setting(params.get("h3_prompt_guards"))
+    shots = h3_window_prompts_for_job(prompt, asked, windows,
+                                     complete=bool(params.get("h3_chain_prompts_complete")))
+    if not any(shot != prompt for shot in shots):
+        probe = _argv_drop(probe, "--chain-prompts")
+        pos = probe.index("--dit") if "--dit" in probe else len(probe)
+        probe.insert(pos, h3_prompt_guards.apply_guards(prompt, mode, guards)[0])
+        return check(probe, env, cwd)
+
+    # Use the runner's file form so even a literal ||| in dialogue stays in one shot.
+    with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8") as fh:
+        json.dump([h3_prompt_guards.apply_guards(shot, mode, guards)[0] for shot in shots], fh)
+        fh.flush()
+        _argv_set(probe, "--chain-prompts", fh.name)
+        return check(probe, env, cwd)
 
 
 def h3_smaller_fit(job: dict | None, cmd: list[str], env: dict | None,
@@ -55545,9 +55903,16 @@ def h3_smaller_fit(job: dict | None, cmd: list[str], env: dict | None,
     cur = (h3_compose_tier(p.get("h3_quality"), p.get("h3_length"))
            or h3_resolve_tier(p.get("h3_tier")))
     check = check or h3_admission_check
-    for key in h3_smaller_candidates(cur or "")[:H3_SMALLER_MAX_PROBES]:
+    candidates = h3_smaller_candidates(cur or "")
+    if not h3_drafts.meets_ram_floor(SYSTEM_RAM_GB, h3_drafts.RESIDENT_MIN_RAM_GB):
+        # A geometry-only probe runs the current command. Crossing into or out of
+        # the add-on would price the wrong model and could offer a false fit.
+        draft_command = "--draft-adapter" in cmd
+        candidates = [key for key in candidates
+                      if bool(H3_TIERS[key].get("pro_draft")) == draft_command]
+    for key in candidates[:H3_SMALLER_MAX_PROBES]:
         cell = H3_TIERS[key]
-        verdict = check(h3_argv_for_cell(cmd, cell), env, cwd)
+        verdict = _h3_probe_smaller_cell(cmd, cell, p, check, env, cwd)
         if verdict.get("verdict") == "ok":
             return {"h3_tier": key, "label": cell["label"], "need_gib": verdict.get("need_gib")}
     return None
@@ -55561,6 +55926,8 @@ def h3_try_anyway(job: dict | None, cmd: list[str], env: dict, cwd: str | None =
     Returns True when the override was applied."""
     if ("--low-memory" not in cmd and not low_memory) or not _h3_runner_has_flag("--admission-only"):
         return False
+    if _h3_streamed_draft(cmd):
+        return False  # Streamed drafts require an actual fit, including on retry.
     check = (h3_admission_check(cmd, env, cwd, stdin_json=stdin_json)
              if stdin_json is not None else h3_admission_check(cmd, env, cwd))
     if check.get("verdict") != "busy" or check.get("need_gib") is None:
@@ -55580,21 +55947,30 @@ def h3_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
                    stdin_json: str | None = None, low_memory: bool = False) -> None:
     """Before an H3 render on the low-memory plan: wait while the runner says
     other apps hold the memory it needs, then refuse plainly (RenderRefused,
-    memory_low). Returns at once when the render may start, when this Mac
-    cannot make the clip at all (the run says so in its own words), and when
-    the verdict is unknown."""
-    if ("--low-memory" not in cmd and not low_memory) or not _h3_runner_has_flag("--admission-only"):
+    memory_low). Streamed drafts start only on a fresh ok. Other runners
+    handle impossible or unknown decisions themselves."""
+    draft = _h3_streamed_draft(cmd)
+    if not draft and (("--low-memory" not in cmd and not low_memory)
+                      or not _h3_runner_has_flag("--admission-only")):
         return
+    if job is not None and draft:
+        job["h3_requires_fit"] = True
     t0 = clock()
-    check = (h3_admission_check(cmd, env, cwd, stdin_json=stdin_json)
-             if stdin_json is not None else h3_admission_check(cmd, env, cwd))
-    if job is not None and check.get("mode") in MEM_MODES:
-        job["mem_mode"] = check["mode"]
-    if check["verdict"] != "busy":
-        return
+    waited = False
     longer = "--chain-windows" in cmd
     try:
-        while check["verdict"] == "busy":
+        while True:
+            if draft and not all(_h3_runner_has_flag(flag) for flag in _H3_DRAFT_RUNNER_FLAGS):
+                raise RenderRefused("h3_ram", _h3_probe_failed_message())
+            check = (h3_admission_check(cmd, env, cwd, stdin_json=stdin_json)
+                     if stdin_json is not None else h3_admission_check(cmd, env, cwd))
+            if job is not None and check.get("mode") in MEM_MODES:
+                job["mem_mode"] = check["mode"]
+            if check["verdict"] != "busy":
+                if draft and check["verdict"] != "ok":
+                    raise RenderRefused(check.get("refusal_reason", "h3_ram"),
+                                        check.get("message") or _h3_probe_failed_message())
+                break
             _raise_if_cancelled(job, "the H3 render")
             apps = memory_top_apps()
             if clock() - t0 >= H3_BUSY_WAIT_S:
@@ -55605,6 +55981,8 @@ def h3_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
                     smaller = None
                 if job is not None and smaller:
                     job["h3_smaller"] = {"h3_tier": smaller["h3_tier"], "label": smaller["label"]}
+                if draft:
+                    raise RenderRefused("memory_low", check.get("message") or _h3_probe_failed_message())
                 raise RenderRefused("memory_low", h3_busy_refusal_message(
                     check["need_gib"], check["free_gib"], apps, longer=longer,
                     smaller_label=(smaller or {}).get("label")))
@@ -55620,14 +55998,14 @@ def h3_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
                     + (f"Using the most: {_memory_top_apps_words(apps)}. " if apps else "")
                     + "Quit some apps and it starts by itself.")
             push(f"[h3] waiting for memory: {check['message'] or 'other apps hold it'}")
+            waited = True
             sleep(H3_BUSY_POLL_S)
-            check = (h3_admission_check(cmd, env, cwd, stdin_json=stdin_json)
-                     if stdin_json is not None else h3_admission_check(cmd, env, cwd))
-            if job is not None and check.get("mode") in MEM_MODES:
-                job["mem_mode"] = check["mode"]
+            _raise_if_cancelled(job, "the H3 render")
     finally:
         if job is not None:
             job.pop("waiting_note", None)
+    if not waited:
+        return
     _clear_render_start_memory(job)
     if check["verdict"] == "ok":
         push(f"[h3] memory is free now after {clock() - t0:.0f} s - starting.")
@@ -55719,9 +56097,7 @@ def run_h3_job_inner(job: dict) -> None:
     # through h3_resolve_tier so a job persisted before this refactor (a queue
     # entry resumed across a panel restart, a Load-Params replay of an old
     # sidecar) still lands on the geometry it was queued for.
-    tier_key = (h3_compose_tier(p.get("h3_quality"), p.get("h3_length"))
-                or h3_resolve_tier(p.get("h3_tier"))
-                or H3_TIER_DEFAULT)
+    tier_key = _h3_job_tier(p)
     tier = H3_TIERS[tier_key]
     width = int(p.get("width") or tier["width"])
     height = int(p.get("height") or tier["height"])
@@ -56256,7 +56632,7 @@ def run_h3_job_inner(job: dict) -> None:
                     + _h3_runner_behind("--sigma-subset", paths["runner"],
                                         "Or pick Best under Speed."))
             tristep_paths = h3_tristep_paths()
-            if not tristep_paths["files_ok"] and _dist.is_mac_app() and pro_is_active():
+            if not tristep_paths["files_ok"]:
                 if pro_install_wait_for_lane("h3_tristep", job=job):
                     tristep_paths = h3_tristep_paths()
                 else:
@@ -56306,35 +56682,26 @@ def run_h3_job_inner(job: dict) -> None:
                 push(f"[h3] {H3_V13_NAME} at video shift 12 - this runner has no "
                      f"--video-shift yet (shift {H3_V13_VIDEO_SHIFT} after an H3 runner update).")
             v13_paths = h3_v13_paths()
-            if not v13_paths["files_ok"] and _dist.is_mac_app() and pro_is_active():
-                if pro_install_wait_for_lane("h3_v13", job=job):
-                    v13_paths = h3_v13_paths()
+            if not v13_paths["files_ok"]:
+                # The Mac app's Pro installer owns this download. Other installs
+                # fetch v1.3 on first use, as promised by make_job.
+                if _dist.is_mac_app() and pro_is_active():
+                    ready = pro_install_wait_for_lane("h3_v13", job=job)
+                    reason = "is still downloading"
+                elif h3_speed_adapter_first_use("v13"):
+                    ready, why = _h3_fetch_adapter_for_render(job, push, "v13")
+                    reason = f"could not be downloaded ({why or 'not on disk'})"
                 else:
+                    ready = False
+                    reason = "is unavailable"
+                if ready:
+                    v13_paths = h3_v13_paths()
+                if not v13_paths["files_ok"]:
                     v13 = False
                     p["h3_v13"] = False
                     v13_paths = {}
                     steps = int(p.get("h3_steps") or tier["steps"])
-                    push(f"[h3] {H3_V13_NAME} is still downloading; rendering this clip at normal speed.")
-            if v13 and not v13_paths["files_ok"] and h3_speed_adapter_first_use("v13"):
-                # First use: install_h3.js no longer builds v1.3. Fetch it now
-                # (fetch_h3_v13.py, same bytes); a failure renders Best on its own
-                # sampler and says why - this render is still a valid Best.
-                _ok, _why = _h3_fetch_adapter_for_render(job, push, "v13")
-                v13_paths = h3_v13_paths()
-                if not (_ok and v13_paths["files_ok"]):
-                    v13 = False
-                    p["h3_v13"] = False
-                    v13_paths = {}
-                    steps = int(p.get("h3_steps") or tier["steps"])
-                    push(f"[h3] {H3_V13_NAME} could not be downloaded ({_why or 'not on disk'}) - "
-                         f"rendering Best on its own {steps} sigma points ({steps - 1} forwards); "
-                         f"the next Best at High render tries the download again.")
-            if v13 and not v13_paths["files_ok"]:
-                raise RuntimeError(
-                    f"The {H3_V13_NAME} adapter isn't on disk: "
-                    + "; ".join(v13_paths["missing"])
-                    + f". Expected under {v13_paths['dir']} - pin a Steps count "
-                      f"under Best, or get it from the Speed row.")
+                    push(f"[h3] {H3_V13_NAME} {reason}; rendering this clip at normal speed.")
             if v13:
                 steps = H3_V13_STEPS
 
@@ -56362,7 +56729,7 @@ def run_h3_job_inner(job: dict) -> None:
                     + _h3_runner_behind(str(((h3_flex_turbo_spec() or {}).get("needs") or ["--lora"])[-1]),
                                         paths["runner"], "Or pick H3 Flex, Fast or Best."))
             flex_turbo_paths = h3_flex_turbo_paths()
-            if not flex_turbo_paths["files_ok"] and _dist.is_mac_app() and pro_is_active():
+            if not flex_turbo_paths["files_ok"]:
                 if pro_install_wait_for_lane("h3_flex_turbo", job=job):
                     flex_turbo_paths = h3_flex_turbo_paths()
                 else:
@@ -56568,12 +56935,11 @@ def run_h3_job_inner(job: dict) -> None:
                                "on this Mac. Switch References off to render with Face to keep.")
         # The memory floor first: a smaller Mac never sees Get References, so the
         # not-downloaded message would point at a button it does not have.
-        _refs_floor = h3_refs.min_ram_gb(refs_spec)
-        if SYSTEM_RAM_GB and float(SYSTEM_RAM_GB) + 0.5 < _refs_floor:
-            raise RenderRefused("h3_ram",
-                                f"{h3_refs.NAME} needs a Mac with {_refs_floor:.0f} GB of memory or more; "
-                                f"this Mac has {float(SYSTEM_RAM_GB):.0f} GB. Switch References off to "
-                                "render with Face to keep.")
+        refs_reader = h3_pack_choice(references=True)
+        refusal = h3_refs_eligibility(refs_spec, p, refs_reader)
+        if refusal:
+            job["h3_refs_refusal"] = refusal
+            raise RenderRefused("h3_ram" if refusal["code"] == "h3_refs_ram" else "h3_mode", refusal["error"])
         refs_paths = h3_refs_paths(refs_spec)
         if not refs_paths["files_ok"]:
             raise RuntimeError(f"{h3_refs.NAME} is not downloaded yet: "
@@ -56583,12 +56949,6 @@ def run_h3_job_inner(job: dict) -> None:
             raise RenderRefused("h3_mode",
                                 f"{h3_refs.NAME} makes clips of up to 5 seconds for now. "
                                 "Pick 5 s, or switch References off for a longer clip.")
-        # The prompt's "Picture 2" means slot 2 (review 19 Nov): an empty Picture 1 with pictures
-        # in slots 2/3 would shift them down and the prompt would name the wrong one.
-        if (not str(p.get("h3_reference") or "").strip()
-                and any(str(p.get(k) or "").strip() for k in ("h3_reference2", "h3_reference3"))):
-            raise RuntimeError("Picture 1 is empty. Put your first picture in Picture 1 (your prompt "
-                               "calls them Picture 1, 2 and 3 in that order), then render again.")
         for _n, _key in enumerate(("h3_reference", "h3_reference2", "h3_reference3"), start=1):
             _src = str(p.get(_key) or "").strip()
             if not _src:
@@ -56600,9 +56960,6 @@ def run_h3_job_inner(job: dict) -> None:
             if _err:
                 raise RuntimeError(_err)
             refs_pictures.append(Path(_src))
-        refs_pictures = refs_pictures[:int(refs_spec.get("max_pictures") or h3_refs.MAX_PICTURES)]
-        if not refs_pictures:
-            raise RuntimeError(f"{h3_refs.NAME} needs at least one picture.")
         _refs_ignored = list(_refs_ignored_flags)
         if user_lora is not None:
             _refs_ignored.append("LoRAs")
@@ -56633,11 +56990,20 @@ def run_h3_job_inner(job: dict) -> None:
         p["h3_tier"] = tier_key
         p["h3_quality"] = tier["quality"]
     _draft_spec = _draft_paths = None
+    _draft_mode = mode
     if _pro_draft:
-        _d_ok, _d_why, _d_code = h3_drafts_gate(tier)
+        # Old queued jobs can carry geometry or windows that differ from the tier label.
+        # Lip-sync builds its own bounded windows and trim from the audio in
+        # h3_media_plan. Admission sees those exact flags, including on retry.
+        wrong_windows = (chain_windows != tier["chain_windows"] or frames != tier["frames"]
+                         or window_frames != tier["window_frames"])
+        if ((mode != "a2v" and wrong_windows)
+                or sorted((width, height)) != sorted((tier["width"], tier["height"]))):
+            _draft_mode = None  # use the resident floor and command for this shape
+        _d_ok, _d_why, _d_code = h3_drafts_gate(tier, _draft_mode)
         if not _d_ok:
-            # make_job moved a Free request off this cell; this is a queued job whose licence
-            # ended, or a stale tab.
+            if _d_code == "ram":
+                raise RenderRefused("h3_ram", _d_why)
             raise RuntimeError(_d_why + " Pick Draft, Standard or High.")
         _draft_spec, _draft_paths = h3_drafts_active()
         if not _draft_paths["files_ok"]:
@@ -56660,7 +57026,7 @@ def run_h3_job_inner(job: dict) -> None:
 
     # Hailuo H3 small pack (h3_pack_choice): the Q6 video model and the Gemma text
     # adapter through scripts/h3_small/run.py. The full path below is unchanged.
-    _pack_kind = h3_pack_choice()
+    _pack_kind = refs_reader if refs_pictures else h3_pack_choice()
     _small = h3_pack_state(_pack_kind) if _pack_kind in ("small", "q4") else None
     if fast_hd and _small is not None:
         fast_hd = False
@@ -56939,7 +57305,9 @@ def run_h3_job_inner(job: dict) -> None:
                 c[-4:] = [str(ROOT / "scripts" / "h3_voice_run.py"), str(H3_ROOT),
                           str(width), str(height), "--voice", str(_voice_sample)]
         if _pro_draft:
-            c[-2:] = h3_drafts.runner_argv(paths["python"], ROOT, H3_ROOT, _draft_paths, _draft_spec)
+            c[-2:] = h3_drafts.runner_argv(
+                paths["python"], ROOT, H3_ROOT, _draft_paths, _draft_spec,
+                ram_gb=SYSTEM_RAM_GB, length=tier["length"], mode=_draft_mode, quality=tier["quality"])
             if emit_notes:
                 push(f"[h3] {tier['quality_label']}: a quick two-step look with its own small decoder, "
                      "on the same Hailuo H3 model. Powered by MiniMax H3.")
@@ -57020,8 +57388,7 @@ def run_h3_job_inner(job: dict) -> None:
             _mem_gb, _wired_gb = h3_memory_budget()
             if _mem_gb > 0:
                 c += ["--memory-gb", str(_mem_gb), "--wired-gb", str(_wired_gb)]
-        # Not on a Pro draft: its add-on replaces whole layers that a streamed model would overwrite;
-        # the drafts are only offered where the model fits in memory (h3_drafts.MIN_RAM_GB).
+        # Drafts set their own residency and memory flags in runner_argv.
         if ((SYSTEM_RAM_GB < H3_MIN_RAM_GB or _h3_lowmem_streamable)
                 and not _pro_draft and _h3_runner_has_flag("--low-memory")):
             c += ["--low-memory", "auto"]
@@ -57446,7 +57813,7 @@ def run_h3_job_inner(job: dict) -> None:
         if active_h3_profile != "hp3":
             h3_memory_hold(job, cmd, env, str(H3_ROOT),
                            stdin_json=profile_stdin_json, low_memory=_h3_lowmem_active)
-    else:
+    elif not _h3_streamed_draft(cmd):
         h3_memory_hold(job, cmd, env, str(H3_ROOT))
     if h3_gpu_steps_env(env):
         _gpu_steps_note(job)
@@ -57570,6 +57937,9 @@ def run_h3_job_inner(job: dict) -> None:
                         min_free_bytes=_fh_v_info.get("auto_disk_min_free_bytes"),
                     )
                 _fallback_from_profile(_fh_v_why if not _fh_v_ok else "verify_failed")
+        if _h3_streamed_draft(cmd):
+            h3_memory_hold(job, cmd, env, str(H3_ROOT))
+            _raise_if_cancelled(job, "the H3 render")
         proc = None
         _profile_launch_exc = None
         try:
@@ -58949,6 +59319,12 @@ def run_take_job_inner(job: dict) -> None:
     engine = "h3" if take.get("engine") == "h3" else "ltx"
     beats = list(take.get("beat_prompts") or [])
     parts = take["parts"]
+    # Retry and resume can bypass make_job. Fit the original parent once,
+    # before copying it into any children (including drift/speech retakes).
+    # A short final beat must never opt into a larger canvas on its own.
+    if engine == "ltx" and SYSTEM_TIER == "base" and p.get("width") and p.get("height"):
+        p["width"], p["height"] = _ltx_small_canvas(
+            p, p.get("quality", "standard"), take["frames"], p["width"], p["height"])
     n_parts = len(parts)
     label = p.get("label") or ""
     t0 = time.time()
@@ -59451,6 +59827,8 @@ def queue_update_job(job_id: str, form: dict) -> dict:
                              "be rendering or finished."}
         try:
             fresh = make_job(form)
+        except ReferencesRequestError as exc:
+            return {"ok": False, **exc.refusal}
         except CharacterRequestError as exc:
             return {"ok": False, "error": str(exc)}
         # 4.17 Codex SAFETY-4: the form re-derives every field it HAS; what it
@@ -59462,7 +59840,9 @@ def queue_update_job(job_id: str, form: dict) -> dict:
         new_params = fresh["params"]
         new_is_h3 = str(new_params.get("engine") or "").lower() == "h3"
         for k, v in old.items():
-            if k in new_params or (k.startswith("h3_") and not new_is_h3):
+            # A default voice has no route or sample. Copying absent fields
+            # would silently put the old recording back into the worker command.
+            if k in new_params or k.startswith("voice_") or (k.startswith("h3_") and not new_is_h3):
                 continue
             new_params[k] = v
         if old.get("session_tag") and not new_params.get("session_tag"):
@@ -59470,6 +59850,9 @@ def queue_update_job(job_id: str, form: dict) -> dict:
         _h3_ref = h3_job_settings_refusal(new_params)
         if _h3_ref:
             return {"ok": False, "code": _h3_ref[0], "error": _h3_ref[1]}
+        refusal = h3_refs_refusal(new_params)
+        if refusal:
+            return {"ok": False, **refusal}
         job["params"] = new_params
     persist_queue()
     return {"ok": True, "id": job_id}
@@ -60247,6 +60630,9 @@ def run_job_inner(job: dict) -> None:
     ltx_encode_memory_hold(job)
     for note in p.get("generation_clamp_notes") or []:
         push(f"[generation] {p.get('generation_profile_label')}: {note}")
+    # Recheck restored shots against the original recipe. The compatibility
+    # fixes below can erase retired acceleration and old window selections.
+    canvas_recipe = p.copy() if _ltx_small_canvas_mac() else p
     quality = p.get("quality", "standard")
     if p.get("accel") not in ("off", "boost", "turbo"):
         p["accel"] = "off"
@@ -62177,7 +62563,9 @@ def run_job_inner(job: dict) -> None:
 
     # T2V/I2V resolution clamp — only applies on the base tier (< 48 GB).
     # Standard / high / pro tiers pass full user-requested W×H through.
-    t2v_max = ltx_job_canvas_cap("t2v" if mode == "t2v" else "i2v", quality, width, height, model_frames)
+    t2v_max = ltx_job_canvas_cap("t2v" if mode == "t2v" else "i2v", quality, width, height,
+                                 model_frames, recipe=canvas_recipe)
+    lifted_streamed = _ltx_small_canvas_mac() and t2v_max == BASE_CANVAS_24GB
     if t2v_max and max(width, height) > t2v_max:
         new_w, new_h = ltx_fit_canvas(width, height, t2v_max)
         push(
@@ -62534,7 +62922,8 @@ def run_job_inner(job: dict) -> None:
         ltx_pack_preflight(_char_pack, "This render")
         _model_dir = (str(pack_path("q8")) if _char_pack == "q8"
                       else base_model_dir())
-        _speedup = ltx_speedup_decide(
+        # The add-on may become available after the canvas check.
+        _speedup = "" if lifted_streamed else ltx_speedup_decide(
             p, mode=mode, quality=quality, width=width, height=height, frames=model_frames,
             fps=model_fps, added_styles=loras, character=bool(p.get("character_id")),
             windows=bool(str(p.get("long_mode") or "native") == "windows"),
@@ -67632,6 +68021,9 @@ class Handler(BaseHTTPRequestHandler):
                                 for k, v in form_out.items()}
                     try:
                         jid = _sb_enqueue(job_form)
+                    except ReferencesRequestError as exc:
+                        self._json({"ok": False, **exc.refusal}, 400)
+                        return
                     except Exception as exc:                        # noqa: BLE001
                         self._json({"ok": False,
                                     "error": f"could not queue the shot: "

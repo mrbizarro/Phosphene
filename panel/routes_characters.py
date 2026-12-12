@@ -499,6 +499,8 @@ def post_character_generate(h, path, qs, ctype) -> None:
     job_form["prompt_body"] = [prompt]
     try:
         job = P.make_job(job_form)
+    except P.ReferencesRequestError as exc:
+        h._json({"ok": False, **exc.refusal}, 400); return
     except P.CharacterRequestError as exc:
         # A bundle can become incomplete after the grid was drawn
         # (for example its audio LoRA is moved between click and
@@ -508,6 +510,9 @@ def post_character_generate(h, path, qs, ctype) -> None:
     _h3_ref = P.h3_job_settings_refusal(job.get("params") or {})
     if _h3_ref:
         h._json({"error": _h3_ref[1], "code": _h3_ref[0]}, 400); return
+    refusal = P.h3_refs_refusal(job["params"])
+    if refusal:
+        h._json(refusal, 400); return
     # H71: refuse before queueing when the base video model is missing so the UI
     # can offer a one-click download instead of failing after its turn.
     _base = P.base_models_refusal(job.get("params") or {})

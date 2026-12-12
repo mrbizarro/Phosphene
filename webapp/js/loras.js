@@ -315,6 +315,8 @@ function _serializeLoras() {
       ? { path: l.path, strength: l.strength, scale_v: l.scale_v }
       : { path: l.path, strength: l.strength });
   document.getElementById('lorasJson').value = JSON.stringify(slim);
+  // The adapter picker can live outside the form. Hidden writes emit no input event.
+  if (typeof refreshLtxPickerSizes === 'function') refreshLtxPickerSizes();
   // Train-Character LoRAs are trained against the dev transformer (HQ
   // path) — Quick/Standard run the distilled model at 8 steps, which is
   // a different fine-tune of the same architecture. Fusion succeeds
@@ -1316,6 +1318,7 @@ function _syncCharacterHiddenInputs() {
     multi.disabled = ids.length <= 1 || !!(inp && inp.disabled);
     multi.value = ids.length > 1 ? JSON.stringify(ids) : '';
   }
+  if (typeof refreshLtxPickerSizes === 'function') refreshLtxPickerSizes();
 }
 
 function _updateCharsPickerVisibility(mode) {

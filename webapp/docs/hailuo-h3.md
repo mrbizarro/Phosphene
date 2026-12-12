@@ -151,7 +151,7 @@ Powered by MiniMax H3. H3 Flex Turbo runs a published Turbo LoRA for Pika H3 Fle
 
 **References** builds a new Hailuo H3 shot around up to 3 of your pictures: characters, things or places. They keep their look in the scene your prompt describes, and the prompt can name them ("the woman from Picture 2"). It is part of **Phosphene Pro** and needs an Apple Silicon Mac with 32 GB of memory or more.
 
-- **Where:** on **Text**, switch on **References** under the first picture slot. That picture is Picture 1, and two more slots open.
+- **Where:** on **Text**, under **Who's in it**, choose **+ Face or place photo** and add a person or object to the first slot. Select **References** below the picture. Leave it off for **Face to keep**. Adding a second picture or a place selects References automatically.
 - **First use:** a one-time download of MiniMax's reference model (about 43 GB), built on your Mac to about 23 GB. It needs about 66 GB free while it builds. A stopped download carries on where it stopped.
 - **Good to know:** clips are 3 or 5 seconds. A 5-second Standard clip takes about 6 to 7 minutes on an M4 Max with 64 GB. The speed choice and add-ons do not apply to References clips.
 

@@ -2556,7 +2556,7 @@ async function charactersGenerate() {
         && _videoModelOfferDownloadModal(j.error, { downloading: !!j.downloading })) {
       return;
     }
-    if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    if (!r.ok || !j.ok) throw new Error(h3RefsResponseError(j) || ('HTTP ' + r.status));
     if (toast) {
       toast.hidden = false;
       toast.textContent = `Queued ${c.name || c.trigger} · ${window.CHARACTERS.duration} · ${window.CHARACTERS.quality} → job ${j.job_id}`;
@@ -4388,6 +4388,7 @@ function setQuality(q, opts) {
     document.getElementById('width').value  = dims.w;
     document.getElementById('height').value = dims.h;
   }
+  if (typeof rememberLtxPickerSize === 'function') rememberLtxPickerSize();
   if (_withdrawn1080) {
     const note = document.getElementById('engineRowNote');
     if (note && (!note.dataset || note.dataset.packNote !== '1')) {
@@ -4825,7 +4826,8 @@ function updateAdvancedSummary() {
   const h = parseInt((document.getElementById('height') || {}).value || 0, 10);
   const preset = QUALITY_PRESETS[q] || QUALITY_PRESETS['standard'];
   const vertical = (((document.getElementById('aspect') || {}).value) === 'vertical' && q !== 'quick');
-  if (q !== 'quick' && (w !== (vertical ? preset.h : preset.w) || h !== (vertical ? preset.w : preset.h))) {
+  const isPickerSize = document.getElementById('width')?.dataset?.ltxPickerSize === w + 'x' + h;
+  if (!isPickerSize && q !== 'quick' && (w !== (vertical ? preset.h : preset.w) || h !== (vertical ? preset.w : preset.h))) {
     parts.push(w + '×' + h + ' custom');
   }
   const accel = (document.getElementById('accel') || {}).value || 'off';
@@ -5170,9 +5172,11 @@ async function voicesRefresh() {
   }
   if (typeof voicesSyncRenderField === 'function') voicesSyncRenderField();
   const list = document.getElementById('voicesList');
-  const signature = JSON.stringify([voicesData.voices, voicesData.character_voices]);
+  const signature = JSON.stringify([voicesData.voices, voicesData.character_voices, voicesData.assignments]);
   if (!list || signature === voicesListSignature) return;
   voicesListSignature = signature;
+  // A newly available or inherited voice changes the job without editing the form.
+  if (typeof refreshLtxPickerSizes === 'function') refreshLtxPickerSizes({force: true});
   list.innerHTML = voicesData.voices.length ? voicesData.voices.map(v => {
     const st = voicesState(v);
     const id = charactersEscapeAttr(v.id);
@@ -5327,6 +5331,7 @@ async function voicesAssign(select) {
     const response = await fetch('/voices/assign', {method: 'POST', body: new URLSearchParams({character_id: select.dataset.voiceCharacter, voice_id: select.value})});
     const data = await response.json(); if (!response.ok) throw new Error(data.error);
     voicesData.assignments[select.dataset.voiceCharacter] = select.value;
+    if (typeof refreshLtxPickerSizes === 'function') refreshLtxPickerSizes({force: true});
   } catch (e) { select.value = voicesData.assignments[select.dataset.voiceCharacter] || ''; alert(e.message); }
   finally { select.disabled = false; }
 }
@@ -5527,6 +5532,7 @@ function voicesShotReset() {
   const select = document.getElementById('renderVoice');
   if (select) select.value = 'inherit';
   voicesSyncRenderField();
+  if (typeof refreshLtxPickerSizes === 'function') refreshLtxPickerSizes();
 }
 
 // ---- A character's voice, on its own chip (feedback 4) ----------------------------------------
@@ -5622,6 +5628,7 @@ async function _cvmPick(btn) {
     const sel = document.getElementById(menu?.dataset.target || 'renderVoice');
     if (sel) { if (![...sel.options].some(o => o.value === val)) sel.innerHTML = voicesOptions(val); sel.value = val; }
     voicesSyncRenderField();
+    if (typeof refreshLtxPickerSizes === 'function') refreshLtxPickerSizes();
   } else if (act === 'method') {
     const m = document.getElementById('renderVoiceMethod');
     if (m) { m.value = val; m.dispatchEvent(new Event('change', {bubbles: true})); }

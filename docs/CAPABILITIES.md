@@ -10,6 +10,15 @@
 | The build | `test_model_capabilities.py` binds every row to the constant or predicate the render path uses today (`H3_FLEX_MODES`, `h3_cell_takes_flex`, `h3_cell_takes_tristep`, the engine registry), so a row and its constant cannot drift apart. |
 | A port | `~/.claude/skills/phosphene-model-port` stage 5 writes the row. |
 
+The `h3_drafts` row gives the minimum Mac memory class for each Free draft
+quality in `min_ram_gb_by_quality`. The shared download uses the lower of
+the two values in `min_ram_gb`. On an installed runner
+with block residency, low-memory planning and admission support, both qualities
+use streaming below the resident floor for Text, Image, Keyframes and Lip-sync.
+The five-second image case was measured on a memory-limited rig. For other
+shapes the runner checks the actual frames, windows and inputs before rendering.
+Each visible tier also reports the modes available on the current Mac.
+
 ## A row
 
 ```python
@@ -53,3 +62,10 @@ The H3 Flex specific greying (`wt/flex-gray-50`, `fix/flex-gray-50`) lands
 separately; once it does, its `h3FlexServesMode` / `h3CellTakesFlex` read these
 rows and `H3_FLEX_MODES` / `h3_cell_takes_flex` derive from them, so the binding
 test becomes an identity.
+
+## Hailuo H3 References
+
+The `features` table in `GET /capabilities` lists `h3.references` separately from
+the H3 speed choices. References on Hailuo H3 is part of Pro and needs a Mac with 32 GB of memory or more.
+The same minimum applies to one, two or three pictures and to a saved voice.
+The install plan and queue also respect any higher floor in the installed add-on.

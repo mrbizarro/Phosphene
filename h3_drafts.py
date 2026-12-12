@@ -21,6 +21,7 @@ import copy
 import hashlib
 import io
 import json
+import os
 import struct
 import threading
 import urllib.request
@@ -35,10 +36,19 @@ DIRNAME = "h3-drafts"
 TABLE_NAME = "pih3_time_table.npz"
 TABLE_KEY = "time_embedder.table"
 TABLE_SHAPE = (1025, 8)
-# The add-on keeps whole layers of the model's last blocks in memory, so the drafts need the model
-# held in memory (not the low-memory streamed mode). Kept at 36 GB: measured 27.5-28 GB peak on a
-# 64 GB Mac, and 2026-12-09 memory testing confirmed the H3 prompt reader alone needs about 30 GB.
-MIN_RAM_GB = 36.0
+# RAM rig, 12 Dec 2026: five-second Q8 I2V on an M4 Max 64 GB squeezed to an
+# 18 GB Mac (12 GiB budget, locked hold not paged out). Frames and sound matched
+# the unsqueezed render. Rig, not a real 18 GB Mac.
+FAST_MIN_RAM_GB = 18   # Fast: 110.8 s, 7.77 GiB process peak
+ULTRA_MIN_RAM_GB = 18  # Ultra-fast: 67.2 s, 7.57 GiB process peak
+# The shared download is usable as soon as either quality is available.
+STREAM_MAC_CLASS_GB = min(FAST_MIN_RAM_GB, ULTRA_MIN_RAM_GB)
+MIN_RAM_GB = STREAM_MAC_CLASS_GB - 1.0  # reported RAM tolerance, as for H3 Native
+RESIDENT_MIN_RAM_GB = 36.0  # five-second resident controls peaked at 27.73/27.58 GiB
+# lab-h3drafts/RESULT_RIG.md: 3s uses fewer frames. Longer windows, chains, Keyframes and
+# Lip-sync have no streamed measurement; admission prices their actual inputs.
+STREAM_LENGTHS = ("3s", "5s", "10s", "15s", "10s_dense")
+STREAM_MODES = ("t2v", "i2v", "keyframe", "a2v")
 DOWNLOAD_GB_DEFAULT = 3.8
 DISK_NEED_GB = 5.0
 SPEC_KEYS = ("adapter", "time_table", "steps")
@@ -64,7 +74,7 @@ PINNED_SPEC: dict = {
         "bytes": 32800,
     },
     "steps": 2,
-    "min_ram_gb": 36,
+    "min_ram_gb": MIN_RAM_GB,
     "license": "MiniMax H3 Community License",
     "credit": "pi-H3 two-step adapter by Lakonik (piFlow); powered by MiniMax H3",
     "record": {
@@ -260,11 +270,39 @@ def active_spec(models_root, doc) -> dict | None:
     return spec
 
 
-def min_ram_gb(spec) -> float:
+def mac_class_gb(quality=None) -> int:
+    if quality == FAST:
+        return FAST_MIN_RAM_GB
+    if quality == ULTRA:
+        return ULTRA_MIN_RAM_GB
+    return min(FAST_MIN_RAM_GB, ULTRA_MIN_RAM_GB)
+
+
+def min_ram_gb(spec, quality=None) -> float:
+    floor = mac_class_gb(quality) - 1.0
     try:
-        return max(MIN_RAM_GB, float((spec or {}).get("min_ram_gb") or MIN_RAM_GB))
+        return max(floor, float((spec or {}).get("min_ram_gb") or floor))
     except (TypeError, ValueError):
-        return MIN_RAM_GB
+        return floor
+
+
+def stream_shape(length, mode) -> bool:
+    return length in STREAM_LENGTHS and mode in STREAM_MODES
+
+
+def meets_ram_floor(ram_gb, floor) -> bool:
+    # Preserve the original half-GiB tolerance for the resident class only.
+    tolerance = 0.5 if floor >= RESIDENT_MIN_RAM_GB else 0.0
+    return ram_gb <= 0 or ram_gb + tolerance >= floor
+
+
+def use_stream(ram_gb, length, mode, quality=None) -> bool:
+    if not stream_shape(length, mode) or not meets_ram_floor(ram_gb, min_ram_gb(None, quality)):
+        return False
+    override = os.environ.get("H3_DRAFTS_STREAM")
+    if override in ("0", "1"):
+        return override == "1"
+    return not meets_ram_floor(ram_gb, RESIDENT_MIN_RAM_GB)
 
 
 def download_gb(spec) -> float:
@@ -304,7 +342,8 @@ def paths(models_root, spec) -> dict:
     return out
 
 
-def runner_argv(python, studio_root, engine_root, resolved: dict, spec) -> list[str]:
+def runner_argv(python, studio_root, engine_root, resolved: dict, spec, *,
+                ram_gb=0, length=None, mode=None, quality=None) -> list[str]:
     """The command head: the Studio's draft wrapper around the installed runner. The caller appends
     the usual runner arguments (model paths, size, frames, seed, prompt, output)."""
     if not resolved.get("files_ok"):
@@ -317,6 +356,8 @@ def runner_argv(python, studio_root, engine_root, resolved: dict, spec) -> list[
         argv += ["--draft-max-raw-t", str(float(spec["max_raw_t"]))]
     if spec.get("final_step_size_scale") is not None:
         argv += ["--draft-final-scale", str(float(spec["final_step_size_scale"]))]
+    if use_stream(ram_gb, length, mode, quality):
+        argv += ["--stream-dit", "--low-memory", "on"]
     return argv
 
 

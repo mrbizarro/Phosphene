@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
+import h3_drafts
 import pro_speedup
 
 # Disk reserve: install only while free space stays above file size plus 15 GB.
@@ -93,7 +94,7 @@ LANE_SPECS: dict[str, dict] = {
         "id": "h3_drafts",
         "name": "Hailuo H3 Fast drafts",
         "engine": "h3",
-        "min_ram_gb": 36.0,
+        "min_ram_gb": h3_drafts.STREAM_MAC_CLASS_GB,
         "size_bytes": 3_806_574_360,
         "disk_bytes": 3_806_574_360,
         "pro_only": False,

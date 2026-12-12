@@ -3046,7 +3046,7 @@ const PRO_FEATURES = [
   { id: 'h3-references', name: T('settings.references_on_hailuo_h3', 'References on Hailuo H3'),
     line: T('settings.references_line', 'Build a new Hailuo H3 shot around up to 3 pictures of people, things or places: they keep their look in the scene your prompt describes. 5-second clips; a one-time download of about 43 GB. Macs with 32 GB or more.'),
     short: T('settings.references_short', 'the people, things and places in your pictures keep their look in the shot your prompt describes.'),
-    where: T('settings.references_where', 'Hailuo H3, Text, under Face to keep') },
+    where: ['Hailuo H3', T('engines.text', 'Text'), T('pictures.slot_who', "Who's in it"), T('engines.references', 'References')].join(' › ') },
   { id: 'vertical-ai-fill', name: T('settings.make_it_vertical_ai_fill', 'Make it vertical (AI fill)'),
     line: T('settings.ai_paints_real_picture_above', 'AI paints real picture above and below, as if the clip was shot tall. For Macs with 48 GB or more.'),
     short: T('settings.ai_paints_real_picture_above_2', 'AI paints real picture above and below. For Macs with 48 GB or more.'),

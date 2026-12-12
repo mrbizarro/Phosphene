@@ -858,8 +858,7 @@
                (Reference image, Face to keep, References nested inside it, character pictures, the
                Image mode). Nothing new underneath: Start from writes #image (+ #image_crop_focus) and
                switches Text <-> Image; Who's in it and Where write #h3_reference / #h3_reference2 /
-               #h3_reference3 and tick #h3_refs exactly when more than one picture (or a place) is
-               given, so one face is today's Face to keep and more is today's References (Pro).
+               #h3_reference3. One face defaults to Face to keep; References is optional for it.
                queue.js picturesSync() draws it; the old sections stay in the form, hidden. -->
           <div class="mode-only px-section" id="picturesSection">
             <h2 data-i18n="pictures.title">Pictures <span class="h2-hint">· all optional</span></h2>
@@ -946,6 +945,7 @@
                   <button type="button" class="px-slot-x" data-px-clear="where" title="Remove this picture" data-i18n-title="pictures.remove"><svg class="ph" aria-hidden="true"><use href="#ph-x-bold"/></svg></button>
                 </div>
               </div>
+              <label id="pxSingleRefsRow" hidden><input type="checkbox" id="pxSingleRefs" onchange="picturesSingleRefsChanged(this)"> <span id="pxSingleRefsLabel"></span></label>
               <p class="px-note" id="pxWhoNote" hidden></p>
               <div class="px-lines" id="pxLines" hidden>
                 <span id="pxLinesText"></span>
@@ -8036,7 +8036,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
           <span class="pro-new-ed" data-ed="free"></span>
           <h4 data-i18n="pro.showcase.drafts_title">Two fast Hailuo H3 drafts</h4>
           <p class="pro-new-line" data-i18n="pro.showcase.drafts_line">Test framing, motion and timing on a 5-second Hailuo H3 shot with Fast draft or Ultra-fast draft before waiting on the final render.</p>
-          <p class="pro-new-free" data-i18n="pro.showcase.drafts_note">Included in Free for 5-second takes on Macs with 36 GB or more.</p>
+          <p class="pro-new-free" data-i18n="pro.showcase.drafts_note">Included in Free for 5-second takes on Macs with 18 GB or more.</p>
         </div>
       </article>
 

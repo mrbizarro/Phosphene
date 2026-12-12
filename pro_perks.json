@@ -163,7 +163,7 @@
       "now": "Sharper Hailuo H3 drafts in under 2 minutes (1 min 42 s cold, 1 min 27 s warm on M4 Max 64 GB lab): 5 seconds at a bigger draft size, to judge faces and detail before the real take.",
       "gain": "under 2 minutes for 5 seconds",
       "where": "Hailuo H3, Fast draft",
-      "min_ram_gb": 36,
+      "min_ram_gb": 18,
       "since": null,
       "free_since": "5.1",
       "measured": {
@@ -244,7 +244,7 @@
       "now": "Hailuo H3 drafts in about 1 minute instead of 3 (1 min 10 s vs 3 min 02 s on M4 Max 64 GB lab): a rough 5 seconds to check the framing, the motion and the spoken line before the real take.",
       "gain": "about 2.6x faster",
       "where": "Hailuo H3, Ultra-fast draft",
-      "min_ram_gb": 36,
+      "min_ram_gb": 18,
       "since": null,
       "free_since": "5.1",
       "measured": {
@@ -1211,7 +1211,7 @@
       "name": "References on Hailuo H3",
       "now": "References on Hailuo H3: build a shot around up to 3 pictures of people, things or places, and they keep their look.",
       "gain": "up to 3 pictures",
-      "where": "Hailuo H3, Text, Pictures: add a second picture or a place",
+      "where": "Hailuo H3, Text, Pictures: choose References under Who's in it, or add a second picture or a place",
       "min_ram_gb": 32,
       "since": "5.0.61",
       "measured": {

@@ -43,6 +43,9 @@ from __future__ import annotations
 
 import copy
 
+import h3_drafts
+import h3_refs
+
 SCHEMA_VERSION = 1
 
 AXES = ("modes", "qualities", "lengths")
@@ -490,9 +493,26 @@ def payload(*, pro_active: bool | None = None) -> dict:
     return {
         "schema": SCHEMA_VERSION,
         "mode_labels": dict(MODE_LABELS),
+        "features": {
+            "h3.references": {
+                "engine": "h3", "pro": True, "ledger": "h3-references",
+                "modes": list(h3_refs.MODES), "max_pictures": h3_refs.MAX_PICTURES,
+                "min_ram_gb": h3_refs.MIN_RAM_GB,
+                "multi_picture_min_ram_gb": h3_refs.MIN_RAM_GB,
+                "voice_min_ram_gb": h3_refs.MIN_RAM_GB,
+            },
+        },
         "engines": {k: {"label": v["label"], "surface": v["surface"],
                         "default_variant": v.get("default_variant")}
                     for k, v in ENGINES.items()},
+        "h3_drafts": {"qualities": list(h3_drafts.QUALITIES), "pro": False,
+                      "min_ram_gb": h3_drafts.STREAM_MAC_CLASS_GB,
+                      "min_reported_ram_gb": h3_drafts.MIN_RAM_GB,
+                      "min_ram_gb_by_quality": {q: h3_drafts.mac_class_gb(q) for q in h3_drafts.QUALITIES},
+                      "stream_length": "5s",  # legacy measured length
+                      "stream_lengths": list(h3_drafts.STREAM_LENGTHS),
+                      "stream_modes": list(h3_drafts.STREAM_MODES),
+                      "resident_min_ram_gb": h3_drafts.RESIDENT_MIN_RAM_GB},
         "variants": {r["id"]: r for r in variants() if r["status"] != "lab"},
         "pro_active": pro_active,
     }
