@@ -29,7 +29,7 @@ function musicComposeActive() {
 function musicInit() {
   try { audioModeChoice = localStorage.getItem('phos_audio_mode'); } catch (_) {}
   if (!['compose', 'drive', 'speech'].includes(audioModeChoice)) audioModeChoice = null;
-  updateMusicAvailability({ music: BOOT.music, music_install: BOOT.music_install });
+  updateMusicAvailability({ ace_music: BOOT.ace_music, music: BOOT.music, music_install: BOOT.music_install });
 }
 // The install task's last snapshot (/status.music_install), and whether this
 // tab watched it run — "done" only earns a toast when we saw it happen.
@@ -69,7 +69,8 @@ function updateMusicAvailability(s) {
   // Not installed: the form stays visible (so you can see what you are
   // installing) but greyed, and the install panel sits on top of it.
   const pane = document.getElementById('musicComposePane');
-  if (pane) pane.classList.toggle('music-locked', !ready);
+  if (typeof aceRefresh === 'function') aceRefresh(s?.ace_music);
+  if (pane) pane.classList.toggle('music-locked', !ready && !window.aceChosen?.());
   const panel = document.getElementById('musicInstallPanel');
   if (panel) {
     panel.hidden = ready && !musicInstall.active;

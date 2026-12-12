@@ -72,7 +72,7 @@
   "sources": {
     "scripts/pinokio/ltx_engine_env.sh": "fb6110e0eb9f1dc989bbaf333e4c084b4c0028c4eb8bef7f3bb9a20af61c45b1",
     "scripts/pinokio/mflux_pack.sh": "a0c2b87ffaedde4cc5c2728e3742f38e072035e26dfa581d56c105c19fa9be70",
-    "scripts/post_update.sh": "24270735c094d93ae45ca6ab36cc312a346ac379535d10215c8df1ed95dbae02",
+    "scripts/post_update.sh": "edb7a40fe8bc631077455405a68c2581d6f5ed6f64c99baac89606ebd4b0bd05",
     "install_qwen.js": "da81382ae2b8d5f24f87383ca7e9d56fabd6a7af37aaad7d0ed8b32522d3da73",
     "install_sharp.js": "b1ae706d688abad7c2cec0be05e64bf8f128d523198960faf1ec28959496ed43",
     "scripts/pinokio/h3_deps.sh": "0efed95c2e32c58d51ea93c846413567105066ac7175207f21b3f73bcfa40c9b",
@@ -80,6 +80,6 @@
     "scripts/pinokio/a2v_stems_deps.sh": "bd7cb19d6d4b4c4c14213c303b9b641b31642935dcd7edce2a6a9bf6ae1b6619",
     "scripts/pinokio/flux3_env.py": "4ee3c6a63fcfb5e960acc3d2a3fa46099e23d82f79a1c202363e88b240b18c0e",
     "scripts/speech/speech_setup.sh": "113bcc580285bc9b44d6e83abc1eecced65a610d77526fb29c92ccb0df6390d8",
-    "mlx_ltx_panel.py": "23d0d4a3fe975f57083702b1a86455b0c6beef80d117430c26b80bf973450e08"
+    "mlx_ltx_panel.py": "7a9971186dfc20a81779ed5bc3854337dc1d0f66006d1085eb7c8aaeeafa8a7d"
   }
 }

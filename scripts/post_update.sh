@@ -483,4 +483,9 @@ if { [ -d "$MUSIC_CHECKOUT/.git" ] || [ -f "$MUSIC_CHECKOUT/.phosphene_music_sou
   fi
 fi
 
+if [ -d "$ROOT/music_ace/.venv" ]; then
+  defang bash "$ROOT/scripts/pinokio/ace_deps.sh" "$ROOT/music_ace" ||
+    echo 'WARN: Open Audio → Compose to repair ACE Music.'
+fi
+
 echo "=== post-update complete ==="

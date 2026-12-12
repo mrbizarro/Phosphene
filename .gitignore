@@ -181,3 +181,6 @@ speech-mlx
 i18n/studio/en-XA.json
 i18n/studio/ar-XB.json
 i18n/rounds/
+
+# The ACE runner caches verified file identities locally.
+music_ace/out/

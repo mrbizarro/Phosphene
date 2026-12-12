@@ -31,7 +31,7 @@ import model_fit
 
 # ltx_q8 is a VERSION of Video with sound: the 8-bit pack (registry key q8_25)
 # on top of the 4-bit one, offered from 48 GB (TIER_MIN_RAM_GB "standard").
-IDS = ("ltx", "flux2", "flux3", "h3", "pictures", "music", "voice", "ltx_q8")
+IDS = ("ltx", "flux2", "flux3", "h3", "pictures", "music", "ace_music", "voice", "ltx_q8")
 Q8_KEY = "q8_25"
 FILE = "model_choices.json"
 PENDING = "model_choice_pending.json"
@@ -265,6 +265,8 @@ def _action_usable(p, action: str) -> bool:
             return _h3_usable(p)
         if action == "pictures":
             return bool(_pictures_done(p))
+        if action == "ace_music":
+            return p.ace_status()["installed"]
         if action == "music":
             return not p.music_paths()["missing"]
         if action == "voice":
@@ -450,7 +452,7 @@ def any_model_installed(p) -> bool:
     except Exception:                                              # noqa: BLE001
         pass
     try:
-        if not p.music_paths()["missing"]:
+        if not p.music_paths()["missing"] or _action_usable(p, "ace_music"):
             return True
     except Exception:                                              # noqa: BLE001
         pass
@@ -891,6 +893,13 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
         "voice": dict(bytes=0 if voice["available"] else int(voice["install_gb"] * 1e9),
                       disk=0 if voice["available"] else int((voice["install_gb"] + 2) * 1e9), path=p.SPEECH_MODELS),
     }
+    ace = p.ace_status() if hasattr(p, "ace_status") else {}
+    if ace.get("listed"):
+        runtime_disk = ace["runtime_disk"]
+        parts["ace_music"] = dict(bytes=ace["download_bytes"], disk=ace["disk_bytes"], path=Path(ace["folder"]),
+            allocations=[dict(bytes=ace["runtime_bytes"], disk=runtime_disk, path=p.ROOT),
+                         dict(bytes=ace["download_bytes"] - ace["runtime_bytes"],
+                              disk=ace["disk_bytes"] - runtime_disk, path=Path(ace["folder"]))])
     q8_left = _q8_left(p)
     q8_repo = _q8_repo(p)
     parts["ltx_q8"] = dict(bytes=q8_left, disk=q8_left + (int(p.install_plan.peak_overhead(q8_repo)) if q8_left and q8_repo else 0),
@@ -906,6 +915,7 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
         "h3": p.h3_app_install_ram_ok(),
         "pictures": fits_picture and p.h3_app_install_ram_ok(),
         "music": p.music_capable(),
+        "ace_music": True,
         "voice": p.speech_capable(),
         "ltx_q8": ltx_fits and _q8_fits(p),
     }
@@ -915,6 +925,7 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
         "flux3": FLUX3_FLOOR_GB,
         "h3": 16,
         "pictures": int(pic_mac_gb or 36),
+        "ace_music": 0,
         "music": int(getattr(p, "MUSIC_MIN_RAM_GB", 16)),
         "voice": int(getattr(p, "SPEECH_MIN_RAM_GB", 16)),
         "ltx_q8": int((getattr(p, "TIER_MIN_RAM_GB", {}) or {}).get("standard", 48)),
@@ -996,6 +1007,8 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
         pic_shares = any(x in h3_graph or x == "h3" for x in pic_graph)
     cards = []
     for key in IDS:
+        if key == "ace_music" and not ace.get("listed"):
+            continue
         dependencies = graph.get(key, [key])
         enabled = fits[key] and enabled_of.get(key, True)
         # Check actual usability separately from bytes remaining so an unfinished
@@ -1013,6 +1026,8 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
         # source; the picture pack is converted shard by shard (manifest).
         if not installed and kept.get(key):
             card["kept_bytes"] = kept[key]
+        if key == "ace_music":
+            card.update(engine="ACE Music V1 Flash", setup_disk=ace["disk_bytes"])
         if key == "h3" and compact_h3:
             card.update(h3_pack=pick, compact=compact_h3)
         if key == "flux3":
@@ -1366,6 +1381,9 @@ def remaining(p, action):
             if st.get("shards"):
                 return int(total * (1 - min(int(st.get("shard") or 0), int(st["shards"])) / int(st["shards"])))
             return total
+        if action == "ace_music":
+            ace = p.ace_status()
+            return max(0, ace["download_bytes"] - ace["setup"].get("bytes_done", 0))
         if action == "music":
             return _music_left(p)
         if action == "voice":
@@ -1422,6 +1440,8 @@ def progress_items(p, state, parts):
     cur_i = actions.index(current) if current in actions else (len(actions) if st == "done" else 0)
     items = []
     for i, action in enumerate(actions):
+        if action == "ace_music" and not p.ace_status()["listed"]:
+            continue
         left = _queued_left(p, actions, action)
         total = int(totals.get(action) or 0)
         if left is not None:
@@ -1637,6 +1657,10 @@ def row_fit(p, t, row_id, *, code_fits=True, code_need=0, installed=False, need_
                                installed=installed, need_disk=need_disk, free=free)
     out.update(group=row.get("group"), order=row.get("order", 999), engine=row.get("engine", ""),
                needs=list(row.get("needs") or []), time=model_fit.time_for(t, row_id, _chip(p), ram))
+    if row_id == "ace_music":
+        out.update(group="music", order=61, engine="ACE Music V1 Flash", estimated=True)
+        if ram < 24 and out["status"] == "fits":
+            out["status"] = "tight"
     return out
 
 
@@ -1865,10 +1889,22 @@ def h3_option_setting(option: str, ram: float) -> dict:
     return {}
 
 
+def ace_refusal(p):
+    refusal = p.licence_refusal_for("ace_music")
+    if refusal:
+        return 451, refusal
+    if not p.ace_status()["listed"]:
+        return 403, {"error_code": "selection"}
+
+
 def submit(p, ids, skip=False, append=False, h3_option=None):
     ids = validate(ids)
     if skip:
         ids = []
+    if "ace_music" in ids:
+        refusal = ace_refusal(p)
+        if refusal:
+            return refusal
     with LOCK:
         if RUNNING.locked():
             return 409, {"error_code": "busy"}
@@ -1993,10 +2029,25 @@ def _wait_model_stopped(p, target: str, timeout: float = 15.0) -> bool:
         time.sleep(0.02)
 
 
+def _skip_withdrawn_ace(p, state):
+    """Remove only the withdrawn download from the plan, leaving its files alone."""
+    actions = state.get("actions") or []
+    if "ace_music" not in actions or p.ace_status()["listed"]:
+        return False
+    index = actions.index("ace_music")
+    state["selected"] = [a for a in (state.get("selected") or []) if a != "ace_music"]
+    actions.remove("ace_music")
+    for key in ("item_states", "totals"):
+        (state.get(key) or {}).pop("ace_music", None)
+    if state.get("current") == "ace_music":
+        state["current"] = actions[index] if index < len(actions) else None
+    return True
+
+
 def run(p, state):
     global _ACTIVE_MODEL
     try:
-        actions = list(state.get("actions") or [])
+        actions = state["actions"] = list(state.get("actions") or [])
         item_states = dict(state.get("item_states") or {a: "waiting" for a in actions})
         state["item_states"] = item_states
         first_iter = True
@@ -2016,6 +2067,9 @@ def run(p, state):
                 if PAUSE.is_set() or next_action is None:
                     break
                 action = next_action
+                if action == "ace_music" and _skip_withdrawn_ace(p, state):
+                    save(p, state)
+                    continue
                 if _action_usable(p, action):
                     item_states[action] = "done"
                     state["item_states"] = item_states
@@ -2054,7 +2108,10 @@ def run(p, state):
             except Exception:
                 # Actual fetcher logs contain diagnostics; keep the UI vocabulary
                 # translated and prevent exception strings/paths reaching analytics.
-                if PAUSE.is_set() or action in _PAUSE_MODELS:
+                # The installer can learn of a withdrawal after the queue has started.
+                if action == "ace_music" and _skip_withdrawn_ace(p, state):
+                    _PAUSE_MODELS.discard(action)
+                elif PAUSE.is_set() or action in _PAUSE_MODELS:
                     item_states[action] = "paused"
                     _PAUSE_MODELS.discard(action)
                 else:
@@ -2095,6 +2152,10 @@ def pause(p, model: str | None = None):
     with LOCK:
         state = read(p)
         actions = state.get("actions") or []
+        if model == "ace_music":
+            refusal = p.licence_refusal_for("ace_music")
+            if refusal:
+                return 451, refusal
         if model is not None:
             if model not in actions:
                 return 400, {"error_code": "selection"}
@@ -2140,6 +2201,10 @@ def resume(p, boot=False, model: str | None = None):
     with LOCK:
         state = read(p)
         actions = state.get("actions") or []
+        if model == "ace_music":
+            refusal = ace_refusal(p)
+            if refusal:
+                return refusal
         if model is not None:
             if model not in actions:
                 return 400, {"error_code": "selection"}
@@ -2167,6 +2232,15 @@ def resume(p, boot=False, model: str | None = None):
         wanted = ("queued", "downloading") if boot else ("paused", "failed", "queued", "downloading")
         if RUNNING.locked() or not actions or state.get("state") not in wanted:
             return 409, {"error_code": "idle"}
+        if _skip_withdrawn_ace(p, state):
+            if not actions:
+                state.update(state="done", current=None)
+                save(p, state)
+                return 202, {"ok": True}
+        elif "ace_music" in actions and (state.get("item_states") or {}).get("ace_music") != "done":
+            refusal = p.licence_refusal_for("ace_music")
+            if refusal:
+                return 451, refusal
         try:
             plan = quote(p, state.get("selected") or [])
         except Exception:                                          # noqa: BLE001
@@ -2354,6 +2428,10 @@ def repair(p, model: str | None = None, *, stop_timeout: float = 15.0):
             (a for a in actions if (state.get("item_states") or {}).get(a) == "failed"), None)
         if not target or target not in IDS:
             return 400, {"error_code": "selection"}
+        if target == "ace_music":
+            refusal = ace_refusal(p)
+            if refusal:
+                return refusal
         # Repair must not become a second, unlicensed route to a new model.
         licence = {"ltx": "ltx", "ltx_q8": "ltx", "h3": "h3", "pictures": getattr(p, "H3IMAGE_LICENCE_KEY", "h3"),
                    "flux3": "flux3", "music": "yue2"}.get(target)
@@ -2450,6 +2528,7 @@ def stoppers(p):
             p._kill_active_download()
     return {"ltx": ltx, "flux2": _flux2_stop, "flux3": _flux2_stop, "h3": p.h3_app_install_stop,
             "pictures": p.h3image_install_stop, "music": p.music_install_stop,
+            "ace_music": lambda: p.ace_install_stop(),
             "voice": p.speech_install_stop, "ltx_q8": ltx}
 
 
@@ -2484,6 +2563,7 @@ def adapters(p):
         "h3": (h3_start, lambda: "done" if _h3_usable(p) else install_state(p.h3_app_install_status)),
         "pictures": (picture_start, lambda: "done" if _pictures_done(p) else
                      "running" if p._h3image_dl_state.get("status") in ("downloading", "building") else "failed"),
+        "ace_music": (lambda: p.ace_install_start(), lambda: install_state(lambda: p.ace_status()["setup"])),
         "music": (p.music_install_start, lambda: "done" if (not p.music_paths()["missing"]) else install_state(p.music_install_status)),
         "voice": (p.speech_install_start, lambda: "done" if p.speech_status()["available"] else install_state(p.speech_install_status)),
         "ltx_q8": (lambda: _q8_start(p), lambda: _q8_state(p)),

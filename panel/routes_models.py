@@ -738,6 +738,11 @@ def post_model_choices(h, path, qs, ctype):
     selected = form.get("selected", [""])[0]
     try:
         ids = model_choices.validate(selected.split(",") if selected else [])
+        if "ace_music" in ids:
+            refusal = model_choices.ace_refusal(P)
+            if refusal:
+                h._json(refusal[1], refusal[0])
+                return
         if any(model_center.disconnected(t) for key in ids for t in model_center.targets(P, key)):
             h._json({"error_code": "drive", "error": "Drive not connected."}, 409)
             return

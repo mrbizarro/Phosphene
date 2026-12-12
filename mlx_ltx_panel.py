@@ -12943,6 +12943,7 @@ def ltx_encode_memory_hold(job: dict | None) -> None:
                     f"reading the prompt. Quit other apps (browsers with many "
                     f"tabs, games, other AI apps), then press Retry.")
             if job is not None:
+                job["memory_wait"] = [ENCODE_HOLD_NEED_GB, snap["avail_gb"]]
                 job["waiting_note"] = (
                     f"Waiting for memory - {snap['avail_gb']:.1f} GB available, "
                     f"about {ENCODE_HOLD_NEED_GB:.0f} GB needed to read the prompt "
@@ -12952,6 +12953,7 @@ def ltx_encode_memory_hold(job: dict | None) -> None:
             snap = memory_snapshot()
     finally:
         if job is not None:
+            job.pop("memory_wait", None)
             job.pop("waiting_note", None)
     if waited:
         _clear_render_start_memory(job)
@@ -26226,6 +26228,22 @@ MUSIC_CHANNELS = 2
 MUSIC_QUALITY_STEPS = {"draft": 8, "final": 32}
 MUSIC_FIXED_SEC = 12.0
 MUSIC_SECONDS_PER_AUDIO_SECOND = {"draft": 0.43, "final": 0.93}
+import ace_studio
+
+def ace_status():
+    return ace_studio.status(sys.modules[__name__])
+
+
+def ace_install_start(folder=None):
+    return ace_studio.start(sys.modules[__name__], folder)
+
+
+def ace_install_stop():
+    return ace_studio.stop(sys.modules[__name__])
+
+
+atexit.register(ace_install_stop)
+
 MUSIC_ROOT = ROOT / Path(os.environ.get("LTX_MUSIC_ROOT", "yue2-mlx")).expanduser()
 MUSIC_MODELS = ROOT / Path(os.environ.get("LTX_MUSIC_MODELS", "mlx_models/yue2")).expanduser()
 MUSIC_RUNNER = ROOT / "scripts/music/yue2_run.py"
@@ -26533,6 +26551,9 @@ def music_lora_picks(raw) -> list[dict]:
 def music_estimate(quality: str, seconds: int) -> dict:
     """A fit to the M4 Max receipts above, scaled by chip. Never a measurement:
     songs usually end before Max length, and cold first loads are unmeasured."""
+    if quality in ("standard", "best"):
+        wall = (5 + seconds * (51 if quality == "best" else 37) / 90) * _hw_speed_factor("ltx")
+        return {"eta_sec": round(wall), "eta": _fmt_eta(wall / 60), "eta_measured": False}
     wall = (MUSIC_FIXED_SEC + seconds * MUSIC_SECONDS_PER_AUDIO_SECOND[quality]) * _hw_speed_factor("ltx")
     return {"eta_sec": round(wall), "eta": _fmt_eta(wall / 60), "eta_measured": False}
 
@@ -26818,6 +26839,8 @@ def music_params(form: dict) -> dict:
             return int(value(key, default))
         except (TypeError, ValueError):
             return default
+    if model_licences.is_ace_music(form):
+        return ace_studio.params(value)
     instrumental = value("music_instrumental").lower() in ("1", "true", "yes", "on")
     lora_mode = value("music_lora_mode", "joint")
     quality = value("music_quality", "final")
@@ -27014,7 +27037,8 @@ def music_progress(line: str, previous: dict | None = None) -> dict | None:
     pct = float((previous or {}).get("pct", 0))
     label = ""
     if phase == "stage":
-        label, target = {"loading": ("Loading YuE2", 2), "planning": ("Writing score", 5),
+        label, target = {"plan": ("Planning song", 5), "music": ("Writing song", 15),
+                         "loading": ("Loading YuE2", 2), "planning": ("Writing score", 5),
                          "writing": ("Writing song", 15), "stopping": ("Stopping music", pct)}.get(detail, (detail, pct))
         pct = max(pct, target)
     elif phase == "plan":
@@ -27220,6 +27244,8 @@ MUSIC_HOLD_POLL_S = 15.0
 
 
 def music_admission_check(cmd: list[str], env: dict | None) -> dict:
+    if cmd[1:3] == ["-m", "ace_music_mlx.run"]:
+        return ace_studio.admission()
     unknown = {"verdict": "unknown", "need_gib": None, "free_gib": None}
     try:
         # Like H3, probe only a runner that advertises this model-free path.
@@ -27259,25 +27285,26 @@ def music_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
                 raise JobStopped("Music stopped")
             check = music_admission_check(cmd, env)
             if check["verdict"] == "cannot":
-                raise RenderRefused("music_ram", "This song needs a Mac with at least 16 GB of memory.")
+                raise RenderRefused("music_ram", check.get("reason")
+                                    or "This song needs a Mac with at least 16 GB of memory.")
             if check["verdict"] != "busy":
                 if waited:
                     _clear_render_start_memory(job)
                 return  # Older runners and unavailable probes keep the existing guard.
             waited = True
-            apps = memory_top_apps()
             need, free = check["need_gib"], check["free_gib"]
             detail = f"this song needs about {need:.0f} GB and {free:.1f} GB is free. "
-            top = f"Using the most: {_memory_top_apps_words(apps)}. " if apps else ""
             if clock() - t0 >= MUSIC_HOLD_WAIT_S:
                 raise RenderRefused("memory_low", "Not enough free memory to start a song: "
-                                    + detail + top + "Quit some apps, then press Retry.")
+                                    + detail + "Quit some apps, then press Retry.")
             if job is not None:
-                job["waiting_note"] = ("Waiting for memory - " + detail + top
+                job["memory_wait"] = [need, free]
+                job["waiting_note"] = ("Waiting for memory - " + detail
                                        + "Quit some apps and it starts by itself.")
             sleep(MUSIC_HOLD_POLL_S)
     finally:
         if job is not None:
+            job.pop("memory_wait", None)
             job.pop("waiting_note", None)
 
 
@@ -27301,6 +27328,15 @@ def run_music_job_inner(job: dict) -> None:
     job.pop("peak_mem_gib", None)
     job.pop("min_avail_gib", None)
     p = music_params(job["params"])
+    if p.get("music_engine") == "ace_music":
+        _raise_if_licence_missing("ace_music")
+        with ace_studio.installer.lock(STATE_DIR, shared=True):
+            state = ace_status()
+            if not state["installed"]:
+                raise RuntimeError("Open Audio → Compose to set up ACE Music.")
+            OUTPUT.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(prefix=".ace-", dir=OUTPUT) as temp:
+                return _run_music_process(job, p, state, Path(temp))
     paths = music_paths()
     if not music_capable():
         raise RenderRefused("music_ram", f"YuE2 needs about {MUSIC_MIN_RAM_GB:.0f} GB of unified memory; this Mac reports {SYSTEM_RAM_GB:.0f} GB. The rest of Phosphene is unaffected.")
@@ -27325,11 +27361,17 @@ def run_music_job_inner(job: dict) -> None:
     if p["music_source_audio"] and not music_cover_status()["ready"]:
         raise RenderRefused("pack_missing", "Covering a song needs the two transcription models "
                                             "(~2.8 GB). Download them from Music Studio - Cover a song.")
+    return _run_music_process(job, p, paths)
+
+
+def _run_music_process(job, p, paths, work=None):
+    ace = work is not None
+    guard = "ace_music" if ace else "music"
     gpu_token = _music_wait_for_gpu(job)
     proc = None
     output = None
     try:
-        _proc_guard_write("music", 0, 0, note=f"job {job['id']}")
+        _proc_guard_write(guard, 0, 0, note=f"job {job['id']}")
         HELPER.kill()  # Park LTX's resident weights before starting the other MLX runtime.
         if job.get("cancel_requested"):
             raise JobStopped("Music stopped")
@@ -27343,6 +27385,9 @@ def run_music_job_inner(job: dict) -> None:
             scores.mkdir(parents=True, exist_ok=True)
             slug = _sb_slug(Path(p["music_source_audio"]).stem)
             output = _unique_output_path(scores, f"score_{time.strftime('%Y%m%d_%H%M%S')}_{slug}", ext=".abc")
+        elif ace:
+            slug = _sb_slug(p["music_style"])
+            output = _unique_output_path(OUTPUT, f"music_ace_{time.strftime('%Y%m%d_%H%M%S')}_{slug}", ext=".wav")
         elif variation and parent is not None:
             # "<parent>_take", "<parent>_sound", "<parent>_restyle": the family
             # reads off the filenames, and the sidecar carries the exact link.
@@ -27351,21 +27396,25 @@ def run_music_job_inner(job: dict) -> None:
             slug = _sb_slug(p["music_title"] or p["music_style"] or p["music_lyrics"] or "instrumental")
             output = _unique_output_path(OUTPUT, f"music_{time.strftime('%Y%m%d_%H%M%S')}_{slug}", ext=".wav")
         job["raw_path"] = str(output)
-        cmd = music_argv(job, paths, output)
+        cmd = ace_studio.argv(p, paths["folder"], work) if ace else music_argv(job, paths, output)
         job["command"] = shlex.join(cmd)
         child_env = music_child_env()
+        if ace:
+            child_env.update(PYTHONPATH=str(ace_studio.installer.ENGINE), PYTHONNOUSERSITE="1")
+            for key in ("PYTHONHOME", "__PYVENV_LAUNCHER__", "VIRTUAL_ENV"):
+                child_env.pop(key, None)
         music_memory_hold(job, cmd, child_env)
         if job.get("cancel_requested"):
             raise JobStopped("Music stopped")
         _stamp_render_start_memory(job)
         t0 = time.time()
-        proc = subprocess.Popen(cmd, cwd=str(MUSIC_ROOT), env=child_env,
+        proc = subprocess.Popen(cmd, cwd=str(ace_studio.installer.ENGINE if ace else MUSIC_ROOT), env=child_env,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                 errors="replace", bufsize=1, start_new_session=True)
         with LOCK:
             STATE["pid"] = proc.pid
             STATE["music_pgid"] = proc.pid
-        _proc_guard_write("music", proc.pid, proc.pid, note=f"job {job['id']}")
+        _proc_guard_write(guard, proc.pid, proc.pid, note=f"job {job['id']}")
         if job.get("cancel_requested"):
             _stop_music_proc(pgid=proc.pid)
         tail = collections.deque(maxlen=4)
@@ -27393,6 +27442,9 @@ def run_music_job_inner(job: dict) -> None:
                     job["progress"] = parsed
         rc = proc.wait()
         if job.get("cancel_requested") or rc == 130:
+            if ace:
+                # The temporary directory owns every file until publish.
+                raise JobStopped("Music stopped")
             # A Stop that lands while the runner is publishing can still leave
             # this job's files behind; "Nothing was saved" has to be true.
             for leftover in (output, Path(str(output) + ".json"),
@@ -27402,7 +27454,12 @@ def run_music_job_inner(job: dict) -> None:
                 except OSError:
                     pass
             raise JobStopped("Music stopped")
-        if rc == MUSIC_RC_MEMORY_GUARD:
+        if ace:
+            if rc:
+                raise RuntimeError(next((line[14:] for line in reversed(tail) if line.startswith("[music] error ")),
+                                        "ACE Music stopped. Check the log and try again."))
+            ace_studio.publish(sys.modules[__name__], job, p, work, output)
+        if not ace and rc == MUSIC_RC_MEMORY_GUARD:
             # The runner's memory guard stopped the song before the Mac ran out
             # (exit 3): a 16 GB Mac with a browser and other apps open is where
             # this lands. Say what happened and what to do; keep its own line.
@@ -27446,7 +27503,7 @@ def run_music_job_inner(job: dict) -> None:
         with LOCK:
             STATE["pid"] = None
             STATE["music_pgid"] = None
-        _proc_guard_clear("music")
+        _proc_guard_clear(guard)
         _music_release_gpu(gpu_token)
 
 
@@ -35552,6 +35609,8 @@ def list_outputs(
                         _lin = meta.get("lineage") if isinstance(meta.get("lineage"), dict) else {}
                         _art = str(meta.get("artifacts") or "")
                         music_meta = {
+                            "music_engine": meta.get("music_engine", "yue2"),
+                            "stop_reason": meta.get("stop_reason"),
                             "title": meta.get("title") or "",
                             "style": meta.get("style") or "",
                             "instrumental": bool(meta.get("instrumental")),
@@ -39931,6 +39990,8 @@ def _kill_h3_proc() -> None:
 # reaped by this one.
 _PROC_GUARDS: dict[str, tuple[Path, str]] = {
     "h3": (STATE_DIR / "h3_running.json", "generate_staged"),
+    "ace_music": (STATE_DIR / "ace_music_running.json", "ace_music_mlx.run"),
+    "ace_install": (STATE_DIR / "ace_install_running.json", "scripts/music_ace/install.py"),
     "music": (STATE_DIR / "music_running.json", "yue2_run.py"),
     "music_install": (STATE_DIR / "music_install_running.json", "scripts/pinokio/music_"),
     # Every step's command line names an h3_ script (runner, fetcher, draft decoder, Q8 build).
@@ -40846,6 +40907,9 @@ def queue_restore_cleared(token: str) -> dict:
         for j in live:
             if j.get("id") in known:
                 continue    # the same job is already back/running — never twice
+            refusal = ace_queue_refusal(j.get("params") or {})
+            if refusal:
+                return refusal
             refusal = h3_refs_refusal(j.get("params"))
             if refusal:
                 refused.append({"id": j.get("id"), **refusal})
@@ -49903,6 +49967,14 @@ def _licence_image_cfg(engine_override: str, params: dict):
     return _build_image_engine_config(engine_override, params)
 
 
+def ace_queue_refusal(params: dict) -> dict | None:
+    """Check saved jobs without changing other engines' replay rules."""
+    if not model_licences.is_ace_music(params) or model_licences.licence_for_job(params) != "ace_music":
+        return None
+    refusal = licence_refusal_for("ace_music")
+    return {**refusal, "status": 451} if refusal else None
+
+
 def job_licence_refusal(params: dict) -> dict | None:
     """The HTTP 451 payload when this job's model needs a licence the user
     has not accepted on this Mac yet (model_licences.py), else None.
@@ -50692,16 +50764,18 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                 "preset_label": "Train voice" if mode_in == "voice_train" else "Clean voice"}}
 
     if mode_in == "music" or f("engine") == "music":
+        if override_prompt is not None and model_licences.is_ace_music(form):
+            form = dict(form, music_style=override_prompt)
         params = music_params(form)
         # REFUSE WHAT WOULD RENDER SOMETHING ELSE, before it is queued.
-        if params["music_task"] == "cover":
+        if params.get("music_task") == "cover":
             src = params["music_source_audio"]
             if not src:
                 raise MusicRequestError(
                     "Cover needs a recording — pick or paste the one to cover.")
             if not Path(src).is_file():
                 raise MusicRequestError(f"There is no recording at {src}.")
-        if not params["music_instrumental"]:
+        if params.get("music_engine") != "ace_music" and not params["music_instrumental"]:
             missing = music_lora_unresolved(form.get("music_loras"))
             if missing:
                 raise MusicRequestError(
@@ -55601,59 +55675,6 @@ H3_BUSY_WAIT_S = float(os.environ.get("LTX_H3_BUSY_WAIT_S") or 300.0)
 H3_BUSY_POLL_S = float(os.environ.get("LTX_H3_BUSY_POLL_S") or 15.0)
 H3_EXIT_CANNOT = 76
 H3_EXIT_BUSY = 77
-#: Apps a user cannot quit to free memory for a render (the Studio itself and
-#: its launcher), left out of the "biggest apps" line.
-_MEMORY_TOP_SKIP = ("phosphene", "pinokio")
-
-
-def memory_top_apps(limit: int = 3, ps_output: str | None = None) -> list[tuple[str, float]]:
-    """The apps holding the most memory right now, as [(name, GB)], biggest first.
-
-    Groups every process by the outermost `.app` its executable lives in, so a
-    browser's dozens of helper processes read as one app; background daemons
-    and command-line tools (no `.app`) are left out, since a user cannot quit
-    them from the Dock. Resident size, which is what Activity Monitor's Memory
-    column approximates. Never raises; [] when `ps` is unreadable."""
-    if ps_output is None:
-        try:
-            ps_output = subprocess.run(
-                ["ps", "-axo", "rss=,comm="], capture_output=True, text=True,
-                errors="replace", timeout=5).stdout
-        except Exception:                                       # noqa: BLE001
-            return []
-    totals: dict[str, float] = {}
-    # WebKit's shared helper processes (no .app/) serve every app that shows web
-    # pages, the Phosphene Mac app's own window included. They count as Safari's
-    # tabs only while Safari itself is running; otherwise they are left out, so
-    # the line never tells someone to quit an app that is not open.
-    safari_open = "/Safari.app/" in (ps_output or "")
-    for line in (ps_output or "").splitlines():
-        rss, _, comm = line.strip().partition(" ")
-        try:
-            kb = float(rss)
-        except ValueError:
-            continue
-        if ".app/" in comm:
-            name = comm.split(".app/", 1)[0].rsplit("/", 1)[-1].strip()
-        elif "com.apple.WebKit." in comm:
-            if not safari_open:
-                continue
-            name = "Safari"
-        elif comm.rsplit("/", 1)[-1].strip() == "ollama":
-            name = "Ollama"
-        else:
-            continue
-        if not name or any(s in name.lower() for s in _MEMORY_TOP_SKIP):
-            continue
-        totals[name] = totals.get(name, 0.0) + kb / 1024 ** 2
-    top = sorted(totals.items(), key=lambda kv: -kv[1])
-    return [(n, round(g, 1)) for n, g in top[:limit] if g >= 0.3]
-
-
-def _memory_top_apps_words(apps: list[tuple[str, float]]) -> str:
-    return ", ".join(f"{n} {g:.1f} GB" for n, g in apps)
-
-
 def _h3_mem_pair_words(need_gib, free_gib) -> tuple[str, str]:
     """Plain GB strings for (need, free). Uses one decimal when rounded whole
     numbers would say 'needs about 9 GB and 9 GB is free' (e.g. 8.9 vs 8.6)."""
@@ -55765,11 +55786,9 @@ def h3_admission_check(cmd: list[str], env: dict | None, cwd: str | None = None,
     return out
 
 
-def h3_busy_refusal_message(need_gib, free_gib, apps: list[tuple[str, float]],
+def h3_busy_refusal_message(need_gib, free_gib,
                             *, longer: bool = False, smaller_label: str | None = None) -> str:
     need, free = _h3_mem_pair_words(need_gib, free_gib)
-    top = (f" The apps using the most right now: {_memory_top_apps_words(apps)}."
-           if apps else "")
     if smaller_label:
         # 29 Nov 2026: the card offers it as a button (job["h3_smaller"]).
         shorter = f" {smaller_label} fits the memory free now: press Make it smaller."
@@ -55779,7 +55798,7 @@ def h3_busy_refusal_message(need_gib, free_gib, apps: list[tuple[str, float]],
         shorter = ""
     return (f"Not enough free memory to start this Hailuo H3 clip: it needs {need}{free} "
             f"on this {SYSTEM_RAM_GB:.0f} GB Mac, and other apps kept it for "
-            f"{H3_BUSY_WAIT_S / 60:.0f} minutes.{top} Quit some of them (browsers with "
+            f"{H3_BUSY_WAIT_S / 60:.0f} minutes. Quit some of them (browsers with "
             f"many tabs, games, other AI apps), then press Retry, or Try anyway.{shorter}")
 
 
@@ -55972,7 +55991,6 @@ def h3_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
                                         check.get("message") or _h3_probe_failed_message())
                 break
             _raise_if_cancelled(job, "the H3 render")
-            apps = memory_top_apps()
             if clock() - t0 >= H3_BUSY_WAIT_S:
                 smaller = None
                 try:
@@ -55984,7 +56002,7 @@ def h3_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
                 if draft:
                     raise RenderRefused("memory_low", check.get("message") or _h3_probe_failed_message())
                 raise RenderRefused("memory_low", h3_busy_refusal_message(
-                    check["need_gib"], check["free_gib"], apps, longer=longer,
+                    check["need_gib"], check["free_gib"], longer=longer,
                     smaller_label=(smaller or {}).get("label")))
             if job is not None:
                 need, free = check["need_gib"], check["free_gib"]
@@ -55993,9 +56011,9 @@ def h3_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
                     pair = f"this clip needs {n_txt}{f_txt}. "
                 else:
                     pair = "other apps are using the memory this clip needs. "
+                job["memory_wait"] = [need, free]
                 job["waiting_note"] = (
                     "Waiting for memory - " + pair
-                    + (f"Using the most: {_memory_top_apps_words(apps)}. " if apps else "")
                     + "Quit some apps and it starts by itself.")
             push(f"[h3] waiting for memory: {check['message'] or 'other apps hold it'}")
             waited = True
@@ -56003,6 +56021,7 @@ def h3_memory_hold(job: dict | None, cmd: list[str], env: dict | None,
             _raise_if_cancelled(job, "the H3 render")
     finally:
         if job is not None:
+            job.pop("memory_wait", None)
             job.pop("waiting_note", None)
     if not waited:
         return
@@ -59797,6 +59816,9 @@ def queue_move_job(job_id: str, direction: str) -> dict:
         idx = next((i for i, j in enumerate(q) if j.get("id") == job_id), None)
         if idx is None:
             return {"ok": False, "error": "That job is no longer queued."}
+        refusal = ace_queue_refusal(q[idx].get("params") or {})
+        if refusal:
+            return refusal
         if direction == "top" and idx > 0:
             q.insert(0, q.pop(idx))
             moved = True
@@ -59829,7 +59851,7 @@ def queue_update_job(job_id: str, form: dict) -> dict:
             fresh = make_job(form)
         except ReferencesRequestError as exc:
             return {"ok": False, **exc.refusal}
-        except CharacterRequestError as exc:
+        except (CharacterRequestError, ValueError) as exc:
             return {"ok": False, "error": str(exc)}
         # 4.17 Codex SAFETY-4: the form re-derives every field it HAS; what it
         # cannot express (where the job came from, a storyboard session tag,
@@ -59842,11 +59864,16 @@ def queue_update_job(job_id: str, form: dict) -> dict:
         for k, v in old.items():
             # A default voice has no route or sample. Copying absent fields
             # would silently put the old recording back into the worker command.
-            if k in new_params or k.startswith("voice_") or (k.startswith("h3_") and not new_is_h3):
+            # An absent music engine selects YuE2. Never carry ACE across that change.
+            if (k in new_params or k == "music_engine" or k.startswith("voice_")
+                    or (k.startswith("h3_") and not new_is_h3)):
                 continue
             new_params[k] = v
         if old.get("session_tag") and not new_params.get("session_tag"):
             new_params["session_tag"] = old["session_tag"]
+        refusal = ace_queue_refusal(new_params)
+        if refusal:
+            return refusal
         _h3_ref = h3_job_settings_refusal(new_params)
         if _h3_ref:
             return {"ok": False, "code": _h3_ref[0], "error": _h3_ref[1]}
@@ -63659,7 +63686,7 @@ def restart_busy_status(current, queue, paused: bool) -> dict:
         reason = "queue"
     elif active(_RESTART_BUSY_DOWNLOADS):
         reason = "model_download"
-    elif active(_RESTART_BUSY_INSTALLS) or app_h3_prep() == "building":
+    elif ace_studio.setup_active() or active(_RESTART_BUSY_INSTALLS) or app_h3_prep() == "building":
         reason = "engine_install"
     else:
         reason = ""
@@ -69040,6 +69067,7 @@ def page(theme: str = "", accept_language: str = "") -> str:
         # points at this block by name (its `probe` key), rather than the
         # switcher knowing anything about H3 in particular.
         "h3": h3_status(),
+        "ace_music": ace_status(),
         "music": music_status(),
         "music_install": music_install_status(),
         "speech": speech_status(),
@@ -69301,6 +69329,9 @@ if __name__ == "__main__":
     if model_fit.refresh_enabled():
         threading.Thread(target=model_fit.loop, args=(STATE_DIR, running_version), daemon=True,
                          name="phos-model-fit").start()
+    if VERSION_CHECK_ENABLED or _dist.is_mac_app():
+        threading.Thread(target=ace_studio.installer.listing_loop, args=(STATE_DIR,),
+                         name="model-listing", daemon=True).start()
     if VERSION_CHECK_ENABLED and not _dist.is_mac_app():
         threading.Thread(target=version_check_loop, daemon=True).start()
         threading.Thread(target=app_notice.loop, args=(running_version,), daemon=True).start()

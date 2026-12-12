@@ -29,6 +29,7 @@ async function songCardRender(o) {
   // with the Music tab's controls. Only the Audio tab itself gets the full
   // card; everywhere else a song is just another gallery entry.
   const onAudioTab = document.body.dataset.workflow === 'audio';
+  if (typeof aceShowSong === 'function') aceShowSong(o);
   const isSong = o && o.kind === 'audio' && o.engine === 'music' && onAudioTab;
   card.hidden = !isSong;
   // THE PREVIOUS SONG IS GONE THE MOMENT ANOTHER IS PICKED (M6-02). SONG
@@ -47,6 +48,7 @@ async function songCardRender(o) {
   _el('songTitle').textContent = m.title || _songNameFromFile(o.name);
   _el('songStyle').textContent = m.style || '';
   _el('songBadges').innerHTML = _badges(m);
+  card.classList?.toggle('ace-song', m.music_engine === 'ace_music');
   _say('');
   musicScoreEditToggle(false);
   // Facts we already have from the gallery row; the score itself is fetched.
@@ -60,7 +62,8 @@ async function songCardRender(o) {
     _el('songTitle').textContent = data.title || _songNameFromFile(o.name);
     _el('songStyle').textContent = data.style || '';
     _renderLineage(data);
-    _renderScore(data.abc);
+    if (m.music_engine !== 'ace_music') _renderScore(data.abc);
+    if (m.stop_reason === 'context') _say(aceWarning());
     _renderLyrics(data.lyrics);
     // A song with nothing saved cannot be performed again: say so on the
     // buttons rather than after a click.
@@ -84,7 +87,7 @@ function _songNameFromFile(name) {
   return String(name || '').split('/').pop()
     .replace(/\.(wav|mp3|m4a|flac|aac|ogg|opus|aiff?)$/i, '')
     .replace(/^\d{10,}_/, '')
-    .replace(/^music_\d{8}_\d{6}_/, '').replace(/_/g, ' ').trim();
+    .replace(/^music_(?:ace_)?\d{8}_\d{6}_/, '').replace(/_/g, ' ').trim();
 }
 
 // The gallery block carries `loras: [{name, strength}]`; /music/score answers
@@ -114,7 +117,7 @@ function _badges(m) {
       _esc(_loraLabel(l.name))}${l.strength != null ? ` ${Number(l.strength).toFixed(2)}` : ''}</span>`);
   }
   if (m.mode && m.mode !== 'off') out.push(`<span class="song-badge muted">${_esc(m.mode === 'full' ? T('music.melody_chords', 'melody + chords') : 'melody')}</span>`);
-  if (m.ended_naturally === false) out.push('<span class="song-badge muted" title="The song hit Max length before it ended on its own">cut at max length</span>');
+  if (m.ended_naturally === false && m.stop_reason !== 'context') out.push('<span class="song-badge muted" title="The song hit Max length before it ended on its own">cut at max length</span>');
   return out.join('');
 }
 
@@ -260,6 +263,7 @@ function musicCoverFromSong(song) {
   const src = _el('musicSourceAudio');
   if (src) src.value = song.path;
   const task = _el('musicTask');
+  if (globalThis.aceChosen?.()) aceChoose(false);
   if (task) musicTaskSet('cover');
   if (typeof audioModeSet === 'function') audioModeSet('compose');
   if (typeof musicFormChanged === 'function') musicFormChanged();
@@ -813,7 +817,7 @@ function songCoverStyle(o) {
 }
 function _songTitle(o) {
   const m = o.music || {};
-  return m.title || String(o.name || '').replace(/\.wav$/i, '').replace(/^music_\d{8}_\d{6}_/, '').replace(/_/g, ' ');
+  return m.title || _songNameFromFile(o.name);
 }
 function _styleChips(style, n = 3) {
   return String(style || '').split(/,|·/).map(s => s.trim()).filter(Boolean).slice(0, n)
@@ -942,6 +946,9 @@ function musicBarShow(o, {play = false} = {}) {
   const a = _barAudio();
   const changed = !_barSong || _barSong.path !== o.path;
   _barSong = o;
+  const credit = _el('acePlaying');
+  if (credit) credit.hidden = o.music?.music_engine !== 'ace_music';
+  if (typeof aceCreditRefresh === 'function') aceCreditRefresh();
   bar.hidden = false;
   document.body.classList.add('music-bar-on');
   _el('musicBarCover').setAttribute('style', songCoverStyle(o));
@@ -1469,3 +1476,151 @@ Object.assign(globalThis, {
   mvInit, mvPlan, mvPlanWithSections, mvPlanAnyway, mvToggleSection,
   mvPickFromLibrary, mvClearSong, mvFillLibrary,
 });
+
+// ACE has its own form so switching engines never overwrites a YuE2 draft.
+let aceState = null;
+let aceSelected = false;
+let aceSong = false;
+let aceBusy = false;
+let aceConnecting = false;
+let aceQuote = '';
+function aceOffered() { return !!(aceState?.listed || aceState?.weights); }
+function aceChosen() { return aceSelected && aceOffered(); }
+function aceWarning() {
+  return T('ace.context', 'The description and lyrics left less room for music. Shorten them to make a longer song.');
+}
+function aceShowSong(song) {
+  aceSong = song?.music?.music_engine === 'ace_music';
+  aceCreditRefresh();
+}
+function aceCreditRefresh() {
+  const link = _el('aceCredit');
+  if (link) link.hidden = !((aceChosen() && !_el('musicComposePane').hidden) || aceSong || _barSong?.music?.music_engine === 'ace_music');
+}
+function aceChoose(on) {
+  aceSelected = !!on && aceOffered();
+  try { localStorage.setItem('phos_composer', aceSelected ? 'ace_music' : 'yue2'); } catch (_) {}
+  updateMusicAvailability();
+}
+function aceSizeText(bytes, disk) {
+  return T('ace.size', 'About {download} GB to download. Allow {disk} GB free.',
+    {download: (bytes / 1e9).toFixed(2), disk: (Math.ceil(disk / 1e7) / 100).toFixed(2)});
+}
+function aceRefresh(next) {
+  if (!_el('aceComposer')) return;
+  if (!aceState && next) {
+    try { aceSelected = localStorage.getItem('phos_composer') === 'ace_music'; } catch (_) {}
+  }
+  if (next) {
+    const listingChanged = aceState && aceState.listed !== next.listed;
+    // A small folder may finish between polls. Consume the request once,
+    // including when the first response already says setup is complete.
+    if (next.setup.connecting && next.setup.active) aceConnecting = true;
+    if (aceConnecting && !next.setup.active && next.setup.state !== 'idle') {
+      if (next.setup.connecting && next.setup.state === 'done') aceSelected = true;
+      aceConnecting = false;
+    }
+    aceState = next;
+    if (listingChanged && _el('modelsPage')?.hidden === false && typeof refreshModelChoices === 'function') {
+      refreshModelChoices();
+    }
+  }
+  if (!aceState) return;
+  const a = aceState, setup = a.setup, on = aceChosen();
+  window._ENGINE_PROBES.ace_music = {available: a.installed, capable: true,
+    install_size: a.listed ? (a.download_bytes / 1e9).toFixed(2) + ' GB' : ''};
+  _el('aceChoice').hidden = !aceOffered();
+  _el('aceFolder').hidden = !on && a.listed;
+  _el('aceFolder').disabled = setup.active;
+  _el('aceComposer').hidden = !on;
+  _el('yueComposer').hidden = on;
+  for (const [id, selected] of [['yueChoice', !on], ['aceChoice', on]]) {
+    _el(id).classList.toggle('active', selected);
+    _el(id).setAttribute('aria-pressed', String(selected));
+  }
+  _el('aceSetupPanel').hidden = a.installed && !setup.active && a.accepted;
+  _el('aceInstall').hidden = !a.listed || setup.active || a.installed || !!a.ram_reason;
+  if (a.ram_reason) _el('aceFolder').hidden = true;
+  _el('aceInstall').textContent = a.weights || setup.state === 'failed'
+    ? T('ace.repair', 'Repair ACE Music') : T('ace.install', 'Install ACE Music');
+  _el('aceSize').hidden = a.installed && !a.ram_reason;
+  _el('aceSize').textContent = a.ram_reason || (a.listed ? aceSizeText(a.download_bytes, a.disk_bytes)
+    : aceSizeText(a.runtime_bytes, a.runtime_disk));
+  _el('aceStop').hidden = !setup.active;
+  _el('aceProgress').textContent = setup.active
+    ? (setup.file ? T('ace.downloading', 'Downloading {file} · {gb} GB received', {file: setup.file, gb: ((setup.bytes_done || 0) / 1e9).toFixed(2)})
+      : T('ace.verifying', 'Checking the files and setting up the music engine…'))
+    : setup.state === 'failed' ? (setup.error || T('ace.failed', 'Setup stopped. Check your connection and free space, then retry.')) : '';
+  const folderStatus = _el('aceFolderStatus');
+  folderStatus.hidden = on || (a.listed && !setup.connecting);
+  folderStatus.textContent = _el('aceProgress').textContent ||
+    (a.runtime_bytes ? aceSizeText(a.runtime_bytes, a.runtime_disk) : '');
+  _el('aceGenerate').disabled = aceBusy || !a.installed || setup.active || !!a.ram_reason;
+  aceCreditRefresh();
+  if (on) aceChanged();
+}
+async function aceChanged() {
+  _el('aceLyrics').disabled = _el('aceInstrumental').checked;
+  _el('aceInstrumental').closest('label').classList.toggle('on', _el('aceInstrumental').checked);
+  const seconds = _el('aceSeconds').value, quality = _el('aceQuality').value;
+  const key = seconds + quality;
+  if (!aceState?.accepted || !aceState.installed || key === aceQuote) return;
+  aceQuote = key;
+  _el('aceEstimate').textContent = '';
+  if (!_el('aceSeconds').checkValidity() || !seconds) return;
+  try {
+    const r = await fetch('/music/ace/estimate', {method: 'POST', body: new URLSearchParams({seconds, quality})});
+    const result = await r.json();
+    if (r.ok && key === aceQuote) _el('aceEstimate').textContent = T('ace.estimate', 'Estimated time · {time}', {time: result.eta});
+  } catch (_) { aceQuote = ''; }
+}
+async function aceSetup(action) {
+  const status = _el('aceStatus');
+  status.textContent = '';
+  try {
+    const body = new URLSearchParams();
+    if (action === 'folder') {
+      const size = aceState.runtime_bytes ? aceSizeText(aceState.runtime_bytes, aceState.runtime_disk) : '';
+      const picked = await fetch('/music/ace/pick', {method: 'POST', body: new URLSearchParams()});
+      const choice = await picked.json();
+      if (choice.cancelled || !picked.ok) return;
+      const folder = choice.folder || window.prompt(T('ace.folder', 'Paste the path to your ACE Music model folder. Studio will check the files in place. {size}', {size}));
+      if (!folder?.trim()) return;
+      body.set('folder', folder.trim());
+    }
+    const r = await fetch('/music/ace/' + action, {method: 'POST', body});
+    const res = await r.json();
+    if (!r.ok) throw new Error(res.error || r.statusText);
+    if (action === 'folder') aceConnecting = true;
+    await poll();
+  } catch (err) {
+    status.textContent = err.message;
+    if (!aceChosen()) phosToast(err.message, {kind: 'error'});
+  }
+}
+async function aceGenerate() {
+  if (aceBusy || !aceState.installed) return;
+  if (!_el('aceSeconds').reportValidity() || !_el('aceSeed').reportValidity()) return;
+  const status = _el('aceStatus');
+  const caption = _el('aceCaption').value.trim();
+  const lyrics = _el('aceInstrumental').checked ? '' : _el('aceLyrics').value.trim();
+  if (!caption || [...caption, ...lyrics].length > 4096) {
+    status.textContent = T('ace.caption', 'Add a description and keep it and the lyrics within 4,096 characters.');
+    return;
+  }
+  const body = new URLSearchParams({mode: 'music', engine: 'music', music_engine: 'ace_music',
+    music_style: caption, music_lyrics: lyrics, music_quality: _el('aceQuality').value,
+    music_max_seconds: _el('aceSeconds').value, music_seed: _el('aceSeed').value || '-1'});
+  aceBusy = true;
+  _el('aceGenerate').disabled = true;
+  try {
+    const r = await fetch('/queue/add', {method: 'POST', body});
+    const res = await r.json();
+    if (!r.ok || res.error) throw new Error(res.error || r.statusText);
+    status.textContent = T('characters.song_queued', 'Song queued.');
+    setMainOutputsFilter('audio');
+    await poll();
+  } catch (err) { status.textContent = err.message; }
+  finally { aceBusy = false; _el('aceGenerate').disabled = false; }
+}
+Object.assign(globalThis, {aceWarning, aceChoose, aceChosen, aceOffered, aceSetup, aceRefresh, aceGenerate, aceChanged});

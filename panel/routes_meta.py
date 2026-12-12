@@ -1119,3 +1119,36 @@ def get_root(h, parsed) -> None:
         _theme = ""
     h._ok(P.page(theme=_theme,
                  accept_language=h.headers.get("Accept-Language") or "").encode())
+
+
+@get("/local/memory")
+def get_local_memory(h, parsed) -> None:
+    """Loopback only, separate from /status and from remote and report data."""
+    if (h.client_address[0] not in ("127.0.0.1", "::1")
+            or h.headers.get("X-Studio-Memory") != "1"
+            or h.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin"
+            or any(h.headers.get(k) for k in ("Forwarded", "X-Forwarded-For", "X-Real-IP"))):
+        h._json({}, 403)
+        return
+    out = {}
+    try:
+        from panel import memory_icons, memory_preview
+        q = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+        if q.get("view") == "1":
+            sample = P.hostinfo.local_memory_view()
+            if sample:
+                out = {k: sample[k] for k in ("total", "free", "studio", "other", "system")}
+                # The usual cold prompt read, independent of a specific draft.
+                out["tight"] = sample["free"] < P.ENCODE_HOLD_NEED_GB * (1 << 30)
+                out["apps"] = [{"name": row["name"], "size": row["size"],
+                                "icon": memory_icons.thumbnail(row["bundle"])}
+                               for row in sample["apps"]]
+        elif q.get("short") == "1":
+            sample = P.hostinfo.local_memory_view()
+            if sample:
+                out = {"candidates": sample["candidates"]}
+        else:
+            out = memory_preview.preview(P, q)
+    except Exception:
+        out = {}
+    h._json(out)

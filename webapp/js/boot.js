@@ -160,6 +160,13 @@ function siteLinkApply(a) {
   const onLink = (e) => {
     if (e.type === 'auxclick' && e.button !== 1) return;
     if (e.type === 'click' && typeof e.button === 'number' && e.button !== 0 && e.button !== 1) return;
+    // Credits also appear in dynamically rendered songs, help and the fullscreen player.
+    const publisher = e.target?.closest?.('a[href="https://acemusic.ai"], a[data-ace-licence]');
+    if (publisher && typeof openExternal === 'function') {
+      e.preventDefault();
+      openExternal(publisher.href);
+      return;
+    }
     const a = e.target && e.target.closest ? e.target.closest('a[data-utm-campaign]') : null;
     if (a) siteLinkApply(a);
     // Anonymous count of every Get Pro / pricing link click and which surface (owner, 8 Nov 2026;
@@ -886,6 +893,12 @@ function updateModelCredit(path) {
     // and fall through to the form's own model (BOOT.model below).
     const onAudioTab = document.body.dataset.workflow === 'audio';
     if (entry && entry.kind === 'audio' && entry.engine === 'music' && onAudioTab) {
+      if (entry.music?.music_engine === 'ace_music') {
+        el.textContent = T('ace.name', 'ACE Music');
+        el.title = T('ace.name', 'ACE Music');
+        el.href = 'https://acemusic.ai';
+        return;
+      }
       // The slot is a short chip beside the Now/Queue tabs: the full credit
       // lives in the tooltip and on the Compose form.
       el.textContent = T('boot.yue2_mlx_by_vanch007', 'YuE2 · MLX by vanch007');

@@ -2162,6 +2162,11 @@ function renderEngineSwitch() {
     : _currentSurface() === 'oneshot' ? 'oneshot' : currentMode;
   const osSurface = _currentSurface() === 'oneshot';
   const list = ENGINES.filter(engineRenderable);
+  if (surfaceMode === 'music' && window.aceOffered?.() && list.length) {
+    list.push({...list[0], id: 'ace_music', label: T('ace.model', 'ACE Music V1 Flash'), generation: '', probe: 'ace_music',
+      sublabel: T('music.compose', 'Compose'), tagline: T('models.music_line', 'Songs with vocals from your lyrics, or instrumentals.'),
+      install_size: window._ENGINE_PROBES.ace_music.install_size, install_card: ''});
+  }
   // H3 Flex sits right after H3 (preview; see h3FlexPickerEntry).
   // typeof: harnesses that lift renderEngineSwitch alone (test_music_engine) run without it.
   // Flex rows are Video-form variants; One Shot renders plain LTX or H3 parts.
@@ -2178,7 +2183,7 @@ function renderEngineSwitch() {
   }
   const imgSurface = _currentSurface() === 'image';
   const imgModel = imgSurface ? syncImageVersions() : null;
-  const active = _currentSurface() === 'music' ? 'music'
+  const active = _currentSurface() === 'music' ? (window.aceChosen?.() ? 'ace_music' : 'music')
     : imgSurface ? (imgModel ? imgModel.id : ((list[0] || {}).id))
     : osSurface ? ((typeof osCurrentEngine === 'function' && osCurrentEngine()) || 'ltx')
     : (turboEntry && h3FlexTurboPicked() ? H3FLEXTURBO_ID
@@ -2285,6 +2290,10 @@ function renderEngineSwitch() {
   menu.querySelectorAll('.eng-opt').forEach(b => {
     b.onclick = () => {
       closeEngineMenu();
+      if (surfaceMode === 'music' && window.aceOffered?.()) {
+        aceChoose(b.dataset.engine === 'ace_music');
+        return;
+      }
       if (b.dataset.engine === 'h3flex') { h3FlexPickerClick(); return; }
       if (b.dataset.engine === H3FLEXTURBO_ID) { h3FlexTurboPickerClick(); return; }
       // Plain H3 from the picker means H3's own Speed, not Flex.
@@ -2424,6 +2433,7 @@ function _engineTooltip(e, st, modeOk) {
     return name + T('engines.needs', ' — needs ') + (st.ram_floor_gb || st.min_ram_gb || 36)
                 + T('engines.gb_unified_memory', ' GB unified memory');
   }
+  if (e.id === 'ace_music') return name;
   if (!e.builtin && !st.available && st.preparing) {
     return name + T('engines.is_getting_ready_on_this', ' is getting ready on this Mac. It turns on by itself when it is ready.');
   }

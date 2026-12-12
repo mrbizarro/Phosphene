@@ -39,7 +39,8 @@ studioMotionInit();
 // Licence screens (4.19.8): wrap fetch() first, so a 451 licence_required
 // from any later call opens the model's licence instead of a bare error.
 installLicenceGate();
-if (BOOT.model_choice_due) openModelChoices(true);
+const showingMemoryDemo = ['24gb-chrome', '16gb-tight'].includes(new URLSearchParams(location.search).get('memdemo'));
+if (BOOT.model_choice_due && !showingMemoryDemo) openModelChoices(true);
 else if (BOOT.model_choice_active) initModelChoiceChip();
 // Grey out what the picked model cannot do (model_capabilities.py rows).
 capInstall();
@@ -58,6 +59,7 @@ document.getElementById('modeGroup')?.addEventListener('click', modeChipEngineCl
 // bootstrap payload — no reason to wait for the first /status poll.
 (() => {
   const el = document.getElementById('qualityTierLinkLabel');
+  if (showingMemoryDemo) { document.getElementById('qualityTierLink').hidden = true; return; }
   if (el && BOOT.tier && BOOT.tier.label) el.textContent = BOOT.tier.label;
 })();
 // VC-16: the Enhance tooltip hardcoded "LTX 2.3 was trained on" — this

@@ -19,14 +19,14 @@
 // so the section, the disk bar and the progress bar agree. The sun stays the warning colour.
 const MODELS_KIND_HUE = {video: 'var(--mdl-video)', image: 'var(--mdl-image)', audio: 'var(--mdl-audio)'};
 const MODELS_HUE = {ltx: MODELS_KIND_HUE.video, ltx_q8: MODELS_KIND_HUE.video, h3: MODELS_KIND_HUE.video,
-  flux2: MODELS_KIND_HUE.image, flux3: MODELS_KIND_HUE.image, pictures: MODELS_KIND_HUE.image, music: MODELS_KIND_HUE.audio, voice: MODELS_KIND_HUE.audio};
+  flux2: MODELS_KIND_HUE.image, flux3: MODELS_KIND_HUE.image, pictures: MODELS_KIND_HUE.image, music: MODELS_KIND_HUE.audio, ace_music: MODELS_KIND_HUE.audio, voice: MODELS_KIND_HUE.audio};
 // Each model by its own name, then its version: people choose by model (owner, 26 Nov 2026).
 // Model names are not UI copy and are never translated.
 // The version is what the fit table's engine name adds after the model's own name
 // ("LTX-2.5 4-bit" -> "4-bit", "Hailuo H3 Compact" -> "Compact").
 const MODELS_NAME = {ltx: 'LTX-2.5', ltx_q8: 'LTX-2.5', h3: ['Hailuo', 'H3'].join(' '), flux2: ['FLUX.2', '[klein]'].join(' '),
   flux3: ['FLUX.3', '[klein]'].join(' '),
-  pictures: 'MiniMax-H3-Image', music: 'YuE2', voice: 'Qwen3-TTS'};
+  pictures: 'MiniMax-H3-Image', music: 'YuE2', ace_music: T('ace.model', 'ACE Music V1 Flash'), voice: 'Qwen3-TTS'};
 const MODELS_MING = ['Ming-Image', '0.2', 'De' + 'sign'].join(' ');
 const MODELS_PH3 = ['P-H3-Image'].join('');
 const MODELS_FLUX = ['FLUX'].join('');
@@ -45,7 +45,7 @@ function modelsLabel(id, plan = M.plan, nameOnly = false) {
   if (id === 'h3' && !c.installed && typeof modelsH3Options === 'function' && modelsH3Options(plan).length > 1) version = modelsH3OptionName(modelsH3Chosen(plan).id);
   return (nameOnly ? model : [model, version].filter(Boolean).join(' ')) || id;
 }
-const MODELS_KIND = {ltx: 'video', ltx_q8: 'video', h3: 'video', flux2: 'image', flux3: 'image', pictures: 'image', music: 'audio', voice: 'audio'};
+const MODELS_KIND = {ltx: 'video', ltx_q8: 'video', h3: 'video', flux2: 'image', flux3: 'image', pictures: 'image', music: 'audio', ace_music: 'audio', voice: 'audio'};
 // The music and voice samples' loudness, 36 steps (measured from the files).
 const MODELS_WAVE = {
   music: [0.34, 0.68, 0.84, 0.64, 1, 0.72, 0.47, 0.75, 0.82, 0.67, 0.62, 0.69, 0.66, 0.67, 0.65, 0.73, 0.64, 0.71, 0.93, 0.37, 0.79, 0.86, 0.69, 0.64, 0.77, 0.88, 0.6, 0.84, 0.83, 0.58, 0.85, 0.83, 0.46, 0.6, 0.36, 0.24],
@@ -97,6 +97,7 @@ function modelsWords() {
     flux3: [null, T('models.flux3_line', 'Sharp pictures from a prompt or from your own pictures. A quick download.')],
     h3: [null, h3First ? modelsH3Best() : T('models.h3_line', 'Finer motion, and spoken dialogue with matching lips. The biggest download.')],
     pictures: [null, modelsPicturesLine()],
+    ace_music: [null, T('models.music_line', 'Songs with vocals from your lyrics, or instrumentals.')],
     music: [null, T('models.music_line', 'Songs with vocals from your lyrics, or instrumentals.')],
     voice: [null, T('models.voice_line', 'Narration and spoken lines from text.')]
   };
@@ -1169,6 +1170,7 @@ function modelsTile(c, plan, opts = {}) {
   } else {
     body.append(modelsStateLine(c, st, state), modelsRowActions({...c, kind: 'queue', name: model}, plan, st));
   }
+  if (c.setup_disk) body.append(modelsEl('span', 'mdl-note', T('ace.space', 'Allow {size} free.', {size: modelChoiceBytes(c.setup_disk)})));
   tile.append(body);
   return tile;
 }
@@ -1178,6 +1180,7 @@ function modelsTile(c, plan, opts = {}) {
 // MODELS_WAVE stays for the narrow rows that have no room for a picture.
 const MODELS_SOUND_PIC = {music: '/webapp/media/choose/music.webp', voice: '/webapp/media/choose/voice.webp'};
 function modelsThumb(id, engine) {
+  if (id === 'ace_music') return modelsThumbIcon('music');
   const thumb = modelsEl('span', 'mdl-thumb');
   if (MODELS_SOUND_PIC[id]) {
     thumb.classList.add('is-sound-pic');
@@ -1614,6 +1617,11 @@ function modelsCatalog(plan) {
     ]
   });
   pushFam({
+    id: 'ace_music', kind: 'audio', name: MODELS_NAME.ace_music, thumbIcon: 'music',
+    line: T('models.music_line', 'Songs with vocals from your lyrics, or instrumentals.'),
+    versions: [take('ace_music', T('models.ver_yue2', 'Songs & vocals'))]
+  });
+  pushFam({
     id: 'voice', kind: 'audio', name: MODELS_NAME.voice, thumbId: 'voice',
     line: T('models.voice_line', 'Narration and spoken lines from text.'),
     versions: [
@@ -1954,6 +1962,7 @@ function modelsFamilyRow(fam, plan) {
     titleLine.append(modelsEl('span', 'mdl-badge is-installed', instBadge));
   }
   const desc = modelsEl('p', 'mdl-ctrl-desc', fam.line);
+  if (active.setup_disk) desc.append(' ', T('ace.space', 'Allow {size} free.', {size: modelChoiceBytes(active.setup_disk)}));
   copy.append(titleLine, desc);
   if (fam.id === 'h3' && fam.best && modelsH3Offer(plan).slow_chip) copy.append(modelsEl('p', 'mdl-ctrl-desc is-note', modelsH3SlowLine()));
   ident.append(media, copy);

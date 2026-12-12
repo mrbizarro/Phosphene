@@ -152,6 +152,7 @@ function applyI18n(root) {
   root = root || document;
   if (_LANG === 'en' || !Object.keys(_STR).length) return;
   root.querySelectorAll('[data-i18n]').forEach(el => {
+    if (el.classList?.contains('ace-credit')) return;  // Keep the publisher's name exact.
     const tr = _STR[el.getAttribute('data-i18n')];
     if (typeof tr === 'string' && tr) _applyMessage(el, tr);
   });

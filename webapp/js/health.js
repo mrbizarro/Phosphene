@@ -630,10 +630,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ---- Health chip -----------------------------------------------------------
-// The pills still exist and are still written by the same updaters; at boot
-// each is MOVED into its row. The chip is DERIVED from them, so whatever turns
-// memPill red turns the chip red by construction, rather than by a second
-// opinion that could disagree with the first.
+// Keep status alerts on the chip. Only memory belongs in the popover.
 window._hcOpen = false;
 
 function _hcSeverity(el) {
@@ -646,10 +643,6 @@ function _hcSeverity(el) {
 function _hcRelocate() {
   const pop = document.getElementById('healthPop');
   if (!pop) return;
-  pop.querySelectorAll('.hc-row').forEach(row => {
-    const pill = row.dataset.pill && document.getElementById(row.dataset.pill);
-    if (pill && pill.parentElement !== row) row.appendChild(pill);
-  });
   if (pop.parentElement !== document.body) document.body.appendChild(pop);
 }
 
@@ -659,6 +652,7 @@ function closeHealthPop() {
   const chip = document.getElementById('healthChip');
   if (chip) chip.setAttribute('aria-expanded', 'false');
   window._hcOpen = false;
+  clearMemoryView();
 }
 
 function toggleHealthPop() {
@@ -674,13 +668,21 @@ function toggleHealthPop() {
   pop.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
   chip.setAttribute('aria-expanded', 'true');
   window._hcOpen = true;
+  refreshMemoryView();
 }
 
 function updateHealthChip() {
   const chip = document.getElementById('healthChip');
   const face = document.getElementById('hcFace');
   if (!chip || !face) return;
+  syncMemoryWait();
   const mem = document.getElementById('memPill');
+  if (memoryDemo) {
+    face.textContent = mem.textContent = memoryReading(memoryDemo);
+    face.dataset.short = Math.round(100 * (1 - memoryDemo.free / memoryDemo.total)) + '%';
+    chip.classList.toggle('is-danger', memoryDemo.tight);
+    return;
+  }
   const models = document.getElementById('modelsPill');
   const helper = document.getElementById('helperPill');
   const worst = [mem, models, helper].reduce((a, el) => Math.max(a, _hcSeverity(el)), 0);
@@ -691,12 +693,7 @@ function updateHealthChip() {
     // Name the thing that is wrong. "Attention" tells the user to go looking.
     const bad = [models, helper, mem].find(el => _hcSeverity(el) === worst);
     face.textContent = clean(bad) || 'needs attention';
-    // VC-32: this used to be the bare word "attention" below 1400px — no
-    // indication of WHAT needs it, on a chip whose whole job is a one-glance
-    // read. Name the row instead ("models"/"helper"/"memory"), same as the
-    // full-width text does; only fall back to the old word if none of the
-    // three pills is even findable (shouldn't happen, but the chip must
-    // never render nothing).
+    // VC-32: keep the affected row visible even on a narrow screen.
     const badLabel = bad === models ? 'models' : bad === helper ? 'helper'
                     : bad === mem ? 'memory' : 'attention';
     face.dataset.short = badLabel;
@@ -707,21 +704,11 @@ function updateHealthChip() {
     // "15/64" at Pinokio's window width. CSS swaps to data-short.
     face.dataset.short = ((face.textContent.match(/(\d+)%/) || [])[1] || '') ? (face.textContent.match(/(\d+)%/)[1] + '%') : (face.textContent.split(/[\s·]+/)[0] || '');
   }
-  document.querySelectorAll('#healthPop .hc-row').forEach(row => {
-    const pill = row.querySelector('.pill');
-    const gone = !pill || pill.style.display === 'none';
-    row.classList.toggle('is-empty', gone);
-    if (gone) return;
-    const label = row.querySelector('.hc-label');
-    if (!label) return;
-    if (!label.dataset.word) label.dataset.word = label.textContent.trim();
-    const first = (pill.textContent || '').trim().toLowerCase().split(/[\s·]+/)[0] || '';
-    row.classList.toggle('is-selfnamed', first === label.dataset.word.toLowerCase());
-  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   _hcRelocate();
+  startMemoryView();
   const chip = document.getElementById('healthChip');
   if (chip) chip.onclick = (ev) => { ev.stopPropagation(); toggleHealthPop(); };
   updateHealthChip();
@@ -1914,3 +1901,247 @@ async function noticeRefresh() {
 }
 setTimeout(noticeRefresh, 12000);
 setInterval(noticeRefresh, 600000);
+
+// Private to this module. Neither samples nor advice enter LAST_STATUS,
+// a job, the draft, a toast, a click label, or a report.
+const memoryGB = 2 ** 30;
+const memoryId = id => document.getElementById(id);
+const memoryDemo = memoryFixture(new URLSearchParams(location.search).get('memdemo'));
+function memoryFixture(key) {
+  if (!['24gb-chrome', '16gb-tight'].includes(key)) return null;
+  const tight = key === '16gb-tight';
+  const sizes = tight ? [3.5, 2.1, 1.3] : [5, 2.6, 1.8];
+  const names = [T('memory.chrome', 'Google Chrome'), T('memory.photos', 'Photos'), T('memory.mail', 'Mail')];
+  const apps = names.map((name, i) => ({name, size: sizes[i] * memoryGB, symbol: ['◉', '✿', '✉'][i]}));
+  return {tight, apps, candidates: apps.map(a => [a.name, a.size]), need: 9 * memoryGB,
+    total: (tight ? 16 : 24) * memoryGB, free: (tight ? 3.5 : 6) * memoryGB,
+    studio: (tight ? 1.1 : 1.6) * memoryGB, other: (tight ? 1 : 2.2) * memoryGB,
+    system: (tight ? 3.5 : 4.8) * memoryGB};
+}
+
+function memoryReading({total, free}) {
+  return T('memory.total', '{used} of {total} GB', {
+    used: Math.round((total - free) / memoryGB), total: Math.round(total / memoryGB)
+  });
+}
+
+async function memoryRead(params) {
+  if (memoryDemo) return memoryDemo;
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return null;
+  try {
+    const reply = await fetch('/local/memory?' + new URLSearchParams(params), {
+      headers: {'X-Studio-Memory': '1'}, mode: 'same-origin', cache: 'no-store', redirect: 'error'
+    });
+    return reply.ok ? await reply.json() : null;
+  } catch (_) { return null; }
+}
+
+function memoryAmount(bytes, digits = 1) {
+  return (bytes / memoryGB).toLocaleString(BOOT.i18n?.lang || 'en', {
+    minimumFractionDigits: digits, maximumFractionDigits: digits
+  }) + ' GB';
+}
+
+function memoryAdvice(need, free, candidates) {
+  if (!(need > free && free >= 0)) return '';
+  // If rounding would hide a shortfall, round the two bounds outwards.
+  const close = memoryAmount(need) === memoryAmount(free);
+  const required = close ? Math.ceil(10 * need / memoryGB) * memoryGB / 10 : need;
+  const available = close ? Math.floor(10 * free / memoryGB) * memoryGB / 10 : free;
+  const note = T('memory.need', 'This needs about {need}. {free} is available.',
+    {need: memoryAmount(required, required % memoryGB ? 1 : 0), free: memoryAmount(available)});
+  let room = free;
+  const names = [];
+  for (const [name, bytes] of candidates) {
+    room += bytes;
+    names.push(name + ' (' + memoryAmount(bytes) + ')');
+    if (room >= need) {
+      const apps = typeof Intl.ListFormat === 'function'
+        ? new Intl.ListFormat(BOOT.i18n?.lang || 'en').format(names) : names.join(', ');
+      return note + ' ' + T('memory.close', 'Closing {apps} could make room.', {apps});
+    }
+  }
+  return note + ' ' + T('memory.short', 'Try a smaller size or wait for more memory.');
+}
+
+function clearMemoryView() {
+  const view = memoryId('memoryView');
+  view.hidden = true;
+  view.querySelector('.mv-rows').replaceChildren();
+  view.querySelector('.mv-bar').replaceChildren();
+  view.querySelector('p').textContent = '';
+}
+
+function memoryRow(item, index, share) {
+  const view = memoryId('memoryView');
+  const bar = view.querySelector('.mv-bar');
+  const rows = view.querySelector('.mv-rows');
+  let row = rows.children[index];
+  if (!row) {
+    row = document.createElement('div');
+    for (const tag of ['i', 'span', 'bdi', 'strong']) row.append(document.createElement(tag));
+    rows.append(row);
+    bar.append(document.createElement('i'));
+  }
+  const [dot, tile, label, value] = row.children;
+  row.classList.toggle('mv-split', !!item.split);
+  dot.style.background = bar.children[index].style.background = item.color;
+  bar.children[index].style.width = (100 * share) + '%';
+  if (label.textContent !== item.name || tile.dataset.icon !== String(!!item.icon)) {
+    label.textContent = item.name;
+    tile.dataset.icon = String(!!item.icon);
+    tile.textContent = item.symbol || Array.from(item.name)[0];
+    tile.style.color = item.color;
+    if (item.icon?.startsWith('data:image/png;base64,')) {
+      const image = document.createElement('img');
+      image.alt = '';
+      image.src = item.icon;
+      tile.replaceChildren(image);
+    }
+    tile.setAttribute('aria-hidden', 'true');
+  }
+  value.textContent = memoryAmount(item.size);
+}
+
+async function refreshMemoryView() {
+  if (!window._hcOpen || document.hidden) return;
+  const sample = await memoryRead({view: 1});
+  if (!window._hcOpen || document.hidden) return;
+  if (!sample?.total) { clearMemoryView(); return; }
+  const view = memoryId('memoryView');
+  const total = memoryId('memoryTotal');
+  total.textContent = memoryReading(sample);
+  total.classList.toggle('is-tight', sample.tight);
+  const palette = ['#7ca4e9', '#bb95de', '#5db6be', '#db8da6', '#8793c4'];
+  const items = [
+    {name: 'Phosphene', color: '#9375ee', size: sample.studio, symbol: '✦'},
+    ...sample.apps.map((a, i) => ({...a, color: palette[i]})),
+    {name: T('memory.other', 'Other apps'), color: '#949cad', size: sample.other, symbol: '•••', split: true},
+    // macOS is what the apps do not explain; while the Mac swaps that can be nothing.
+    ...(sample.system >= 0.05 * memoryGB ? [{name: 'macOS', color: '#727888', size: sample.system, symbol: '⌘', fixed: true}] : []),
+    {name: T('memory.available', 'Available'), color: '#61b69a', size: sample.free, symbol: '○', fixed: true}
+  ];
+  // Compressed footprint can overlap reclaimable pages. Preserve the
+  // system and free segments, scale app widths only, keep labels measured.
+  const apps = items.filter(a => !a.fixed).reduce((sum, a) => sum + a.size, 0);
+  const scale = Math.max(0, sample.total - sample.free - sample.system) / (apps || 1);
+  items.forEach((a, i) => memoryRow(a, i, a.size * (a.fixed ? 1 : scale) / sample.total));
+  for (const el of view.querySelectorAll('.mv-bar, .mv-rows')) {
+    while (el.children.length > items.length) el.lastElementChild.remove();
+  }
+  view.querySelector('p').textContent = T('memory.summary', 'About {free} of {total} is available for a render.',
+    {free: memoryAmount(sample.free), total: memoryAmount(sample.total, 0)});
+  view.hidden = false;
+}
+
+function memoryRequest() {
+  const val = id => memoryId(id)?.value || '';
+  const visible = id => memoryId(id)?.getClientRects().length;
+  if (memoryDemo) return {engine: 'ltx'};
+  if (visible('imgStudioGenBtn') && val('imgStudioPrompt').trim()) {
+    const entry = imgStudioEngineStatus()[val('imgStudioEngine')];
+    return entry?.ram_need_gb && entry.fits_mac !== false ? {engine: 'image', estimate: entry.ram_need_gb} : null;
+  }
+  if (visible('musicGenBtn') && (val('musicSimpleDescription') || val('musicLyrics') || val('musicStyle'))) {
+    return {engine: 'music'};
+  }
+  if (!visible('genBtn') || (!val('prompt').trim() && !val('image') && !val('video_path') && !val('start_image'))) return null;
+  const refs = ['h3_reference', 'h3_reference2', 'h3_reference3'].filter(id => val(id)).length;
+  return {engine: val('engine'), mode: val('mode'), quality: val('quality'), tier: val('h3_tier'),
+    width: val('width'), height: val('height'), frames: val('frames'),
+    refs: memoryId('h3_refs')?.checked ? Math.max(2, refs) : Math.min(1, refs),
+    sound: ['1', 'on', 'true'].includes(val('h3_clean_sound')) ? 1 : 0};
+}
+
+function memoryTip(total) {
+  const tip = memoryId('memoryTip');
+  if (memoryDemo || !tip.hidden || total < 16 * memoryGB || total > 24 * memoryGB ||
+      !memoryId('genBtn').getClientRects().length) return;
+  try {
+    if (localStorage.getItem('memoryTipShown')) return;
+    tip.querySelector('span').textContent = T('memory.tip', 'Closing large apps can help renders finish faster and avoid interruptions.');
+    const dismiss = tip.querySelector('button');
+    dismiss.setAttribute('aria-label', T('memory.dismiss', 'Dismiss tip'));
+    dismiss.onclick = () => { tip.hidden = true; };
+    tip.hidden = false;
+    localStorage.setItem('memoryTipShown', '1');
+  } catch (_) {}
+}
+
+let memoryRevision = 0;
+let memoryActiveUntil = 0;
+let memoryLastWait = null;
+function syncMemoryWait() {
+  const current = globalThis.LAST_STATUS?.current?.memory_wait?.join(',') || '';
+  if (current !== memoryLastWait && memoryId('memoryNow')) refreshMemoryAdvice();
+}
+
+function setMemoryNote(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+  node.hidden = !text;
+}
+
+async function refreshMemoryAdvice() {
+  const revision = ++memoryRevision;
+  const form = memoryId('memoryForm');
+  const now = memoryId('memoryNow');
+  const request = document.hidden || (!memoryDemo && Date.now() > memoryActiveUntil) ? null : memoryRequest();
+  const wait = !document.hidden && globalThis.LAST_STATUS?.current?.memory_wait;
+  memoryLastWait = wait?.join?.(',') || '';
+  if (!wait) setMemoryNote(now, '');
+  if (!request) setMemoryNote(form, '');
+  const target = request?.engine === 'music' ? 'musicGenBtn' : request?.engine === 'image' ? 'imgStudioGenBtn' : 'genBtn';
+  const footer = memoryId(target)?.closest('.form-action-footer');
+  if (footer && form.parentElement !== footer) footer.prepend(form);
+  if (!request && !wait) return;
+  const data = request && await memoryRead(request);
+  if (revision !== memoryRevision) return;
+  if (data) memoryTip(data.total);
+  const short = data?.need > data?.free;
+  const waiting = wait && wait[0] > wait[1] && wait[1] != null;
+  const sample = (short || waiting) && await memoryRead({short: 1});
+  if (revision !== memoryRevision || document.hidden) return;
+  const candidates = sample?.candidates;
+  setMemoryNote(form, short && candidates ? memoryAdvice(data.need, data.free, candidates) : '');
+  setMemoryNote(now, waiting && candidates ? memoryAdvice(wait[0] * memoryGB, wait[1] * memoryGB, candidates) : '');
+}
+
+function startMemoryView() {
+  let timer;
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(refreshMemoryAdvice, 150);
+  }
+  // A filled draft left in an idle tab is not a reason to read app names.
+  const active = event => {
+    if (!event.target.closest?.('#genForm, #studioSection, #musicComposePane, #engineSwitch')) return;
+    memoryActiveUntil = Date.now() + 30000;
+    schedule();
+  };
+  for (const event of ['input', 'change', 'click', 'focusin']) document.addEventListener(event, active);
+  for (const id of ['genBtn', 'musicGenBtn', 'imgStudioGenBtn']) {
+    memoryId(id)?.addEventListener('pointerenter', active);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      clearMemoryView();
+      setMemoryNote(memoryId('memoryForm'), '');
+      setMemoryNote(memoryId('memoryNow'), '');
+    }
+    else refreshMemoryView();
+    schedule();
+  });
+  setInterval(() => {
+    if (document.hidden) return;
+    refreshMemoryView();
+    if (memoryDemo || Date.now() <= memoryActiveUntil || !memoryId('memoryForm').hidden ||
+        memoryLastWait || globalThis.LAST_STATUS?.current?.memory_wait) refreshMemoryAdvice();
+  }, 3100);
+  if (memoryDemo) {
+    setTimeout(() => {
+      if (document.body.dataset.workflow !== 'manual' && typeof workflowSwitch === 'function') workflowSwitch('manual');
+      if (!window._hcOpen) toggleHealthPop();
+      refreshMemoryAdvice();
+    }, 1200);
+  }
+}

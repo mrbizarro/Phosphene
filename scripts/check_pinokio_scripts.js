@@ -99,7 +99,7 @@ const path = require("path")
 const MAX_DISPATCH = 350
 
 const SCRIPTS = [
-  "install.js", "update.js", "install_h3.js", "install_h3_pictures.js", "install_music.js", "install_qwen.js",
+  "install.js", "update.js", "install_h3.js", "install_h3_pictures.js", "install_music.js", "install_ace_music.js", "install_qwen.js",
   "install_sharp.js", "download_q8.js", "download_upscaler.js",
   "start.js", "reset.js", "pinokio.js",
 ]
@@ -185,7 +185,7 @@ for (const name of SCRIPTS) {
 // See the header. Pinokio 8.2 stops a script only on /error:/i or /errno /i in
 // a step's output; the stop words below are the kernel's own.
 const STOP_WORDS = /error:|errno /i
-const FATAL_LANES = ["install.js", "install_h3.js", "install_h3_pictures.js", "install_music.js", "update.js"]
+const FATAL_LANES = ["install.js", "install_h3.js", "install_h3_pictures.js", "install_music.js", "install_ace_music.js", "update.js"]
 
 // Scripts a lane may call that deliberately CANNOT stop it (best-effort steps
 // that defang their own output). Anything not here must print "FATAL error:".
@@ -196,7 +196,7 @@ const OPTIONAL_SCRIPTS = {
 
 // Python scripts that print their own "FATAL error:" line on failure (so the
 // dispatch needs no wrapper). The gate reads the file to make sure they do.
-const FATAL_PYTHON = ["scripts/pinokio/music_fetch.py"]
+const FATAL_PYTHON = ["scripts/pinokio/music_fetch.py", "scripts/music_ace/install.py"]
 
 // Inline dispatches with no script behind them that are allowed to carry no
 // FATAL of their own, and why. Everything else needs one of the forms in the

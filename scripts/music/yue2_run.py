@@ -710,6 +710,12 @@ def relax_guard():
             "counters": counters}
 
 
+def music_memory_need() -> float:
+    # Measured song peak is about 11 GiB. Leave the guard's minimum free
+    # beside that peak, rather than the old 6 GiB pre-load threshold.
+    return 11.0 + float(os.environ.get("YUE2_MIN_AVAILABLE_GIB", "1.5"))
+
+
 def music_admission_snapshot() -> dict:
     # Read the same macOS availability used by the running guard. No MLX,
     # model imports, directories, or GPU allocations in this path.
@@ -718,9 +724,7 @@ def music_admission_snapshot() -> dict:
     total = hostinfo.total_ram_bytes() / 2**30
     free = hostinfo.available_bytes() / 2**30
     level = hostinfo.pressure_level()
-    # Measured song peak is about 11 GiB. Leave the guard's minimum free
-    # beside that peak, rather than the old 6 GiB pre-load threshold.
-    need = 11.0 + float(os.environ.get("YUE2_MIN_AVAILABLE_GIB", "1.5"))
+    need = music_memory_need()
     verdict = ("unknown" if total <= 0 else "cannot" if total < 16 else
                "busy" if free < need or level != 1 else "ok")
     return {"verdict": verdict, "need_gib": need, "free_gib": free,

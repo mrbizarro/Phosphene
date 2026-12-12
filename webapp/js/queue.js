@@ -6057,7 +6057,7 @@ async function poll() {
     if (prog) {
       pct = Math.min(99, Math.max(0, prog.pct ?? 0));
       elapsed = prog.elapsed_sec ?? elapsedFallback;
-      phaseLabel = prog.phase_label || 'Working';
+      phaseLabel = s.current.memory_wait && !document.getElementById('memoryNow')?.hidden ? '' : prog.phase_label || 'Working';
       if (prog.remaining_sec != null && prog.remaining_sec > 0) {
         timing = `<strong>${fmtMin(elapsed)}</strong> in · ~${fmtMin(prog.remaining_sec)} left`;
       } else if (prog.eta_sec) {
@@ -6303,7 +6303,9 @@ async function poll() {
       const h3Tag = (j.params.engine === 'h3' && typeof h3JobSpeedLabel === 'function')
         ? h3JobSpeedLabel(j.params) : '';
       const params = voicesJobLabel(j.params.mode) || (j.params.engine === 'music'
-        ? `YuE2 · ${j.params.music_quality} · max ${j.params.music_max_seconds}s`
+        ? j.params.music_engine === 'ace_music'
+          ? `ACE Music · ${j.params.music_quality === 'best' ? T('ace.best', 'Best') : T('ace.standard', 'Standard')} · ${j.params.music_max_seconds}s`
+          : `YuE2 · ${j.params.music_quality} · max ${j.params.music_max_seconds}s`
         : (j.params.mode === 'image')
         ? `image · ${j.params.aspect || '?'} · n=${j.params.n || '?'}`
         : (j.params.mode === 'upscale')
@@ -7464,7 +7466,7 @@ function _fmtRenderTime(s) {
 function _songCardName(o) {
   const m = o && o.music;
   if (!m) return escapeHtml(o.name);
-  const title = m.title || o.name.replace(/\.wav$/i, '').replace(/^music_\d{8}_\d{6}_/, '').replace(/_/g, ' ');
+  const title = m.title || o.name.replace(/\.wav$/i, '').replace(/^music_(?:ace_)?\d{8}_\d{6}_/, '').replace(/_/g, ' ');
   const chip = m.variation ? ({take: 'take', sound: 're-roll', restyle: 'restyle'}[m.variation] || m.variation)
              : m.cover ? 'cover' : '';
   return `${escapeHtml(title)}${chip ? ` <span class="song-badge">${chip}</span>` : ''}`;
@@ -8717,6 +8719,10 @@ function lbSwipeDir(dx, dy) {
   }, { passive: true });
 })();
 
+function aceCreditLink() {
+  return `<a class="ace-credit" href="https://acemusic.ai" target="_blank" rel="noopener">${escapeHtml(T('ace.name', 'ACE Music'))}</a>`;
+}
+
 function openExpandLightbox() {
   if (!activePath) return;
   const o = findOutputByPath(activePath);
@@ -8738,7 +8744,9 @@ function openExpandLightbox() {
   // Build the media element fresh each time so the previous selection's
   // <video> stops decoding immediately.
   stage.innerHTML = isAudio
-    ? `<div class="expand-audio"><span class="expand-audio-note" aria-hidden="true">♪</span><audio class="train-voice-audio" src="${escapeHtml(o.url)}" controls autoplay></audio></div>`
+    ? `<div class="expand-audio"><span class="expand-audio-note" aria-hidden="true">♪</span>
+         ${o.music?.music_engine === 'ace_music' ? aceCreditLink() : ''}
+         <audio class="train-voice-audio" src="${escapeHtml(o.url)}" controls autoplay></audio></div>`
     : isPhoto
     ? `<img src="${o.url}" alt="${escapeHtml(o.name)}">`
     : `<video src="${o.url}" autoplay playsinline></video>`;
@@ -11014,8 +11022,14 @@ function renderOutputInfoBody(path, data) {
       [T('queue.length', 'Length'), _humanDuration(data.audio_seconds)],
       [T('queue.ended_naturally', 'Ended naturally'), data.ended_naturally == null ? T('queue.unknown', 'Unknown') : data.ended_naturally ? T('queue.yes', 'Yes') : T('queue.no_max_length_reached', 'No — max length reached')],
       [T('queue.score_abc', 'Score (ABC)'), data.score_abc || 'No score']];
+    if (data.music_engine === 'ace_music') {
+      fields.pop();
+      if (data.stop_reason === 'context') fields[fields.length - 1][1] = aceWarning();
+    }
     return fields.map(([label, value]) => `<div class="oi-section"><h3 class="oi-section-title">${label}</h3><div class="oi-prompt music-info-text">${escapeHtml(String(value == null ? '—' : value))}</div></div>`).join('')
-      + '<p class="hint">Generated with YuE2 by Multimodal Art Projection · MLX port by vanch007</p>';
+      + (data.music_engine === 'ace_music'
+        ? aceCreditLink()
+        : '<p class="hint">Generated with YuE2 by Multimodal Art Projection · MLX port by vanch007</p>');
   }
   if (data && data.schema === 'phosphene/library/image@1') {
     const imgW = data.actual_width || data.width;

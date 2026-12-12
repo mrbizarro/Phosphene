@@ -1056,7 +1056,7 @@ def post_external_open(h, path, qs, ctype) -> None:
     # an arbitrary-URL / file opener.
     url = (form.get("url", [""])[0] or "").strip()
     _ALLOWED_HOSTS = {
-        "huggingface.co", "civitai.com", "github.com",
+        "huggingface.co", "civitai.com", "github.com", "acemusic.ai",
         "ideogram.ai", "pinokio.co", "pinokio.computer",
         # The Docs live on the website (owner, 1 Nov 2026).
         "phosphene.video",

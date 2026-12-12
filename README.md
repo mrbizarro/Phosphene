@@ -2,7 +2,7 @@
 
 **Phosphene is a free, open-source Mac app that makes AI video with sound, pictures, songs and speech on your own Apple Silicon Mac.** It runs LTX-2.5, MiniMax H3 (Hailuo H3) and MiniMax-H3-Image locally with MLX: offline, no cloud, no API key, no account, no NVIDIA GPU.
 
-**Current release: v5.2.8.** Mac app or Pinokio · M1 to M5 · from 16 GB of memory · MIT licence · made by Mr Bizarro
+**Current release: v5.2.9.** Mac app or Pinokio · M1 to M5 · from 16 GB of memory · MIT licence · made by Mr Bizarro
 
 <p align="center">
   <a href="https://phosphene.video/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=home&amp;utm_content=hero"><img src="assets/readme/app_video.webp" alt="The Phosphene Mac app: the Video tab with LTX-2.5 selected, a prompt box, the player and a gallery of AI video clips made locally on a Mac" width="100%"></a>
@@ -244,6 +244,7 @@ Contributors are credited in the release notes; see [CONTRIBUTING.md](CONTRIBUTI
 - Pruna AI for P-H3-Image.
 - Black Forest Labs for FLUX 3 Klein and FLUX.2 [klein], mflux-community for its MLX conversions, and @filipstrand for mflux.
 - The Qwen team for Qwen-Image-Edit and Qwen3-TTS, and mlx-audio for its MLX runtime.
+- [ACE Music](https://acemusic.ai) V1 Flash by TimeDomain, Inc.
 - Multimodal Art Projection for YuE2, and @vanch007 for its MLX port.
 - mlx-community for Gemma on MLX, and @cocktailpeanut for Pinokio.
 

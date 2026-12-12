@@ -465,18 +465,11 @@
     }
     .hc-row:hover { background: rgba(255,255,255,.04); }
     .hc-label { color: var(--ink-500, #98a0b3); flex: 0 0 auto; }
-    /* The relocated pill drops its chrome in here: a bordered pill inside a
-       bordered popover row is one box too many. Its dot and colour classes
-       stay, which is the whole point of reusing the element. */
+    /* Keep the status reading as a fallback when no app sample is available. */
     .hc-row .pill {
       margin: 0 0 0 auto; padding: 0; border: 0; background: none;
       font-size: 13px; font-variant-numeric: tabular-nums;
     }
-    /* "Helper · helper idle" reads badly, so a self-naming pill takes the row. */
-    .hc-row.is-selfnamed .hc-label { display: none; }
-    .hc-row.is-selfnamed .pill { margin-left: 0; }
-    .hc-row.is-empty { display: none; }
-
     .pill-update {
       color: var(--warning);
       border-color: color-mix(in srgb, var(--text) 33%, transparent);
@@ -10490,6 +10483,7 @@
     }
     .expand-audio-note { font-size: 44px; line-height: 1; color: var(--accent-bright, #58a6ff); }
     .expand-audio audio { width: 100%; }
+    .expand-audio .ace-credit { color: #fff; cursor: pointer; }
     .expand-lightbox .expand-bar,
     .expand-lightbox .expand-close,
     .expand-lightbox .expand-meta,
@@ -18919,3 +18913,51 @@ body.i46-canvas-on:not(.i46-stage-editing) #i46cRecent { display: none !importan
 .pic-crop-stage { overflow: hidden; }
 .pic-crop-foot { display: flex; justify-content: flex-end; gap: 8px; }
 .pic-crop-foot button { width: auto; padding: 7px 16px; }
+
+/* Music Studio engine choice and attribution */
+.ace-switch, .ace-options { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+.ace-options { margin: 18px 0 8px; }
+.ace-options label { flex: 1 1 120px; min-width: 0; }
+.ace-options input, .ace-options select { width: 100%; margin-top: 6px; }
+.ace-credit { color: var(--text); text-decoration: underline; font-size: 15px; font-weight: 600; white-space: nowrap; }
+#aceCredit { flex: none; margin-inline: 8px; }
+#aceCredit:not([hidden]) + #modelTag, body:not([data-workflow="audio"]) #aceCredit,
+.ace-song #songScoreSection, .ace-song #songActions,
+#aceComposer[hidden], #yueComposer[hidden], .ace-switch [hidden], #aceComposer [hidden], .ace-credit[hidden] { display: none !important; }
+#aceProgress:not(:empty) { padding-block: 10px; overflow-wrap: anywhere; }
+
+/* Local memory breakdown. The status reading is the fallback if sampling fails. */
+body #healthPop {
+  width: min(348px, calc(100vw - 16px)); min-width: 0; box-sizing: border-box;
+  padding: 10px; max-height: calc(100vh - 80px); overflow: auto;
+  border: 1px solid var(--border-strong); border-radius: 16px;
+  color: var(--text); background: var(--panel); box-shadow: var(--shadow-2);
+}
+#memoryTotal { margin-inline-start: auto; font-variant-numeric: tabular-nums; color: var(--success); }
+#memoryTotal.is-tight { color: var(--danger); }
+#healthPop:has(#memoryView[hidden]) #memoryTotal,
+#healthPop:has(#memoryView:not([hidden])) #memPill { display: none; }
+#memoryView { padding: 4px 8px 6px; }
+.mv-bar { height: 13px; display: flex; gap: 2px; border-radius: 5px; overflow: hidden; margin: 2px 0 12px; }
+.mv-bar i { transition: width 420ms ease, background 320ms ease; }
+.mv-rows > div {
+  display: grid; align-items: center; gap: 9px; grid-template-columns: 7px 23px minmax(0, 1fr) auto;
+  min-height: 33px; font-size: 14px; line-height: 1.25;
+}
+.mv-rows > div.mv-split { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+.mv-rows i { border-radius: 50%; width: 7px; height: 7px; }
+.mv-rows span { display: grid; place-items: center; width: 23px; height: 23px; font-size: 13px; font-weight: 650; }
+.mv-rows span[data-icon="false"] { background: color-mix(in srgb, currentColor 15%, transparent); border-radius: 6px; }
+.mv-rows img { width: 23px; height: 23px; }
+.mv-rows bdi { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.mv-rows strong { font-size: 13px; font-weight: 550; font-variant-numeric: tabular-nums; }
+#memoryView p, .mv-tip, .mv-notice { font-size: 13px; line-height: 1.45; color: var(--muted); margin: 9px 0 0; }
+.mv-notice {
+  color: var(--text); padding: 9px 12px; margin: 0 0 8px; overflow-wrap: anywhere;
+  border-radius: 8px; background: color-mix(in srgb, #9474e8 11%, var(--panel));
+  border-inline-start: 3px solid #9474e8; text-align: start;
+}
+#memoryNow { margin: 6px 0 0; }
+.mv-tip { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.mv-tip button { flex: none; padding: 0; width: 26px; height: 26px; background: none; color: inherit; font-size: 18px; }
+@media (prefers-reduced-motion: reduce) { .mv-bar i { transition: none; } }

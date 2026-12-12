@@ -393,6 +393,7 @@ def get_status(h, parsed) -> None:
     # Pinokio sidebar unlocks the engine pill without a panel restart,
     # exactly like the Q8 download already does.
     payload["h3"] = P.h3_status()
+    payload["ace_music"] = P.ace_status()
     payload["music"] = P.music_status()
     payload["music_install"] = P.music_install_status()
     payload["speech"] = P.speech_status()
@@ -695,6 +696,11 @@ def post_queue_batch(h, path, qs, ctype) -> None:
     if _rb is None:
         return
     body, form = _rb
+    if P.model_licences.is_ace_music(form):
+        refusal = P.licence_refusal_for("ace_music")
+        if refusal:
+            h._json(refusal, 451)
+            return
     err = P._validate_character_quality(form)
     if err:
         h._json({"error": err}, 400); return
@@ -734,7 +740,7 @@ def post_queue_batch(h, path, qs, ctype) -> None:
         _base = P.base_models_refusal(job.get("params") or {})
         if _base:
             h._json(_base, 402 if _base.get("pro_required") else 503 if _base.get("pro_setup") else 400); return
-    for job in built[:1]:            # the form is shared; one licence screen
+    for job in built:                # Check every final job before appending any.
         _lic = P.job_licence_refusal(job.get("params") or {})
         if _lic:
             h._json(_lic, 451); return
@@ -791,7 +797,7 @@ def post_queue_reorder(h, path, qs, ctype) -> None:
     if not job_id:
         h._json({"ok": False, "error": "no job id given"}, 400); return
     out = P.queue_move_job(job_id, direction)
-    h._json(out, 200 if out.get("ok") else 400)
+    h._json(out, 200 if out.get("ok") else out.get("status", 400))
 
 
 @post("/queue/update")
@@ -800,6 +806,11 @@ def post_queue_update(h, path, qs, ctype) -> None:
     if _rb is None:
         return
     body, form = _rb
+    if P.model_licences.is_ace_music(form):
+        refusal = P.licence_refusal_for("ace_music")
+        if refusal:
+            h._json(refusal, 451)
+            return
     job_id = (form.get("id", [""])[0] or qs.get("id", [""])[0] or "").strip()
     if not job_id:
         h._json({"ok": False, "error": "no job id given"}, 400); return
@@ -808,7 +819,7 @@ def post_queue_update(h, path, qs, ctype) -> None:
     except Exception as exc:                                   # noqa: BLE001
         h._json({"ok": False, "error": f"could not update job: {exc}"}, 500)
         return
-    h._json(out, 200 if out.get("ok") else 400)
+    h._json(out, 200 if out.get("ok") else out.get("status", 400))
 
 
 @post("/queue/clear")
@@ -832,6 +843,11 @@ def post_queue_pause(h, path, qs, ctype) -> None:
 @post("/queue/resume")
 def post_queue_resume(h, path, qs, ctype) -> None:
     with P.QUEUE_COND:
+        for job in P.STATE["queue"]:
+            refusal = P.ace_queue_refusal(job.get("params") or {})
+            if refusal:
+                h._json(refusal, 451)
+                return
         P.STATE["paused"] = False
         # SYS-32: clear the breaker's reason on any resume, manual or not —
         # otherwise a stale "last 3 renders failed" notice would keep
@@ -1079,6 +1095,11 @@ def post_run(h, path, qs, ctype) -> None:
     if _rb is None:
         return
     body, form = _rb
+    if P.model_licences.is_ace_music(form):
+        refusal = P.licence_refusal_for("ace_music")
+        if refusal:
+            h._json(refusal, 451)
+            return
     err = P._validate_character_quality(form)
     if err:
         h._json({"error": err}, 400); return
@@ -1791,6 +1812,16 @@ def post_queue_restore(h, path, qs, ctype) -> None:
         h._json({"error": "jobs: [...] required"}, 400); return
     if len(jobs) > 200:
         h._json({"error": "too many jobs to restore at once"}, 400); return
+    # A licence prompt retries the entire request. Check all jobs first so
+    # an earlier entry cannot be queued twice when the user accepts.
+    for entry in jobs:
+        params = entry.get("params") if isinstance(entry, dict) else None
+        if isinstance(params, dict) and P.model_licences.is_ace_music(params):
+            params["music_engine"] = "ace_music"
+            refusal = P.ace_queue_refusal(params)
+            if refusal:
+                h._json(refusal, 451)
+                return
     restored = []
     refused = []
     with P.QUEUE_COND:

@@ -131,6 +131,15 @@ LICENCES: dict[str, dict] = {
         "non_commercial": False,
         "covers": "Ideogram 4.6 Dev and its local Magic Prompt weights",
     },
+    "ace_music": {
+        "model": "ACE Music V1 Flash",
+        "licence": "ACE Music v1 Flash Community License Agreement",
+        "licensor": "TimeDomain, Inc.",
+        "version": "5d871e92f030e22ff9f2f8b1c61c78ffc7de6549",
+        "url": "https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/5d871e92f030e22ff9f2f8b1c61c78ffc7de6549/LICENSE",
+        "non_commercial": False,
+        "covers": "ACE Music V1 Flash (language model, synthesiser, decoder)",
+    },
     "yue2": {
         "model": "YuE2 (Music Studio)",
         "licence": "CC BY-NC 4.0 plus the YuE2 individual-creator permission",
@@ -235,6 +244,15 @@ COPY: dict = {'modal_title': 'Model licence',
                 'accept_label': 'I have read and accept the Ideogram Non-Commercial '
                                 'Model Agreement (Dec 9, 2026) and its Acceptable Use '
                                 'Policy.'},
+ 'ace_music': {
+     'title': 'ACE Music licence',
+     'summary': 'This is an agreement between you and TimeDomain, Inc. Phosphene is not a party to it.',
+     'terms': ['Commercial use is allowed under the terms set by the publisher.',
+               'Do not use these songs to train other AI models.',
+               'Do not imitate the voice of a real singer or pass off a song as the work of a real artist.',
+               'Follow the full Acceptable Use Policy in the licence.'],
+     'badge': 'Community licence',
+     'accept_label': 'I have read and accept the ACE Music licence in my own name.'},
  'yue2': {'title': 'YuE2 model licence',
           'summary': "Music Studio's YuE2 weights and helper models are CC BY-NC 4.0. "
                      'YuE2 adds a permission for individual creators to make and '
@@ -475,6 +493,14 @@ def licence_for_image_cfg(cfg) -> str | None:
     return None
 
 
+def is_ace_music(params: dict) -> bool:
+    """Use the same engine name for forms, saved settings and the worker."""
+    value = params.get("music_engine")
+    if isinstance(value, list):
+        value = value[0] if value else ""
+    return str(value or "").strip().lower() == "ace_music"
+
+
 def licence_for_job(params: dict, image_cfg_for=None) -> str | None:
     """The licence a queued job needs before it may run, or None.
 
@@ -484,7 +510,7 @@ def licence_for_job(params: dict, image_cfg_for=None) -> str | None:
     mode = str(p.get("mode") or "").strip().lower()
     engine = str(p.get("engine") or "").strip().lower()
     if mode == "music" or engine == "music":
-        return "yue2"
+        return "ace_music" if is_ace_music(p) else "yue2"
     if engine == "h3":
         return "h3"
     if mode == "image":

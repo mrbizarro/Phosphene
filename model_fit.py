@@ -35,7 +35,7 @@ INTERVAL_SEC = 6 * 3600
 VERDICTS = ("fits", "tight", "no")
 BASES = ("measured", "fleet", "held", "rule", "chosen")
 # The chooser's own download actions. A recommendation can only name these.
-QUEUE_IDS = ("ltx", "ltx_q8", "flux2", "flux3", "h3", "pictures", "music", "voice")
+QUEUE_IDS = ("ltx", "ltx_q8", "flux2", "flux3", "h3", "pictures", "music", "ace_music", "voice")
 GROUPS = ("video", "pictures", "music", "voice", "addons")
 
 _lock = threading.Lock()
@@ -461,7 +461,7 @@ def presets(t: dict, cards: list, parts: dict, ram_gb: float, free: int | None, 
 # Pictures (owner, 30 Nov 2026: "FLUX.2 should not be there; instead H3 Image and/or FLUX.3"): two
 # picture cards, FLUX.3 [klein] and MiniMax-H3-Image. FLUX.2 [klein] stays on the Models page.
 MAKES = (("video", ("ltx",)), ("pictures", ("flux3",)), ("h3_pictures", ("pictures",)),
-         ("music", ("music",)), ("voice", ("voice",)), ("detailed", ("h3",)))
+         ("music", ("music",)), ("ace_music", ("ace_music",)), ("voice", ("voice",)), ("detailed", ("h3",)))
 
 
 def makes(t: dict, cards: list, ram_gb: float) -> list:

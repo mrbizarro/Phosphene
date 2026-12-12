@@ -237,7 +237,7 @@ function imgStudioUpdateValidity() {
       && typeof LAST_STATUS === 'object' && LAST_STATUS && LAST_STATUS.memory) {
     const mem = LAST_STATUS.memory;
     const freeGb = Math.max(0, (Number(mem.total_gb) || 0) - (Number(mem.used_gb) || 0));
-    if (freeGb < engInfo.ram_need_gb) {
+    if (freeGb < engInfo.ram_need_gb && document.getElementById('memoryForm')?.hidden !== false) {
       softNotice = `Heads up: this engine typically needs ~${engInfo.ram_need_gb.toFixed(0)} GB free, `
         + T('stage.and_only_gb_is_free', 'and only ~{v} GB is free right now. It may still work — Phosphene frees ', {v: freeGb.toFixed(1)})
         + T('stage.the_idle_video_engine_first', 'the idle video engine first — but closing other apps (browsers, another render) first is safer.');

@@ -50,7 +50,7 @@ SCHEMA_VERSION = 1
 
 AXES = ("modes", "qualities", "lengths")
 INPUTS = ("first_frame", "end_frame", "keyframes", "source_video",
-          "reference_image", "audio_in", "loras", "character")
+          "reference_image", "audio_in", "loras", "character", "caption", "lyrics", "instrumental", "seed")
 OUTPUTS = ("video", "audio", "stems", "image", "song")
 OPTIONS = ("speed", "steps", "clean_sound", "upscale", "window_prompts",
            "accel", "generation")
@@ -124,10 +124,10 @@ ENGINES: dict[str, dict] = {
         "label": "YuE2",
         "surface": "music",
         "modes": ["music"],
-        "qualities": ["draft", "final"],
+        "qualities": ["draft", "final", "standard", "best"],
         "lengths": None,
         "cells": {"exclude_flags": []},
-        "inputs": ["loras"],
+        "inputs": ["loras", "caption", "lyrics", "instrumental", "seed"],
         "outputs": ["song", "audio"],
         "options": [],
         "pro": False,
@@ -343,12 +343,20 @@ VARIANTS: dict[str, dict] = {
     # ---- YuE2 ----------------------------------------------------------------
     "music.yue2": {
         "engine": "music", "label": "YuE2", "pick": {},
+        "qualities": ["draft", "final"], "inputs": ["loras"],
+    },
+    "music.ace_music": {
+        "engine": "music", "label": "ACE Music V1 Flash", "pick": {"music_engine": "ace_music"},
+        "modes": ["music"], "qualities": ["standard", "best"], "pro": False,
+        "duration_seconds": {"min": 0.08, "max": 600, "default": 90},
+        "inputs": ["caption", "lyrics", "instrumental", "seed"], "outputs": ["song", "audio"],
+        "venv": "music_ace/.venv",
     },
 }
 
 _KEYS = ("label", "surface", "modes", "qualities", "lengths", "cells", "inputs",
          "outputs", "options", "pro", "ledger", "status", "steps", "fallback",
-         "reasons", "pick", "rank")
+         "reasons", "pick", "rank", "duration_seconds", "venv")
 
 # Reasons every variant gets unless it writes its own (the {label} is filled in).
 _DEFAULT_REASONS = {

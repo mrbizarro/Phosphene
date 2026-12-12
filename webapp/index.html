@@ -223,9 +223,9 @@
        into the header's overflow:hidden (the "avatar clipped" report).
        Individual pill ids and their JS updaters are untouched. -->
   <!-- ONE CHIP (v4.5.0). Six pills across the header truncated on a 14" window
-       and could not have taken a seventh. The pills are UNCHANGED — same ids,
-       same updaters, same colour classes — they simply live inside the popover
-       now, relocated at boot, so nothing downstream had to learn a new shape.
+       and could not have taken a seventh. Keep the existing status updaters
+       and their colour classes. The chip still reads the hidden status pills,
+       while the popover shows only memory and its local app breakdown.
        The chip SUMMARISES them: worst state wins the colour, and memory stays
        on the face because it is the one number worth a glance.
        PORTALED to <body>: <header> is overflow:hidden and would slice it —
@@ -247,28 +247,28 @@
       <svg class="ph hc-caret" aria-hidden="true"><use href="#ph-caret-down-bold"/></svg>
     </button>
     <div id="healthPop" hidden role="dialog" aria-label="System health detail" data-i18n-aria-label="healthPop.aria-label.system_health_detail">
-      <div class="hc-row" data-pill="tierPill"><span class="hc-label" data-i18n="healthPop.tier">Tier</span></div>
-      <div class="hc-row" data-pill="memPill"><span class="hc-label" data-i18n="healthPop.memory">Memory</span></div>
-      <!-- SYS-19: "Helper" is the internal subprocess name (mlx_warm_helper.py);
-           from a creator's chair this row answers "can I render right now",
-           which "Engine" says plainly. -->
-      <div class="hc-row" data-pill="helperPill"><span class="hc-label" data-i18n="healthPop.video">Video</span></div>
-      <div class="hc-row" data-pill="modelsPill"><span class="hc-label" data-i18n="healthPop.models">Models</span></div>
-      <div class="hc-row" data-pill="comfyPill"><span class="hc-label" data-i18n="healthPop.comfyui">ComfyUI</span></div>
-      <div class="hc-row" data-pill="queuePill"><span class="hc-label" data-i18n="healthPop.queue">Queue</span></div>
-      <div class="hc-row" data-pill="jobPill"><span class="hc-label" data-i18n="healthPop.render">Render</span></div>
+      <div class="hc-row" data-pill="memPill">
+        <span class="hc-label" data-i18n="healthPop.memory">Memory</span>
+        <span id="memPill" class="pill" data-i18n="memPill.memory">memory…</span>
+        <strong id="memoryTotal"></strong>
+      </div>
+      <section id="memoryView" hidden>
+        <div class="mv-bar" aria-hidden="true"></div>
+        <div class="mv-rows"></div><p></p>
+      </section>
     </div>
-    <span id="tierPill" class="pill" style="cursor:pointer" onclick="openTierModal()" title="Click to see what this Mac can do" data-i18n-title="tierPill.title.click_to_see_what" data-i18n="tierPill.click_for_system_info">click for system info</span>
-    <span id="memPill" class="pill" data-i18n="memPill.memory">memory…</span>
-    <span id="comfyPill" class="pill" style="display:none" data-i18n="comfyPill.comfy">comfy…</span>
-    <span id="helperPill" class="pill" data-i18n="helperPill.starting">starting…</span>
-    <!-- Models pill: shows roll-up status (X / Y models ready) and click-opens
-         a modal with per-repo download buttons. Color reflects readiness:
-         pill-good = all models present, pill-warn = base ready but Q8 missing,
-         pill-bad = base incomplete (panel can't render). -->
-    <span id="modelsPill" class="pill" style="cursor:pointer" onclick="openModelsModal()" title="View / download model status" data-i18n-title="modelsPill.title.view_download_model_status" data-i18n="modelsPill.models">models…</span>
-    <span id="queuePill" class="pill" data-i18n="queuePill.queue_0">queue 0</span>
-    <span id="jobPill" class="pill" data-i18n="jobPill.idle">idle</span>
+    <div hidden><!-- Status updaters still feed the health chip. -->
+      <span id="tierPill" class="pill" style="cursor:pointer" onclick="openTierModal()" title="Click to see what this Mac can do" data-i18n-title="tierPill.title.click_to_see_what" data-i18n="tierPill.click_for_system_info">click for system info</span>
+      <span id="comfyPill" class="pill" style="display:none" data-i18n="comfyPill.comfy">comfy…</span>
+      <span id="helperPill" class="pill" data-i18n="helperPill.starting">starting…</span>
+      <!-- Models pill: shows roll-up status (X / Y models ready) and click-opens
+           a modal with per-repo download buttons. Color reflects readiness:
+           pill-good = all models present, pill-warn = base ready but Q8 missing,
+           pill-bad = base incomplete (panel can't render). -->
+      <span id="modelsPill" class="pill" style="cursor:pointer" onclick="openModelsModal()" title="View / download model status" data-i18n-title="modelsPill.title.view_download_model_status" data-i18n="modelsPill.models">models…</span>
+      <span id="queuePill" class="pill" data-i18n="queuePill.queue_0">queue 0</span>
+      <span id="jobPill" class="pill" data-i18n="jobPill.idle">idle</span>
+    </div>
   </div>
   <!-- Update-available pill. Hidden by default; renders only when the
        /version poller finds the install behind origin/main. Click → modal
@@ -2081,13 +2081,13 @@
               <div class="qs-label">
                 <span style="display:flex;align-items:baseline;gap:8px;min-width:0">
                   <span class="qs-name" id="qualityLabelName" data-i18n="qualityLabelName.quality">Quality</span>
-                  <!-- VC-34: the Tier dialog ("What this Mac can do" — every
-                       mode's size/eta ceiling on THIS Mac) used to have one
-                       door: Health pill → the Tier row, which #tierPill's own
-                       CSS keeps out of sight until that popover is opened.
-                       Docs already send people with memory questions there;
-                       this puts a second, obvious door right where the
-                       decision actually happens — picking a quality chip. -->
+                  <!-- VC-34: the Quality link opens the details for this Mac.
+                       The memory popover no longer contains a Tier row.
+                       The link reads the installed RAM tier at boot, which
+                       belongs to the physical Mac even during a demo.
+                       main.js hides the link for the memory examples so
+                       the simulated reading never appears next to the real
+                       machine's tier. -->
                   <a href="#" class="tier-quick-link" id="qualityTierLink"
                      onclick="openTierModal(); return false;"
                      title="See what this Mac can do at every quality" data-i18n-title="qualityTierLink.title.see_what_this_mac" data-i18n="qualityTierLink.on_this_mac">On this Mac: <span id="qualityTierLinkLabel">—</span></a>
@@ -2900,9 +2900,9 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
             <!-- Easy mode: settings made in Advanced keep working while hidden, and this line says so. -->
       <div class="easy-carry" id="easyCarry" hidden><span id="easyCarryText"></span> <button type="button" class="easy-carry-btn" onclick="formLevelSet('advanced')" data-i18n="formLevel.show_them">Show</button></div>
 <div class="form-action-footer" id="formActionFooter">
-        <!-- Feedback 3 (owner, 22 Nov 2026): the dock is Generate + a small More menu. The queue
-             chips (Batch, Pause queue, Clear queue, Clear form) and the after-render Upscale & Face
-             Fix live in More; the one summary line stays readable above Generate. -->
+        <div class="mv-notice" id="memoryForm" role="status" hidden></div>
+        <div class="mv-tip" id="memoryTip" hidden><span></span><button type="button">×</button></div>
+        <!-- The summary stays readable above Generate. -->
         <div class="dock-line">
           <!-- SYS-22: at 1280-1440px (and worse below) the Shot Setup
                chips (Quality/Length) render below the sticky footer,
@@ -4630,6 +4630,50 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
         </div>
       </div>
       <div id="musicComposePane" hidden>
+        <div class="ace-switch">
+          <div class="studio-seg" role="group" aria-label="Music engine" data-i18n-aria-label="musicComposePane.aria-label.music_engine">
+            <button type="button" class="seg-btn active" id="yueChoice" onclick="aceChoose(false)">YuE2</button>
+            <button type="button" class="seg-btn" id="aceChoice" hidden onclick="aceChoose(true)" data-i18n="aceChoice.ace_music_v1_flash">ACE Music V1 Flash</button>
+          </div>
+          <button type="button" class="ghost-btn" id="aceFolder" hidden onclick="aceSetup('folder')" data-i18n="aceFolder.use_a_model_folder">Use a model folder…</button>
+        </div>
+        <div id="aceFolderStatus" role="status" class="hint" hidden></div>
+        <div id="aceComposer" hidden>
+          <div class="composer-card music-install-panel" id="aceSetupPanel">
+            <div id="aceSize" class="hint"></div>
+            <div class="mi-actions">
+              <button type="button" class="primary" id="aceInstall" hidden onclick="aceSetup('install')" data-i18n="aceInstall.install_ace_music">Install ACE Music</button>
+              <button type="button" class="ghost-btn" id="aceStop" hidden onclick="aceSetup('stop')" data-i18n="aceStop.stop_setup">Stop setup</button>
+              <button type="button" class="ghost-btn" onclick="openLicence('ace_music', {readOnly:true})" data-i18n="aceSetupPanel.read_licence">Read licence</button>
+            </div>
+          </div>
+          <div id="aceProgress" class="hint" role="status"></div>
+          <div class="composer-card" id="aceFields">
+            <label for="aceCaption" data-i18n="aceFields.description">Description</label>
+            <textarea id="aceCaption" rows="3" class="composer-prompt" maxlength="4096" placeholder="Describe the sound, instruments and mood." data-i18n-placeholder="aceCaption.placeholder.describe_the_sound_instruments"></textarea>
+            <label for="aceLyrics" data-i18n="aceFields.lyrics">Lyrics</label>
+            <textarea id="aceLyrics" rows="7" class="composer-prompt" maxlength="4096" placeholder="Mark sections with [verse] and [chorus]. Leave blank for an instrumental." data-i18n-placeholder="aceLyrics.placeholder.mark_sections_with_verse"></textarea>
+            <label class="toggle-pill"><input type="checkbox" id="aceInstrumental" onchange="aceChanged()"><span class="dot"></span><span data-i18n="aceFields.instrumental">Instrumental</span></label>
+            <div class="ace-options">
+              <label><span data-i18n="aceFields.length_in_seconds">Length in seconds</span><input type="number" id="aceSeconds" required value="90" min="0.08" max="600" step="any" oninput="aceChanged()"></label>
+              <label><span data-i18n="aceFields.quality">Quality</span><select id="aceQuality" onchange="aceChanged()">
+                <option value="standard" data-i18n="aceQuality.standard_4_bit">Standard (4-bit)</option>
+                <option value="best" data-i18n="aceQuality.best_16_bit">Best (16-bit)</option>
+              </select></label>
+              <label><span data-i18n="aceFields.seed">Seed</span><input type="number" id="aceSeed" min="-1" max="4294967295" value="-1" step="1"></label>
+            </div>
+            <div class="hint" data-i18n="aceFields.use_1_for_a">Use −1 for a random seed.</div>
+          </div>
+          <div class="form-action-footer">
+            <div class="dock-line"><span class="qchip-derived" id="aceEstimate"></span></div>
+            <div class="actions">
+              <button type="button" class="primary" id="aceGenerate" onclick="aceGenerate()" data-i18n="aceGenerate.compose">Compose</button>
+              <button type="button" class="danger js-stop-btn" disabled data-role="stop-btn" onclick="requestStop()" data-i18n="aceComposer.stop">Stop</button>
+            </div>
+            <div class="hint" id="aceStatus" role="status"></div>
+          </div>
+        </div>
+        <div id="yueComposer">
         <div class="studio-head">
           <div class="studio-head-text">
             <div class="studio-title"><span data-i18n="musicComposePane.music_studio">Music Studio</span><button type="button" class="help-dot" data-help="musicLeadHelp" aria-expanded="false" aria-label="More info" data-i18n-aria-label="pagesA.more_info">?</button></div>
@@ -4848,6 +4892,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
           <div class="hint" id="musicStatus" role="status"></div>
           <div class="music-credit" id="musicHint" data-i18n="musicHint.generated_with_yue2_by">Generated with YuE2 by Multimodal Art Projection · MLX port by vanch007</div>
         </div>
+      </div>
       </div>
       <div id="audioDrivePane">
       <!-- ============== MUSIC VIDEO ================================
@@ -7060,6 +7105,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
         <div class="music-bar-text">
           <div class="music-bar-title" id="musicBarTitle"></div>
           <div class="music-bar-style" id="musicBarStyle"></div>
+          <a class="ace-credit" id="acePlaying" href="https://acemusic.ai" target="_blank" rel="noopener" hidden data-i18n="acePlaying.ace_music">ACE Music</a>
         </div>
         <div class="music-bar-controls">
           <button type="button" class="music-bar-btn" title="Previous" aria-label="Previous song" onclick="musicBarStep(-1)" data-i18n-title="musicBar.title.previous" data-i18n-aria-label="musicBar.aria-label.previous_song"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5v11M13 2.5 5 8l8 5.5z" fill="currentColor"/></svg></button>
@@ -7264,6 +7310,10 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
       rendering choices wait for their own Save button.
     </div>
 
+    <div class="settings-section" id="settingsCredits">
+      <h3 data-i18n="settingsCredits.credits">Credits</h3>
+      <a class="ace-credit" id="aceAbout" href="https://acemusic.ai" target="_blank" rel="noopener" data-i18n="aceAbout.ace_music">ACE Music</a> · <span data-i18n="ace.licensor">TimeDomain, Inc.</span>
+    </div>
     <div class="settings-section" id="settingsUpdatesSection">
       <h3 data-i18n="settings.updates">Updates</h3>
       <label class="spicy-row">
@@ -8393,6 +8443,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
     <button data-tab="recent" data-i18n="bottomPane.recent">Recent</button>
     <button data-tab="logs" data-i18n="bottomPane.logs">Logs</button>
     <span class="spacer"></span>
+    <a class="ace-credit" id="aceCredit" href="https://acemusic.ai" target="_blank" rel="noopener" hidden data-i18n="aceCredit.ace_music">ACE Music</a>
     <a class="model-credit" id="modelTag" href="https://github.com/dgrauet/ltx-2-mlx" target="_blank" rel="noopener" title="MLX port by @dgrauet" data-i18n-title="modelTag.title.mlx_port_by_dgrauet"></a>
     <button type="button" class="bp-fold-btn" id="bpFoldBtn" onclick="bpToggleFold()" aria-controls="bottomPane" aria-expanded="true" title="Fold or open the queue" aria-label="Fold or open the queue" data-i18n-title="bpFoldBtn.title.fold_or_open" data-i18n-aria-label="bpFoldBtn.aria-label.fold_or_open"><svg class="ph" aria-hidden="true"><use href="#ph-caret-down-bold"/></svg></button>
     <span class="bp-fold-bar" aria-hidden="true"><span id="bpFoldFill"></span></span>
@@ -8414,9 +8465,9 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
           <div class="ttl" data-i18n="nowCard.idle">Idle</div>
           <div class="progress-bar" role="progressbar" aria-label="Render progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-aria-label="nowCard.aria-label.render_progress"><div class="fill" id="progressFill" style="width:0%"></div></div>
           <div class="meta" id="nowDetail" data-i18n="nowDetail.no_job_running">No job running</div>
+          <div class="mv-notice" id="memoryNow" role="status" hidden></div>
           <!-- Action row populated on the failed state with Retry + Close.
-               Lives outside .ttl so poll()'s innerHTML rewrites don't
-               clobber the buttons mid-click. Hidden when empty. -->
+               Lives outside .ttl so polling cannot clobber buttons mid-click. Hidden when empty. -->
           <div class="now-card-actions" id="nowCardActions"></div>
         </div>
       </div>

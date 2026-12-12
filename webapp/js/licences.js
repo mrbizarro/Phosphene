@@ -63,6 +63,18 @@ async function openLicence(key, opts) {
   const body = document.getElementById('licenceBody');
   const title = document.getElementById('licenceTitle');
   if (!modal || !body) return false;
+  if (key === 'ace_music') {
+    info.title = T('ace.title', 'ACE Music licence');
+    info.badge = T('ace.badge', 'Community licence');
+    info.summary = T('ace.summary', 'This is an agreement between you and TimeDomain, Inc. Phosphene is not a party to it.');
+    info.terms = [
+      T('ace.commercial', 'Commercial use is allowed under the terms set by the publisher.'),
+      T('ace.training', 'Do not use these songs to train other AI models.'),
+      T('ace.voices', 'Do not imitate the voice of a real singer or pass off a song as the work of a real artist.'),
+      T('ace.policy', 'Follow the full Acceptable Use Policy in the licence.')
+    ];
+    info.accept_label = T('ace.accept', 'I have read and accept the ACE Music licence in my own name.');
+  }
   const terms = (info.terms || []).map(t => `<li>${_licEsc(t)}</li>`).join('');
   const accepted = info.accepted
     ? `<p class="licence-accepted">${T('licences.accepted_on_this_mac', 'Accepted on this Mac{v}.', {v: info.accepted_at ? ' (' + _licEsc(String(info.accepted_at).slice(0, 10)) + ')' : ''})}</p>`
@@ -78,7 +90,7 @@ async function openLicence(key, opts) {
     <ul class="licence-terms">${terms}</ul>
     <p class="licence-meta">
       ${_licEsc(info.licence)} &middot; ${_licEsc(info.licensor || '')}
-      &middot; <a href="${_licEsc(info.url)}" target="_blank" rel="noopener">${_licEsc(ui.full_licence_link || 'Read the full licence')}</a>
+      &middot; <a href="${_licEsc(info.url)}"${key === 'ace_music' ? ' data-ace-licence' : ''} target="_blank" rel="noopener">${_licEsc(ui.full_licence_link || 'Read the full licence')}</a>
       ${info.aup_url ? `&middot; <a href="${_licEsc(info.aup_url)}" target="_blank" rel="noopener">${T('licences.acceptable_use_policy', 'Acceptable Use Policy')}</a>` : ''}${info.notice_url ? ` &middot; <a href="${_licEsc(info.notice_url)}" target="_blank" rel="noopener">${_licEsc(info.notice_label || info.licence)}</a>` : ''}
     </p>
     ${info.report_line && info.report_url ? `<p class="licence-meta">${_licEsc(info.report_line)}
@@ -173,8 +185,7 @@ function licenceStatusRefresh() {
 // download can need more than one licence (5.0.98: Hailuo H3 and FLUX.3 [klein]
 // are pre-ticked together on the first page): each licence shows in turn, then
 // the download starts, instead of stopping after the first with "press Download
-// again". A few rounds at most; a decline returns the 451 to the caller.
-const LICENCE_GATE_ROUNDS = 4;
+// again". A decline or a repeated licence returns the 451 to the caller.
 function installLicenceGate() {
   if (globalThis.fetch && globalThis.fetch._licenceGate) return;
   const gated = async function (input, init) {
@@ -183,10 +194,13 @@ function installLicenceGate() {
       ? input.clone() : null;
     let r = await _nativeFetch(input, init);
     if (r.status !== 451) return r;
-    for (let round = 0; round < LICENCE_GATE_ROUNDS && r.status === 451; round++) {
+    const shown = new Set();
+    while (r.status === 451) {
       let body = null;
       try { body = await r.clone().json(); } catch (e) { return r; }
       if (!body || body.code !== 'licence_required' || !body.licence) return r;
+      if (typeof body.licence !== 'string' || shown.has(body.licence)) return r;
+      shown.add(body.licence);
       const ok = await openLicence(body.licence);
       if (!ok) return r;
       r = await _nativeFetch(spare ? spare.clone() : input, init);

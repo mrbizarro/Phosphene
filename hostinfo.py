@@ -15,6 +15,8 @@ import platform
 import re
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 IS_MAC = sys.platform == "darwin"
@@ -432,3 +434,128 @@ def h3_env_defaults() -> dict[str, str]:
     Linux: the MLX Vulkan backend addresses one storage buffer through a 2 GiB binding, and the video VAE's
     default 8-tile batch asks attention for 2.48 GB at 640x384 (H3_VAE_BATCH=1 decodes tile by tile)."""
     return {} if IS_MAC else {"H3_VAE_BATCH": "1"}
+
+
+# Only the loopback memory view consumes this sample. Never add it to host
+# facts, job state, diagnostics or telemetry. Read executable paths, never argv.
+def _process_footprints(lib):
+    count = lib.proc_listallpids(None, 0)
+    if count <= 0:
+        return
+    pids = (ctypes.c_int * (count + 256))()
+    count = lib.proc_listallpids(pids, ctypes.sizeof(pids))
+    info = (ctypes.c_uint32 * 16)()  # proc_bsdshortinfo, sys/proc_info.h
+    path = ctypes.create_string_buffer(4096)
+    # rusage_info_v0: 16-byte UUID, seven uint64 fields, ri_phys_footprint,
+    # start and exit times (sys/resource.h).
+    usage = (ctypes.c_uint64 * 12)()
+    for pid in pids[:max(0, count)]:
+        if pid <= 0 or lib.proc_pid_rusage(pid, 0, usage) or not usage[9]:
+            continue
+        if lib.proc_pidinfo(pid, 13, 0, info, 64) != 64:
+            continue
+        if lib.proc_pidpath(pid, path, len(path)) > 0:
+            exe = path.value
+        else:
+            exe = bytes(info)[16:32].split(b"\0")[0]
+        yield pid, info[1], info[9], exe.decode("utf-8", "replace"), usage[9]
+
+
+def _group_footprints(rows, studio_pid, uid):
+    """Fold Studio's child tree first, then nested helper bundles."""
+    rows = list(rows)
+    children = {}
+    for pid, parent, *_ in rows:
+        children.setdefault(parent, []).append(pid)
+    owned = set()
+    todo = [studio_pid]
+    while todo:
+        pid = todo.pop()
+        if pid not in owned:
+            owned.add(pid)
+            todo.extend(children.get(pid, ()))
+    apps = {}
+    studio = 0
+    for pid, _, user, exe, size in rows:
+        if user != uid or not exe:
+            continue
+        root, sep, _ = exe.partition(".app/")
+        name = root.rsplit("/", 1)[-1]
+        if pid in owned or (sep and name == "Phosphene"):
+            studio += size
+            continue
+        if (not name or exe.startswith(("/System/Library/", "/usr/libexec/", "/usr/sbin/"))
+                or (not sep and (".xpc/" in exe or ".framework/" in exe))):
+            continue
+        # Only foreground app bundles are candidates for a close suggestion.
+        # In particular never suggest the launcher, the shell or a daemon.
+        bundle = root + ".app" if sep else ""
+        candidate = bool(bundle and not bundle.startswith("/Library/")
+                         and name.lower() not in {"pinokio", "finder", "dock", "systemuiserver",
+                                                 "loginwindow", "terminal", "iterm", "iterm2"})
+        key = (name, bundle, candidate)
+        apps[key] = apps.get(key, 0) + size
+    return studio, sorted(apps.items(), key=lambda item: -item[1])
+
+
+def _memory_capacity(lib):
+    """Same available-page fallback as available_bytes, without subprocesses."""
+    total, percent, _ = _read_macos_memorystatus()
+    stats = (ctypes.c_uint32 * 64)()
+    count = ctypes.c_uint32(len(stats))
+    host = lib.mach_host_self()
+    try:
+        if lib.host_statistics64(host, 4, stats, ctypes.byref(count)) or count.value < 24:
+            return None
+    finally:
+        lib.mach_port_deallocate(ctypes.c_uint32.in_dll(lib, "mach_task_self_"), host)
+    page = os.sysconf("SC_PAGE_SIZE")
+    if not total:
+        return None
+    free = (total * percent // 100 if percent is not None and 0 <= percent <= 100
+            else (stats[0] + stats[2] + stats[22] + stats[23]) * page)
+    if 0 <= free <= total:
+        return total, free, stats[3] * page
+    return None
+
+
+def _read_memory_view():
+    lib = _get_libsystem()
+    if not IS_MAC or lib is None:
+        return None
+    capacity = _memory_capacity(lib)
+    if not capacity:
+        return None
+    total, free, _wired = capacity
+    studio, apps = _group_footprints(_process_footprints(lib), os.getpid(), os.getuid())
+    if not studio or not 0 <= free <= total:
+        return None
+    # Footprint includes compressed pages. Keep the actual app readings
+    # separate from the proportional drawing when they overlap reclaimable RAM.
+    other = sum(size for _, size in apps[5:])
+    # macOS is what the apps do not explain. Wired memory is not used here: an app's
+    # GPU buffers are wired and already in its footprint, so a render was counted twice
+    # (a 64 GB Mac read about 130 GB while swapping).
+    system = max(0, total - free - studio - sum(size for _, size in apps))
+    return dict(total=total, free=free, studio=studio, system=system, other=other,
+                candidates=[(name, size) for (name, _, close), size in apps if close],
+                apps=[dict(name=name, size=size, close=close, bundle=bundle)
+                      for (name, bundle, close), size in apps[:5]])
+
+
+_view_lock = threading.Lock()
+_view_at = -math.inf
+_view_data = None
+
+
+def local_memory_view():
+    """One sample across all tabs, including failed attempts. Never log errors."""
+    global _view_at, _view_data
+    with _view_lock:
+        if time.monotonic() - _view_at >= 3:
+            try:
+                _view_data = _read_memory_view()
+            except Exception:
+                _view_data = None
+            _view_at = time.monotonic()
+        return _view_data

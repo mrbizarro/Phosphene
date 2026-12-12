@@ -1,4 +1,67 @@
-# YuE2 — Phosphene's music engine
+# Music Studio
+
+## ACE Music V1 Flash
+
+In both the Mac app and Pinokio, open **Audio → Compose**, choose
+[ACE Music](https://acemusic.ai) and click **Install ACE Music**. The
+setup card quotes the model and runtime together from
+`install_components.json`. Pinokio also offers setup in the sidebar.
+The code ships with Studio. No Git checkout is needed.
+
+`model_licences.py` records the user's acceptance of TimeDomain's licence
+for the pinned revision. Install, folder selection, estimates and queue
+requests return HTTP 451 until accepted. The worker and standalone
+installer check again. There is no paid entitlement check.
+
+`scripts/music_ace/install.py` downloads the original files directly from
+`ACE-Music/ACE-Music-V1-Flash` on Hugging Face at
+`5d871e92f030e22ff9f2f8b1c61c78ffc7de6549`. The model folder is
+`mlx_models/ace_music` by default. Keep `lm/`, `dit/`, `decoder/`,
+`LICENSE`, `LICENSE-APACHE-2.0.txt` and `README.md` together. Setup resumes
+partial files and only publishes files whose size and SHA-256 match.
+Repair checks each file again. A receipt in Studio state records verified
+file identities. Changing a file invalidates readiness.
+
+Install, repair and Update use `scripts/pinokio/ace_deps.sh music_ace`.
+It sets up a private Python 3.12 environment in `music_ace/.venv` with
+the exact versions in `scripts/pinokio/ace_constraints.txt` and the wheel
+hashes in `scripts/music_ace/requirements.txt`. Run
+`bash scripts/music_ace/check_env.sh` to check the setup with only uv and
+system utilities on PATH.
+
+The local default is in `MODEL_LISTING.json`. Set
+`{"ace_music":{"listed":false}}` on public main to remove download offers.
+Studio refreshes the flag at startup and every 30 minutes. The installer
+checks again before a download. A failed refresh retains the last valid
+value in Studio state. Existing verified installations still compose.
+**Use a model folder…** checks every file without modifying the folder
+and sets up only the private runtime.
+
+Studio shares the music queue, GPU lock, memory wait and stop controls.
+Standard selects 4-bit and Best selects 16-bit. The default is 90 seconds.
+An empty lyrics field means instrumental. The runner reports a context
+limit in its metadata when the text leaves less room for music. Studio
+saves the validated WAV beside its `.wav.json` with the settings and credit.
+
+After licence acceptance on this installation, check the install and song
+through Studio without starting a server.
+
+```sh
+ltx-2-mlx/env/bin/python scripts/music_ace/check_studio.py install
+ltx-2-mlx/env/bin/python scripts/music_ace/check_studio.py song --quality standard
+ltx-2-mlx/env/bin/python scripts/music_ace/check_studio.py song --quality best
+```
+
+To call the runner directly after installation, choose a fresh output name.
+Add `--lyrics-file lyrics.txt` for vocals.
+
+```sh
+PYTHONPATH=music_ace music_ace/.venv/bin/python -m ace_music_mlx.run \
+  --models mlx_models/ace_music --caption "Acoustic folk, gentle guitar" \
+  --duration 90 --seed 42 --bits 4 --out song.wav
+```
+
+## YuE2
 
 YuE2 by Multimodal Art Projection writes vocals and an arrangement together
 from lyrics and a style description. It sits beside LTX and Hailuo H3 as a

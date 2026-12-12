@@ -1,10 +1,16 @@
 # Music Studio: songs with vocals
 
-Open **Audio → Compose** to use Music Studio. It creates complete songs on your Mac, including vocals and instruments, using the YuE2 music engine. You can also make music without vocals, create a new version of an existing song, or turn a recording into sheet music.
+Open **Audio → Compose** to use Music Studio. You can write a song with vocals or make an instrumental. Choose YuE2 to create a new version of an existing song or turn a recording into sheet music.
 
-## Install the music engine {#install}
+## ACE Music V1 Flash {#ace}
 
-The music engine is a separate download of about **11 GB**.
+In **Audio → Compose**, choose [ACE Music](https://acemusic.ai). The setup card shows the download size and the space to leave free. Read the agreement with TimeDomain, Inc. before you decide whether to install. **Use a model folder…** checks your own copy in place.
+
+Describe the sound. Add lyrics with tags such as `[verse]` and `[chorus]`, or leave them blank for an instrumental. Choose a length and **Standard** or **Best**, then press **Compose**. If the song ends early because the text is too long, shorten the description or lyrics. You can play the saved song in the gallery or use it in a video.
+
+## Install YuE2 {#install}
+
+YuE2 is a separate download of about **11 GB**.
 
 - **What it needs:** an Apple Silicon Mac with **16 GB of memory or more**, and **14 GB free** on the drive where you store models. On a 16 GB Mac, close other apps and browser tabs before you compose.
 - **How:** open **Audio → Compose**. The form stays greyed out until installation finishes. Click **Install music engine (YuE2, ~11 GB)** on the card, or click **Compose**, to start the download. The card shows your progress.

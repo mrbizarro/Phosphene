@@ -137,11 +137,14 @@ _VAE_BLOCK = re.compile(r"^decoder\.transformer_blocks\.(\d+)\.")
 _DIT_BLOCK = re.compile(r"^blocks\.(\d+)\.(attn\.qkv_proj|attn\.out_proj|mlp\.fc1|mlp\.fc2)\.")
 
 
-def checkpoint_sizes(compact_root: Path, dit_dir: Path, loras=(), encoder_layers: int = 50) -> CheckpointSizes:
+def checkpoint_sizes(compact_root: Path, dit_dir: Path, loras=(), encoder_layers: int = 50,
+                     *, text_header: dict | None = None) -> CheckpointSizes:
     compact_root, dit_dir = Path(compact_root), Path(dit_dir)
     te_text = te_vision = 0
     units: dict[str, int] = {}
-    for key, meta in _header(compact_root / "text_encoder.safetensors").items():
+    if text_header is None:
+        text_header = _header(compact_root / "text_encoder.safetensors")
+    for key, meta in text_header.items():
         if key.startswith("lm_head"):
             continue
         m = _TE_LAYER.match(key)

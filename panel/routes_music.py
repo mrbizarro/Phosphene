@@ -248,6 +248,11 @@ def get_music_score(h, parsed) -> None:
         meta = _sidecar(str(p))
     if not isinstance(meta, dict):
         h._json({"error": "no sidecar"}, 404); return
+    if meta.get("music_engine") == "ace_music":
+        refusal = P.licence_refusal_for("ace_music")
+        if refusal:
+            h._json(refusal, 451)
+            return
     lineage = meta.get("lineage") if isinstance(meta.get("lineage"), dict) else {}
     h._json({
         "path": out,
@@ -687,7 +692,7 @@ def _board_title_from_song(raw) -> str:
     t = t.rsplit("/", 1)[-1]
     t = _re.sub(r"\.(wav|mp3|m4a|flac|aac|ogg|opus|aiff?)$", "", t, flags=_re.I)
     t = _re.sub(r"^\d{10,}_", "", t)
-    t = _re.sub(r"^music_\d{8}_\d{6}_", "", t)
+    t = _re.sub(r"^music_(?:ace_)?\d{8}_\d{6}_", "", t)
     return t.replace("_", " ").strip()
 
 
@@ -1117,3 +1122,46 @@ def post_music_video_film(h, path, qs, ctype) -> None:
     P._analytics_feature("music_video_film")
     h._json(P._sb_export(board, auto_edit=auto, music=music,
                          music_mode=music_mode))
+
+
+@post("/music/ace/install")
+@post("/music/ace/folder")
+@post("/music/ace/pick")
+@post("/music/ace/stop")
+@post("/music/ace/estimate")
+def post_ace_music(h, path, qs, ctype):
+    refusal = P.licence_refusal_for("ace_music")
+    if refusal:
+        h._json(refusal, 451)
+        return
+    body = h._read_form_body()
+    if body is None:
+        return
+    _, form = body
+    if path == "/music/ace/pick":
+        try:
+            result = subprocess.run(["osascript", "-e", "POSIX path of (choose folder)"],
+                                    capture_output=True, text=True, timeout=300)
+        except (OSError, subprocess.TimeoutExpired):
+            h._json({"manual": True})
+            return
+        if result.returncode:
+            h._json({"cancelled": True} if "-128" in result.stderr else {"manual": True})
+        else:
+            h._json({"folder": result.stdout.strip()})
+    elif path == "/music/ace/stop":
+        h._json({"ok": P.ace_install_stop()})
+    elif path == "/music/ace/estimate":
+        try:
+            seconds = float(_one(form, "seconds", 90))
+            quality = _one(form, "quality", "standard")
+            if not 0.08 <= seconds <= 600 or quality not in ("standard", "best"):
+                raise ValueError
+        except ValueError:
+            h._json({"error": "Check the length, seed and quality."}, 400)
+            return
+        h._json(P.music_estimate(quality, seconds))
+    else:
+        folder = _one(form, "folder") if path == "/music/ace/folder" else None
+        code, result = P.ace_install_start(folder)
+        h._json(result, code)

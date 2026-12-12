@@ -128,7 +128,7 @@ def _read_local_version() -> str | None:
         return None
 
 
-def _fetch_raw_text(url: str, timeout: int = 10) -> str | None:
+def _fetch_raw_text(url: str, timeout: int = 10, *, max_bytes: int | None = None) -> str | None:
     """GET a public URL and return its body as a stripped string, or None
     on any error. Used for the raw VERSION-file fetch from origin/main on
     GitHub — `https://raw.githubusercontent.com/.../main/VERSION`. No
@@ -138,7 +138,12 @@ def _fetch_raw_text(url: str, timeout: int = 10) -> str | None:
     try:
         req = _urlreq.Request(url, headers={"User-Agent": "phosphene-panel-version-check"})
         with _urlreq.urlopen(req, timeout=timeout) as resp:
-            return resp.read().decode("utf-8", "replace").strip() or None
+            if max_bytes is None:
+                return resp.read().decode("utf-8", "replace").strip() or None
+            raw = resp.read(max_bytes + 1)
+            if len(raw) > max_bytes:
+                return None
+            return raw.decode("utf-8").strip() or None
     except Exception:
         return None
 
@@ -154,6 +159,9 @@ def _main_file_urls(name: str) -> list[str]:
     return urls
 
 
+LISTING_MAX_BYTES = 64 * 1024
+
+
 def _fetch_main_text(name: str) -> str | None:
     """Public main's `name` as text from the first source that answers.
 
@@ -162,7 +170,10 @@ def _fetch_main_text(name: str) -> str | None:
     yet) must never hide a release from every install."""
     urls = _main_file_urls(name)
     for i, url in enumerate(urls):
-        text = P._fetch_raw_text(url)
+        if name == "MODEL_LISTING.json":
+            text = P._fetch_raw_text(url, max_bytes=LISTING_MAX_BYTES)
+        else:
+            text = P._fetch_raw_text(url)
         if not text:
             continue
         if name == "VERSION" and i == 0 and len(urls) > 1:

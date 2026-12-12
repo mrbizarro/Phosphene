@@ -170,6 +170,9 @@ def targets(p, key):
         return [Path(p.h3_paths().get('models_root') or p.H3_MODELS) / f for k in ('h3_video_source', 'h3_video_q8', 'h3_small_q6', 'h3_small_text', 'h3_video_vae', 'h3_audio_vae') if k in components for f in components[k]['files']]
     if key == 'pictures':
         return [Path(p.h3image_paths()['dir'])]
+    if key == 'ace_music':
+        # A connected folder is never owned or removed by Studio.
+        return [Path(p.MODELS_DIR) / 'ace_music']
     if key == 'music':
         return [Path(p.MUSIC_MODELS)]
     if key == 'voice':
@@ -838,6 +841,8 @@ def community_action(p, key, action, ack):
 def remove(p, key):
     # Inline picture generation holds the GPU gate without occupying STATE.current.
     # Take it non-blocking so a model cannot disappear beneath that job either.
+    if key == 'ace_music' and Path(p.ace_status()['folder']) != Path(p.MODELS_DIR) / 'ace_music':
+        return {'error': 'This folder belongs to you. Studio will leave it in place.'}, 409
     gpu = getattr(p, '_GPU_LOCK', None)
     if gpu is not None and not gpu.acquire(blocking=False):
         return {'error': 'Stop running jobs first.'}, 409
