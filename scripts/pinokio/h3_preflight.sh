@@ -39,22 +39,24 @@
 # sync with `H3_MIN_BYTES` in pinokio.js and `H3_MIN_RAM_GB_Q8` in
 # mlx_ltx_panel.py — one number, three files.
 
+. "$(dirname "$0")/ram_limit.sh" 2>/dev/null || ram_limit() { echo "$2"; }
+minimum=$(ram_limit h3.stream 16); full=$(ram_limit h3.bf16 60); resident=$(ram_limit h3.resident 36)
 # Linux has no hw.memsize; MemTotal (kB) is the same number there.
 MEM_BYTES=$(sysctl -n hw.memsize 2>/dev/null || awk '/^MemTotal:/ {printf "%.0f\n", $2 * 1024}' /proc/meminfo 2>/dev/null)
-if echo "$MEM_BYTES" | grep -qE '^[0-9]+$' && [ "$MEM_BYTES" -lt 16000000000 ]; then
+if echo "$MEM_BYTES" | grep -qE '^[0-9]+$' && [ "$MEM_BYTES" -lt "$((minimum * 1000000000))" ]; then
   MEM_GB=$((MEM_BYTES / 1000000000))
-  echo "FATAL error: Hailuo H3 needs a Mac with at least 16 GB of memory (this Mac has ${MEM_GB} GB). Nothing was downloaded - keep using the built-in LTX engine."
+  echo "FATAL error: Hailuo H3 needs a Mac with at least $minimum GB of memory (this Mac has ${MEM_GB} GB). Nothing was downloaded - keep using the built-in LTX engine."
   echo '=================================================================='
-  echo "HAILUO H3 NEEDS AT LEAST A 16 GB MAC (this Mac has ${MEM_GB} GB)"
+  echo "HAILUO H3 NEEDS AT LEAST A $minimum GB MAC (this Mac has ${MEM_GB} GB)"
   echo 'Even streamed from disk one block at a time, H3 needs about 8 GB of'
-  echo 'working memory plus the system; below 16 GB it swaps and a clip takes hours.'
+  echo "working memory plus the system; below $minimum GB it swaps and a clip takes hours."
   echo 'Nothing was downloaded. Keep using the built-in LTX engine.'
   echo '=================================================================='
   exit 1
-elif [ "$MEM_BYTES" -lt 60000000000 ]; then
-  echo 'H3 memory preflight OK - 16-60 GB class: the reduced-RAM Q8 engine'
+elif [ "$MEM_BYTES" -lt "$((full * 1000000000))" ]; then
+  echo "H3 memory preflight OK - $minimum-$full GB class: the reduced-RAM Q8 engine"
   echo 'is REQUIRED here and will be built locally after the weights'
-  echo 'download (adds ~5 min). Below 36 GB the engine reads its blocks from'
+  echo "download (adds ~5 min). Below $resident GB the engine reads its blocks from"
   echo 'disk as it renders (low-memory mode, automatic).'
 else
   echo 'H3 memory preflight OK'

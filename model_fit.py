@@ -25,6 +25,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from ram_limits import measured, ram_limit
+
 ROOT = Path(__file__).resolve().parent
 SHIPPED = ROOT / "data" / "model_fit.json"
 REFRESH_URL = "https://phosphene.video/app/model-fit.json"
@@ -50,9 +52,30 @@ def _read(path: Path):
         return None
 
 
+# These bundled "no" cells restate Studio gates. Keep signed refreshes
+# independent, and preserve all time, fleet and tight-memory observations.
+_ROW_GATES = {
+    "ltx_q8": "ltx.standard", "repo:hq_25": "ltx.standard", "repo:q8": "ltx.standard",
+    "repo:q4": "train.start", "flux3": "flux3.q4",
+    **{f"hub:{variant}-q{q}": "flux3.q4" if q == 4 else ("flux3.q8" if q == 8 else "flux3.q6")
+       for variant in ("distilled", "base") for q in (4, 6, 8)},
+}
+
+
 def shipped() -> dict:
-    return _read(SHIPPED) or {"schema": 1, "version": "0", "rows": {}, "sets": [], "classes": [16, 24, 32, 48, 64],
-                              "lowest_floor_gb": 16}
+    doc = _read(SHIPPED) or {"schema": 1, "version": "0", "rows": {}, "sets": [],
+                             "classes": [16, 24, 32, 48, 64]}
+    doc["lowest_floor_gb"] = ram_limit("ltx.start")
+    for rid, gate in _ROW_GATES.items():
+        minimum = ram_limit(gate)
+        cells = doc["rows"].get(rid, {}).get("fit", {})
+        for size, item in cells.items():
+            if int(size) < minimum:
+                if item.get("need") != minimum:
+                    cells[size] = {"v": "no", "basis": "rule", "need": minimum}
+            elif item.get("v") == "no":
+                cells[size] = {"v": "tight", "basis": "rule"}
+    return doc
 
 
 def _num(x) -> bool:
@@ -301,6 +324,8 @@ def row_status(t: dict, row_id: str, ram_gb: float, *, code_fits: bool = True, c
            # Only a lab run held to a smaller memory limit is shown as "estimated": it proved
            # the fit on a 64 GB Mac, not on a real Mac of this size (FIT_PROTOCOL trap 3).
            "estimated": c.get("basis") == "held"}
+    if v == "no" and measured(_ROW_GATES.get(row_id), need):
+        out["ram_measured"] = True
     if v == "no" or installed:
         return out
     if free is not None and need_disk > free:

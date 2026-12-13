@@ -11,6 +11,10 @@
 const fs = require("fs")
 const os = require("os")
 const path = require("path")
+// The menu must open even if ram_limits.json is missing or damaged: each read carries the legacy value.
+let ramLimits = new Map()
+try { ramLimits = new Map(require("./ram_limits.json").gates.map(row => [row.id, Number(row.min_ram_gb)])) } catch (e) {}
+const ramLimit = (id, legacy) => { const v = ramLimits.get(id); return Number.isFinite(v) && v > 0 ? v : legacy }
 
 // Hailuo H3 (optional second video engine): the compact Q8 DiT lane's measured
 // peak is 25.63 GiB (text_encode, a 7-second phase), so the floor is 36 GB —
@@ -24,10 +28,10 @@ const path = require("path")
 // the preflight's behind, so a 36-48 GB Mac was told by the panel that H3 runs
 // and by this menu that H3 does not exist. One number, three files.
 // 5.0.7: 16 GB. The pinned engine streams its weights from disk (--low-memory auto).
-const H3_MIN_BYTES = 16 * 1000 * 1000 * 1000
+const H3_MIN_BYTES = ramLimit("h3.stream", 16) * 1000 * 1000 * 1000
 // The full bf16 engine's floor (H3_MIN_RAM_GB = 60 in the panel). Below it the
 // compact Q8 engine is the only lane that renders, so its build is REQUIRED.
-const H3_BF16_BYTES = 60 * 1000 * 1000 * 1000
+const H3_BF16_BYTES = ramLimit("h3.bf16", 60) * 1000 * 1000 * 1000
 
 function h3Capable() {
   try {
@@ -43,7 +47,7 @@ function h3Capable() {
 // MiniMax-H3-Image (pictures on the H3 engine): the panel's _image_engine_fit(H3IMAGE_PEAK_GB),
 // 28.5 GB measured peak + 4 GB, against total RAM in GiB. A 36 GB Mac fits, a 32 GB one does not
 // (test_h3_pictures_menu.py holds this to the panel's numbers).
-const H3_PICTURES_MIN_BYTES = Math.ceil((28.5 + 4) * 1024 * 1024 * 1024)
+const H3_PICTURES_MIN_BYTES = Math.ceil((ramLimit("h3image.resident_peak", 28.5) + ramLimit("image.reserve", 4)) * 1024 * 1024 * 1024)
 function h3PicturesCapable() {
   try { return os.totalmem() >= H3_PICTURES_MIN_BYTES } catch (e) { return false }
 }
@@ -68,7 +72,7 @@ function icTotals(installRoot, kind, have) {
 function musicCapable() {
   // Same floor as MUSIC_MIN_RAM_GB (16 GB since 4.19.12). A "16 GB" Mac reports
   // 17179869184 bytes, so the decimal 16e9 admits it and nothing smaller.
-  try { return os.totalmem() >= 16 * 1000 * 1000 * 1000 } catch (e) { return false }
+  try { return os.totalmem() >= ramLimit("music.start", 16) * 1000 * 1000 * 1000 } catch (e) { return false }
 }
 
 // SYS-18: the Q8 download entry below was offered on EVERY Mac regardless
@@ -77,7 +81,7 @@ function musicCapable() {
 // (the base/"Compact" tier). Same threshold, same fail-closed shape as
 // h3Capable()/musicCapable() above.
 function q8Capable() {
-  try { return os.totalmem() >= 48 * 1000 * 1000 * 1000 } catch (e) { return false }
+  try { return os.totalmem() >= ramLimit("ltx.standard", 48) * 1000 * 1000 * 1000 } catch (e) { return false }
 }
 
 function getInstallRoot(info) {

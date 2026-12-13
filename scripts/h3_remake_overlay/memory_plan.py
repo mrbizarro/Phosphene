@@ -18,6 +18,7 @@ the measured peak, so the calibration can be checked on every render. Units are 
 
 from __future__ import annotations
 
+from ram_limits import ram_limit, ram_setting
 import json
 import os
 import re
@@ -35,12 +36,12 @@ GIB = 1024 ** 3
 #   resident  encode 25.86 / denoise 22.79 / decode 8.00 GiB MLX peak  (footprint 26.29 / 26.82)
 #   streamed  encode  0.54 / denoise  4.75 / decode 8.01 GiB MLX peak  (footprint  2.66 /  6.91 / 8.92)
 #: Process memory outside MLX's counters: interpreter, Metal driver, libraries, tokenizer.
-RUNTIME_GIB = 0.50
+RUNTIME_GIB = ram_limit("h3.runtime")
 #: Denoise working memory per 1,000 packed rows (attention projections, SwiGLU intermediates,
 #: residual stream): 2.41 GiB resident and 2.29 GiB streamed at 13,075 rows.
-DENOISE_GIB_PER_KROW = 0.185
+DENOISE_GIB_PER_KROW = ram_limit("h3.denoise_per_thousand_rows")
 #: Encoder working memory over one unit (hidden states, dequantization scratch).
-ENCODE_WORK_GIB = 0.30
+ENCODE_WORK_GIB = ram_limit("h3.encode_work")
 #: Video-VAE decode working memory (MLX, above the decoder weights) as ``fixed + per_mp * MP``,
 #: keyed by (streamed decoder?, tile batch). Working memory is mostly the tile batch in flight,
 #: not the canvas, so a flat GiB-per-megapixel term (the old 6.8/9.2) over-priced big canvases:
@@ -62,14 +63,14 @@ ENCODE_WORK_GIB = 0.30
 #: Above the largest measured canvas the old per-megapixel slope prices the excess, so an
 #: unmeasured size is never cheaper than the measured trend allows.
 DECODE_WORK_GIB = {
-    (False, 8): (2.40, 2.55),   # 2.77 / 3.28 / 3.90 vs bench 1.85 / 2.27 / 2.97, full render 3.15
-    (False, 1): (1.80, 1.85),   # 2.07 / 2.44 / 2.89 vs bench 1.39 / 1.67 / 2.19, full render 2.34
-    (True, 8): (1.30, 2.55),    # 2.18 / 2.80 vs 2.01 / 2.42
-    (True, 1): (0.70, 2.55),    # 1.58 / 2.20 vs 1.42 / 1.97
+    (False, 8): (ram_limit("h3.decode.resident_batch.fixed"), ram_limit("h3.decode.resident_batch.scale")),   # 2.77 / 3.28 / 3.90 vs bench 1.85 / 2.27 / 2.97, full render 3.15
+    (False, 1): (ram_limit("h3.decode.resident_single.fixed"), ram_limit("h3.decode.resident_single.scale")),   # 2.07 / 2.44 / 2.89 vs bench 1.39 / 1.67 / 2.19, full render 2.34
+    (True, 8): (ram_limit("h3.decode.stream_batch.fixed"), ram_limit("h3.decode.stream_batch.scale")),    # 2.18 / 2.80 vs 2.01 / 2.42
+    (True, 1): (ram_limit("h3.decode.stream_single.fixed"), ram_limit("h3.decode.stream_single.scale")),    # 1.58 / 2.20 vs 1.42 / 1.97
 }
 #: The largest canvas the curve was measured at; beyond it the old per-MP slope applies.
 DECODE_MEASURED_MAX_MP = 1024 * 576 / 1e6
-DECODE_EXTRAPOLATE_GIB_PER_MP = {1: 6.8, 8: 9.2}
+DECODE_EXTRAPOLATE_GIB_PER_MP = {1: ram_limit("h3.decode_single_per_mp"), 8: ram_limit("h3.decode_batch_per_mp")}
 #: Frames the curve was measured at, and the default when a caller does not say. The decoder's GPU
 #: working memory does not grow with clip length (pieces are pipelined to the host), but the
 #: finished uint8 clip (frames x width x height x 3 bytes, outside MLX's counters) does.
@@ -77,8 +78,8 @@ DECODE_MEASURED_FRAMES = 124
 #: Low-memory buffer-cache caps (MLX keeps freed buffers for reuse up to these).
 #: 0.5 since 13 Nov 2026 (was 2.0 / 1.0): the same frames bit for bit and the same wall clock
 #: (Standard 5 s at 16 GB: 257.7 s -> 255.8 s), 1.4 GB lower peak (footprint 7.6 -> 6.2 GB).
-LOWMEM_CACHE_GIB = 0.5
-LOWMEM_DECODE_CACHE_GIB = 0.5
+LOWMEM_CACHE_GIB = ram_limit("h3.cache")
+LOWMEM_DECODE_CACHE_GIB = ram_limit("h3.decode_cache")
 #: Decode settings tried in order until the plan fits: (stream the VAE decoder?, tile batch).
 #: Streamed first since 13 Nov 2026: once the other passes got cheaper, a resident decoder became
 #: the plan's peak (Draft 5 s at 16 GB: 7.6 -> 8.2 GB) to save ~2 s of a 35 s decode. On a small
@@ -88,14 +89,14 @@ LOWMEM_DECODE_LADDER = ((True, 8), (True, 1))
 #: encoder over one 17-frame clip of a 256 px tile (the tile size is fixed, so this does not grow
 #: with the canvas). MLX peak by encoder time-chunk setting, measured M4 Max at 640x384 and
 #: 768x448: 11.06 GiB in one call (footprint 12.7); ~7.1 GiB at 5 frames per call.
-MEDIA_ENCODE_GIB = {0: 11.1, 5: 7.1}
+MEDIA_ENCODE_GIB = {0: ram_limit("h3.media_full"), 5: ram_limit("h3.media_chunk")}
 #: Output frames per encoder convolution call on a low-memory plan. 5 is the smallest slice whose
 #: latents are bit-identical to the one-call encode on the real weights (mlx 0.32.4, 640x384,
 #: 768x448, 1024x576: same sha256); at 4 and below MLX dispatches a different convolution kernel
 #: and the latents move (a different take after the denoise). 14.4 -> 7.6 GiB, same speed.
 LOWMEM_ENCODE_CHUNK = 5
 #: Every estimate is inflated by this before it is compared with a budget.
-MARGIN = 1.10
+MARGIN = ram_setting("h3.runtime", "margin")
 
 
 @dataclass
@@ -361,7 +362,7 @@ def machine_memory(device: dict | None = None) -> dict:
 def os_reserve_gib(ram_gib: float) -> float:
     """What macOS and a couple of everyday apps keep: the studio's own H3 headroom rule
     (the larger of 6 GB and an eighth of RAM)."""
-    return max(6.0, ram_gib / 8.0)
+    return max(ram_limit("system.reserve"), ram_gib / 8.0)
 
 
 @dataclass

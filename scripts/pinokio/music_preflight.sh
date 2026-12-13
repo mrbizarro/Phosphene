@@ -7,10 +7,12 @@
 # and cloned the engine and started the 11 GB download anyway. Each is a
 # "FATAL error:" line now.
 set -u
+. "$(dirname "$0")/ram_limit.sh" 2>/dev/null || ram_limit() { echo "$2"; }
+minimum=$(ram_limit music.start 16)
 # Linux has no hw.memsize; MemTotal (kB) is the same number there.
 MUSIC_MEM=$(sysctl -n hw.memsize 2>/dev/null || awk '/^MemTotal:/ {printf "%.0f\n", $2 * 1024}' /proc/meminfo 2>/dev/null || true)
-if [[ "$MUSIC_MEM" =~ ^[0-9]+$ ]] && [ "$MUSIC_MEM" -lt 16000000000 ]; then
-  echo "FATAL error: YuE2 (the music engine) needs a Mac with at least 16 GB of memory; this Mac has $((MUSIC_MEM / 1000000000)) GB. Nothing was downloaded and the rest of Phosphene is unaffected."
+if [[ "$MUSIC_MEM" =~ ^[0-9]+$ ]] && [ "$MUSIC_MEM" -lt "$((minimum * 1000000000))" ]; then
+  echo "FATAL error: YuE2 (the music engine) needs a Mac with at least $minimum GB of memory; this Mac has $((MUSIC_MEM / 1000000000)) GB. Nothing was downloaded and the rest of Phosphene is unaffected."
   exit 1
 fi
 MUSIC_DEST="${LTX_MUSIC_MODELS:-mlx_models/yue2}"

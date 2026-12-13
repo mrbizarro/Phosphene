@@ -25,6 +25,7 @@ import os
 import random
 import sys
 import hostinfo
+from ram_limits import ram_limit, ram_setting
 
 import music_tags as _music_tags   # bare section tags, the way YuE2 reads them
 import threading
@@ -4148,9 +4149,9 @@ emit({"event": "log",
 # `off` to restore MLX's machine-sized default (the pre-policy behaviour).
 # Unset / empty / `auto` runs the policy. An unparseable value runs the policy
 # rather than failing a render over a typo in an env var.
-MLX_CACHE_RAM_DIVISOR = 8
-MLX_CACHE_FLOOR_BYTES = 2 * 1024**3
-MLX_CACHE_CEIL_BYTES = 8 * 1024**3
+MLX_CACHE_RAM_DIVISOR = ram_setting("ltx.cache_ceil", "divisor")
+MLX_CACHE_FLOOR_BYTES = ram_limit("ltx.cache_floor") * 1024**3
+MLX_CACHE_CEIL_BYTES = ram_limit("ltx.cache_ceil") * 1024**3
 
 
 def mlx_cache_limit_bytes(total_ram_bytes: int, override: str | None = None) -> int | None:

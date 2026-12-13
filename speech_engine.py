@@ -26,11 +26,12 @@ fictional speakers.
 """
 from __future__ import annotations
 
+from ram_limits import ram_limit
 import os
 import re
 from pathlib import Path
 
-SPEECH_MIN_RAM_GB = 16.0
+SPEECH_MIN_RAM_GB = ram_limit("speech.start")
 SPEECH_SAMPLE_RATE = 24000
 SPEECH_MAX_CHARS = 2000
 # Words per second of natural English read speech at Speed 1.0 — the

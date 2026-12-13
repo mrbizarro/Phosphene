@@ -12,6 +12,7 @@ beyond reading the manifest.
 """
 from __future__ import annotations
 
+from ram_limits import ram_limit
 import json
 from pathlib import Path
 
@@ -25,6 +26,14 @@ def load(path: Path | None = None) -> dict:
     if key not in _CACHE:
         _CACHE.clear()
         _CACHE[key] = json.loads(p.read_text(encoding="utf-8"))
+        if p == MANIFEST:
+            for option in _CACHE[key]["options"]["h3_video"]:
+                if "min_ram_gb" in option:
+                    gate = "h3.bf16" if option["id"] == "full" else "h3.stream"
+                    option["min_ram_gb"] = int(ram_limit(gate))
+                for field in ("max_ram_gb", "best_up_to_ram_gb"):
+                    if field in option:
+                        option[field] = int(ram_limit("h3.small_max"))
     return _CACHE[key]
 
 

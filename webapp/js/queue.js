@@ -1210,7 +1210,9 @@ function updateH3Availability(s) {
                || ((((next.drafts || {}).pro_setup || {}).reason) !== (((H3.drafts || {}).pro_setup || {}).reason))
                || ((next.tiers || []).length !== (H3.tiers || []).length)
                || ((next.tiers || []).map(t => [t.key, t.pro_eta_min, t.pro_flex_turbo_min, t.pro_best_min_i2v].join(':')).join('|')
-                   !== (H3.tiers || []).map(t => [t.key, t.pro_eta_min, t.pro_flex_turbo_min, t.pro_best_min_i2v].join(':')).join('|'));
+                   !== (H3.tiers || []).map(t => [t.key, t.pro_eta_min, t.pro_flex_turbo_min, t.pro_best_min_i2v].join(':')).join('|'))
+               || (JSON.stringify((next.pro_profile || {}).flex_shapes || null)
+                   !== JSON.stringify((H3.pro_profile || {}).flex_shapes || null));
   // BOTH bindings, and they must stay the same object: the H3-specific code
   // reads `H3` on nearly every line, the registry reads the probe map. A
   // divergence here is a switcher showing "not installed" over a working

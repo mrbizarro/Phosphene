@@ -628,7 +628,7 @@
         "24": {
           "v": "tight",
           "basis": "rule",
-          "note": "4-bit on 24 GB, at small sizes and one reference picture at most (flux3_engine.validate). From 5 users' 24 GB Macs on 5.0.79 to 5.0.86: 3 of 26 pictures failed (thin)."
+          "note": "From 24 GB every size and up to ten reference pictures; from 16 GB in 4-bit or 8-bit at up to 768 x 768 pixels and one reference (RAM rig 13 Dec 2026: 8-bit 7.5 GiB at 16 GB, ramc-fit-5a5c4abbc8df). From 5 users' 24 GB Macs on 5.0.79 to 5.0.86: 3 of 26 pictures failed (thin)."
         },
         "32": {
           "v": "fits",

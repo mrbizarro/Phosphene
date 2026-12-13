@@ -79,7 +79,7 @@
     "scripts/pinokio/h3_checkout.sh": "14bccf4b4b71accb6df51b8cc87839ee748a129900cdb288856196a5dde93dd1",
     "scripts/pinokio/a2v_stems_deps.sh": "bd7cb19d6d4b4c4c14213c303b9b641b31642935dcd7edce2a6a9bf6ae1b6619",
     "scripts/pinokio/flux3_env.py": "4ee3c6a63fcfb5e960acc3d2a3fa46099e23d82f79a1c202363e88b240b18c0e",
-    "scripts/speech/speech_setup.sh": "113bcc580285bc9b44d6e83abc1eecced65a610d77526fb29c92ccb0df6390d8",
-    "mlx_ltx_panel.py": "7a9971186dfc20a81779ed5bc3854337dc1d0f66006d1085eb7c8aaeeafa8a7d"
+    "scripts/speech/speech_setup.sh": "203ee8574abb4ea30f124072bae5b6d64604b06ca025e489902b723426275cb4",
+    "mlx_ltx_panel.py": "c8002302c48376c91d745518dd468369820704e16c00f0e4f6028c3a0c221e65"
   }
 }

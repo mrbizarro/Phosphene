@@ -16,6 +16,7 @@ models inside Pinokio's own folder, so there the drive is shown, not chosen.
 """
 from __future__ import annotations
 
+from ram_limits import measured, ram_limit
 from collections import deque
 import ctypes
 import fcntl
@@ -121,7 +122,7 @@ def _flux2_installed(p) -> bool:
 def _flux2_fit(p) -> tuple[bool, int]:
     """Ask the Studio's own image render check whether FLUX.2 [klein] 4B fits
     this Mac. Never enable or recommend Quick pictures when preflight rejects it."""
-    need = 8.0
+    need = ram_limit("image.flux2_q4")
     fn_est = getattr(p, "_preflight_estimate_ram_gb", None)
     img_eng = getattr(p, "agent_image_engine", None)
     if callable(fn_est) and img_eng is not None and hasattr(img_eng, "ImageEngineConfig"):
@@ -132,29 +133,29 @@ def _flux2_fit(p) -> tuple[bool, int]:
             )
             need = float(fn_est(cfg))
         except Exception:                                          # noqa: BLE001
-            need = float(getattr(p, "_PREFLIGHT_BASE_GB", {}).get(("flux2", 4), 8.0))
+            need = float(getattr(p, "_PREFLIGHT_BASE_GB", {}).get(("flux2", 4), ram_limit("image.flux2_q4")))
     else:
-        need = float(getattr(p, "_PREFLIGHT_BASE_GB", {}).get(("flux2", 4), 8.0))
+        need = float(getattr(p, "_PREFLIGHT_BASE_GB", {}).get(("flux2", 4), ram_limit("image.flux2_q4")))
     try:
         fits_ok, mac_gb = p._image_engine_fit(need)
         return bool(fits_ok), int(mac_gb or 16)
     except Exception:                                              # noqa: BLE001
-        return _ram_gb(p) >= need + 4.0, 16
+        return _ram_gb(p) >= need + ram_limit("image.reserve"), 16
 
 
 # FLUX.3 [klein] on the first download page (owner, 30 Nov 2026: "FLUX.2 should not be there;
 # instead H3 Image and/or FLUX.3"). One download per Mac, the Standard (16-step) version at the
-# bits its memory runs: flux3_engine.validate refuses Q4 under 24 GB and Q6 / Q8 under 32 GB.
+# bits its memory runs: flux3_engine.validate refuses Q4 under flux3.q4 (18 GB) and Q6 / Q8 under 32 GB.
 # 32 to 47 GB take Q6 (20.6 GB in use, flux3_engine.status) for room beside other apps; 48 GB and
 # up take Q8. The Models page keeps every version (its hub:* rows); this card is one of them.
-FLUX3_FLOOR_GB = 24
-FLUX3_Q8_FROM_GB = 48
+FLUX3_FLOOR_GB = ram_limit("flux3.q4")
+FLUX3_Q8_FROM_GB = ram_limit("flux3.prefer_q8")
 
 
 def _flux3_variant(ram: float) -> str:
     if ram + 0.5 >= FLUX3_Q8_FROM_GB:
         return "distilled-q8"
-    if ram + 0.5 >= 32:
+    if ram + 0.5 >= ram_limit("flux3.q6"):
         return "distilled-q6"
     return "distilled-q4"
 
@@ -307,7 +308,7 @@ def _q8_left(p) -> int:
 
 
 def _q8_fits(p) -> bool:
-    floor = float((getattr(p, "TIER_MIN_RAM_GB", {}) or {}).get("standard", 48))
+    floor = float((getattr(p, "TIER_MIN_RAM_GB", {}) or {}).get("standard", ram_limit("ltx.standard")))
     return _ram_gb(p) + 0.5 >= floor
 
 
@@ -820,8 +821,8 @@ def recommend_cards(cards, parts, ram_gb: float, free_bytes: int | None) -> list
     return [usable[0]["id"]] if usable else []
 
 
-# FLUX.3 [klein] on 24 GB: 4-bit, small sizes and one reference only (flux3_engine.validate).
-TIGHT_BELOW_GB = {"ltx": 24, "h3": 24, "pictures": 24, "flux3": 32}
+# FLUX.3 [klein] from 18 GB: 4-bit and Q8, small sizes and one reference only (flux3_engine.validate).
+TIGHT_BELOW_GB = {"ltx": ram_limit("advice.ltx"), "h3": ram_limit("advice.h3"), "pictures": ram_limit("advice.pictures"), "flux3": ram_limit("advice.flux3")}
 
 
 def card_fit(card, parts, ram_gb: float, free_bytes: int | None) -> dict:
@@ -867,7 +868,7 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
     fits_picture, pic_mac_gb = p._image_engine_fit(picture_need)
     # LTX's normal/Quick cells require at least 16 GB (15.5 GiB reported).
     ltx_tier_ok = any(t.get("available", True) and t.get("pipeline") != "hq" for t in p.LTX_TIERS.values())
-    ltx_fits = ltx_tier_ok and ram >= 15.5
+    ltx_fits = ltx_tier_ok and ram >= ram_limit("ltx.start") - 0.5
     allocations = [dict(bytes=p.install_plan.remaining_bytes(p.ROOT, p._plan_repo(r), p._MIN_FILE_BYTES),
                         disk=p.install_plan.remaining_bytes(p.ROOT, p._plan_repo(r), p._MIN_FILE_BYTES)
                              + p.install_plan.peak_overhead(r), path=p.repo_dir(r)) for r in repos]
@@ -920,15 +921,15 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
         "ltx_q8": ltx_fits and _q8_fits(p),
     }
     min_ram = {
-        "ltx": 16,
+        "ltx": ram_limit("ltx.start"),
         "flux2": int(flux2_mac_gb or 16),
         "flux3": FLUX3_FLOOR_GB,
-        "h3": 16,
+        "h3": int(ram_limit("h3.stream")),
         "pictures": int(pic_mac_gb or 36),
         "ace_music": 0,
-        "music": int(getattr(p, "MUSIC_MIN_RAM_GB", 16)),
-        "voice": int(getattr(p, "SPEECH_MIN_RAM_GB", 16)),
-        "ltx_q8": int((getattr(p, "TIER_MIN_RAM_GB", {}) or {}).get("standard", 48)),
+        "music": int(getattr(p, "MUSIC_MIN_RAM_GB", ram_limit("music.start"))),
+        "voice": int(getattr(p, "SPEECH_MIN_RAM_GB", ram_limit("speech.start"))),
+        "ltx_q8": int((getattr(p, "TIER_MIN_RAM_GB", {}) or {}).get("standard", ram_limit("ltx.standard"))),
     }
     enabled_of = {"h3": enabled_h3, "pictures": enabled_h3, "ltx_q8": q8_repo is not None}
     # The 8-bit pack is loaded beside the 4-bit one's shared parts: choosing it
@@ -1019,6 +1020,10 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
                     min_ram_gb=min_ram[key], tight=False,
                     bytes=sum(parts[x]["bytes"] for x in dependencies),
                     own_bytes=int(parts[key]["bytes"]))
+        gate = {"ltx": "ltx.start", "ltx_q8": "ltx.standard", "h3": "h3.stream",
+                "music": "music.start", "voice": "speech.start", "flux3": "flux3.q4"}.get(key)
+        if measured(gate, min_ram[key]):
+            card["ram_measured"] = True
         # What the download takes at the speed every estimate quotes (the real speed shows once it runs).
         card["download_s"] = int(card["bytes"] * 8 / (QUOTE_MBPS * 1e6)) if card["bytes"] else 0
         # What stays on disk once setup is done, when it is well under the
@@ -1103,7 +1108,7 @@ def _h3_compact_plan(p) -> dict:
 #: much space they have"). The panel's fallback uses the same number (H3_PACK_HEADROOM_BYTES).
 H3_PACK_HEADROOM = 10 * 10**9
 #: From this much memory today's big download (Full quality) is the pre-selection when it fits.
-H3_FULL_FIRST_GB = 59.5
+H3_FULL_FIRST_GB = ram_limit("h3.bf16") - 0.5
 
 
 def h3_default_pack(ram: float, free: int | None, needs: dict) -> str:
@@ -1569,6 +1574,7 @@ def quote(p, ids, h3_option=None):
                 disks=disks, enough=enough, due=due(p), progress=state,
                 running=RUNNING.locked(), tier=p.SYSTEM_CAPS["label"],
                 ram_gb=round(_ram_gb(p)), recommended_ids=rec_ids,
+                h3_upgrade_gb=ram_limit("h3.remake_high"), first_clip_gb=ram_limit("ltx.first_clip"),
                 machine=fit["machine"], recommendation=fit["recommendation"], presets=fit["presets"],
                 fit_version=fit["version"], makes=fit.get("makes", []),
                 h3_offer=fit.get("h3_offer") or dict(first=False, recommended=False),
@@ -1659,7 +1665,7 @@ def row_fit(p, t, row_id, *, code_fits=True, code_need=0, installed=False, need_
                needs=list(row.get("needs") or []), time=model_fit.time_for(t, row_id, _chip(p), ram))
     if row_id == "ace_music":
         out.update(group="music", order=61, engine="ACE Music V1 Flash", estimated=True)
-        if ram < 24 and out["status"] == "fits":
+        if ram < ram_limit("ace.tight") and out["status"] == "fits":
             out["status"] = "tight"
     return out
 
@@ -1738,7 +1744,7 @@ def h3_offer(t, cards, ram, chip, rec, parts=None):
                 kept_bytes=int(card.get("kept_bytes") or 0) or None,
                 download_s=int(left * 8 / (QUOTE_MBPS * 1e6)) if left else 0, mbps=QUOTE_MBPS,
                 time=model_fit.time_for(t, "h3", chip, ram),
-                slow_chip=ram < 16.5 and model_fit.older_base_chip(chip),
+                slow_chip=ram < ram_limit("h3.slow_chip") and model_fit.older_base_chip(chip),
                 **h3_options(card, ram))
 
 

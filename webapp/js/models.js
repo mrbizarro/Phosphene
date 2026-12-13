@@ -413,7 +413,7 @@ function modelsH3OptionSelect(plan) {
 // option on the Hailuo H3 card instead (install_components.json "options").
 function modelsQuickTest(plan, pick) {
   const o = modelsH3Offer(plan);
-  if (!o.first || o.installed || Number(plan.ram_gb || 0) > 24.5) return null;
+  if (!o.first || o.installed || Number(plan.ram_gb || 0) > (plan.first_clip_gb || 24) + 0.5) return null;
   // Quick-first Macs get both models in order instead of a swap (modelsFastFirstLine).
   if (modelsFastFirst(plan)) return null;
   const ltx = modelsCard(plan, 'ltx');
@@ -853,6 +853,9 @@ function modelsStatusText(row, st) {
   const f = row.fit_row || {};
   if (st === 'no') {
     const need = f.need_ram || row.min_ram_gb;
+    if (f.ram_measured || (row.ram_measured && need === row.min_ram_gb)) {
+      return T('models.ram_measured', 'Needs a {gb} GB Mac, measured', {gb: modelChoiceNum(need, 0)});
+    }
     return need ? T('models.needs_memory', 'Needs {gb} GB of memory', {gb: modelChoiceNum(need, 0)}) : T('choose.st_cannot_plain', 'Cannot run on this Mac');
   }
   if (st === 'disk') return T('models.needs_space_free_up', 'Free up {size} to download', {size: modelChoiceBytes(f.short_bytes)});
@@ -2410,7 +2413,7 @@ function modelsRowActions(row, plan, st) {
       add(T('choose.repair', 'Repair'), b => modelChoiceItemAction('repair', row.id, b), 'is-repair');
     } else if (!row.installed && !blocked && !['paused', 'failed', 'damaged'].includes(row.state)) add(T('models.download', 'Download'), b => modelsDownloadOne(row, b), 'is-download');
     if (row.id === 'h3' && row.installed) {
-      if (Number(plan?.ram_gb || 0) >= 24) {
+      if (Number(plan?.ram_gb || 0) >= (plan?.h3_upgrade_gb || 24)) {
         const fullBtn = modelsH3FullButton(row.h3_full_upgrade);
         if (fullBtn) actions.append(fullBtn);
       }

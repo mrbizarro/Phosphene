@@ -1,6 +1,7 @@
 """FLUX 3's isolated worker contract. No MLX or mflux imports in the studio."""
 from __future__ import annotations
 
+from ram_limits import ram_limit
 import json
 import hashlib
 import os
@@ -146,9 +147,70 @@ def require_space(path, extra=0, reserve=RESERVE):
                            "Free space or choose another model location, then retry.")
 
 
-def ram_need(config):
+def quant_floor(quantize):
+    """Smallest Mac for a FLUX 3 version. Q8 runs from 18 GB while the image cache rule is
+    active (ramc-fit-cbc3efb3cad5), from 24 GB when it is switched off (ramc-fit-157d95327d1f)."""
+    if quantize == 4:
+        return ram_limit("flux3.q4")
+    if quantize == 8:
+        try:
+            import image_cache_policy
+            kept = image_cache_policy.kept()
+        except Exception:  # noqa: BLE001
+            kept = False
+        return ram_limit("flux3.q8_cache_kept" if kept else "flux3.q8")
+    return ram_limit("flux3.q6")
+
+
+def fit_size(width, height, total_gb):
+    """The picture size FLUX 3 makes on this Mac. Below flux3.large a request over 768x768 pixels
+    keeps its shape and shrinks to the 768x768 pixel budget the 16 and 18 GB RAM-rig receipts
+    measured (ramc-fit-5a5c4abbc8df, ramc-fit-cbc3efb3cad5), in multiples of 16: 1280x720 makes
+    1024x576, 1024x1024 makes 768x768. QA 13 Dec 2026: the page used to block Generate on every
+    preset but the three "small" ones (768x432 at most), smaller than what the receipts allow."""
+    width, height = int(width), int(height)
+    if total_gb is None or float(total_gb) >= ram_limit("flux3.large") or width * height <= 768 ** 2:
+        return width, height
+    scale = (768 ** 2 / (width * height)) ** 0.5
+    return max(16, int(width * scale) // 16 * 16), max(16, int(height * scale) // 16 * 16)
+
+
+def ram_need(config, width=None, height=None, refs=0, total_gb=None):
+    """Working memory (GiB) the admission check compares against the Mac, from the 13 Dec 2026
+    RAM-rig receipts. Q8 at 768x768 or smaller: 7.6 with the image cache rule (ramc-fit-cbc3efb3cad5),
+    9.0 without it (ramc-fit-157d95327d1f, ramc-fit-e33283620519); above 768: 11.5 (ramc-fit-40b48f1f789f);
+    each reference beyond the first (beyond the second without the rule, above 768 beyond the first)
+    adds flux3.ref_extra. Q4 is the Q8 value minus 2.0 GiB (Q4 weights are half of Q8's) and never
+    above it. A call with no size takes the 768 value below flux3.large (a Mac that cannot run 1024)."""
     pack_for(config)
-    return {4: 18.5, 6: 20.6, 8: 22.8}[config.mflux_quantize]
+    return need_for(config.mflux_quantize, total_gb, width, height, refs)
+
+
+def need_for(q, total_gb=None, width=None, height=None, refs=0):
+    if q == 6:
+        return ram_limit("flux3.q6_peak")
+    total = float(total_gb) if total_gb else _host_gb()
+    large = (width * height > 768 ** 2) if width and height else (total >= ram_limit("flux3.large"))
+    refs = max(0, int(refs or 0))
+    if large:
+        base, free_refs = ram_limit("flux3.q8_peak_large"), 1
+    else:
+        try:
+            import image_cache_policy
+            rule = image_cache_policy.active(total)
+        except Exception:  # noqa: BLE001
+            rule = False
+        base, free_refs = (ram_limit("flux3.q8_peak"), 1) if rule else (ram_limit("flux3.q8_peak_nocache"), 2)
+    q8 = base + ram_limit("flux3.ref_extra") * max(0, refs - free_refs)
+    return round(q8 if q == 8 else q8 - (ram_limit("flux3.q8_peak") - ram_limit("flux3.q4_peak")), 2)
+
+
+def _host_gb():
+    try:
+        import mlx_ltx_panel as _p
+        return float(_p.SYSTEM_RAM_GB or 0)
+    except Exception:  # noqa: BLE001
+        return 0.0
 
 
 def validate(config, width, height, refs, total_gb=None):
@@ -157,16 +219,19 @@ def validate(config, width, height, refs, total_gb=None):
         if platform.system() != "Darwin" or platform.machine() != "arm64":
             raise RuntimeError("FLUX 3 requires an Apple Silicon Mac.")
         total_gb = int(subprocess.check_output(["/usr/sbin/sysctl", "-n", "hw.memsize"])) / 1024**3
-    floor = 24 if config.mflux_quantize == 4 else 32
+    floor = quant_floor(config.mflux_quantize)
     if total_gb < floor:
-        raise ValueError(f"FLUX 3 Q{config.mflux_quantize} needs a {floor} GB Mac. "
-                         "Q4 is available on 24 GB Macs; 32 GB or more is recommended.")
+        raise ValueError(f"FLUX 3 Q{config.mflux_quantize} needs a {floor:g} GB Mac. "
+                         f"Q4 is available on {ram_limit('flux3.q4'):g} GB Macs"
+                         + (f"; Q8 from {ram_limit('flux3.q8'):g} GB." if config.mflux_quantize != 8 and ram_limit('flux3.q8') < floor else "."))
     if width % 16 or height % 16 or width * height > 1024**2:
         raise ValueError("FLUX 3 supports up to 1024 x 1024 pixels, in multiples of 16.")
     if len(refs) > 10:
         raise ValueError("FLUX 3 supports up to ten reference images.")
-    if total_gb < 32 and (width * height > 768**2 or len(refs) > 1):
-        raise ValueError("On a 24 GB Mac, use Q4, a small image size and at most one reference.")
+    if total_gb < ram_limit("flux3.large") and width * height > 768**2:
+        raise ValueError(f"Below {ram_limit('flux3.large'):g} GB, FLUX 3 images are at most 768 x 768.")
+    if total_gb < ram_limit("flux3.multi_ref") and len(refs) > 1:
+        raise ValueError(f"Below {ram_limit('flux3.multi_ref'):g} GB, FLUX 3 takes at most one reference picture.")
 
 
 def status(engine, total_gb):
@@ -174,12 +239,12 @@ def status(engine, total_gb):
     pack = PACKS[f"{recipe['variant']}-q{recipe['quantize']}"]
     complete = cached_bytes(pack)
     done = downloaded_bytes(pack)
-    floor = 24 if recipe["quantize"] == 4 else 32
+    floor = quant_floor(recipe["quantize"])
     return dict(engine=engine, repo_id=pack["repo"], cached=complete == pack["bytes"],
                 partial=done > 0 and complete < pack["bytes"], partial_gb=done / 1e9,
                 family_installed=True, worker_installed=worker_ready(),
                 lazy_install=True, download_gb=pack["bytes"] / 1e9,
-                ram_need_gb={4: 18.5, 6: 20.6, 8: 22.8}[recipe["quantize"]],
+                ram_need_gb=need_for(recipe["quantize"], total_gb),
                 mac_gb_needed=floor, fits_mac=total_gb >= floor,
                 sec_per_image=0, cold_start_sec=0, samples_source="unmeasured",
                 gated=False, license_url=LICENCE_URL)
@@ -324,6 +389,8 @@ def _mirror_seed(pack, env, on_log):
 
 
 def generate(prompt, n, width, height, output_dir, base_seed, config, refs, on_log, install_env=None):
+    import hostinfo
+    width, height = fit_size(width, height, hostinfo.total_ram_bytes() / 1024 ** 3 or None)
     validate(config, width, height, refs)
     env = clean_env(install_env)
     pack = pack_for(config)

@@ -40,6 +40,7 @@ imports mlx.
 """
 from __future__ import annotations
 
+from ram_limits import ram_limit
 import json
 import os
 import shutil
@@ -94,7 +95,7 @@ def bits_for_this_mac(ram_gb: Optional[float] = None) -> int:
     if forced in ("4", "8"):
         return int(forced)
     ram = _ram_gb() if ram_gb is None else ram_gb
-    return 8 if ram >= 32 else 4
+    return 8 if ram >= ram_limit("h3.rewrite_q8") else 4
 
 
 def model_dir(bits: Optional[int] = None) -> Path:

@@ -17,6 +17,7 @@ Measured (R&D, 17 Nov 2026, M4 Max 64 GB): see research/lab/h3-refs.md in the pr
 """
 from __future__ import annotations
 
+from ram_limits import ram_limit
 import hashlib
 import json
 import math
@@ -63,7 +64,7 @@ DISK_NEED_GB = 66.0
 ADAPTER_ONLY_NEED_GB = 2.8
 # The smaller simulated Mac paged out reserved memory on the repeat run.
 # Keep one minimum for every picture count and for saved voices.
-MIN_RAM_GB = 32
+MIN_RAM_GB = ram_limit("h3.references")
 # What the add-on is expected to name, for the explanation shown BEFORE the download starts.
 DOWNLOAD_GB_DEFAULT = 42.8
 KEEP_GB_DEFAULT = 22.5

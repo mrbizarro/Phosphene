@@ -7,6 +7,7 @@ import struct
 import threading
 import time
 import model_choices
+from ram_limits import ram_limit
 
 
 # These rows delegate to the feature's existing installer and licence checks.
@@ -661,7 +662,7 @@ def inventory(p, plan):
                     card['h3_pack'] = _hp['pack']
                     # Only offer upgrading from Compact/Smallest to Full quality on Macs that meet
                     # the lowest full-model feature floor (24 GB for H3 Remake; 32 GB for P-H3-Image/Restyle).
-                    if float(getattr(p, 'SYSTEM_RAM_GB', 0) or 0) >= 24.0:
+                    if float(getattr(p, 'SYSTEM_RAM_GB', 0) or 0) >= ram_limit("h3.remake_high"):
                         card['h3_full_upgrade'] = p.h3_full_upgrade_plan()
             except Exception:                                      # noqa: BLE001
                 pass

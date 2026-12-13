@@ -1,6 +1,7 @@
 """Studio side of ACE Music. Inference only runs in the child process."""
 from __future__ import annotations
 
+from ram_limits import ram_limit
 import json
 from pathlib import Path
 import re
@@ -137,8 +138,8 @@ def params(value):
 # 6.58-6.89 GiB for Standard and 6.68-6.75 GiB for Best, at every size tried.
 # Rule: peak + 4 GiB must fit the size's GPU budget (10 GiB at 16 GB, 12 GiB
 # at 18 GB). Best needs 10.75 GiB, so 16 GB is refused and 18 GB is the floor.
-MIN_RAM_GB = 18
-PEAK_GIB = 6.9
+MIN_RAM_GB = ram_limit("ace.start")
+PEAK_GIB = ram_limit("ace.peak")
 
 
 def ram_refusal():
@@ -158,7 +159,7 @@ def admission():
         return dict(verdict="cannot", need_gib=PEAK_GIB, free_gib=None, reason=ram_refusal())
     # At or above the floor: wait while the Mac is busy instead of crashing.
     free = hostinfo.available_bytes() / 2**30
-    need = PEAK_GIB + 1.5
+    need = PEAK_GIB + ram_limit("ace.reserve")
     busy = free < need or hostinfo.pressure_level() != 1
     return dict(verdict="busy" if busy else "ok", need_gib=need, free_gib=free)
 

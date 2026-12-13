@@ -123,6 +123,19 @@ def prepare_adapter(path: Path, log=print) -> tuple[Path, bool]:
     return out, True
 
 
+def pin_mlx_cache(mx):
+    """Small Macs: MLX buffer cache 0, held there (image_cache_policy.py in the Studio root)."""
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "image_cache_policy", Path(__file__).resolve().parents[1] / "image_cache_policy.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.install(mx)
+    except Exception:  # noqa: BLE001 - the policy never blocks a render
+        pass
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Restyle one picture on the H3 engine (content kept, style from the prompt).")
     ap.add_argument("prompt", help="the result, in words; name the style plainly ('a clay figurine ...')")
@@ -149,6 +162,7 @@ def main() -> int:
     sys.path.insert(0, str(engine_root))
 
     import mlx.core as mx
+    pin_mlx_cache(mx)   # before any weights load
     import numpy as np
     from PIL import Image
     from minimax_h3_mlx.adaln import ModulationCache, drop_adaln_weights

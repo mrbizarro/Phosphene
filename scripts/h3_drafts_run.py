@@ -19,11 +19,13 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import runpy
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.join(HERE, "h3_drafts_lib")
+ram_limit = runpy.run_path(os.path.join(HERE, "..", "ram_limits.py"))["ram_limit"]
 
 # Runner flags the drafts cannot run with, and the plain reason (shown in the Studio log).
 REFUSED = (
@@ -98,12 +100,12 @@ def stream_argv(argv, adapter, full_weight_blocks):
 
 # Five-second Q8 I2V process peaks, rounded up, from the 12 Dec 2026 RAM rig
 # (simulated 16 and 24 GB Macs, streamed: Fast 7.96 GiB, Ultra-fast 7.58 GiB).
-FAST_PROCESS_GIB = 8.0
-ULTRA_PROCESS_GIB = 7.6
-DRAFT_MARGIN_GIB = 1.0
-DRAFT_BLOCKS_GIB = 2.2
+FAST_PROCESS_GIB = ram_limit("h3.draft_fast_peak")
+ULTRA_PROCESS_GIB = ram_limit("h3.draft_ultra_peak")
+DRAFT_MARGIN_GIB = ram_limit("h3.draft_margin")
+DRAFT_BLOCKS_GIB = ram_limit("h3.draft_blocks")
 # Fast decode phase in the accompanying ramc-fast-24gb/metrics.json.
-DRAFT_DECODE_GIB = 4.98
+DRAFT_DECODE_GIB = ram_limit("h3.draft_decode")
 RIG_FRAMES = 124
 
 

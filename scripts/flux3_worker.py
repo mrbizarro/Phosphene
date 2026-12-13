@@ -137,6 +137,8 @@ def main():
     pack = PACKS[f"{request['variant']}-q{request['quantize']}"]
     model = fetch(pack)
     import mlx.core as mx
+    import image_cache_policy
+    image_cache_policy.install(mx)   # small Macs: MLX cache 0, held there, before mflux loads the model
     if request["refs"]:
         from mflux.models.flux3.cli.flux3_edit_generate import main as render
     else:

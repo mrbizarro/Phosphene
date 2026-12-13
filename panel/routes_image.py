@@ -496,7 +496,19 @@ def get_image_engine_status(h, parsed) -> None:
         out.extend(P.h3restyle_engine_rows())
         out.extend(P.ming_engine_rows())
         out.extend(P.ideogram46_engine_rows())
+        from ram_limits import measured, ram_limit
+        gates = {"h3image_ultra_inline": "h3image.ultra", "ideogram46_inline": "ideogram.standard",
+                 "ideogram46_high_inline": "ideogram.high", "ideogram46_ultra_inline": "ideogram.ultra"}
+        for item in out:
+            gate = gates.get(item["engine"])
+            if item["engine"] in flux3_engine.PRESETS:
+                gate = {4: "flux3.q4", 8: "flux3.q8"}.get(flux3_engine.PRESETS[item["engine"]]["quantize"], "flux3.q6")
+            if measured(gate, item.get("mac_gb_needed")):
+                item["ram_measured"] = True
         h._json({"engines": out,
+                 "magic_refs_gb": ram_limit("ideogram.magic_refs"),
+                 "flux_large_gb": ram_limit("flux3.large"),
+                 "flux_multi_ref_gb": ram_limit("flux3.multi_ref"),
                  "host_ram_gb": int(round(float(P.SYSTEM_RAM_GB or 0)))})
     except Exception as exc:                                # noqa: BLE001
         h._json({"error": f"engine_status failed: {exc}"}, 500)
