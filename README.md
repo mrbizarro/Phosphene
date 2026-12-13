@@ -20,7 +20,7 @@
   <a href="README.zh-CN.md">简体中文（光幻 Phosphene）</a> ·
   <a href="https://phosphene.video/zh-hant/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=i18n&amp;utm_content=lang-bar">繁體中文</a> ·
   <a href="https://phosphene.video/ja/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=i18n&amp;utm_content=lang-bar">日本語（フォスフェン）</a> ·
-  <a href="https://phosphene.video/ko/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=i18n&amp;utm_content=lang-bar">한국어（포스핀）</a>
+  <a href="README.ko.md">한국어（포스핀 Phosphene）</a>
 </p>
 
 ## At a glance
