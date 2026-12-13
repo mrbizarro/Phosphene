@@ -15,10 +15,18 @@
   <a href="https://phosphene.video/docs/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=docs&amp;utm_content=hero">Docs</a>
 </p>
 
+<p align="center">
+  <b>English</b> ·
+  <a href="README.zh-CN.md">简体中文（光幻 Phosphene）</a> ·
+  <a href="https://phosphene.video/zh-hant/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=i18n&amp;utm_content=lang-bar">繁體中文</a> ·
+  <a href="https://phosphene.video/ja/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=i18n&amp;utm_content=lang-bar">日本語（フォスフェン）</a> ·
+  <a href="https://phosphene.video/ko/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=i18n&amp;utm_content=lang-bar">한국어（포스핀）</a>
+</p>
+
 ## At a glance
 
 - **What it makes:** text-to-video and image-to-video with sound, video Remake (swap who is in a clip while keeping movement and audio), lip-sync, long single shots, multi-shot films, an editing timeline with local auto-captions, AI images and image editing (including transparent RGBA PNGs), songs with vocals, text to speech, trained characters.
-- **Models:** LTX-2.5 (Lightricks), MiniMax H3 / Hailuo H3, MiniMax-H3-Image, P-H3-Image, Ming-Image 0.2 Design (MIT, transparent RGBA PNGs), FLUX.2 [klein], FLUX 3 Klein, Qwen-Image-Edit, Ideogram 4, YuE2, Qwen3-TTS, Gemma.
+- **Models:** LTX-2.5 (Lightricks), MiniMax H3 / Hailuo H3, MiniMax-H3-Image, P-H3-Image, Ming-Image 0.2 Design (MIT, transparent RGBA PNGs), FLUX.2 [klein], FLUX 3 Klein, Qwen-Image-Edit, Ideogram 4.6 Dev, [ACE Music](https://acemusic.ai) V1 Flash, YuE2, Qwen3-TTS, Gemma.
 - **Runs on:** Apple Silicon Macs, M1 to M5, from 16 GB of unified memory. Not Intel Macs, not Windows.
 - **Installs as:** a native Mac app, or one click through Pinokio.
 - **Costs:** free, with no credits, watermark or per-render charge. Optional Pro funds the project.
@@ -85,7 +93,7 @@ The Images tab makes stills and edits them in plain words, then sends any pictur
 
 ### Songs, speech and lip-sync
 
-- **Music Studio** writes a full song with vocals and instruments from your lyrics and a style with YuE2, or an instrumental. Make another take, cover a song, or get the score. About 11 GB, from 16 GB of memory.
+- **Music Studio** writes a full song with vocals and instruments from your lyrics and a style with [ACE Music](https://acemusic.ai) V1 Flash (~37 s for a 90 s song at 5.6 GB peak memory on an M4 Max in 4-bit MLX, from 18 GB of memory; weights downloaded directly from the publisher after accepting the TimeDomain licence) or YuE2 (about 11 GB, from 16 GB of memory, plus song covers, style LoRAs, and sheet music).
 - **Speech** turns a script into a spoken voice with Qwen3-TTS: nine preset voices with a delivery you describe, or a voice you have permission to use. About 6 GB, from 16 GB of memory.
 - **Lip-sync** makes a face in a picture talk or sing to your track, on LTX-2.5 or MiniMax H3.
 
@@ -172,7 +180,7 @@ Agents can make video, images, speech and music, wait for jobs and fetch the fil
 
 ## How fast is it?
 
-Measured real-user medians (`p50`) across **4,080 Apple Silicon Macs and 138,159 like-for-like renders** (opt-out anonymous benchmarks, CC-BY-4.0, first renders on an engine excluded; open dataset on [Hugging Face](https://huggingface.co/datasets/Mrbizarro/apple-silicon-mlx-video-benchmarks)):
+Measured real-user medians (`p50`) across **4,606 Apple Silicon Macs and 160,780 like-for-like renders** (opt-out anonymous benchmarks, CC-BY-4.0, first renders on an engine excluded; open dataset on [Hugging Face](https://huggingface.co/datasets/Mrbizarro/apple-silicon-mlx-video-benchmarks)):
 
 | Apple Silicon Chip | Speed Index (vs M4 Max) | LTX-2.5 5s 576p Standard | Hailuo H3 5s Standard Fast |
 | --- | ---: | ---: | ---: |
