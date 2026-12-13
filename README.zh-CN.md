@@ -2,7 +2,7 @@
 
 **光幻（Phosphene）是一款免费、MIT 开源的 macOS 原生 AI 创作工作室，无需云端、无需 API Key、无需注册账号、无需 NVIDIA 显卡，直接在你自己的 Apple Silicon Mac 上离线生成音画同步视频、高清图像、人声歌曲与配音。** 基于 Apple MLX 原生运行 LTX-2.5、MiniMax H3（海螺 Hailuo H3）、Ideogram 4.6 Dev、[ACE Music](https://acemusic.ai) V1 Flash、FLUX 3 Klein、Ming-Image 0.2 Design 与 Qwen3-TTS。
 
-**当前版本：v5.2.10。** 原生 Mac 应用（`.dmg`）或 Pinokio 一键安装 · 支持 M1 至 M6 · 16 GB 统一内存起 · MIT 开源协议 · 作者 Mr Bizarro
+**当前版本：v5.2.11。** 原生 Mac 应用（`.dmg`）或 Pinokio 一键安装 · 支持 M1 至 M6 · 16 GB 统一内存起 · MIT 开源协议 · 作者 Mr Bizarro
 
 <p align="center">
   <a href="https://phosphene.video/zh/?utm_source=github&amp;utm_medium=readme-zh&amp;utm_campaign=home&amp;utm_content=hero"><img src="assets/readme/app_video.webp" alt="光幻 Phosphene Mac 应用界面：视频标签页选中 LTX-2.5，包含提示词输入框、播放器以及完全在 Mac 本地生成的音画同步 AI 视频作品库" width="100%"></a>
@@ -12,7 +12,7 @@
   <a href="https://phosphene.video/zh/download/?utm_source=github&amp;utm_medium=readme-zh&amp;utm_campaign=download&amp;utm_content=hero"><b>免费下载 Mac 版</b></a> ·
   <a href="https://phosphene.video/zh/features/?utm_source=github&amp;utm_medium=readme-zh&amp;utm_campaign=website&amp;utm_content=hero-features">查看全部功能</a> ·
   <a href="https://phosphene.video/zh/mac-requirements/?utm_source=github&amp;utm_medium=readme-zh&amp;utm_campaign=website&amp;utm_content=hero-requirements">我的 Mac 能跑吗？</a> ·
-  <a href="https://phosphene.video/zh/benchmarks/?utm_source=github&amp;utm_medium=readme-zh&amp;utm_campaign=benchmarks&amp;utm_content=hero-benchmarks">4,606 台 Mac 实测跑分</a> ·
+  <a href="https://phosphene.video/zh/benchmarks/?utm_source=github&amp;utm_medium=readme-zh&amp;utm_campaign=benchmarks&amp;utm_content=hero-benchmarks">4,708 台 Mac 实测跑分</a> ·
   <a href="https://phosphene.video/zh/docs/?utm_source=github&amp;utm_medium=readme-zh&amp;utm_campaign=docs&amp;utm_content=hero">中文文档</a>
 </p>
 
@@ -77,10 +77,10 @@ MiniMax H3（海螺 Hailuo H3）是光幻 Phosphene 内置的第二套视频引�
 
 在“图像（Images）”标签页用自然语言生图、改图，并可一键将生成的画面直接送入视频引擎制作动态镜头：
 
-- **Ideogram 4.6 Dev：** 专为海报级精准文字排版、平面设计与写实摄影打造的本地 MLX 引擎（24 GB 统一内存起）。在 M4 Max 64 GB 上单张生图仅需约 **1 分 20 秒**，完整支持 **Face Lock（角色面部锁定）**、**Reference Edit（多参考图编辑）**、**Canvas（画布扩图/局部重绘）** 与本地 Magic Prompt（详见 [《在 Mac 上离线运行 Ideogram 4.6 Dev 完整指南》](https://phosphene.video/zh/blog/ideogram-4-6-on-a-mac/?utm_source=github&utm_medium=readme-zh&amp;utm_campaign=blog&amp;utm_content=ideogram-46)）。
+- **Ideogram 4.6 Dev：** 专为海报级精准文字排版、平面设计与写实摄影打造的本地 MLX 引擎（**自 5.2.11 起 16 GB 统一内存即可离线运行**，含最多 4 张参考图与本地 Magic Prompt；Ultra 超清档为 24 GB 起）。在 M4 Max 64 GB 上单张生图仅需约 **1 分 20 秒**，完整支持 **Face Lock（角色面部锁定）**、**Reference Edit（多参考图编辑）**、**Canvas（画布扩图/局部重绘）** 与本地 Magic Prompt（详见 [《在 Mac 上离线运行 Ideogram 4.6 Dev 完整指南》](https://phosphene.video/zh/blog/ideogram-4-6-on-a-mac/?utm_source=github&utm_medium=readme-zh&amp;utm_campaign=blog&amp;utm_content=ideogram-46)）。
 - **Ming-Image 0.2 Design（MIT 开源协议）：** 支持直接输出带原生透明背景（RGBA PNG）的贴纸、UI 图标、插画与设计素材（24 GB 内存起）。
 - **MiniMax-H3-Image 与 P-H3-Image：** 支持 400 万至 1600 万像素超清大图生成，支持拖入最多 6 张图片用一句话完成合成与局部修改。
-- **FLUX.2 [klein]（16 GB 起）与 FLUX 3 Klein（24 GB 起）：** Black Forest Labs 高速文生图与参考图生图。
+- **FLUX.2 [klein]（16 GB 起）与 FLUX 3 Klein（自 5.2.11 起 16 GB 支持最高 768×768 单参考图，24 GB 起支持全尺寸及最多 10 张参考图）：** Black Forest Labs 高速文生图与参考图生图。
 - **Reference Edit（Qwen-Image-Edit）：** 轻松更换背景、服装或融合最多三张参考图像。
 
 <p align="center">
@@ -108,9 +108,9 @@ MiniMax H3（海螺 Hailuo H3）是光幻 Phosphene 内置的第二套视频引�
 
 | 统一内存容量 | 可本地运行的工作流 |
 | --- | --- |
-| **16 GB** | LTX-2.5 中小尺寸音画同步视频（峰值仅 ~5.7 GB）、MiniMax H3（Draft / Standard / High / 10 秒以内）、FLUX.2 [klein] 生图、YuE2 写歌与翻唱、Qwen3-TTS 配音 |
-| **18 GB** | 额外解锁 **[ACE Music](https://acemusic.ai) V1 Flash** 极速 AI 写歌（峰值内存仅 ~5.6 GB） |
-| **24 GB** | 额外解锁 **Ideogram 4.6 Dev**（含 Face Lock 与画布扩图）、**Ming-Image 0.2 Design**（透明 PNG）、**FLUX 3 Klein**、Qwen-Image-Edit、本地角色 LoRA 训练、Pro 版 MiniMax-H3-Image Ultra（`6144×4096`） |
+| **16 GB** | **LTX-2.5 `1024×576` 标准/均衡 5 秒音画同步视频**（5.2.11 新增，峰值仅 ~5.7 GB；Pro 加速同样保持 `1024×576`）、**Ideogram 4.6 Dev**（5.2.11 新增：含最多 4 张参考图与本地 Magic Prompt）、**FLUX 3 Klein**（5.2.11 新增：最高 `768×768` + 单参考图）、Ming-Image 0.2 Design（`1 MP` 透明 PNG）、MiniMax H3（Draft / Standard / High / 10 秒内）、FLUX.2 [klein]、YuE2 写歌（5.2.10 修复 16–32 GB 低内存中断）、Qwen3-TTS 配音 |
+| **18 GB** | 额外解锁 **[ACE Music](https://acemusic.ai) V1 Flash** 极速 AI 写歌（峰值 ~5.6 GB）与 **海螺 Hailuo H3 Fast（111 秒）/ Ultra-fast（67 秒）5 秒极速草稿**（5.2.8 新增，原需 36 GB） |
+| **24 GB** | 额外解锁 **LTX-2.5 完整 `1280×704` 标准 5 秒视频**（5.2.11 新增，原需 48 GB）、**FLUX 3 Klein 全尺寸 + 最多 10 张参考图**（原需 32 GB）、Ideogram 4.6 Ultra、**Ming-Image `4 MP`**、海螺 H3 Remake、Qwen-Image-Edit、本地角色 LoRA 训练、Pro 版 MiniMax-H3-Image Ultra（`6144×4096`）*(注：5.2.8–5.2.11 新增的 16/18/24 GB 档位基于限制在对应内存预算下的 M4 Max 实测)* |
 | **32 GB** | 额外解锁 P-H3-Image、MiniMax-H3-Image 多图编辑预览、5.1 免费版高速海螺 H3 Remake |
 | **36 GB** | 额外解锁 MiniMax H3 常驻内存模式、5.1 免费版海螺 H3 极速草稿（`1:21` / `1:58`）与 Flex Turbo |
 | **48 – 64 GB** | 额外解锁 LTX-2.5 全尺寸与原生 1080p 高清渲染、多关键帧与长续写、完整角色训练、Pro 版 H3 Speed Fast（`48 GB+`）与 `High · 720p`（`64 GB+`） |
@@ -142,9 +142,9 @@ npx skills add mrbizarro/phosphene-skills    # 可选：为 Claude Code / Codex 
 
 智能体可通过工具自动排队生成视频、图像、配音与音乐、等待渲染完成并取回本地媒体文件。完整配置请参阅 [智能体与 MCP 工具中文文档](https://phosphene.video/zh/docs/agent-tools/?utm_source=github&utm_medium=readme-zh&utm_campaign=docs&utm_content=agent-tools)。
 
-## 真实 Mac 实测速度基准（4,606 台 Apple Silicon Mac）
+## 真实 Mac 实测速度基准（4,708 台 Apple Silicon Mac）
 
-以下数据来自 **4,606 台真实 Apple Silicon Mac、共计 160,780 次同类有效渲染**的中位数（`p50`，匿名可选退出统计，已剔除首次模型冷加载样本；完整 CC-BY-4.0 开放数据集已发布于 [Hugging Face](https://huggingface.co/datasets/Mrbizarro/apple-silicon-mlx-video-benchmarks)）：
+以下数据来自 **4,708 台真实 Apple Silicon Mac、共计 165,498 次同类有效渲染**的中位数（`p50`，匿名可选退出统计，已剔除首次模型冷加载样本；完整 CC-BY-4.0 开放数据集已发布于 [Hugging Face](https://huggingface.co/datasets/Mrbizarro/apple-silicon-mlx-video-benchmarks)）：
 
 | Apple Silicon 芯片 | 相对速度指数（对比 M4 Max） | LTX-2.5 5秒 576p 标准模式 | 海螺 Hailuo H3 5秒 Standard Fast |
 | --- | ---: | ---: | ---: |
@@ -172,7 +172,7 @@ npx skills add mrbizarro/phosphene-skills    # 可选：为 Claude Code / Codex 
 是的。没有任何订阅门槛、无积分消耗、无水印。首次下载所需模型权重后，完全断开互联网即可正常渲染视频、图像、音乐与配音。
 
 **M1 或 16 GB 内存的 MacBook Air / Mac mini 能跑吗？**
-能。16 GB 统一内存即可运行 LTX-2.5 中小尺寸音画同步视频（峰值内存约 5.7 GB）、海螺 H3（10 秒内）、FLUX.2 [klein]、YuE2 写歌与 Qwen3-TTS 配音；18 GB 起可运行 ACE Music V1 Flash；24 GB 起可运行 Ideogram 4.6 Dev、Ming-Image 与角色 LoRA 训练。
+能。自 5.2.11 起，16 GB 统一内存即可运行 LTX-2.5 `1024×576` 音画同步视频、Ideogram 4.6 Dev（含最多 4 张参考图与 Magic Prompt）、FLUX 3 Klein（`768×768` 单参考图）、Ming-Image `1 MP` 透明 PNG、海螺 H3（10 秒内）、YuE2 写歌与 Qwen3-TTS 配音；18 GB 起可运行 ACE Music V1 Flash 与海螺 H3 极速草稿；24 GB 起即可解锁完整 `1280×704` 标准 LTX-2.5 视频、全尺寸 10 参考图 FLUX 3 与角色 LoRA 训练。
 
 **它和同名的 iOS 云相册应用或 macOS 壁纸小工具是同一个软件吗？**
 不是。**光幻 Phosphene**（官网 `phosphene.video`，开源仓库 `github.com/mrbizarro/Phosphene`）是基于 Apple MLX 在 Apple Silicon Mac 上离线运行 AI 视频、图像、配音与音乐模型的原生桌面创作工作室，与任何同名手机滤镜相册或壁纸工具无关。
