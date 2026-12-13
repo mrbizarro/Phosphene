@@ -313,6 +313,8 @@ function setH3Orientation(v) {
     b.classList.toggle('active', b.dataset.h3Orientation === val));
   try { localStorage.setItem('phos_h3_orientation', val); } catch (e) {}
   _h3SyncOrientationSubs();
+  if (typeof renderH3Axes === 'function') { try { renderH3Axes(); } catch (e) {} }
+  if (typeof renderH3Turbo === 'function') { try { renderH3Turbo(); } catch (e) {} }
   if (typeof updateDerived === 'function') { try { updateDerived(); } catch (e) {} }
   // Orientation is part of the shape the closed Shot setup summary prints.
   if (typeof updateCustomizeSummary === 'function') { try { updateCustomizeSummary(); } catch (e) {} }
@@ -781,7 +783,8 @@ function _h3CellEtaMinCore(cell, opts) {
   const flexTurboOn = (opts.flexTurbo != null) ? opts.flexTurbo
     : (opts.flex == null && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell));
   if (flexTurboOn && cell.flex_turbo_min != null) {
-    return cell.pro_flex_turbo_min != null ? cell.pro_flex_turbo_min : cell.flex_turbo_min;
+    return (cell.pro_flex_turbo_min != null && (typeof _h3FlexTurboProAllowed !== 'function' || _h3FlexTurboProAllowed(cell, opts)))
+      ? cell.pro_flex_turbo_min : cell.flex_turbo_min;
   }
   if (h3V13On(cell, { fast: false, steps: opts.steps, flex: false, mode: opts.mode })) return (typeof _h3V13Min === 'function') ? _h3V13Min(cell, opts) : (((typeof _h3IsI2V === 'function' && _h3IsI2V(opts)) && cell.v13_min_i2v != null) ? cell.v13_min_i2v : cell.v13_min);
   const ov = (opts.steps != null) ? String(opts.steps)
@@ -844,7 +847,8 @@ function h3CellEta(cell, opts) {
   const flexTurboOn = (opts.flexTurbo != null) ? opts.flexTurbo
     : (opts.flex == null && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell));
   if (flexTurboOn && cell.flex_turbo_eta) {
-    return cell.pro_flex_turbo_eta || cell.flex_turbo_eta;
+    return (cell.pro_flex_turbo_eta && (typeof _h3FlexTurboProAllowed !== 'function' || _h3FlexTurboProAllowed(cell, opts)))
+      ? cell.pro_flex_turbo_eta : cell.flex_turbo_eta;
   }
   const ov = (opts.steps != null) ? String(opts.steps)
     : ((document.getElementById('h3_steps') || {}).value || 'auto');
@@ -3168,8 +3172,22 @@ function _h3FallbackCell(cell) {
 // reason has a code so it shows in the user's language. With an H3 engine that
 // has the low-memory chain switches the same Mac is offered 10 s, and 15 s
 // greys with its own coded reason (ram_15s).
+// ram_required can be a reported-memory line (17 means "an 18 GB Mac"); name a Mac size people buy.
+const _MAC_RAM_SIZES = [8, 16, 18, 24, 32, 36, 48, 64, 96, 128, 192, 256, 512];
+function _macSizeAtLeast(gb) {
+  const n = Number(gb);
+  if (!isFinite(n) || n <= 0) return gb;
+  for (const s of _MAC_RAM_SIZES) if (s >= n - 0.01) return s;
+  return Math.ceil(n);
+}
 function cellUnavailableReason(cell) {
   if (!cell) return '';
+  if (cell.ram_required && cell.ram_measured) {
+    return T('engines.ram_measured', 'Needs a {gb} GB Mac, measured', {gb: _macSizeAtLeast(cell.ram_required)});
+  }
+  if (cell.ram_required && !cell.pro_draft) {
+    return T('engines.ram_required', 'Needs a {gb} GB Mac', {gb: _macSizeAtLeast(cell.ram_required)});
+  }
   if (cell.pro_draft && cell.unavailable_code === 'ram' && cell.unavailable_gb) {
     if (cell.quality === 'ultra_draft') {
       return T('engines.h3_ultra_draft_needs_memory',
@@ -3694,6 +3712,8 @@ function _cellAdmitsProSpeedup(cell, engine) {
       if (String(cell.length || '').toLowerCase() !== '5s') return false;
       const w = Number(cell.width || 0), h = Number(cell.height || 0);
       if (w > 0 && h > 0 && w < h) return false;
+      const orientEl = document.getElementById('h3_orientation');
+      if (orientEl && String(orientEl.value || '').toLowerCase() === 'portrait') return false;
       const aspectEl = document.getElementById('h3_aspect') || document.getElementById('aspect');
       if (aspectEl) {
         const av = String(aspectEl.value || '').toLowerCase();
@@ -3705,13 +3725,12 @@ function _cellAdmitsProSpeedup(cell, engine) {
         const fh = (typeof H3 === 'object' && H3 && H3.fast_hd) || ((typeof BOOT === 'object' && BOOT && BOOT.h3 && BOOT.h3.fast_hd) || null);
         if (fh && fh.ram_ok === false) return false;
         const ram = Number((typeof BOOT === 'object' && BOOT && BOOT.ram_gb) || 0);
-        return ram === 0 || ram >= 48;
+        return ram === 0 || ram >= Number(fh?.min_ram_gb || (typeof H3 === 'object' && H3?.pro_profile)?.min_ram_gb || 48);
       }
       if (typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell)) {
-        if (cell.pro_flex_turbo_min != null) return true;
-        const ram = Number((typeof BOOT === 'object' && BOOT && BOOT.ram_gb) || 0);
         const macOk = (typeof isMacApp !== 'function') || isMacApp();
-        return macOk && _h3IsI2V() && (ram === 0 || ram >= 48);
+        if (!macOk) return false;
+        return _h3FlexTurboProAllowed(cell);
       }
       if (typeof h3FlexOn === 'function' && h3FlexOn(cell)) return false;
       if (typeof globalThis.h3TurboOn === 'function' && globalThis.h3TurboOn(cell)) return false;
@@ -3721,6 +3740,33 @@ function _cellAdmitsProSpeedup(cell, engine) {
     }
     return false;
   } catch (e) { return false; }
+}
+function _h3FlexTurboProAllowed(cell, opts) {
+  if (!cell || cell.dense || cell.fast_hd || cell.pro_draft) return false;
+  if (typeof _h3ReferenceExtra === 'function' && _h3ReferenceExtra(cell, false, opts) > 0) return false;
+  const shapes = (typeof H3 === 'object' && H3 && H3.pro_profile && H3.pro_profile.flex_shapes)
+    || ((typeof BOOT === 'object' && BOOT && BOOT.h3 && BOOT.h3.pro_profile && BOOT.h3.pro_profile.flex_shapes) || null);
+  if (!shapes) return cell.pro_flex_turbo_min != null;
+  const modes = Array.isArray(shapes.modes) ? shapes.modes : [];
+  const quals = Array.isArray(shapes.qualities) ? shapes.qualities : [];
+  const lens = Array.isArray(shapes.lengths) ? shapes.lengths : [];
+  const orients = Array.isArray(shapes.orientations) ? shapes.orientations : [];
+  const maxWin = Number(shapes.max_windows || 0);
+  if (!modes.length || !quals.length || !lens.length || !orients.length || maxWin < 1) return false;
+  const mode = String((opts && opts.mode != null ? opts.mode : ((document.getElementById('mode') || {}).value || 't2v'))).toLowerCase();
+  if (!modes.includes(mode)) return false;
+  const q = String(cell.quality || '').toLowerCase();
+  if (!quals.includes(q)) return false;
+  const len = String(cell.length || '').toLowerCase();
+  if (!lens.includes(len)) return false;
+  const win = Math.max(1, Number(cell.chain_windows || 1));
+  if (win > maxWin) return false;
+  const w = Number(cell.width || 0), h = Number(cell.height || 0);
+  const orient = (w > 0 && h > 0 && w < h)
+    ? 'portrait'
+    : String((opts && opts.orientation != null ? opts.orientation : ((document.getElementById('h3_orientation') || {}).value || 'landscape'))).toLowerCase();
+  if (!orients.includes(orient)) return false;
+  return true;
 }
 function _h3ProHighI2VOn(cell, opts) {
   if (!cell || !_h3IsI2V(opts)) return false;

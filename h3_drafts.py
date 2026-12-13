@@ -17,6 +17,7 @@ project notes; the times the Studio prints are in H3_DRAFT_MEASURED below in mlx
 """
 from __future__ import annotations
 
+from ram_limits import ram_limit
 import copy
 import hashlib
 import io
@@ -39,12 +40,12 @@ TABLE_SHAPE = (1025, 8)
 # RAM rig, 12 Dec 2026: five-second Q8 I2V on an M4 Max 64 GB squeezed to an
 # 18 GB Mac (12 GiB budget, locked hold not paged out). Frames and sound matched
 # the unsqueezed render. Rig, not a real 18 GB Mac.
-FAST_MIN_RAM_GB = 18   # Fast: 110.8 s, 7.77 GiB process peak
-ULTRA_MIN_RAM_GB = 18  # Ultra-fast: 67.2 s, 7.57 GiB process peak
+FAST_MIN_RAM_GB = ram_limit("h3.fast_draft")   # Fast: 110.8 s, 7.77 GiB process peak
+ULTRA_MIN_RAM_GB = ram_limit("h3.ultra_draft")  # Ultra-fast: 67.2 s, 7.57 GiB process peak
 # The shared download is usable as soon as either quality is available.
 STREAM_MAC_CLASS_GB = min(FAST_MIN_RAM_GB, ULTRA_MIN_RAM_GB)
 MIN_RAM_GB = STREAM_MAC_CLASS_GB - 1.0  # reported RAM tolerance, as for H3 Native
-RESIDENT_MIN_RAM_GB = 36.0  # five-second resident controls peaked at 27.73/27.58 GiB
+RESIDENT_MIN_RAM_GB = ram_limit("h3.draft_resident")  # five-second resident controls peaked at 27.73/27.58 GiB
 # lab-h3drafts/RESULT_RIG.md: 3s uses fewer frames. Longer windows, chains, Keyframes and
 # Lip-sync have no streamed measurement; admission prices their actual inputs.
 STREAM_LENGTHS = ("3s", "5s", "10s", "15s", "10s_dense")

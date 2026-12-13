@@ -33,6 +33,7 @@ from pathlib import Path
 import mlx.core as mx
 from PIL import Image
 
+import image_cache_policy
 from . import RUNNER_VERSION, pins
 from .magic_prompt import expand_prompt_local
 from .models import Ideogram46Engine, ULTRA_4K_CACHE_FLUSH_PIXELS, hash_reference_image
@@ -308,6 +309,7 @@ def _handle_request(engine: Ideogram46Engine, req: dict, default_low_mem: str) -
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    image_cache_policy.install(mx)   # small Macs: MLX cache 0, held there, before any model load
     _apply_memory_caps(args.memory_gb, args.wired_gb)
     layout = detect_checkpoint_layout(args.model)
     ram_gb = _system_ram_gb()

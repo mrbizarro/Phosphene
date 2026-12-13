@@ -3208,6 +3208,7 @@ function proFeatureListHtml() {
   const extra = ((proWindowDoc && proWindowDoc.perks) || []).filter(p => p && p.id && !known.has(p.id)).map(p => {
     const cond = [p.mac_app_only ? T('settings.pro_perk_mac_app_only', 'Mac app only.') : '',
                   p.min_ram_gb ? T('settings.pro_perk_min_ram', 'Macs with {gb} GB or more.', {gb: p.min_ram_gb}) : '',
+                  p.small_mac_below_gb ? T('settings.pro_perk_under_gb', 'On Macs under {gb} GB: 5 s picture to video in landscape.', {gb: p.small_mac_below_gb}) : '',
                   p.applies_when || ''].filter(Boolean).join(' ');
     return { id: p.id, name: p.name, line: (p.now || p.name) + (cond ? ' ' + cond : ''), where: p.where };
   });

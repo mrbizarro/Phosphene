@@ -7,6 +7,7 @@ network, or licence.
 """
 from __future__ import annotations
 
+from ram_limits import ram_limit
 import contextlib
 import os
 import shutil
@@ -67,7 +68,7 @@ LANE_SPECS: dict[str, dict] = {
         "id": "hp1",
         "name": "Faster Hailuo H3 High",
         "engine": "h3",
-        "min_ram_gb": 48.0,
+        "min_ram_gb": ram_limit("install.hp1"),
         "size_bytes": 2_480_973_992,
         "disk_bytes": 1_240_511_704,
         "pro_only": True,
@@ -76,7 +77,7 @@ LANE_SPECS: dict[str, dict] = {
         "id": "ltx_speedup",
         "name": "Faster LTX clips",
         "engine": "ltx",
-        "min_ram_gb": 16.0,
+        "min_ram_gb": ram_limit("install.ltx_speedup"),
         "size_bytes": 1_233_512_968,
         "disk_bytes": 1_233_512_968,
         "pro_only": True,
@@ -85,7 +86,7 @@ LANE_SPECS: dict[str, dict] = {
         "id": "hp3",
         "name": "Faster Flex Turbo High",
         "engine": "h3",
-        "min_ram_gb": 48.0,
+        "min_ram_gb": ram_limit("install.hp3"),
         "size_bytes": 364_308_928,
         "disk_bytes": 364_308_928,
         "pro_only": True,
@@ -103,7 +104,7 @@ LANE_SPECS: dict[str, dict] = {
         "id": "h3_flex_turbo",
         "name": "Hailuo H3 Flex Turbo",
         "engine": "h3",
-        "min_ram_gb": 16.0,
+        "min_ram_gb": ram_limit("install.flex_turbo"),
         "size_bytes": 310_189_392,
         "disk_bytes": 310_189_392,
         "pro_only": False,
@@ -112,7 +113,7 @@ LANE_SPECS: dict[str, dict] = {
         "id": "h3_tristep",
         "name": "Hailuo H3 Fast",
         "engine": "h3",
-        "min_ram_gb": 16.0,
+        "min_ram_gb": ram_limit("install.tristep"),
         "size_bytes": 181_697_688,
         "disk_bytes": 181_697_688,
         "pro_only": False,
@@ -121,7 +122,7 @@ LANE_SPECS: dict[str, dict] = {
         "id": "h3_v13",
         "name": "Hailuo H3 Best",
         "engine": "h3",
-        "min_ram_gb": 36.0,
+        "min_ram_gb": ram_limit("install.best"),
         "size_bytes": 1_956_165_376,
         "disk_bytes": 1_956_165_376,
         "pro_only": False,
@@ -130,7 +131,7 @@ LANE_SPECS: dict[str, dict] = {
         "id": "crisper_detail",
         "name": "Crisper detail",
         "engine": "ltx",
-        "min_ram_gb": 16.0,
+        "min_ram_gb": ram_limit("install.crisper"),
         "size_bytes": 1_233_512_728,
         "disk_bytes": 1_233_512_728,
         "pro_only": True,

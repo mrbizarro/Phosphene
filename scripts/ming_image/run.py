@@ -12,6 +12,7 @@ Exit codes: 0 ok · 2 bad input · 130 stopped · 1 other.
 """
 from __future__ import annotations
 
+from ram_limits import ram_limit
 import argparse
 import json
 import os
@@ -23,6 +24,7 @@ from pathlib import Path
 
 import mlx.core as mx
 
+import image_cache_policy
 from . import RUNNER_VERSION, pins
 from .models import MingImageEngine
 
@@ -64,7 +66,7 @@ def choose_low_memory_mode(requested: str, ram_gb: float, width: int, height: in
     # - <= 18.5 GB Mac (16 GB tier): stream both LLM and DiT ("full") -> 2.59 GiB MLX / 4.96 GiB footprint
     # - > 18.5 GB Mac (24/32/48/64 GB+): stream LLM ("llm") as the default — bit-for-bit identical to
     #   resident ("off"), 3.4 s faster (70.5 vs 73.9 s), and cuts peak 18.93 -> 12.22 GiB MLX / 14.30 GiB footprint.
-    if ram_gb <= 18.5:
+    if ram_gb <= ram_limit("ming.full"):
         return "full"
     return "llm"
 
@@ -116,6 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGINT, _handle_signal)
 
     args = parse_args(argv)
+    image_cache_policy.install(mx)   # small Macs: MLX cache 0, held there, before any model load
     prompt = args.prompt_file.read_text(encoding="utf-8").strip() if args.prompt_file else args.prompt.strip()
     if not prompt:
         _say("error", "prompt is empty")

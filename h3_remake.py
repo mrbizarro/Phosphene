@@ -1,4 +1,5 @@
 """Remake policy plumbing. High quality, Fast · exact and Fast are Free for everyone."""
+from ram_limits import ram_limit, ram_setting
 from pathlib import Path
 import hashlib
 import json
@@ -20,7 +21,7 @@ FREE_SPEC = {
             'measured': {
                 'seconds': 1635,
                 'repeat_seconds': None,
-                'peak_gib': 15.84,
+                'peak_gib': ram_limit("h3.remake_high_peak"),
                 'where': 'M4 Max 64 GB, 480x832, 124 frames, 26 Nov 2026',
             },
         },
@@ -36,7 +37,7 @@ FREE_SPEC = {
             'measured': {
                 'seconds': 1025,
                 'repeat_seconds': 919,
-                'peak_gib': 18.55,
+                'peak_gib': ram_limit("h3.remake_exact_peak"),
                 'where': 'M4 Max 64 GB, 480x832, 124 frames, 27 Nov 2026',
             },
         },
@@ -52,15 +53,15 @@ FREE_SPEC = {
             'measured': {
                 'seconds': 919,
                 'repeat_seconds': None,
-                'peak_gib': 18.55,
+                'peak_gib': ram_limit("h3.remake_fast_peak"),
                 'where': 'M4 Max 64 GB, 480x832, 124 frames, 26 Nov 2026',
             },
         },
     },
     'tiers': [
-        {'min_gb': 24, 'offer': ['high'], 'default': 'high'},
-        {'min_gb': 32, 'offer': ['fast', 'exact', 'high'], 'default': 'exact'},
-        {'min_gb': 64, 'offer': ['fast', 'exact', 'high'], 'default': 'exact'},
+        {'min_gb': ram_limit("h3.remake_high"), 'offer': ['high'], 'default': 'high'},
+        {'min_gb': ram_limit("h3.remake_fast"), 'offer': ['fast', 'exact', 'high'], 'default': 'exact'},
+        {'min_gb': ram_limit("h3.remake_large"), 'offer': ['fast', 'exact', 'high'], 'default': 'exact'},
     ],
     'canvases': [[480, 832], [832, 480]],
     'frames': 124,
@@ -109,7 +110,7 @@ def status(active, spec, memory, budget, engine_ok, adapter_ok, option=None):
               'options': {}}
     for name, row in effective['options'].items():
         minimum = min(t['min_gb'] for t in effective['tiers'] if name in t['offer'])
-        need = (row['measured']['peak_gib'] + .5) * 1.10
+        need = (row['measured']['peak_gib'] + ram_setting("h3.runtime", "overhead")) * ram_setting("h3.runtime", "margin")
         fits = bool(tier and name in tier['offer'] and need <= budget)
         result['options'][name] = {'seconds': row['measured']['seconds'], 'on': 'M4 Max',
             'min_gb': minimum, 'need_gb': need, 'fits_mac': fits,

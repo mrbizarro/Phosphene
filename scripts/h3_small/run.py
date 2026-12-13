@@ -263,7 +263,8 @@ def patch_draft_cache(draft_cache, opts) -> None:
 #: Working memory of the adapter's text pass on top of its weights (hidden states, the
 #: projection). MiniMax-H3-Image on a 64 GB M4 Max, 4 MP, 29 Nov 2026: the text step peaked
 #: at 8.0-8.1 GB footprint against ~6.7 GiB of Gemma + adapter files.
-GEMMA_WORK_GIB = 0.8
+# This launcher must not put Studio modules on the engine's import path.
+GEMMA_WORK_GIB = runpy.run_path(str(HERE.parents[1] / "ram_limits.py"))["ram_limit"]("h3.gemma_work")
 
 
 def patch_h3_image_plan(h3_image, opts) -> None:

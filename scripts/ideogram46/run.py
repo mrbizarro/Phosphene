@@ -12,6 +12,7 @@ Exit codes: 0 ok · 2 bad input · 130 stopped · 1 other.
 """
 from __future__ import annotations
 
+from ram_limits import ram_limit
 import argparse
 import gc
 import json
@@ -25,6 +26,7 @@ from pathlib import Path
 import mlx.core as mx
 from PIL import Image
 
+import image_cache_policy
 from . import RUNNER_VERSION, pins
 from .magic_prompt import expand_prompt_local
 from .models import Ideogram46Engine, ULTRA_4K_CACHE_FLUSH_PIXELS, hash_reference_image
@@ -32,10 +34,10 @@ from .weights import detect_checkpoint_layout
 
 # Provisional thresholds for `--low-memory auto` on MLX Q4 vs FP8/BF16.
 # Updated directly from Phase C Fit Pass + RAM rig measured peaks.
-AUTO_FULL_MAX_RAM_GB_MLX4 = 18.5
-AUTO_LLM_MAX_RAM_GB_MLX4 = 24.5
-AUTO_FULL_MAX_RAM_GB_FP8 = 24.5
-AUTO_LLM_MAX_RAM_GB_FP8 = 48.5
+AUTO_FULL_MAX_RAM_GB_MLX4 = ram_limit("ideogram.full")
+AUTO_LLM_MAX_RAM_GB_MLX4 = ram_limit("ideogram.text")
+AUTO_FULL_MAX_RAM_GB_FP8 = ram_limit("ideogram.fp8_full")
+AUTO_LLM_MAX_RAM_GB_FP8 = ram_limit("ideogram.fp8_text")
 
 
 def _say(*parts: object) -> None:
@@ -90,7 +92,7 @@ def choose_low_memory_mode(
     #   ramc-i46-high-16gb-abc (full): 4.06 GiB proc / 2.16 GiB MLX -> fits 16 GB (+5.94 GiB spare)
     #   ramc-i46-4k-24gb-abc (full):   6.59 GiB proc / 4.56 GiB MLX -> fits 24 GB (+11.41 GiB spare)
     #   ramc-i46-std-24gb-abc (llm):   6.76 GiB proc / 5.69 GiB MLX -> fits 24 GB (+11.24 GiB spare)
-    if ram_gb <= full_floor or (width * height > 4_000_000 and ram_gb < 32.0):
+    if ram_gb <= full_floor or (width * height > 4_000_000 and ram_gb < ram_limit("ideogram.ultra_resident")):
         return "full"
     if ram_gb <= llm_floor:
         return "llm"
@@ -203,6 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGINT, _handle_signal)
 
     args = parse_args(argv)
+    image_cache_policy.install(mx)   # small Macs: MLX cache 0, held there, before any model load
     prompt = args.prompt_file.read_text(encoding="utf-8").strip() if args.prompt_file else args.prompt.strip()
     if not prompt:
         _say("error", "Prompt is empty. Type a description or edit instruction first.")

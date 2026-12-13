@@ -33,6 +33,7 @@ def main():
         return 4
     engine = str(Path(sys.argv[1]).resolve())
     overlay = Path(__file__).resolve().parent / "h3_remake_overlay"
+    sys.path.insert(0, str(overlay.parents[1]))  # Studio RAM policy
     sys.path.insert(0, engine)
     sys.meta_path.insert(0, Overlay(overlay))
     sys.argv = [str(overlay / "generate_staged.py")] + sys.argv[2:]

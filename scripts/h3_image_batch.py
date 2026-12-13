@@ -68,6 +68,19 @@ def engine_has_names(engine_root) -> list[str]:
     return missing
 
 
+def pin_mlx_cache(mx):
+    """Small Macs: MLX buffer cache 0, held there (image_cache_policy.py in the Studio root)."""
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "image_cache_policy", Path(__file__).resolve().parents[1] / "image_cache_policy.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.install(mx)
+    except Exception:  # noqa: BLE001 - the policy never blocks a render
+        pass
+
+
 def load_engine(engine_root) -> SimpleNamespace:
     """Import the engine's modules from ``engine_root`` and return their names on one namespace."""
     root = str(Path(engine_root).resolve())
@@ -82,6 +95,7 @@ def load_engine(engine_root) -> SimpleNamespace:
     except (ImportError, AttributeError) as exc:
         raise EngineTooOld(f"the H3 engine at {root} lacks what this runner stages: {exc}") from exc
     import mlx.core as mx
+    pin_mlx_cache(mx)   # before any weights load
     names["mx"] = mx
     return SimpleNamespace(**names)
 
