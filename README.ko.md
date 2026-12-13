@@ -2,7 +2,7 @@
 
 **포스핀(Phosphene)은 클라우드, API 키, 회원가입, NVIDIA 그래픽카드 없이 내 Apple Silicon Mac에서 오디오가 동기화된 AI 영상, 고해상도 이미지, 보컬 노래, 한국어 음성 더빙을 오프라인으로 생성하는 무료 MIT 오픈소스 macOS 네이티브 AI 제작 스튜디오입니다.** Apple MLX 위에서 LTX-2.5, Ideogram 4.6 Dev, Ming-Image 0.2 Design, [ACE Music](https://acemusic.ai) V1 Flash, YuE2, FLUX 3 Klein, Qwen3-TTS 등을 네이티브로 구동합니다.
 
-**현재 버전: v5.2.10.** 네이티브 Mac 앱(`.dmg`) 또는 Pinokio 원클릭 설치 · M1~M6 지원 · 16 GB 통합 메모리부터 · MIT 오픈소스 라이선스 · 제작자 Mr Bizarro
+**현재 버전: v5.2.11.** 네이티브 Mac 앱(`.dmg`) 또는 Pinokio 원클릭 설치 · M1~M6 지원 · 16 GB 통합 메모리부터 · MIT 오픈소스 라이선스 · 제작자 Mr Bizarro
 
 <p align="center">
   <a href="https://phosphene.video/ko/?utm_source=github&amp;utm_medium=readme-ko&amp;utm_campaign=home&amp;utm_content=hero"><img src="assets/readme/app_video.webp" alt="포스핀 Phosphene Mac 앱 화면: Video 탭에서 LTX-2.5를 선택하고 프롬프트 입력창, 플레이어, Mac 로컬에서 생성된 사운드 포함 AI 영상 갤러리가 표시된 모습" width="100%"></a>
@@ -39,7 +39,7 @@
 
 Lightricks의 오픈 웨이트 모델 LTX-2.5를 Apple MLX로 구동해 **화면, 대사/보이스, 환경음, 카메라 움직임을 한 번의 렌더링으로 동시에 생성**합니다. 한국을 포함한 전 세계 어디서나 지역 제약 없이 사용할 수 있는 주력 비디오 엔진입니다.
 
-- **16 GB Mac에서도 여유로운 메모리 효율:** 16 GB MacBook Air나 Mac mini에서 LTX-2.5 중소형 클립 생성 시 피크 메모리는 약 **5.7 GB**에 불과하며, `48 GB` 이상 Mac에서는 Pro 네이티브 **Full HD 1080p** 고속 렌더링을 지원합니다.
+- **5.2.11 저용량 통합 메모리 대폭 확장:** **16 GB** MacBook Air나 Mac mini에서도 **`1024×576` Standard/Balanced 5초 사운드 포함 영상**(피크 메모리 약 **5.7 GB**; Pro 가속 시에도 `768×448`로 줄지 않고 `1024×576` 유지)을 바로 생성하며, **24 GB** Mac부터는 풀사이즈 **`1280×704` Standard 5초 영상**(기존 48 GB 필요)이 열립니다. `48 GB` 이상 Mac에서는 해상도 제한 해제 및 Pro 네이티브 **Full HD 1080p** 고속 렌더링을 지원합니다 *(5.2.11 저용량 메모리 구간은 해당 메모리 예산으로 제한한 M4 Max에서 실측 검증됨)*.
 - **세밀한 연출 제어:** 텍스트 투 비디오, 이미지 투 비디오, 시작·끝 프레임 지정, 다중 키프레임(Multi-keyframe), 카메라 무빙 프리셋, 기존 영상 연장(Extend), 무음 영상에 효과음·배경음을 입히는 **Add sound**, 그리고 비디오 리메이크를 모두 지원합니다.
 
 <p align="center">
@@ -52,9 +52,9 @@ Lightricks의 오픈 웨이트 모델 LTX-2.5를 Apple MLX로 구동해 **화면
 
 **Images** 탭에서 자연어로 이미지를 생성·편집하고, 클릭 한 번으로 바로 비디오 탭으로 보내 움직이는 영상으로 전환할 수 있습니다.
 
-- **Ideogram 4.6 Dev (`24 GB+`):** 포스터·유튜브 썸네일급 정확한 영문/디자인 타이포그래피, 사실적인 인물·제품 사진, 그래픽 디자인에 특화된 4-bit Apple MLX 엔진입니다. M4 Max(64 GB) 기준 표준 생성 약 **1분 20초**가 소요되며, **Face Lock(캐릭터 얼굴 고정)**, **Reference Edit(다중 레퍼런스 편집)**, **Canvas(아웃페인팅/인페인팅)** 및 로컬 Magic Prompt를 지원합니다. 자세한 활용법은 [《Mac에서 Ideogram 4.6 Dev 오프라인 실행 가이드》](https://phosphene.video/ko/blog/ideogram-4-6-on-a-mac/?utm_source=github&utm_medium=readme-ko&utm_campaign=blog&utm_content=ideogram-46)를 참고하세요.
+- **Ideogram 4.6 Dev (5.2.11부터 `16 GB+` 지원):** 포스터·유튜브 썸네일급 정확한 영문/디자인 타이포그래피, 사실적인 인물·제품 사진, 그래픽 디자인에 특화된 4-bit Apple MLX 엔진입니다. **5.2.11부터 16 GB Mac에서도 최대 4장의 참조 사진과 로컬 Magic Prompt 편집이 가능**하며(Ultra 4K는 `24 GB+`), M4 Max(64 GB) 기준 표준 생성 약 **1분 20초**가 소요되고 **Face Lock(캐릭터 얼굴 고정)**, **Reference Edit**, **Canvas**를 지원합니다. 자세한 활용법은 [《Mac에서 Ideogram 4.6 Dev 오프라인 실행 가이드》](https://phosphene.video/ko/blog/ideogram-4-6-on-a-mac/?utm_source=github&utm_medium=readme-ko&utm_campaign=blog&utm_content=ideogram-46)를 참고하세요.
 - **Ming-Image 0.2 Design (`16 GB+` / `24 GB+`, MIT 오픈소스):** 별도의 배경 제거('누끼 따기') 후처리 없이 **처음부터 깨끗한 4채널 투명 배경(RGBA PNG)** 스티커, 자막 오버레이 그래픽, UI 아이콘, 일러스트를 직접 출력합니다. MIT 라이선스로 상업적 활용이 자유롭습니다.
-- **FLUX.2 [klein](`16 GB+`) 및 FLUX 3 Klein(`24 GB+`):** Black Forest Labs의 고속 텍스트·레퍼런스 이미지 생성 엔진입니다.
+- **FLUX.2 [klein](`16 GB+`) 및 FLUX 3 Klein(5.2.11부터 `16 GB` 최대 `768×768` + 참조 1장 / `24 GB+` 전 해상도 + 참조 최대 10장):** Black Forest Labs의 고속 텍스트·레퍼런스 이미지 생성 엔진입니다.
 - **Reference Edit (Qwen-Image-Edit, `24 GB+`):** 최대 3장의 참조 이미지를 결합해 의상·배경·조명을 자연스럽게 합성합니다.
 
 <p align="center">
@@ -100,9 +100,9 @@ Apple Silicon(M1~M6 시리즈: MacBook Air, MacBook Pro, iMac, Mac mini, Mac Stu
 
 | 통합 메모리(RAM) | 한국에서 로컬 실행 가능한 주요 워크플로 |
 | --- | --- |
-| **16 GB** | LTX-2.5 중소형 사운드 포함 AI 영상(피크 ~5.7 GB), Ming-Image 0.2 Design(`1 MP` 투명 PNG), FLUX.2 [klein], YuE2 작곡·커버, Qwen3-TTS 한국어 더빙 |
+| **16 GB** | **LTX-2.5 `1024×576` 5초 사운드 포함 AI 영상**(5.2.11 신규, 피크 ~5.7 GB), **Ideogram 4.6 Dev**(5.2.11 신규: 참조 최대 4장 + 로컬 Magic Prompt), **FLUX 3 Klein**(5.2.11 신규: 최대 `768×768` + 참조 1장), Ming-Image 0.2 Design(`1 MP` 투명 PNG), FLUX.2 [klein], YuE2 작곡·커버(5.2.10 저메모리 중단 수정), Qwen3-TTS 한국어 더빙 |
 | **18 GB** | **[ACE Music](https://acemusic.ai) V1 Flash** 초고속 로컬 AI 작곡 추가 해금(피크 ~5.6 GB) |
-| **24 GB** | **Ideogram 4.6 Dev**(타이포그래피·Face Lock·Canvas), **Ming-Image 0.2 Design**(`4 MP` 고해상도 투명 PNG), **FLUX 3 Klein**, Qwen-Image-Edit, 로컬 캐릭터 LoRA 학습 추가 해금 |
+| **24 GB** | **LTX-2.5 풀사이즈 `1280×704` 5초 Standard 영상**(5.2.11 신규, 기존 48 GB), **FLUX 3 Klein 전 해상도 + 참조 최대 10장**(기존 32 GB), Ideogram 4.6 Ultra, **Ming-Image `4 MP`** 고해상도 투명 PNG, Qwen-Image-Edit, 로컬 캐릭터 LoRA 학습 해금 *(5.2.8–5.2.11 저메모리 한도는 해당 메모리 예산으로 제한한 M4 Max 실측 기준)* |
 | **32 – 36 GB** | 다중 레퍼런스 이미지 편집 여유 메모리 확보 및 장시간 연속 큐 렌더링 쾌적 구동 |
 | **48 – 64 GB** | **LTX-2.5 풀사이즈 및 Pro 네이티브 1080p** 고화질 영상, 다중 키프레임·장시간 연장, High 프리셋 캐릭터 LoRA 학습 해금 |
 | **96 GB 이상** | 초대형 해상도 키프레임 및 최장 연장 제한 해제(`120 GB+` 무제한) |
@@ -171,7 +171,7 @@ npx skills add mrbizarro/phosphene-skills    # 선택: Claude Code / Codex / Cur
 네. 크레딧 제한, 강제 워터마크, 건당 요금이 전혀 없습니다. 원하는 모델 가중치를 처음 한 번 내려받은 뒤에는 Wi-Fi를 완전히 끄고 비행기 모드에서도 영상, 이미지, 노래, 한국어 음성을 생성할 수 있습니다.
 
 **16 GB 메모리의 MacBook Air나 Mac mini M4에서도 쓸 수 있나요?**
-네. 16 GB 통합 메모리에서 LTX-2.5 사운드 포함 영상(피크 약 5.7 GB), Ming-Image `1 MP` 투명 PNG, FLUX.2 [klein], YuE2 작곡, Qwen3-TTS 한국어 더빙이 모두 원활히 돌아갑니다. 18 GB부터 ACE Music V1 Flash, 24 GB부터 Ideogram 4.6 Dev 및 캐릭터 LoRA 학습이 열립니다.
+네. 5.2.11부터 16 GB 통합 메모리에서도 LTX-2.5 `1024×576` 사운드 포함 영상(피크 약 5.7 GB), Ideogram 4.6 Dev(참조 최대 4장 + Magic Prompt), FLUX 3 Klein(`768×768` + 참조 1장), Ming-Image `1 MP` 투명 PNG, YuE2 작곡, Qwen3-TTS 한국어 더빙이 모두 돌아갑니다. 18 GB부터 ACE Music V1 Flash가 열리고, 24 GB부터는 풀사이즈 `1280×704` LTX-2.5 영상과 전 해상도 10참조 FLUX 3 및 캐릭터 LoRA 학습까지 열립니다.
 
 **동명의 iOS 사진 필터 앱이나 macOS 배경화면 유틸리티와 같은 앱인가요?**
 아닙니다. **포스핀 Phosphene**(공식 사이트 `phosphene.video`, 오픈소스 저장소 `github.com/mrbizarro/Phosphene`)은 Apple MLX 기반으로 Apple Silicon Mac에서 AI 영상·이미지·음성·음악 모델을 오프라인 구동하는 네이티브 크리에이티브 스튜디오이며, 동명의 모바일 카메라/배경화면 앱과는 무관합니다.
