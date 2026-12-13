@@ -2010,7 +2010,9 @@ async function refreshMemoryView() {
   if (!sample?.total) { clearMemoryView(); return; }
   const view = memoryId('memoryView');
   const total = memoryId('memoryTotal');
-  total.textContent = memoryReading(sample);
+  // Free, like the Available row: a second "in use" figure next to the chip's never matched it.
+  total.textContent = T('memory.header', '{free} of {total} GB free', {
+    free: Math.round(sample.free / memoryGB), total: Math.round(sample.total / memoryGB)});
   total.classList.toggle('is-tight', sample.tight);
   const palette = ['#7ca4e9', '#bb95de', '#5db6be', '#db8da6', '#8793c4'];
   const items = [
@@ -2029,8 +2031,13 @@ async function refreshMemoryView() {
   for (const el of view.querySelectorAll('.mv-bar, .mv-rows')) {
     while (el.children.length > items.length) el.lastElementChild.remove();
   }
+  // App sizes can count pages macOS moved to disk, so while the Mac swaps the rows can add up
+  // to more than the memory in use. Say so; how much of the swap is whose is not known.
+  const held = sample.studio + sample.apps.reduce((sum, a) => sum + a.size, 0) + sample.other;
+  const swapped = sample.swap >= memoryGB && held > sample.total - sample.free + 0.5 * memoryGB;
   view.querySelector('p').textContent = T('memory.summary', 'About {free} of {total} is available for a render.',
-    {free: memoryAmount(sample.free), total: memoryAmount(sample.total, 0)});
+    {free: memoryAmount(sample.free), total: memoryAmount(sample.total, 0)}) +
+    (swapped ? ' ' + T('memory.swap', 'App sizes can include memory moved to disk: your Mac is using {swap} of swap.', {swap: memoryAmount(sample.swap)}) : '');
   view.hidden = false;
 }
 

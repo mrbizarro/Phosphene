@@ -458,17 +458,79 @@ def _process_footprints(lib):
             exe = path.value
         else:
             exe = bytes(info)[16:32].split(b"\0")[0]
-        yield pid, info[1], info[9], exe.decode("utf-8", "replace"), usage[9]
+        exe = exe.decode("utf-8", "replace")
+        args = ()
+        if "/" not in exe or exe.rsplit("/", 1)[-1].lower().startswith("python"):
+            # proc_pidpath refuses some apps' processes (Firefox): the command line still has
+            # the program path, and a Python process's script says whose it is.
+            path_arg, args = _process_args(lib, pid)
+            if "/" not in exe and path_arg.startswith("/"):
+                exe = path_arg
+        yield pid, info[1], info[9], exe, usage[9], args
+
+
+_ARGS_BUF = None
+
+
+def _process_args(lib, pid):
+    """(program path, arguments) of one process from KERN_PROCARGS2; ("", ()) when macOS will
+    not say. The buffer is argc, the program path, padding, argc arguments, then the
+    environment, which is never read."""
+    global _ARGS_BUF
+    try:
+        if _ARGS_BUF is None:
+            _ARGS_BUF = ctypes.create_string_buffer(1 << 18)
+        mib = (ctypes.c_int * 3)(1, 49, pid)  # CTL_KERN, KERN_PROCARGS2
+        size = ctypes.c_size_t(len(_ARGS_BUF))
+        if lib.sysctl(mib, 3, _ARGS_BUF, ctypes.byref(size), None, 0) or size.value <= 4:
+            return "", ()
+        return _parse_procargs(_ARGS_BUF.raw[:size.value])
+    except Exception:                                      # noqa: BLE001
+        return "", ()
+
+
+def _parse_procargs(raw):
+    argc = int.from_bytes(raw[:4], sys.byteorder)
+    path, _, rest = raw[4:].partition(b"\0")
+    rest = rest.lstrip(b"\0")
+    args = rest.split(b"\0")[:max(0, argc)] if argc > 0 else []
+    decode = lambda b: b.decode("utf-8", "replace")
+    return decode(path), tuple(decode(a) for a in args)
+
+
+def _is_phosphene_copy(exe, args):
+    """A Python process whose interpreter or script lives in a Phosphene folder: another Studio,
+    a Pro worker or a helper. It is Phosphene to the user, never "python3.11"."""
+    if not exe.rsplit("/", 1)[-1].lower().startswith("python"):
+        return False
+    args = tuple(args)
+    # A venv interpreter resolves to a shared uv Python: the path it was started as (argv[0])
+    # is what names the install.
+    started = args[0] if args else ""
+    script = next((a for a in args[1:] if not a.startswith("-")), "")
+    if script.rsplit("/", 1)[-1] == "mlx_ltx_panel.py":
+        return True
+    return any(part.lower().startswith("phosphene")
+               for path in (exe, started, script) for part in path.split("/")[:-1])
 
 
 def _group_footprints(rows, studio_pid, uid):
     """Fold Studio's child tree first, then nested helper bundles."""
-    rows = list(rows)
+    rows = [tuple(row) + ((),) * (6 - len(row)) for row in rows]
     children = {}
-    for pid, parent, *_ in rows:
+    parents = {}
+    paths = {}
+    roots = [studio_pid]
+    for pid, parent, user, exe, _, args in rows:
         children.setdefault(parent, []).append(pid)
+        parents[pid] = parent
+        if "/" in exe:
+            paths[pid] = exe
+        # Every Phosphene process takes its children along (another Studio's renders).
+        if user == uid and ("/Phosphene.app/" in exe or _is_phosphene_copy(exe, args)):
+            roots.append(pid)
     owned = set()
-    todo = [studio_pid]
+    todo = roots
     while todo:
         pid = todo.pop()
         if pid not in owned:
@@ -476,12 +538,21 @@ def _group_footprints(rows, studio_pid, uid):
             todo.extend(children.get(pid, ()))
     apps = {}
     studio = 0
-    for pid, _, user, exe, size in rows:
+    for pid, parent, user, exe, size, args in rows:
         if user != uid or not exe:
             continue
+        if "/" not in exe:
+            # macOS gave only the short process name (a sandboxed helper such as Firefox's
+            # plugin-container): count it with the nearest app it was started from.
+            # A shell or launcher in between has a path but no app: keep climbing.
+            up, hops = parent, 0
+            while up in parents and ".app/" not in paths.get(up, "") and hops < 8:
+                up, hops = parents[up], hops + 1
+            if ".app/" in paths.get(up, ""):
+                exe = paths[up]
         root, sep, _ = exe.partition(".app/")
         name = root.rsplit("/", 1)[-1]
-        if pid in owned or (sep and name == "Phosphene"):
+        if pid in owned or (sep and name == "Phosphene") or _is_phosphene_copy(exe, args):
             studio += size
             continue
         if (not name or exe.startswith(("/System/Library/", "/usr/libexec/", "/usr/sbin/"))
@@ -519,6 +590,18 @@ def _memory_capacity(lib):
     return None
 
 
+def _swap_used(lib):
+    """Swap in use on disk (vm.swapusage, struct xsw_usage), 0 when unreadable."""
+    try:
+        usage = (ctypes.c_uint64 * 4)()
+        size = ctypes.c_size_t(ctypes.sizeof(usage))
+        if lib.sysctlbyname(b"vm.swapusage", usage, ctypes.byref(size), None, 0):
+            return 0
+        return int(usage[2])
+    except Exception:                                      # noqa: BLE001
+        return 0
+
+
 def _read_memory_view():
     lib = _get_libsystem()
     if not IS_MAC or lib is None:
@@ -537,7 +620,7 @@ def _read_memory_view():
     # GPU buffers are wired and already in its footprint, so a render was counted twice
     # (a 64 GB Mac read about 130 GB while swapping).
     system = max(0, total - free - studio - sum(size for _, size in apps))
-    return dict(total=total, free=free, studio=studio, system=system, other=other,
+    return dict(total=total, free=free, studio=studio, system=system, other=other, swap=_swap_used(lib),
                 candidates=[(name, size) for (name, _, close), size in apps if close],
                 apps=[dict(name=name, size=size, close=close, bundle=bundle)
                       for (name, bundle, close), size in apps[:5]])

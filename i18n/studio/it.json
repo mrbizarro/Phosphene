@@ -6,6 +6,7 @@
   },
   "strings": {
     "memory.total": "{used} di {total} GB",
+    "memory.header": "{free} di {total} GB liberi",
     "memory.chrome": "Google Chrome",
     "memory.close": "Chiudere {apps} potrebbe liberare abbastanza memoria.",
     "memory.dismiss": "Nascondi suggerimento",
@@ -16,6 +17,7 @@
     "memory.photos": "Foto",
     "memory.short": "Prova un formato più piccolo o attendi che si liberi memoria.",
     "memory.summary": "Per il rendering sono disponibili circa {free} su {total}.",
+    "memory.swap": "Le dimensioni delle app possono includere memoria spostata sul disco: il Mac usa {swap} di swap.",
     "memory.tip": "Chiudere le app che usano molta memoria può velocizzare il rendering ed evitare interruzioni.",
     "a2vEngineGroup.aria-label.lip_sync_engine": "Motore di sincronizzazione labiale",
     "a2vEngineGroup.hailuo_h3_performs_it": "Hailuo H3<0>lo interpreta — volto, corpo e ambiente</0>",

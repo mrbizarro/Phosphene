@@ -12764,7 +12764,7 @@
   "memory.available": {
    "text": "Available",
    "note": "Studio · in the top bar's status chips, the update banner and app notices · written by the code that handles refresh memory view",
-   "where": "health.js:2022"
+   "where": "health.js:2024"
   },
   "memory.chrome": {
    "text": "Google Chrome",
@@ -12779,7 +12779,12 @@
   "memory.dismiss": {
    "text": "Dismiss tip",
    "note": "Studio · in the top bar's status chips, the update banner and app notices · written by the code that handles memory tip",
-   "where": "health.js:2064"
+   "where": "health.js:2071"
+  },
+  "memory.header": {
+   "text": "{free} of {total} GB free",
+   "note": "Studio · in the top bar's status chips, the update banner and app notices · written by the code that handles refresh memory view · placeholders {free} {total} are filled in by the app",
+   "where": "health.js:2014"
   },
   "memory.mail": {
    "text": "Mail",
@@ -12794,7 +12799,7 @@
   "memory.other": {
    "text": "Other apps",
    "note": "Studio · in the top bar's status chips, the update banner and app notices · written by the code that handles refresh memory view",
-   "where": "health.js:2019"
+   "where": "health.js:2021"
   },
   "memory.photos": {
    "text": "Photos",
@@ -12809,12 +12814,17 @@
   "memory.summary": {
    "text": "About {free} of {total} is available for a render.",
    "note": "Studio · in the top bar's status chips, the update banner and app notices · written by the code that handles refresh memory view · placeholders {free} {total} are filled in by the app",
-   "where": "health.js:2032"
+   "where": "health.js:2038"
+  },
+  "memory.swap": {
+   "text": "App sizes can include memory moved to disk: your Mac is using {swap} of swap.",
+   "note": "Studio · in the top bar's status chips, the update banner and app notices · written by the code that handles refresh memory view · placeholders {swap} are filled in by the app",
+   "where": "health.js:2040"
   },
   "memory.tip": {
    "text": "Closing large apps can help renders finish faster and avoid interruptions.",
    "note": "Studio · in the top bar's status chips, the update banner and app notices · written by the code that handles memory tip",
-   "where": "health.js:2062"
+   "where": "health.js:2069"
   },
   "memory.total": {
    "text": "{used} of {total} GB",

@@ -6,6 +6,7 @@
   },
   "strings": {
     "memory.total": "{used} / {total} GB",
+    "memory.header": "{total} GB 中有 {free} GB 可用",
     "memory.chrome": "Google Chrome",
     "memory.close": "退出 {apps} 可能会腾出足够的内存。",
     "memory.dismiss": "关闭提示",
@@ -16,6 +17,7 @@
     "memory.photos": "照片",
     "memory.short": "请尝试更小的尺寸，或等待释放更多内存。",
     "memory.summary": "共 {total} 内存，约有 {free} 可用于渲染。",
+    "memory.swap": "应用大小可能包含移到磁盘上的内存：Mac 正在使用 {swap} 交换空间。",
     "memory.tip": "退出占用内存较多的应用有助于加快渲染并避免中断。",
     "a2vEngineGroup.aria-label.lip_sync_engine": "对口型引擎",
     "a2vEngineGroup.hailuo_h3_performs_it": "Hailuo H3<0>负责演绎——面部、身体和空间</0>",

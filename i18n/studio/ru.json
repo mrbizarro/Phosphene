@@ -6,6 +6,7 @@
   },
   "strings": {
     "memory.total": "{used} из {total} ГБ",
+    "memory.header": "Свободно {free} из {total} ГБ",
     "memory.chrome": "Google Chrome",
     "memory.close": "Если закрыть {apps}, памяти может хватить.",
     "memory.dismiss": "Скрыть совет",
@@ -16,6 +17,7 @@
     "memory.photos": "Фото",
     "memory.short": "Уменьшите размер или подождите, пока освободится память.",
     "memory.summary": "Для рендеринга доступно около {free} из {total}.",
+    "memory.swap": "Размеры приложений могут включать память, перенесённую на диск: Mac использует {swap} файла подкачки.",
     "memory.tip": "Если закрыть приложения, которые занимают много памяти, рендеринг может пройти быстрее и без перебоев.",
     "a2vEngineGroup.aria-label.lip_sync_engine": "Движок синхронизации губ",
     "a2vEngineGroup.hailuo_h3_performs_it": "Hailuo H3<0>исполняет сам — лицо, тело и обстановка</0>",

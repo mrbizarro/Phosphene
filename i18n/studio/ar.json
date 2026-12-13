@@ -6,6 +6,7 @@
   },
   "strings": {
     "memory.total": "{used} من {total} GB",
+    "memory.header": "{free} من {total} GB متاحة",
     "memory.chrome": "Google Chrome",
     "memory.close": "قد يوفر إغلاق {apps} مساحة كافية.",
     "memory.dismiss": "إخفاء النصيحة",
@@ -16,6 +17,7 @@
     "memory.photos": "الصور",
     "memory.short": "جرّب حجمًا أصغر أو انتظر حتى تتوفر ذاكرة أكبر.",
     "memory.summary": "يتوفر نحو {free} من أصل {total} للتصيير.",
+    "memory.swap": "قد تشمل أحجام التطبيقات ذاكرة نُقلت إلى القرص: يستخدم جهاز Mac {swap} من ذاكرة التبديل.",
     "memory.tip": "قد يساعد إغلاق التطبيقات الكبيرة في تسريع التصيير وتجنّب الانقطاعات.",
     "a2vEngineGroup.aria-label.lip_sync_engine": "محرك مزامنة الشفاه",
     "a2vEngineGroup.hailuo_h3_performs_it": "Hailuo H3<0>يتولّى المزامنة — الوجه والجسم والغرفة</0>",

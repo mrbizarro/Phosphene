@@ -6,6 +6,7 @@
   },
   "strings": {
     "memory.total": "{used} / {total} GB",
+    "memory.header": "{total} GB 中有 {free} GB 可用",
     "memory.chrome": "Google Chrome",
     "memory.close": "結束 {apps} 可能會騰出足夠的記憶體。",
     "memory.dismiss": "關閉提示",
@@ -16,6 +17,7 @@
     "memory.photos": "照片",
     "memory.short": "請嘗試較小的尺寸，或等待釋放更多記憶體。",
     "memory.summary": "共 {total} 記憶體，約有 {free} 可供算繪。",
+    "memory.swap": "App 大小可能包含移到磁碟上的記憶體：Mac 正在使用 {swap} 交換空間。",
     "memory.tip": "結束佔用大量記憶體的 App 有助於加快算繪並避免中斷。",
     "a2vEngineGroup.aria-label.lip_sync_engine": "對嘴引擎",
     "a2vEngineGroup.hailuo_h3_performs_it": "Hailuo H3<0>擔綱演出——臉部、身體與場景</0>",

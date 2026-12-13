@@ -647,8 +647,8 @@ def relax_guard():
     available RAM strict; tolerate one-time cold page-outs during model load
     and healthy 16-24 GB steady-state headroom (2.0-3.0 GiB free under normal
     pressure), while still stopping on active swapping under sustained warning
-    pressure (>=5 s) or tight headroom (<2.0 GiB), critical pressure + swap,
-    or runaway net swap growth (>6 GiB)."""
+    pressure (>=5 s), tight headroom (<2.0 GiB) with swap written or still rising in the last
+    10 s or 60 s, critical pressure + swap, or runaway net swap growth (>6 GiB)."""
     from lyra import measure
 
     gib, mib = measure._GIB, measure._MIB
@@ -660,7 +660,13 @@ def relax_guard():
     pressure_samples = max(1, int(os.environ.get("YUE2_PRESSURE_SAMPLES", "20")))
     swap_window_samples = max(2, int(os.environ.get("YUE2_SWAP_WINDOW_SAMPLES", "40")))
     active_swap_out = float(os.environ.get("YUE2_ACTIVE_SWAP_OUT_MIB", "512"))
-    counters = {"pressure_warnings": 0, "peak_footprint_gib": 0.0, "min_available_gib": None}
+    rising_swap = float(os.environ.get("YUE2_RISING_SWAP_USED_MIB", "256"))
+    long_samples = max(swap_window_samples, int(os.environ.get("YUE2_LONG_WINDOW_SAMPLES", "240")))
+    long_swap_out = float(os.environ.get("YUE2_LONG_SWAP_OUT_MIB", "1024"))
+    long_swap_used = float(os.environ.get("YUE2_LONG_SWAP_USED_MIB", "768"))
+    moving_swap = float(os.environ.get("YUE2_MOVING_SWAP_MIB", "64"))
+    counters = {"pressure_warnings": 0, "peak_footprint_gib": 0.0, "min_available_gib": None,
+                "flat_swap_low_headroom": 0}
 
     def check(self, sample):
         if self._baseline is None:
@@ -686,8 +692,16 @@ def relax_guard():
         window = getattr(self, "_swap_window", None)
         if window is None:
             window = self._swap_window = collections.deque(maxlen=swap_window_samples)
+        used_window = getattr(self, "_used_window", None)
+        if used_window is None:
+            used_window = self._used_window = collections.deque(maxlen=swap_window_samples)
+        long_window = getattr(self, "_long_window", None)
+        if long_window is None:
+            long_window = self._long_window = collections.deque(maxlen=long_samples)
         cur_swap_out = sample["system_swap_out_bytes"]
         window.append(cur_swap_out)
+        used_window.append(sample["system_swap_used_bytes"])
+        long_window.append((cur_swap_out, sample["system_swap_used_bytes"]))
         swapped = cur_swap_out - self._baseline["system_swap_out_bytes"]
         recent_swapped = cur_swap_out - window[0]
         growth = sample["system_swap_used_bytes"] - self._baseline["system_swap_used_bytes"]
@@ -695,10 +709,27 @@ def relax_guard():
         sustained_pressure = self._pressure_streak >= pressure_samples
         low_headroom = sample["system_available_bytes"] < swap_avail * gib
         swap_over = swapped > swap_out * mib or growth > swap_growth * mib
-        active_swap = recent_swapped > active_swap_out * mib or growth > swap_growth * mib
+        recent_writes = recent_swapped > active_swap_out * mib
+        old_growth = growth > swap_growth * mib
+        active_swap = recent_writes or old_growth
+        # Swap that grew once (usually while the model loaded) and then stayed flat is not
+        # swapping now. With low headroom alone, stop only on swap written or swap use rising in
+        # the last 10 s, or on slower steady swapping: more than 1 GiB written or 768 MiB used in
+        # the last 60 s while swap is still moving (> 64 MiB in the last 10 s), so a burst during
+        # model load that has since stopped does not count. Sustained warning pressure, critical
+        # pressure and the hard growth limit keep the wider rule.
+        used_now = sample["system_swap_used_bytes"]
+        still_rising = used_now - used_window[0] > rising_swap * mib
+        moving = recent_swapped > moving_swap * mib or used_now - used_window[0] > moving_swap * mib
+        slow = moving and (cur_swap_out - long_window[0][0] > long_swap_out * mib
+                           or used_now - long_window[0][1] > long_swap_used * mib)
+        swapping_now = recent_writes or still_rising or slow
+        if low_headroom and active_swap and not swapping_now and not sustained_pressure:
+            counters["flat_swap_low_headroom"] += 1
         if (growth > hard_swap_growth * mib
                 or (critical_pressure and swap_over)
-                or (active_swap and (sustained_pressure or low_headroom))):
+                or (active_swap and sustained_pressure)
+                or (swapping_now and low_headroom)):
             raise MemoryError(f"Stopping: the system is swapping ({swapped / mib:.0f} MiB out, "
                               f"{growth / mib:.0f} MiB swap growth)")
 
@@ -707,6 +738,9 @@ def relax_guard():
             "max_swap_growth_mib": swap_growth, "swap_guard_available_gib": swap_avail,
             "hard_swap_growth_mib": hard_swap_growth, "pressure_samples": pressure_samples,
             "swap_window_samples": swap_window_samples, "active_swap_out_mib": active_swap_out,
+            "rising_swap_used_mib": rising_swap, "long_window_samples": long_samples,
+            "long_swap_out_mib": long_swap_out, "long_swap_used_mib": long_swap_used,
+            "moving_swap_mib": moving_swap,
             "counters": counters}
 
 

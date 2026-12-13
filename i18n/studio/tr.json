@@ -6,6 +6,7 @@
   },
   "strings": {
     "memory.total": "{used} / {total} GB",
+    "memory.header": "{total} GB'ın {free} GB'ı boş",
     "memory.chrome": "Google Chrome",
     "memory.close": "{apps} kapatılırsa yeterli bellek açılabilir.",
     "memory.dismiss": "İpucunu kapat",
@@ -16,6 +17,7 @@
     "memory.photos": "Fotoğraflar",
     "memory.short": "Daha küçük bir boyut deneyin veya belleğin boşalmasını bekleyin.",
     "memory.summary": "Toplam {total} belleğin yaklaşık {free} kadarı işleme için kullanılabilir.",
+    "memory.swap": "Uygulama boyutları diske taşınan belleği içerebilir: Mac'in {swap} takas alanı kullanıyor.",
     "memory.tip": "Çok bellek kullanan uygulamaları kapatmak işlemeyi hızlandırabilir ve kesintileri önleyebilir.",
     "a2vEngineGroup.aria-label.lip_sync_engine": "Dudak senkronu motoru",
     "a2vEngineGroup.hailuo_h3_performs_it": "Hailuo H3<0>yüzü, bedeni ve mekânı canlandırır</0>",

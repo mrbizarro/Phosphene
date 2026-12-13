@@ -6,6 +6,7 @@
   },
   "strings": {
     "memory.total": "{used} von {total} GB",
+    "memory.header": "{free} von {total} GB frei",
     "memory.chrome": "Google Chrome",
     "memory.close": "Wenn du {apps} schließt, könnte der Platz reichen.",
     "memory.dismiss": "Tipp ausblenden",
@@ -16,6 +17,7 @@
     "memory.photos": "Fotos",
     "memory.short": "Wähle eine kleinere Größe oder warte, bis mehr Speicher frei ist.",
     "memory.summary": "Für das Rendern sind etwa {free} von {total} verfügbar.",
+    "memory.swap": "App-Größen können ausgelagerten Speicher enthalten: Dein Mac nutzt {swap} Auslagerungsspeicher.",
     "memory.tip": "Wenn du große Apps schließt, kann das Rendern schneller und zuverlässiger laufen.",
     "a2vEngineGroup.aria-label.lip_sync_engine": "Engine für Lippensynchronisation",
     "a2vEngineGroup.hailuo_h3_performs_it": "Hailuo H3<0>spielt alles selbst – Gesicht, Körper und Raum</0>",

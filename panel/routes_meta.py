@@ -1137,7 +1137,7 @@ def get_local_memory(h, parsed) -> None:
         if q.get("view") == "1":
             sample = P.hostinfo.local_memory_view()
             if sample:
-                out = {k: sample[k] for k in ("total", "free", "studio", "other", "system")}
+                out = {k: sample.get(k, 0) for k in ("total", "free", "studio", "other", "system", "swap")}
                 # The usual cold prompt read, independent of a specific draft.
                 out["tight"] = sample["free"] < P.ENCODE_HOLD_NEED_GB * (1 << 30)
                 out["apps"] = [{"name": row["name"], "size": row["size"],
