@@ -28,6 +28,7 @@ import json
 import os
 import re
 import resource
+import runpy
 import shutil
 import subprocess
 import sys
@@ -35,6 +36,8 @@ import tempfile
 import time
 import wave
 from pathlib import Path
+
+ram_limit = runpy.run_path(str(Path(__file__).resolve().parents[2] / "ram_limits.py"))["ram_limit"]
 
 # Pinokio exports these into every app it launches. They are PyTorch switches
 # and mean nothing to MLX, but nothing about this engine was validated with
@@ -167,7 +170,7 @@ def low_memory() -> bool:
         mm = re.search(rf"{name}:\s+(\d+)", out)
         return int(mm.group(1)) if mm else 0
     free = (pages("Pages free") + pages("Pages inactive") + pages("Pages speculative")) * page
-    return free < 0.6 * 2**30
+    return free < ram_limit("speech.available") * 2**30
 
 
 def main(argv: list[str] | None = None) -> int:

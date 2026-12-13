@@ -15,6 +15,7 @@ Pure functions only: unit-tested without a model, a GPU or a licence.
 """
 from __future__ import annotations
 
+from ram_limits import ram_limit, ram_setting
 import math
 import os
 import re
@@ -54,7 +55,7 @@ STANDARD_MAX_SIDE = 1408
 STANDARD_FRAMES = (73, 121, 169, 241)
 STANDARD_MAX_FRAMES = 241
 STANDARD_MIN_RAM_GB = None
-STANDARD_MIN_HEADROOM_GB = 24.0
+STANDARD_MIN_HEADROOM_GB = ram_limit("ltx.standard_anchor")
 STANDARD_PACKS = ("q4", "q8")
 # Native 1080p Pro size: off by default (PHOSPHENE_LTX_FAST_1080=1; ON in Mac app), admitted
 # for 1920x1088 landscape and 1088x1920 portrait, up to 241 frames (10 s) at 24 fps, Q4 or Q8
@@ -72,7 +73,7 @@ NATIVE_1080_CANVASES = ((1920, 1088), (1088, 1920))
 NATIVE_1080_FRAMES = 121
 NATIVE_1080_MAX_FRAMES = 241
 NATIVE_1080_MIN_RAM_GB = None
-_LX_H_FLOOR_GB = 38.0
+_LX_H_FLOOR_GB = ram_limit("ltx.native_anchor")
 NATIVE_1080_PACKS = ("q4", "q8")
 NATIVE_1080_MEMORY_MSG = (
     "This Mac does not have enough free memory for 1080p right now. Pick Standard (720p) or close other apps."
@@ -97,12 +98,16 @@ SKIP_REASONS = frozenset((
 ))
 
 _STANDARD_AVAIL_SCALE = {
-    "base_gib": 12.0, "var_gib": 12.0, "ref_tokens": 14080,
-    "min_gib": 16.0, "max_gib": 48.0, "anchor_gib": STANDARD_MIN_HEADROOM_GB,
+    "base_gib": ram_setting("ltx.standard_anchor", "base_gib"),
+    "var_gib": ram_setting("ltx.standard_anchor", "var_gib"),
+    "ref_tokens": ram_setting("ltx.standard_anchor", "ref_tokens"),
+    "min_gib": ram_limit("ltx.standard_min"), "max_gib": ram_limit("ltx.standard_max"), "anchor_gib": STANDARD_MIN_HEADROOM_GB,
 }
 _NATIVE_1080_AVAIL_SCALE = {
-    "base_gib": 14.0, "var_gib": 24.0, "ref_tokens": 32640,
-    "min_gib": 24.0, "max_gib": 72.0, "anchor_gib": _LX_H_FLOOR_GB,
+    "base_gib": ram_setting("ltx.native_anchor", "base_gib"),
+    "var_gib": ram_setting("ltx.native_anchor", "var_gib"),
+    "ref_tokens": ram_setting("ltx.native_anchor", "ref_tokens"),
+    "min_gib": ram_limit("ltx.native_min"), "max_gib": ram_limit("ltx.native_max"), "anchor_gib": _LX_H_FLOOR_GB,
 }
 
 LANE_GATES = {
@@ -325,7 +330,7 @@ def standard_strict_snapshot_check(snapshot: dict | None, *,
     pressure_pct = _strict_float(snapshot.get("pressure_pct"), positive=True)
     if pressure_pct is None:
         return False, "memory_reading_unknown"
-    if pressure_pct >= 82.0:
+    if pressure_pct >= ram_setting("ltx.decode_swap", "pressure_percent"):
         return False, "pressure_pct"
     swap_gb = _strict_float(snapshot.get("swap_gb"), non_negative=True)
     if swap_gb is None:
@@ -373,7 +378,7 @@ def standard_memory_plan_check(memory_plan: dict | None, *, frames: int, clamped
     pressure_pct = _strict_float(memory_plan.get("pressure_pct"), positive=True)
     if pressure_pct is None:
         return False, "memory_reading_unknown"
-    if pressure_pct >= 82.0:
+    if pressure_pct >= ram_setting("ltx.decode_swap", "pressure_percent"):
         return False, "pressure_pct"
     swap_gb = _strict_float(memory_plan.get("swap_gb"), non_negative=True)
     if swap_gb is None:
@@ -603,7 +608,7 @@ def _draft_row(row) -> dict:
 
 FAST_DRAFT_MEASURED = {cls: r for cls, r in ((c, _draft_row(pro_perks.rows("ltx-fast-draft").get(c)))
                                             for c in ("streamed", "resident")) if r}
-FAST_DRAFT_MIN_RAM_GB = 16
+FAST_DRAFT_MIN_RAM_GB = ram_limit("ltx.fast_draft")
 # The Pro moment never claims a saving smaller than this.
 MOMENT_MIN_SAVED_SEC = 20.0
 

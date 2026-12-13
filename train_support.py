@@ -17,6 +17,8 @@ panel/routes_*.py and the tests are unchanged.
 """
 from __future__ import annotations
 
+from ram_limits import ram_limit
+
 from pathlib import Path
 import json
 import os
@@ -249,7 +251,7 @@ def _train_weak_advice(verdict: str, preset: str = "", is_style: bool = False) -
                 "LoRA-free.")
     if compact:
         ram = P.TRAIN_PROFILE.get("ram_gb")
-        floor = int(getattr(P, "TRAIN_FULL_SLOW_MIN_RAM_GB", 48))
+        floor = int(getattr(P, "TRAIN_FULL_SLOW_MIN_RAM_GB", ram_limit("train.full_slow")))
         where = f"{ram} GB" if ram else f"under {floor} GB"
         return (
             f"{head} This Mac has {where}, which is not enough memory to "

@@ -17,9 +17,10 @@ VENV="$ROOT_REL/.venv"
 # The engine + packages need ~1 GB; the weights step checks its own remaining bytes
 # (speech_fetch.py), so a resumed install is never refused for space it already used.
 MIN_FREE_GB="${SPEECH_MIN_FREE_GB:-2}"
-MIN_RAM_GB="${SPEECH_MIN_RAM_GB:-16}"
 case "$STEP" in
   preflight)
+    . "$(dirname "$0")/../pinokio/ram_limit.sh" 2>/dev/null || ram_limit() { echo "$2"; }
+    MIN_RAM_GB="${SPEECH_MIN_RAM_GB:-$(ram_limit speech.start 16)}"
     ram_gb=$(( $(sysctl -n hw.memsize 2>/dev/null || echo 0) / 1073741824 ))
     # 16 GB Macs report 16; allow a GiB of rounding.
     if [ "$ram_gb" -gt 0 ] && [ "$ram_gb" -lt $(( MIN_RAM_GB - 1 )) ]; then

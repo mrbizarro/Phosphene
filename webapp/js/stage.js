@@ -154,7 +154,7 @@ function imgStudioUpdateValidity() {
   if (ph3Why) {
     invalidReason = ph3Why;
   } else if (eng.value === 'h3image_ultra_inline' && engInfo && engInfo.fits_mac === false) {
-    invalidReason = T('stage.ultra_needs_24gb', 'Ultra needs a Mac with 24 GB or more for now');
+    invalidReason = imageRamReason(engInfo, true);
   } else if (eng.value === 'h3image_ultra_inline' && engInfo && engInfo.pro_locked && engInfo.pro_reason === 'not_in_this_install') {
     invalidReason = T('stage.pro_update_ultra', 'Update Pro to turn on Ultra');
   } else if (eng.value === 'h3image_ultra_inline' && engInfo && engInfo.pro_locked) {
@@ -186,18 +186,24 @@ function imgStudioUpdateValidity() {
     // engine that actually does this.
     invalidReason = T('stage.this_engine_composes_against_a', 'This engine composes against a photo — drop one into a slot above, or pick FLUX.2, FLUX 3 or Ideogram 4 in Model (top of the column) to make a picture from words alone.');
   }
-  if (!invalidReason && flux3 && _IMG_HOST_RAM_GB < 32) {
+  // Below flux_large_gb the server shrinks a big preset to the measured 768x768 pixel budget in the
+  // same shape (flux3_engine.fit_size), so the size is a note, not a block (QA 13 Dec 2026).
+  let fluxSizeNote = '';
+  if (!invalidReason && flux3 && _IMG_HOST_RAM_GB < imageFluxLargeGb) {
     const aspect = (document.getElementById('imgStudioAspect') || {}).value || '';
-    if (!aspect.endsWith('s') || refsCount > 1) {
-      invalidReason = T('stage.on_a_24_gb_mac', 'On a 24 GB Mac, choose Q4, a small image size and at most one reference.');
+    if (!aspect.endsWith('s')) {
+      fluxSizeNote = T('stage.flux_small_size', 'On a Mac under {gb} GB, FLUX 3 keeps this shape and makes the picture a little smaller (up to 768 x 768 pixels in total).', {gb: imageFluxLargeGb});
     }
+  }
+  if (!invalidReason && flux3 && _IMG_HOST_RAM_GB < imageFluxMultiRefGb && refsCount > 1) {
+    invalidReason = T('stage.flux_one_ref', 'On a Mac under {gb} GB, FLUX 3 takes at most one reference.', {gb: imageFluxMultiRefGb});
   }
   // Non-blocking notice (does NOT disable Generate): Ideogram is text-only,
   // so a loaded reference is silently dropped unless the reference bridge is
   // on. Surface that trap with a way out (turn on the bridge, or switch to a
   // Reference Edit engine for a faithful pixel copy). Closes the silent-drop
   // trap flagged in the spec.
-  let softNotice = '';
+  let softNotice = fluxSizeNote;
   if (!invalidReason
       && eng.value === 'ideogram4_inline'
       && refsCount >= 1
@@ -345,7 +351,7 @@ function h3UltraSyncNote() {
   const val = sel.value || '';
   if (val.startsWith('h3image') && u && u.fits_mac === false) {
     note.hidden = false;
-    note.textContent = T('stage.ultra_needs_24gb', 'Ultra needs a Mac with 24 GB or more for now');
+    note.textContent = imageRamReason(u, true);
     return;
   }
   if (val === 'h3image_ultra_inline' && u && u.pro_locked && u.pro_reason === 'not_in_this_install') {
@@ -805,6 +811,11 @@ function imgStudioUpdateRefWarning() {
 // successful Generate (in case the worker just downloaded weights).
 let _IMG_ENGINE_STATUS = {};   // engine_override -> {cached, download_gb, sec_per_image}
 let _IMG_HOST_RAM_GB = 0;
+let imageMagicRefsGb = 16;
+let imageFluxLargeGb = 24;
+let imageFluxMultiRefGb = 32;
+
+
 
 // Memory fit (review 2026-09-02). The Studio's default engine holds ~24 GB
 // of weights; a fifth of the fleet has 24 GB or less and was offered it,
@@ -828,7 +839,7 @@ function imgStudioApplyMemoryFit() {
     if (info && info.pro) {
       // Ultra (24 MP, L30): check the 24 GB floor first so smaller Macs always see the plain 24 GB line.
       if (info.fits_mac === false) {
-        const ramMsg = T('stage.ultra_needs_24gb', 'Ultra needs a Mac with 24 GB or more for now');
+        const ramMsg = imageRamReason(info, true);
         opt.textContent = opt.textContent + ' — ' + ramMsg;
         opt.title = ramMsg;
         opt.disabled = true;
@@ -879,9 +890,9 @@ function imgStudioApplyMemoryFit() {
     if (!info || info.fits_mac !== false) return;
     if (!opt.dataset.ramTagged) {
       opt.dataset.ramTagged = '1';
-      opt.textContent = opt.textContent + T('stage.needs_a', ' — needs a ') + info.mac_gb_needed + T('stage.gb_mac', ' GB Mac');
+      opt.textContent = opt.textContent + ' — ' + imageRamReason(info);
     }
-    if (info.fit_reason) opt.title = info.fit_reason;
+    opt.title = info.fit_reason || imageRamReason(info);
     opt.disabled = true;
     if (opt.selected) { sel.value = 'auto'; moved = true; }
   });
@@ -901,6 +912,17 @@ function imgStudioApplyMemoryFit() {
   try { if (typeof proMarksApply === 'function') proMarksApply(); } catch (_) {}
 }
 
+function imageRamReason(info, ultra = false) {
+  const gb = info.mac_gb_needed;
+  if (!gb) return T('stage.ram_unknown', 'Needs more memory than this Mac has');
+  if (ultra && !info.ram_measured) {
+    return T('stage.ultra_ram', 'Ultra needs a Mac with {gb} GB or more for now', {gb});
+  }
+  return info.ram_measured
+    ? T('stage.ram_measured', 'Needs a {gb} GB Mac, measured', {gb})
+    : T('stage.ram_required', 'Needs a {gb} GB Mac', {gb});
+}
+
 // The last /image/engine_status answer, for the modules that decide an
 // engine off it (the gallery's ✦ Quality chip). Read-only by contract.
 function imgStudioEngineStatus() {
@@ -915,6 +937,9 @@ async function imgStudioRefreshEngineStatus() {
     (j.engines || []).forEach(e => { map[e.engine] = e; });
     _IMG_ENGINE_STATUS = map;
     _IMG_HOST_RAM_GB = Number(j.host_ram_gb || 0);
+    imageMagicRefsGb = Number(j.magic_refs_gb || imageMagicRefsGb);
+    imageFluxLargeGb = Number(j.flux_large_gb || imageFluxLargeGb);
+    imageFluxMultiRefGb = Number(j.flux_multi_ref_gb || imageFluxMultiRefGb);
     imgStudioApplyMemoryFit();
   } catch (e) {
     // Silent — pill falls back to "unknown" (dim ellipsis).
@@ -4096,15 +4121,15 @@ function i46cApplyChrome() {
   const sb = _i46$('imgStudioIdeo46Snapback');
   const note = _i46$('i46cMagicNote');
   if (on) {
-    // Magic Prompt with pictures needs IDEOGRAM46_MAGIC_REFS_MIN_RAM_GB (24 GB, RAM rig 10 Dec 2026); below it the canvas runs without it.
-    const refsOk = !(typeof _IMG_HOST_RAM_GB === 'number' && _IMG_HOST_RAM_GB > 0 && _IMG_HOST_RAM_GB < 24);
+    // Magic Prompt with pictures needs IDEOGRAM46_MAGIC_REFS_MIN_RAM_GB (16 GB, RAM rig 10 Dec 2026); below it the canvas runs without it.
+    const refsOk = !(typeof _IMG_HOST_RAM_GB === 'number' && _IMG_HOST_RAM_GB > 0 && _IMG_HOST_RAM_GB < imageMagicRefsGb);
     if (mp) { if (I46C._magicSaved == null) I46C._magicSaved = mp.checked; mp.checked = refsOk; mp.disabled = true; }
     // Snapback does not apply to a canvas job: show it off and locked, and keep the person's own
     // choice to put back (review finding 4, 10 Dec 2026: it used to stay off for every later picture).
     if (sb) { if (I46C._snapSaved == null) I46C._snapSaved = sb.checked; sb.checked = false; sb.disabled = true; }
     if (note) { note.hidden = false; note.textContent = refsOk
       ? T('i46c.magic_always_on', 'Magic Prompt is always on for the canvas: it reads your arrangement and writes the instructions.')
-      : T('i46c.magic_off_small_mac', 'Magic Prompt needs a 24 GB Mac to read pictures, so the canvas runs without it here. Describe the scene you want in the prompt.'); }
+      : T('i46c.magic_ram', 'Magic Prompt needs a {gb} GB Mac to read pictures. Describe the scene in the prompt instead.', {gb: imageMagicRefsGb}); }
   } else {
     if (mp && I46C._magicSaved != null) { mp.checked = I46C._magicSaved; I46C._magicSaved = null; }
     if (mp) mp.disabled = false;

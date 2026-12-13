@@ -12,10 +12,38 @@ Studio imports it at start, the tests and the release gate read it without the e
 """
 from __future__ import annotations
 
+from ram_limits import ram_limit
 import json
 import re
 from pathlib import Path
 
+PERK_LIMITS = {
+    "h3-remake-fast": "h3.remake_fast",
+    "h3-fast-draft": "h3.fast_draft",
+    "h3-quick-draft": "h3.ultra_draft",
+    "ltx-fast-draft": "ltx.fast_draft",
+    "ltx-standard": "ltx.standard",
+    "ltx-faster": "install.ltx_speedup",
+    "h3-faster": "h3.high_i2v",
+    "h3-flex-turbo": "h3.flex_turbo",
+    "h3-image-ultra": "h3image.ultra",
+    "ai-fill": "ltx.standard",
+    "h3-image-keep": "h3image.keep",
+    "h3-references": "h3.references",
+    "h3-reference-voices": "h3.references",
+    "revoice": "h3.revoice",
+    "ming-design-faster": "ming.pro",
+    "ming-design-faster-high": "ming.pro",
+    "h3-p1": "h3.fast_hd",
+    "h3-720p": "h3.fast_hd_720",
+    "ltx-1080p": "ltx.standard",
+    "h3-second-take": "h3.second_take",
+    "h3-flex-turbo-high": "install.hp3",
+    "pro-more-macs": "pro.more_macs",
+}
+PERK_RESIDENT_LIMITS = {
+    "h3-flex-turbo-high": "h3.hp3_stream_max",
+}
 PATH = Path(__file__).resolve().with_name("pro_perks.json")
 KINDS = ("speed-up", "feature")
 PRO_URL = "https://phosphene.video/pricing/"
@@ -34,6 +62,14 @@ def load(path: Path | None = None) -> dict:
                 raise ValueError("no perks list")
         except (OSError, ValueError):
             doc = {"perks": []}
+        if p == PATH:
+            for perk in doc["perks"]:
+                gate = PERK_LIMITS.get(perk.get("id"))
+                if gate:
+                    perk["min_ram_gb"] = int(ram_limit(gate))
+                res_gate = PERK_RESIDENT_LIMITS.get(perk.get("id"))
+                if res_gate:
+                    perk["small_mac_below_gb"] = int(ram_limit(res_gate))
         _CACHE[key] = doc
     return _CACHE[key]
 

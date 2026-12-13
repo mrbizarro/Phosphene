@@ -12,6 +12,7 @@ Features:
 """
 from __future__ import annotations
 
+from ram_limits import measured, ram_limit, ram_setting
 import atexit
 import functools
 import hashlib
@@ -938,7 +939,7 @@ HELPER_LOW_MEMORY = os.environ.get("LTX_HELPER_LOW_MEMORY", "true")
 # resident — the 16 GB installs were the ones dying of jetsam mid-render.
 # `LTX_LOW_RAM_STREAM=1|0` in the environment forces it either way (testing
 # on a big Mac, or opting out); otherwise it is decided by physical RAM.
-LOW_RAM_STREAM_RAM_GB = 24
+LOW_RAM_STREAM_RAM_GB = ram_limit("ltx.stream")
 # 4.19.10: the LTX video-decode memory budget follows the Mac's memory. The
 # engine tiles the VAE decode over time once its estimate of ONE activation
 # (the block-3 bf16 tensor) passes LTX2_VAE_DECODE_BUDGET_GB, and that was
@@ -951,16 +952,16 @@ LOW_RAM_STREAM_RAM_GB = 24
 # long clips (a 20 s clip on 16 GB: ~9 GiB instead of ~17) and leaves a 5 s
 # Quick or Balanced clip in one piece, exactly as before (estimate 0.27-0.33).
 # Macs over 32 GB keep the engine's 8 GB. A value in the environment wins.
-VAE_DECODE_BUDGET_MAX_GB = 8.0
-VAE_DECODE_BUDGET_MIN_GB = 0.125
-VAE_DECODE_BUDGET_RAM_FRACTION = 0.022
-VAE_DECODE_BUDGET_SMALL_MAC_GB = 32.5
+VAE_DECODE_BUDGET_MAX_GB = ram_limit("ltx.decode_max")
+VAE_DECODE_BUDGET_MIN_GB = ram_limit("ltx.decode_min")
+VAE_DECODE_BUDGET_RAM_FRACTION = ram_setting("ltx.adaptive_decode", "fraction")
+VAE_DECODE_BUDGET_SMALL_MAC_GB = ram_limit("ltx.adaptive_decode")
 # 5.0.20: on the streamed path (24 GB and smaller) the helper decodes in exact
 # time chunks (ltx_lowram.install_chunked_decode), which halves the real decode
 # peak for the same frames. So those Macs get twice the budget: a 10 s Balanced
 # clip (estimate 0.64) now decodes in ONE exact pass at ~6.3 GB on 16 GB,
 # where it used to tile with blended seams at ~10.5 GB. 20 s still tiles.
-VAE_DECODE_BUDGET_CHUNKED_FACTOR = 2.0
+VAE_DECODE_BUDGET_CHUNKED_FACTOR = ram_setting("ltx.adaptive_decode", "chunk_factor")
 
 
 def vae_decode_budget_gb(ram_gb: float | None = None) -> float:
@@ -2924,7 +2925,7 @@ LORA_LAB_RUN_SH = Path(
 # lora-lab/STATE.md). ETA = preprocess + steps * seconds_per_step.
 TRAIN_PRESETS = {
     "quick":  {"epochs":  30, "rank": 8,  "lr": 1e-4, "resolution": 512,
-               "seconds_per_step": 1.5,  "ram_peak_gb": 12,
+               "seconds_per_step": 1.5,  "ram_peak_gb": ram_limit("train.quick"),
                "label": "Quick",
                # HONEST ABOUT WHAT HAS BEEN GRADED. The rank-32 recipe is the
                # one measured on faces (Aria_v2, Bizarro_v2); nobody has ever
@@ -2943,7 +2944,7 @@ TRAIN_PRESETS = {
                "checkpoint_interval": 500,
                "max_steps": 8000},
     "medium": {"epochs":  60, "rank": 16, "lr": 1e-4, "resolution": 576,
-               "seconds_per_step": 2.2,  "ram_peak_gb": 18,
+               "seconds_per_step": 2.2,  "ram_peak_gb": ram_limit("train.standard"),
                "label": "Medium",
                "sub_key": "medium",
                "subtitle": "Slower · more detail, still not reliable for a face",
@@ -2958,7 +2959,7 @@ TRAIN_PRESETS = {
                # 3.2 s/step and a 29 GiB MLX peak (33 GB footprint): measured
                # with recompute on an M4 Max 64 GB, 1 Dec 2026. The old 2.0
                # predates the engine whose un-recomputed peak is 56-68 GiB.
-               "seconds_per_step": 3.2,  "ram_peak_gb": 33,
+               "seconds_per_step": 3.2,  "ram_peak_gb": ram_limit("train.high"),
                "label": "High",
                # Measured band for this recipe: 5.4e-04 (a third-party rank-32
                # adapter that works) through 1.6e-03 (chartest_a_v2). Everything
@@ -2999,14 +3000,14 @@ TRAIN_DEFAULT_PRESET = {"character": "high", "style": "quick"}
 #     across the dataset.
 TRAIN_STYLE_PRESETS = {
     "quick":  {"epochs":  30, "rank": 16, "lr": 1e-4, "resolution": 512,
-               "seconds_per_step": 1.5,  "ram_peak_gb": 12,
+               "seconds_per_step": 1.5,  "ram_peak_gb": ram_limit("train.image_quick"),
                "label": "Quick",
                "sub_key": "style_quick",
                "subtitle": "Fastest · a first try at the look",
                "checkpoint_interval": 500,
                "max_steps": 8000},
     "medium": {"epochs":  60, "rank": 32, "lr": 1e-4, "resolution": 512,
-               "seconds_per_step": 2.0,  "ram_peak_gb": 18,
+               "seconds_per_step": 2.0,  "ram_peak_gb": ram_limit("train.image_standard"),
                "label": "Medium",
                "sub_key": "style_medium",
                "subtitle": "More room for a complex look",
@@ -3016,7 +3017,7 @@ TRAIN_STYLE_PRESETS = {
                # 3.2 s/step and a 29 GiB MLX peak (33 GB footprint): measured
                # with recompute on an M4 Max 64 GB, 1 Dec 2026. The old 2.0
                # predates the engine whose un-recomputed peak is 56-68 GiB.
-               "seconds_per_step": 3.2,  "ram_peak_gb": 33,
+               "seconds_per_step": 3.2,  "ram_peak_gb": ram_limit("train.image_high"),
                "label": "High",
                "sub_key": "style_high",
                "subtitle": "The most room · slowest",
@@ -3062,12 +3063,12 @@ def _preset_steps_for(preset_cfg: dict, image_count: int) -> int:
 #:     needs 31.6 of the 30 a 36 GB Mac gives: does NOT fit, stays compact.
 #:   no recompute, 512 px: passed 56 GiB in the first step (stopped), the
 #:     reason the July compact clamp existed.
-TRAIN_FULL_SLOW_MIN_RAM_GB = 48
+TRAIN_FULL_SLOW_MIN_RAM_GB = ram_limit("train.full_slow")
 
 #: An estimate for the time chip, not a small-Mac measurement: the held run
 #: above did 3.19 s/step on an M4 Max's GPU; smaller chips are slower.
 TRAIN_FULL_SLOW_SECONDS_PER_STEP = 6.0
-TRAIN_FULL_SLOW_RAM_PEAK_GB = 33
+TRAIN_FULL_SLOW_RAM_PEAK_GB = ram_limit("train.full_slow_peak")
 
 # Plain words on the pills (owner rule, 1 Dec 2026: what people get, never
 # rank / epochs / projections). The page shows the translated string for
@@ -3091,19 +3092,19 @@ def _compact_presets(compact_modules: list[str]) -> tuple[dict, dict]:
     """The short, small-canvas runs every Mac under 64 GB can finish."""
     sub = TRAIN_SUBTITLES
     quick = {"epochs": 2, "rank": 4, "lr": 1e-4, "resolution": 384,
-             "seconds_per_step": 14.0, "ram_peak_gb": 38,
+             "seconds_per_step": 14.0, "ram_peak_gb": ram_limit("train.compact_quick"),
              "label": "Quick", "sub_key": "quick_small", "subtitle": sub["quick_small"],
              "checkpoint_interval": 100,
              "max_steps": 120, "max_rank": 4, "max_resolution": 384,
              "target_modules": compact_modules}
     medium = {"epochs": 5, "rank": 8, "lr": 1e-4, "resolution": 384,
-              "seconds_per_step": 16.0, "ram_peak_gb": 40,
+              "seconds_per_step": 16.0, "ram_peak_gb": ram_limit("train.compact_standard"),
               "label": "Medium", "sub_key": "medium_small", "subtitle": sub["medium_small"],
               "checkpoint_interval": 100,
               "max_steps": 300, "max_rank": 8, "max_resolution": 384,
               "target_modules": compact_modules}
     high = {"epochs": 10, "rank": 8, "lr": 1e-4, "resolution": 448,
-            "seconds_per_step": 20.0, "ram_peak_gb": 44,
+            "seconds_per_step": 20.0, "ram_peak_gb": ram_limit("train.compact_high"),
             "label": "High", "sub_key": "high_small", "subtitle": sub["high_small"],
             "checkpoint_interval": 100,
             "max_steps": 500, "max_rank": 8, "max_resolution": 448,
@@ -3139,7 +3140,7 @@ def _select_train_profile(total_ram_gb: float, tier_key: str) -> dict:
     """
     ram = float(total_ram_gb or 0)
     compact_modules = list(TRAIN_TARGET_MODULES_COMPACT)
-    if 0 < ram < 64:
+    if 0 < ram < ram_limit("train.full"):
         char, style = _compact_presets(compact_modules)
         # A 48 GB Mac reports 48.0; the half-gigabyte slack only absorbs
         # rounding in the detector, it does not admit a 36 GB Mac.
@@ -3228,7 +3229,7 @@ TRAIN_MIN_IMAGES = 15
 # times for one success (four installs). The trainer holds the Q4 base plus
 # the adapter and its optimizer state; below this much memory it does not
 # finish, so /train/start says so before the first step instead of after it.
-TRAIN_MIN_RAM_GB = 24
+TRAIN_MIN_RAM_GB = ram_limit("train.start")
 # Soft cap on the per-character dataset size. The old 50-image limit
 # was a friendly-default-misread-as-hard-rule — many users wanted to
 # train against 80-200 photos for richer identity capture, and the
@@ -6382,7 +6383,7 @@ def other_image_model_refusal(cfg, p: dict) -> dict | None:
                 return {"error": "Update Pro to turn on Ultra (24 MP).",
                         "code": "pro_setup", "pro_setup": pro_addon_get_ready("h3_ultra")}
             if float(SYSTEM_RAM_GB or 0) > 0 and float(SYSTEM_RAM_GB or 0) < float(H3IMAGE_ULTRA_MIN_RAM_GB):
-                return {"error": "Ultra needs a Mac with 24 GB or more for now.",
+                return {"error": f"Ultra needs a Mac with {H3IMAGE_ULTRA_MIN_RAM_GB} GB or more for now.",
                         "code": "image_ram"}
         return h3image_small_edit_refusal(cfg, p)
     if getattr(cfg, "kind", "") == "ideogram46":
@@ -6427,7 +6428,7 @@ def other_image_model_refusal(cfg, p: dict) -> dict | None:
                 },
             }
         tier = str(getattr(cfg, "ideogram46_tier", "standard") or "standard").lower()
-        min_ram = int(IDEOGRAM46_MIN_RAM_GB.get(tier, 16))
+        min_ram = int(IDEOGRAM46_MIN_RAM_GB.get(tier, IDEOGRAM46_MIN_RAM_GB["standard"]))
         host_ram = float(SYSTEM_RAM_GB or 0)
         if host_ram > 0 and host_ram < min_ram:
             need = ideogram46_need_gb(tier)
@@ -9040,7 +9041,7 @@ def first_run_now() -> bool:
 
 
 #: Macs at or under this much memory start on Quick + the fast schedule.
-FIRST_CLIP_QUICK_MAX_GB = 24
+FIRST_CLIP_QUICK_MAX_GB = ram_limit("ltx.first_clip")
 
 
 def first_clip_settings() -> dict:
@@ -9964,8 +9965,8 @@ CAPABILITIES: dict[str, dict] = {
         "label": "Compact",
         "ram_label": "Under 48 GB",
         "tagline": "Q4 base model · small renders",
-        "t2v_max_dim": 768,
-        "i2v_max_dim": 768,
+        "t2v_max_dim": ram_setting("ltx.base", "t2v_max_dim"),
+        "i2v_max_dim": ram_setting("ltx.base", "i2v_max_dim"),
         "keyframe_max_dim": 0,    # disabled
         "extend_max_dim": 0,      # disabled
         "allows_q8": False,
@@ -9995,8 +9996,8 @@ CAPABILITIES: dict[str, dict] = {
         "tagline": "Every mode works · larger modes capped at 768 px",
         "t2v_max_dim": 0,         # no clamp
         "i2v_max_dim": 0,
-        "keyframe_max_dim": 768,
-        "extend_max_dim": 768,
+        "keyframe_max_dim": ram_setting("ltx.standard", "keyframe_max_dim"),
+        "extend_max_dim": ram_setting("ltx.standard", "extend_max_dim"),
         "allows_q8": True,
         "allows_keyframe": True,
         "allows_extend": True,
@@ -10018,8 +10019,8 @@ CAPABILITIES: dict[str, dict] = {
         "tagline": "Most modes at full size · larger modes up to 1024 px",
         "t2v_max_dim": 0,
         "i2v_max_dim": 0,
-        "keyframe_max_dim": 1024,
-        "extend_max_dim": 1024,
+        "keyframe_max_dim": ram_setting("ltx.high", "keyframe_max_dim"),
+        "extend_max_dim": ram_setting("ltx.high", "extend_max_dim"),
         "allows_q8": True,
         "allows_keyframe": True,
         "allows_extend": True,
@@ -10073,10 +10074,10 @@ SYSTEM_RAM_GB = _detect_total_ram_gb()
 # enough, and 16 GB of unnecessary hardware is an expensive way to find out
 # which sentence was maintained.
 TIER_MIN_RAM_GB: dict[str, int] = {
-    "base": 0,
-    "standard": 48,
-    "high": 80,
-    "pro": 120,
+    "base": ram_limit("ltx.base"),
+    "standard": ram_limit("ltx.standard"),
+    "high": ram_limit("ltx.high"),
+    "pro": ram_limit("ltx.pro"),
 }
 
 
@@ -10129,12 +10130,14 @@ def _detect_tier() -> str:
 # capped at 768x448. Everything else keeps the tier's 768 (the tier row, CAPABILITIES["base"], is
 # unchanged): Quick, square shapes, longer clips, and every other mode that reads
 # tier_max_dim (A2V, Extend, storyboard, upscale...). 48 GB and up keep their uncapped tier (1280x704).
-BASE_CANVAS_24GB = 1024
-_LIFT_MAX_PIXELS = 1024 * 576
-_LIFT_MAX_FRAMES = 121
+BASE_CANVAS_24GB = ram_setting("ltx.balanced", "max_side")
+_LIFT_MAX_PIXELS = ram_setting("ltx.balanced", "max_pixels")
+_LIFT_MAX_FRAMES = ram_setting("ltx.balanced", "max_frames")
 # Balanced (1024x576) and Standard (1280x704 -> 1024x576) share the exact same
 # Q4 distilled pipeline, stage counts, and 1024x576 pixel budget (L282 & B5).
 _LIFT_QUALITIES = ("balanced", "standard")
+LTX_STD_1280_CAP = 1280
+LTX_STD_1280_MAX_PIXELS = 1280 * 704
 
 
 def ltx_standard_lift_on() -> bool:
@@ -10143,20 +10146,22 @@ def ltx_standard_lift_on() -> bool:
     Upper bound < TIER_MIN_RAM_GB['standard'] ensures an explicit LTX_TIER_OVERRIDE=base
     on a >=48 GB Mac (or tests that patch SYSTEM_TIER='base' on a 64 GB host) keeps the
     base tier's 768 px cap."""
-    return SYSTEM_TIER == "base" and 24 <= float(SYSTEM_RAM_GB or 0) < TIER_MIN_RAM_GB["standard"]
+    return SYSTEM_TIER == "base" and ram_limit("ltx.balanced") <= float(SYSTEM_RAM_GB or 0) < TIER_MIN_RAM_GB["standard"]
 
 
 # RAM rig, 12 Dec 2026: an M4 Max 64 GB squeezed to an 18 GB Mac (12 GiB budget,
 # locked hold not paged out), streamed Q4 Standard I2V 1024x576, 121 frames:
 # 185.7 s, 7.35 GiB process peak, 4.65 GiB spare, frames matched the 9 Dec
 # reference. Rig, not a real 18 GB Mac.
-LTX_STREAMED_1024_MIN_GB = 18
+LTX_STREAMED_1024_MIN_GB = ram_limit("ltx.streamed_plain")
+# The same canvas with the Pro speed-up or Fast draft on top (5.2.11, row pending its rig receipt).
+LTX_STREAMED_1024_PRO_MIN_GB = ram_limit("ltx.streamed_plain_pro")
 LTX_PICKER_MODES = ("t2v", "i2v", "i2v_clean_audio")
 
 
 def _ltx_small_canvas_mac() -> bool:
     return (ACTIVE_MODEL_VERSION == "ltx25" and SYSTEM_TIER == "base"
-            and LTX_STREAMED_1024_MIN_GB <= float(SYSTEM_RAM_GB or 0) < 24)
+            and LTX_STREAMED_1024_MIN_GB <= float(SYSTEM_RAM_GB or 0) < ram_limit("ltx.balanced"))
 
 
 def _ltx_plain_streamed_canvas(p, mode, quality, width, height, frames, *, speed_offered=None) -> bool:
@@ -10178,21 +10183,31 @@ def _ltx_plain_streamed_canvas(p, mode, quality, width, height, frames, *, speed
     if (p.get("engine", "ltx") != "ltx" or p.get("hdr") or p.get("loras")
             or p.get("character_face_lora", bool(p.get("character_id")))
             or p.get("voice_route") or p.get("voice_adapter") or p.get("voice_phrases")
-            or p.get("crisper_detail") or p.get("pro_speedup") or p.get("take")
+            or p.get("crisper_detail") or p.get("take")
             or (p.get("accel") or "off") != "off"
-            or pro_speedup.draft_on(p.get("pro_fast_draft"))
             or (p.get("temporal_mode") or "native") != "native"
             or (p.get("long_mode") or "native") != "native"
             or (p.get("schedule_preset") or "") not in ("", "default")
             or (p.get("i2v_reference_mode") or "anchor") == "inspire"):
         return False
-    # The switch defaults to on even for Free. An offered speed-up can finish
-    # installing while a queued job waits, so reserve its existing compact canvas.
-    if pro_speedup.toggle_on(p.get("pro_speedup_choice")):
+    # Pro never gets a smaller canvas than Free (5.2.11). The Pro LTX speed-up is a 1.2 GB
+    # stage-1 LoRA that rides the Free streamed adapter ("streamed_ok", 1024x576 at most, from
+    # 15 GiB), so a job that asks for it, or for Fast draft, keeps this same canvas. A replayed
+    # job stamped as Pro-sped (`pro_speedup`) or a Fast draft with no add-on offered keeps the
+    # compact canvas it always had. Whether the speed-up itself runs here is
+    # `_ltx_pro_streamed_speedup_floor()`, not the canvas.
+    asked = pro_speedup.draft_on(p.get("pro_fast_draft")) or bool(p.get("pro_speedup"))
+    if asked or pro_speedup.toggle_on(p.get("pro_speedup_choice")):
         if speed_offered is None:
             speed_offered = ltx_speedup_status().get("offered")
-        return not speed_offered
+        return bool(speed_offered) or not asked
     return True
+
+
+def _ltx_pro_streamed_speedup_floor() -> bool:
+    """The Pro speed-up (and Fast draft) keeps running on the lifted 1024x576 streamed canvas from
+    `ltx.streamed_plain_pro` up. Below it the job still gets the Free canvas, without the speed-up."""
+    return float(SYSTEM_RAM_GB or 0) >= LTX_STREAMED_1024_PRO_MIN_GB
 
 
 def ltx_job_canvas_cap(kind: str, quality, width: int, height: int, model_frames=None, *,
@@ -10205,6 +10220,15 @@ def ltx_job_canvas_cap(kind: str, quality, width: int, height: int, model_frames
     if cap and kind in ("t2v", "i2v") and recipe is not None and _ltx_plain_streamed_canvas(
             recipe, recipe.get("mode", kind), quality, width, height, model_frames, speed_offered=speed_offered):
         return BASE_CANVAS_24GB
+    # RAM rig, 13 Dec 2026 (ltx.standard_1280): Standard picture-to-video of up to 5 s keeps its
+    # 1280x704 canvas from 24 GB up instead of falling to 1024x576 (ramc-fit-c9a853a5bd28, 10.5 GiB).
+    # Text-to-video takes the same cap: at 1024x576 it peaked 6.4 GiB against 7.85 for picture-to-video,
+    # so at 1280x704 it sits below the picture-to-video receipt (own t2v receipt pending, T2V_RECEIPT).
+    if (cap and kind in ("t2v", "i2v") and str(quality or "") == "standard" and ltx_standard_lift_on()
+            and float(SYSTEM_RAM_GB or 0) >= ram_limit("ltx.standard_1280")
+            and model_frames is not None and int(model_frames) <= _LIFT_MAX_FRAMES
+            and int(width) * int(height) <= LTX_STD_1280_MAX_PIXELS):
+        return LTX_STD_1280_CAP
     if (cap and kind in ("t2v", "i2v") and str(quality or "") in _LIFT_QUALITIES and ltx_standard_lift_on()
             and (model_frames is None or int(model_frames) <= _LIFT_MAX_FRAMES)):
         w, h = ltx_fit_canvas(int(width), int(height), BASE_CANVAS_24GB)
@@ -10291,7 +10315,7 @@ def _select_generation_profile(total_ram_gb: float, tier_key: str) -> dict:
     # resolution-clamp step when SYSTEM_TIER is already "base" — tier_max_dim
     # is the sole resolution authority there — while this function keeps
     # firing for both Compact and Comfortable exactly as before.
-    if 0 < float(total_ram_gb or 0) < 64 and not _override_lifts:
+    if 0 < float(total_ram_gb or 0) < ram_limit("ltx.native_24fps") and not _override_lifts:
         return {
             "key": "m5pro48_generation",
             "label": "48 GB fast generation",
@@ -10303,7 +10327,7 @@ def _select_generation_profile(total_ram_gb: float, tier_key: str) -> dict:
             # auto_temporal_after_frames below still guards; the 16 Aug 2026
             # 48 GB report ran the full size with no swap or slowdown.
             "max_dim": 0,
-            "auto_temporal_after_frames": 241,
+            "auto_temporal_after_frames": ram_setting("ltx.native_24fps", "after_frames"),
             "warn_loras": 6,
             "note": (
                 "Long Q4 T2V/I2V renders use 12->24 fps generation on "
@@ -10357,7 +10381,7 @@ H3_ROOT = Path(os.environ.get("LTX_H3_ROOT", str(ROOT / "minimax-h3-mlx")))
 H3_MODELS = Path(os.environ.get("LTX_H3_MODELS", str(ROOT / "mlx_models" / "hailuo-h3")))
 # 64 GB machines report ~63.x GiB after firmware reservations, so the floor is
 # 60, not 64. Below this the staged runner swaps and a 3 s clip takes hours.
-H3_MIN_RAM_GB = 60.0
+H3_MIN_RAM_GB = ram_limit("h3.bf16")
 # With the Q8 DiT (8-bit core + 8-bit AdaLN, the recipe quantize.py's own table
 # calls measured-safe) the render peak drops from 42.8 to 27.3 GiB measured at
 # 1024x576/124f — which puts H3 in reach of 48 GB Macs. 46 leaves the same
@@ -10386,13 +10410,13 @@ H3_MIN_RAM_GB = 60.0
 # your Mac" state the owner explicitly rejected. Those runs also simulated the
 # limit on a 64 GB machine, which caps MLX without reproducing real pressure
 # from the rest of the system. Moving to 32 needs a real 32 GB Mac, not a flag.
-H3_MIN_RAM_GB_Q8 = 36.0
+H3_MIN_RAM_GB_Q8 = ram_limit("h3.resident")
 # Low-memory lane (8 Nov 2026). When the INSTALLED runner has `--low-memory`, the Q8 engine
 # streams the prompt encoder, the video model's blocks and the picture decoder from disk, so a
 # 16 GB Mac renders the same clip, byte for byte, in about 8 GB of working memory (7-9 GB
 # measured on a 64 GB Mac capped to behave like 16 / 18 / 24 GB, 8 Nov 2026).
 # An older runner without the flag keeps the 36 GB floor.
-H3_MIN_RAM_GB_LOWMEM = 16.0
+H3_MIN_RAM_GB_LOWMEM = ram_limit("h3.stream")
 
 
 #: The Mac-app half of every "this runner predates X" sentence (5.0.9). Inside the app
@@ -10617,9 +10641,9 @@ H3_REVOICE_LABEL = "Clean up sound"
 # bias per 128): ~0.74 MB per packed row. Peak = the Fast render's own peak
 # plus that; offered only where it fits the budget the runner is given.
 H3_REVOICE_KV_BYTES_PER_ROW = 2 * 7168 * 50 * (1 + 4 / 128)
-H3_REVOICE_PEAK_Q8_GIB = 26.0         # Q8 lane's measured run peak (25.6 GiB)
-H3_REVOICE_PEAK_BF16_GIB = 43.0       # bf16 lane (42.2 GiB)
-H3_REVOICE_DISK_MAX_RAM_GB = 36.0     # the on-disk store is for Macs below this; bigger Macs price as before
+H3_REVOICE_PEAK_Q8_GIB = ram_limit("h3.revoice_q8")         # Q8 lane's measured run peak (25.6 GiB)
+H3_REVOICE_PEAK_BF16_GIB = ram_limit("h3.revoice_bf16")       # bf16 lane (42.2 GiB)
+H3_REVOICE_DISK_MAX_RAM_GB = ram_limit("h3.revoice_disk")     # the on-disk store is for Macs below this; bigger Macs price as before
 # Clean up sound below 36 GB (Nov 2026). A runner with `--revoice-kv-store` keeps
 # that store in a scratch file when it does not fit and reads it back a block at
 # a time (the same bytes, so the same sound): the pass then holds two blocks of
@@ -10629,8 +10653,8 @@ H3_REVOICE_DISK_MAX_RAM_GB = 36.0     # the on-disk store is for Macs below this
 # Max runs capped like a 16 GB Mac, low-memory engine (Draft 5 s ~9.4k
 # rows ~6.0 GB, Standard 5 s ~12.9k rows 6.4 GB), plus a margin
 # (Nov 2026).
-H3_LOWMEM_PEAK_FIXED_GIB = 4.0
-H3_LOWMEM_PEAK_PER_KROW_GIB = 0.22
+H3_LOWMEM_PEAK_FIXED_GIB = ram_limit("h3.stream_fixed")
+H3_LOWMEM_PEAK_PER_KROW_GIB = ram_limit("h3.stream_per_thousand_rows")
 H3_REVOICE_DISK_BLOCKS_HELD = 4       # int8 in use + being read, + the bf16 copy (x2)
 H3_TRISTEP_DEFAULT_QUALITIES = H3_TRISTEP_QUALITIES
 # End-to-end wall clocks for TriStep cells, M4 Max, keyed (quality, length).
@@ -10715,7 +10739,7 @@ H3_I2V_OVERHEAD = 1.12
 # Shipped Pro speed-up on Mac app >= 36 GB (High 5s I2V Best v1.3):
 # measured 930.2 s Free -> 764.9 s Pro on M4 Max 64 GB.
 H3_PRO_HIGH_I2V_RATIO = round(764.9 / 930.2, 3)  # 0.822
-H3_PRO_HIGH_I2V_MIN_RAM_GB = 36.0
+H3_PRO_HIGH_I2V_MIN_RAM_GB = ram_limit("h3.high_i2v")
 
 # ---- Pika H3 Flex: Pika Labs' six-step H3 student, natively on Apple Silicon --
 # Pika H3 Flex running natively on Apple Silicon (MLX) - the first Mac port we know of.
@@ -10889,9 +10913,121 @@ H3_PRO_PROFILE_QUALITIES = frozenset(
 H3_FAST_HD_MODES = H3_PRO_PROFILES["hp1"]["modes"]
 H3_FAST_HD_QUALITIES = H3_PRO_PROFILES["hp1"]["qualities"]
 H3_FAST_HD_LENGTHS = H3_PRO_PROFILES["hp1"]["lengths"]
-H3_FAST_HD_MIN_RAM_GB = 48.0
-H3_FAST_HD_720_MIN_RAM_GB = 48.0
+H3_FAST_HD_MIN_RAM_GB = ram_limit("h3.fast_hd")
+H3_FAST_HD_720_MIN_RAM_GB = ram_limit("h3.fast_hd_720")
 H3_FAST_HD_NAME = "Faster Hailuo H3 High"
+
+
+def _h3_hp3_is_resident(ram_gb: float | None = None) -> bool:
+    """True on Macs at or above the hp3 resident line (h3.hp3_resident in ram_limits.json)."""
+    raw = SYSTEM_RAM_GB if ram_gb is None else ram_gb
+    try:
+        ram = float(raw) if raw is not None else 0.0
+    except (TypeError, ValueError):
+        return False
+    return bool(math.isfinite(ram) and ram >= float(ram_limit("h3.hp3_resident")))
+
+
+def _h3_hp3_is_streamed_only(ram_gb: float | None = None) -> bool:
+    """True on Macs between install.hp3 and h3.hp3_stream_max: the Pro pack streams hp3
+    only for 5 s picture to video at High in landscape (1024x576, 124 frames, one window).
+    Both lines read ram_limits.json; the pack runs resident there when enough memory is free."""
+    raw = SYSTEM_RAM_GB if ram_gb is None else ram_gb
+    try:
+        ram = float(raw) if raw is not None else 0.0
+    except (TypeError, ValueError):
+        return False
+    return bool(
+        math.isfinite(ram)
+        and float(ram_limit("install.hp3")) <= ram < float(ram_limit("h3.hp3_stream_max"))
+    )
+
+
+def _h3_hp3_shape_allowed(
+    *,
+    mode: str,
+    tier: dict | None,
+    width: int,
+    height: int,
+    frames: int,
+    chain_windows: int = 1,
+    window_frames: int | None = None,
+    ram_gb: float | None = None,
+    low_memory: str | None = None,
+) -> bool:
+    """Whether hp3 is eligible for this shape on this Mac.
+    From h3.hp3_resident up, all hp3 shapes are eligible as before.
+    Between install.hp3 and h3.hp3_stream_max, only the pack's streamed shape is eligible:
+    i2v, High, 5 s, 1024x576 landscape, 124 frames, single window."""
+    if _h3_hp3_is_resident(ram_gb):
+        return True
+    if not _h3_hp3_is_streamed_only(ram_gb):
+        return False
+    if str(low_memory or "").strip().lower() == "off":
+        return False
+    if not isinstance(tier, dict):
+        return False
+    q = str(tier.get("quality") or "").strip().lower()
+    ln = str(tier.get("length") or "").strip().lower()
+    wf = int(window_frames if window_frames is not None else (frames or 0))
+    cw = int(chain_windows or 1)
+    return (
+        str(mode or "").strip().lower() == "i2v"
+        and q == "high"
+        and ln == "5s"
+        and not bool(tier.get("dense"))
+        and not bool(tier.get("fast_hd"))
+        and not bool(tier.get("pro_draft"))
+        and int(width or 0) == 1024
+        and int(height or 0) == 576
+        and int(frames or 0) == 124
+        and wf == 124
+        and cw == 1
+    )
+
+
+def _h3_pro_pack_incompatible() -> bool:
+    """True when this Mac renders Hailuo H3 from the Compact or Smallest pack. The Pro H3
+    speed-ups (hp1, hp3) run only on the Full pack; make_job turns them off on the others
+    (`pack_incompatible`), so the page must not offer or price them there either."""
+    try:
+        kind = h3_pack_choice()
+        return kind in ("small", "q4") and h3_pack_state(kind) is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def h3_hp3_shapes(ram_gb: float | None = None) -> dict:
+    """Server-owned hp3 shape descriptor for this Mac, sent in /status and BOOT."""
+    if _h3_pro_pack_incompatible():
+        return {"resident": False, "modes": [], "qualities": [], "lengths": [],
+                "orientations": [], "max_windows": 0}
+    if _h3_hp3_is_resident(ram_gb):
+        return {
+            "resident": True,
+            "modes": list(H3_PRO_PROFILES["hp3"]["modes"]),
+            "qualities": list(H3_PRO_PROFILES["hp3"]["qualities"]),
+            "lengths": list(H3_PRO_PROFILES["hp3"]["lengths"]),
+            "orientations": ["landscape", "portrait"],
+            "max_windows": 3,
+        }
+    if _h3_hp3_is_streamed_only(ram_gb):
+        return {
+            "resident": False,
+            "modes": ["i2v"],
+            "qualities": ["high"],
+            "lengths": ["5s"],
+            "orientations": ["landscape"],
+            "max_windows": 1,
+        }
+    return {
+        "resident": False,
+        "modes": [],
+        "qualities": [],
+        "lengths": [],
+        "orientations": [],
+        "max_windows": 0,
+    }
 
 
 def h3_cell_takes_fast_hd(cell: dict) -> bool:
@@ -11152,7 +11288,7 @@ LTX_Q8_CHARACTER_HELP = (
 #: otherwise. Deliberately a Mac-memory floor, not a model floor — see the
 #: no-model-name note on STORYBOARD_RAM_HELP just below, which this follows
 #: for the same reason.
-PLANNER_MIN_RAM_GB = 16.0
+PLANNER_MIN_RAM_GB = ram_limit("planner.start")
 
 
 def storyboard_planner_ram_status() -> dict:
@@ -11707,15 +11843,36 @@ def _h3_720p_pro_eta_min(length: str, mode: str = "t2v") -> float | None:
     return round(_base_5s * _scale, 2)
 
 
-def _h3_flex_turbo_pro_eta_min(cell: dict, mode: str = "t2v") -> float | None:
+def _h3_flex_turbo_pro_eta_min(
+    cell: dict,
+    mode: str = "t2v",
+    *,
+    width: int | None = None,
+    height: int | None = None,
+    ram_gb: float | None = None,
+) -> float | None:
     """Pro estimate in minutes for Hailuo H3 Flex Turbo High (hp3) across 3s/5s/10s/15s.
-    10 s and 15 s are chained 5 s windows (2x and 3x of 5 s Pro)."""
+    10 s and 15 s are chained 5 s windows (2x and 3x of 5 s Pro). Below h3.hp3_stream_max,
+    only the streamed 5 s landscape i2v shape receives a Pro estimate."""
     if not isinstance(cell, dict):
         return None
     q = str(cell.get("quality") or "").strip().lower()
     ln = str(cell.get("length") or "").strip().lower()
     if (q != "high" or ln not in H3_PRO_PROFILES["hp3"]["lengths"]
             or cell.get("dense") or cell.get("fast_hd") or cell.get("pro_draft")):
+        return None
+    w = int(cell.get("width") or 0) if width is None else int(width or 0)
+    h = int(cell.get("height") or 0) if height is None else int(height or 0)
+    if not _h3_hp3_shape_allowed(
+        mode=mode,
+        tier=cell,
+        width=w,
+        height=h,
+        frames=int(cell.get("frames") or 0),
+        chain_windows=int(cell.get("chain_windows") or 1),
+        window_frames=int(cell.get("window_frames") or cell.get("frames") or 0),
+        ram_gb=ram_gb,
+    ):
         return None
     own = _lookup_pro_receipt_min("h3", q, ln, "flex_turbo", mode)
     if own is not None:
@@ -12333,7 +12490,7 @@ _M1_M2_WATCHDOG_RISK_FAMILIES = frozenset({
 })
 # The two reported configs are 32 GB (M1 Max, M2 Max); banded rather than
 # an exact match so nearby real-world hw.memsize roundoff doesn't miss it.
-_M1_M2_WATCHDOG_RISK_RAM_GB = (28.0, 36.0)
+_M1_M2_WATCHDOG_RISK_RAM_GB = (ram_limit("ltx.m1_m2_watchdog"), ram_limit("ltx.m1_m2_watchdog_max"))
 # "Long" here matches the app's own Long Clip Boost boundary concept: a
 # clip past the one-window native length is materially more denoise work
 # in one command buffer. 121 frames = 5s at 24fps, the app's own default.
@@ -12826,7 +12983,7 @@ def metal_watchdog_way(mode: str | None, phase: str | None = None) -> str:
 # available, waits (the Now card says what to close) and then refuses plainly
 # instead of starting a render that would be killed the same way.
 ENCODE_HOLD_WINDOW_S = 30 * 60
-ENCODE_HOLD_NEED_GB = float(os.environ.get("LTX_ENCODE_HOLD_NEED_GB") or 8.0)
+ENCODE_HOLD_NEED_GB = float(os.environ.get("LTX_ENCODE_HOLD_NEED_GB") or ram_limit("ltx.encode"))
 ENCODE_HOLD_WAIT_S = float(os.environ.get("LTX_ENCODE_HOLD_WAIT_S") or 90.0)
 _ENCODE_HOLD_KEY = "__mac_encode_kill__"
 
@@ -13180,12 +13337,12 @@ def h3_memory_budget(total_ram_gb: float | None = None) -> tuple[float, float]:
     ram = float(total_ram_gb if total_ram_gb is not None else SYSTEM_RAM_GB)
     if ram <= 0:
         return (0.0, 0.0)
-    headroom = max(6.0, ram / 8.0)
-    memory_gb = max(8.0, ram - headroom)
+    headroom = max(ram_limit("system.reserve"), ram / 8.0)
+    memory_gb = max(ram_limit("h3.worker_min"), ram - headroom)
     # Wired memory cannot be paged out at all, so it gets a wider margin than
     # the overall limit. The runner clamps this again to the device's own
     # max_recommended_working_set_size, which is the real ceiling.
-    wired_gb = max(4.0, memory_gb - max(4.0, ram / 16.0))
+    wired_gb = max(ram_limit("h3.wired_min"), memory_gb - max(ram_limit("h3.wired_min"), ram / 16.0))
     return (round(memory_gb, 1), round(wired_gb, 1))
 
 
@@ -14140,7 +14297,7 @@ def h3_compose_tier(quality: str | None, length: str | None) -> str | None:
 # So a 16 GB Mac is offered H3 up to 5 s: the 10 s / 15 s chips grey with this
 # sentence (h3_visible_tiers), and make_job falls back to the 5 s cell of the
 # same quality (h3_fallback_tier) - the canvas, steps and faces are untouched.
-H3_CHAIN_MIN_RAM_GB = 17.0
+H3_CHAIN_MIN_RAM_GB = ram_limit("h3.chain")
 H3_CHAIN_RAM_CODE = "ram_long"
 # ---- ... and what an engine with the low-memory chain switches lifts (L17, 18 Nov 2026) ----
 # The engine follow-up the note above waited for: on a low-memory plan the runner now encodes a
@@ -14156,7 +14313,7 @@ H3_LOWMEM_CHAIN_FLAG = "--vae-encode-chunk"
 # Off again (H40, 19 Nov 2026): that was a 64 GB Mac held to a budget; on real 16 GB M4 Macs the
 # fleet showed 15 s H3 clips running out of Metal memory 3 times out of 4 on the low-memory engine.
 # A 16 GB Mac keeps 10 s; the 15 s chip greys with its ram_15s reason and make_job falls back.
-H3_LOWMEM_16GB_ALLOWS_15S = False
+H3_LOWMEM_16GB_ALLOWS_15S = ram_setting("h3.chain", "allow_small_15s")
 H3_CHAIN_RAM_CODE_15S = "ram_15s"
 H3_NATIVE_RAM_CODE = "ram_native"
 
@@ -14169,7 +14326,7 @@ def h3_native_fits_ram(ram_gb: float | None = None) -> bool:
             and os.environ.get("LTX_H3_FORCE_CAPABLE", "").strip() in ("1", "true", "yes")):
         return True
     ram = float(SYSTEM_RAM_GB if ram_gb is None else ram_gb)
-    return ram <= 0 or ram >= H3_CHAIN_MIN_RAM_GB
+    return ram <= 0 or ram >= ram_limit("h3.native")
 
 
 def h3_native_ram_reason(ram_gb: float | None = None) -> str:
@@ -14732,6 +14889,9 @@ def _ltx_qualities() -> dict[str, dict]:
         _t2v_cap = _t2v_cap_mac
         if _t2v_cap and q.get("pipeline") != "hq":
             _t2v_cap = ltx_job_canvas_cap("t2v", q.get("key"), q["width"], q["height"])
+            if q.get("key") == "standard":
+                # The Standard chip shows the canvas a 5 s job gets (1280x704 from 24 GB, ltx.standard_1280).
+                _t2v_cap = max(_t2v_cap, ltx_job_canvas_cap("t2v", "standard", q["width"], q["height"], _LIFT_MAX_FRAMES))
         if (_t2v_cap and q.get("pipeline") != "hq"
                 and max(q["width"], q["height"]) > _t2v_cap):
             _cw, _ch = ltx_fit_canvas(q["width"], q["height"], _t2v_cap)
@@ -15818,7 +15978,7 @@ def q8_character_install_copy(version_id: str | None = None) -> str:
     name = html.escape(str(offer.get("name") or "Q8 weights"))
     size = html.escape(str(offer.get("size") or "?"))
     if not SYSTEM_CAPS.get("allows_q8"):
-        floor = min_ram_gb_for("allows_q8") or 48
+        floor = min_ram_gb_for("allows_q8") or TIER_MIN_RAM_GB['standard']
         return (
             f"<b>Trained characters render sharpest with {name}.</b> This "
             f"{SYSTEM_CAPS.get('label', 'Mac')} doesn't have enough memory for it "
@@ -16422,7 +16582,7 @@ def ltx_tiers_payload() -> dict:
                     f"tier — the Q8 dev transformer (~19 GB) plus the "
                     f"upscaler stage doesn't fit in this Mac's memory. "
                     f"Standard and Quick run here; High needs "
-                    f"{min_ram_gb_for('allows_q8') or 48} GB or more.")
+                    f"{min_ram_gb_for('allows_q8') or TIER_MIN_RAM_GB['standard']} GB or more.")
     _ltx_price_delivered_size_and_time_range(tiers)          # VC-28
     # Buttons tell the truth (install-all Decision 4): Pro time ONLY when Pro is active
     # on Mac app AND ltx_speedup is installed + verified (contract_state == "ok") and applies.
@@ -16447,10 +16607,18 @@ def ltx_tiers_payload() -> dict:
         _fr = t.get("fleet_range") if isinstance(t.get("fleet_range"), dict) else {}
         _norm_min = _fr.get("p50_min") if isinstance(_fr.get("p50_min"), (int, float)) and _fr.get("p50_min") > 0 else t.get("eta_min")
         if _q == "balanced":
-            _pm = _pro_cell_eta_min(
+            # 5.2.11: on 16-23 GB Macs a plain Balanced clip up to the lift length renders on the
+            # lifted 1024x576 streamed canvas, where the speed-up does not fit below
+            # ltx.streamed_plain_pro (11.3 GiB peak, break receipt). Show no Pro speed time there.
+            _lift_no_speed = (_ltx_small_canvas_mac() and not _ltx_pro_streamed_speedup_floor()
+                              and 0 < int(t.get("frames") or 0) <= _LIFT_MAX_FRAMES)
+            _pm = None if _lift_no_speed else _pro_cell_eta_min(
                 engine="ltx", quality=_q, length=_ln, speed="speed", mode="t2v",
                 normal_min=_norm_min, perk_id="ltx-faster",
             )
+            if _lift_no_speed:
+                for _pk in ("pro_speed_min", "pro_speed_eta"):
+                    t.pop(_pk, None)
             if _pm is not None:
                 t["pro_eta_min"] = _pm
                 t["pro_eta"] = _fmt_eta(_pm)
@@ -17494,7 +17662,7 @@ H3_TEXT_ENCODER_FILE = "text_encoder.safetensors"
 #: 2026: 6.9 GB in the build's report, 7.38 GB MLX peak in the Studio launcher's own encode
 #: check. The runner's admission prices the pass itself (scripts/h3_small/run.py); this is
 #: the number for any panel-side estimate.
-H3_SMALL_TEXT_PEAK_GB = 7.4
+H3_SMALL_TEXT_PEAK_GB = ram_limit("h3.small_text")
 #: Runner flags that hand the text encoder a picture (the runner's vision_images: keyframes,
 #: a chain's carried frame, References). The small pack reads only words; see the policy.
 H3_PICTURE_FLAGS = ("--first-frame", "--last-frame", "--keyframe", "--reference",
@@ -17505,6 +17673,11 @@ def h3_small_pack_config() -> dict:
     """scripts/pinokio/h3_small_pack.json, or {} when it cannot be read."""
     try:
         d = json.loads(H3_SMALL_PACK_CONFIG.read_text(encoding="utf-8"))
+        if isinstance(d, dict) and H3_SMALL_PACK_CONFIG == ROOT / "scripts" / "pinokio" / "h3_small_pack.json":
+            d["ram_gb_min"] = int(H3_MIN_RAM_GB_LOWMEM)
+            d["ram_gb_max"] = int(ram_limit("h3.small_max"))
+            if isinstance(d.get("q4"), dict):
+                d["q4"]["ram_gb_min"] = int(H3_MIN_RAM_GB_LOWMEM)
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError):
         return {}
@@ -17583,8 +17756,8 @@ def h3_small_pack_state() -> dict:
         "gemma_dir": gemma_dir, "gemma_ok": not gemma_missing,
         "encoder": encoder if _h3_real_file(encoder, 1) else None,
         "pictures": h3_small_pictures_policy(cfg),
-        "ram_gb_min": float(cfg.get("ram_gb_min") or 16),
-        "ram_gb_max": float(cfg.get("ram_gb_max") or 48),
+        "ram_gb_min": float(cfg.get("ram_gb_min") or H3_MIN_RAM_GB_LOWMEM),
+        "ram_gb_max": float(cfg.get("ram_gb_max") or ram_limit("h3.small_max")),
         "missing": missing,
     }
 
@@ -17604,7 +17777,7 @@ def h3_q4_pack_state() -> dict:
     return {**st, "kind": "q4", "ready": not missing, "missing": missing,
             "encoder_dir": enc.parent, "encoder": enc if _h3_real_file(enc, 1) else None,
             "pictures": "encoder", "gemma_dir": None, "gemma_ok": True,
-            "ram_gb_min": float(cfg.get("ram_gb_min") or 16),
+            "ram_gb_min": float(cfg.get("ram_gb_min") or H3_MIN_RAM_GB_LOWMEM),
             "ram_gb_max": float(top) if top else 1e9}
 
 
@@ -17629,7 +17802,7 @@ def h3_pack_choice(ram_gb: float | None = None, *, references: bool = False) -> 
     try:
         small = h3_small_pack_state()
     except Exception:                                              # noqa: BLE001
-        small = {"ready": False, "ram_gb_max": 48.0}
+        small = {"ready": False, "ram_gb_max": ram_limit("h3.small_max")}
     try:
         q4_ok = bool(h3_q4_pack_state()["ready"])
     except Exception:                                              # noqa: BLE001
@@ -17644,7 +17817,7 @@ def h3_pack_choice(ram_gb: float | None = None, *, references: bool = False) -> 
         ready["small"] = False
     if pref in ready and ready[pref]:
         return pref
-    order = (("q4", "small", "full") if ram <= float(small.get("ram_gb_max") or 48) + 0.5
+    order = (("q4", "small", "full") if ram <= float(small.get("ram_gb_max") or ram_limit("h3.small_max")) + 0.5
              else ("full", "q4", "small"))
     return next((k for k in order if ready[k]), None)
 
@@ -18361,7 +18534,7 @@ def h3_ram_verdict() -> dict:
     if _h3_small_capable():
         # Hailuo H3 small pack: ready, and this Mac has its floor (h3_small_pack_state).
         return {"lane": "small", "blocked": False, "needs_q8_dit": False,
-                "floor_gb": 16.0, "message": ""}
+                "floor_gb": ram_limit("h3.stream"), "message": ""}
     if SYSTEM_RAM_GB >= q8_floor:
         if _h3_q8_dit_dir() is not None:
             return {"lane": "q8", "blocked": False, "needs_q8_dit": False,
@@ -20538,6 +20711,18 @@ def resolve_h3_fast_hd(
         return (False, "pro_setup", {})
     if not isinstance(tier, dict):
         return (False, "cell", {})
+    if flex_turbo and not _h3_hp3_shape_allowed(
+        mode=mode,
+        tier=tier,
+        width=int(width or 0),
+        height=int(height or 0),
+        frames=int(frames or 0),
+        chain_windows=int(chain_windows or 1),
+        window_frames=int(window_frames if window_frames is not None else (frames or 0)),
+        ram_gb=ram_gb,
+        low_memory=low_memory,
+    ):
+        return (False, "ram", {})
     paths = h3_paths()
     models_root = _h3_profile_models_root()
     _tri_paths = h3_tristep_paths()
@@ -20686,6 +20871,8 @@ def h3_fast_hd_status() -> dict:
         "installed": installed,
         "ram_ok": ram_ok,
         "ram_ok_720p": ram_ok_720,
+        "flex_min_ram_gb": ram_limit("install.hp3"),
+        "flex_shapes": h3_hp3_shapes(),
         "min_ram_gb": H3_FAST_HD_MIN_RAM_GB,
         "min_ram_gb_720p": H3_FAST_HD_720_MIN_RAM_GB,
         "download_gb": dl_gb,
@@ -21111,7 +21298,7 @@ PH3IMAGE_NOTICE = ("MiniMax H3 is licensed under the MiniMax H3 Community Licens
 PH3IMAGE_TIERS = {"fast": 1.5, "draft": 2.0, "standard": 4.0, "high": 8.0}
 # Peak Metal residency the pre-flight gate prices a render at. MEASURED (port bench, 4-5 Nov 2026,
 # M4 Max 64 GB, Q8 DiT + runtime adapter): 24.2 GB at 2 MP, 24.7 at 4 MP, 25.5 at 8 MP; rounded up.
-PH3IMAGE_PEAK_GB = 26.0
+PH3IMAGE_PEAK_GB = ram_limit("ph3.image")
 # Whole-image wall seconds per tier on that Mac (model load + text + 8 forwards + decode), from the
 # same bench (ports/p-h3-image-pruna/bench/RESULT.md). The engine table starts from these and then
 # follows the user's own renders.
@@ -21285,7 +21472,7 @@ def ph3image_engine_config(tier: str = "fast"):
     # The Pro Fast profile's canvas comes from the Pro add-on with the runner; no add-on, no profile.
     pro_spec = _ph3image_fast_spec() if private_script is not None else None
     pro_fast = pro_spec is not None
-    warm = hostinfo.total_ram_bytes() >= 64 * 1024**3
+    warm = hostinfo.total_ram_bytes() >= ram_limit("ph3.warm") * 1024**3
     return agent_image_engine.ImageEngineConfig(
         kind="ph3image",
         ph3image_python_path=str(py) if py else "",
@@ -21502,7 +21689,7 @@ H3IMAGE_NOTICE = ("MiniMax-H3-Image is licensed under the MiniMax-H3-Image Commu
 # Peak Metal residency the pre-flight gate prices a render at.
 # PLACEHOLDER until ports/minimax-h3-image/bench/RESULT.md: Q8 DiT ~21 GB + decoder + the
 # activations of a 16 MP forward (16.7k rows); the text encoder is staged out before the DiT.
-H3IMAGE_PEAK_GB = 28.5   # measured 27.5-27.7 GB at 4, 8 and 16 MP (bench, 10 Nov), plus headroom
+H3IMAGE_PEAK_GB = ram_limit("h3image.resident_peak")   # measured 27.5-27.7 GB at 4, 8 and 16 MP (bench, 10 Nov), plus headroom
 # Whole-image wall seconds per tier on an M4 Max 64 GB, measured 10 Nov 2026
 # (ports/minimax-h3-image/bench/RESULT.md: 119 / 227 / 513 s). The picker labels, the engine table
 # and the Image Studio estimate all read them.
@@ -21517,17 +21704,17 @@ H3IMAGE_MEASURED_ETA = {"draft": 120, "standard": 230, "high": 515}
 #  16 MP  resident 527.9 s / 27.99 GB   streamed 525.4 s / 8.15 GB
 #   edit, 1 picture, 4 MP: resident 160.9 s / 30.56 GB, streamed 154.9 s / 5.25 GB
 # Peak memory budget per tier (Free tiers measured on M4 Max 64 GB: 4 MP 4.83 GB, 8 MP 6.16 GB, 16 MP 8.15 GB).
-H3IMAGE_LOWMEM_PEAK_GB = {"draft": 5.5, "standard": 6.5, "high": 9.0, "ultra": 10.5}
+H3IMAGE_LOWMEM_PEAK_GB = {"draft": ram_limit("h3image.stream.draft"), "standard": ram_limit("h3image.stream.standard"), "high": ram_limit("h3image.stream.high"), "ultra": ram_limit("h3image.stream.ultra")}
 # Each edit reference adds rows to every forward. The runner prices the real pictures and, when
 # nothing exact fits, copies them at the release's 1024 px lower bound (its one lossy setting).
 # What one reference adds at that lightest setting, rounded up: a six-picture 4 MP edit measured
 # 14.08 GB at full size and estimates 9.4 GB light (13 Nov 2026).
-H3IMAGE_LOWMEM_PER_REF_GB = 0.75
+H3IMAGE_LOWMEM_PER_REF_GB = ram_limit("h3image.per_reference")
 # Whole-image time estimates per tier (seconds).
 H3IMAGE_LOWMEM_ETA = {"draft": 100, "standard": 215, "high": 525, "ultra": 885}
 # Ultra (24 MP, Pro): offered on 24 GB+ Macs through the Pro pack worker (pro_h3_ultra.<abi>.so).
 H3IMAGE_ULTRA_MP = 24
-H3IMAGE_ULTRA_MIN_RAM_GB = 24
+H3IMAGE_ULTRA_MIN_RAM_GB = ram_limit("h3image.ultra")
 H3IMAGE_PRO_TIERS = ("ultra",)
 
 
@@ -21738,7 +21925,7 @@ def h3_install_sizes(have=None) -> dict:
 # encoder's vision tower and follows the small pack's `pictures` policy, like video References.
 #: The small pack's text step for a picture, peak footprint (8.0-8.1 GB measured), rounded up.
 #: Gemma is held whole and never streamed, so this is also the floor of the streamed mode.
-H3IMAGE_SMALL_TEXT_PEAK_GB = 8.5
+H3IMAGE_SMALL_TEXT_PEAK_GB = ram_limit("h3image.small_text")
 
 
 def h3image_small_text() -> dict | None:
@@ -21855,7 +22042,7 @@ def h3image_lowmem_supported() -> bool:
 
 # Macs at or above the old resident floor keep the resident picture path they always had (same
 # pixels, same speed, same memory); the streamed mode is for the Macs that could not run it before.
-H3IMAGE_LOWMEM_MAX_RAM_GB = 48.0
+H3IMAGE_LOWMEM_MAX_RAM_GB = ram_limit("h3image.resident")
 
 
 def h3image_lowmem_active() -> bool:
@@ -22424,7 +22611,7 @@ H3RESTYLE_FORWARDS = H3RESTYLE_STEPS - 1
 H3RESTYLE_MP = 1.0             # output megapixels, at the content picture's shape
 H3RESTYLE_DOWNLOAD_GB = 0.3
 H3RESTYLE_DISK_NEED_GB = 1.0   # the file plus its re-keyed copy
-H3RESTYLE_PEAK_GB = 28.0       # 27.6 GB measured (the text encoder phase sets it)
+H3RESTYLE_PEAK_GB = ram_limit("h3image.restyle")       # 27.6 GB measured (the text encoder phase sets it)
 H3RESTYLE_MEASURED_ETA = 120.0  # seconds per 1 MP picture, M4 Max 64 GB, 15 forwards
 H3RESTYLE_LICENSE = "Apache-2.0 adapter on MiniMax H3 (MiniMax H3 Community License)"
 H3RESTYLE_NAME = "Restyle"
@@ -22701,14 +22888,14 @@ MING_NOTICE = _ming_pins.NOTICE
 #   - T2I Standard 1024: 4.96 GiB footprint (2.59 GiB MLX), 81.6 s
 #   - Edit Standard 1024: 5.11 GiB footprint (2.71 GiB MLX), 163.5 s, 0.00 GiB swap growth
 #   - High 4 MP stays 24 GB+ (decode peaks 10.17 GiB MLX).
-MING_PEAK_GB = {"standard": 14.8, "high": 16.5}
-MING_LOWMEM_PEAK_GB = {"standard": 5.1, "high": 16.5}
+MING_PEAK_GB = {"standard": ram_limit("ming.resident.standard"), "high": ram_limit("ming.resident.high")}
+MING_LOWMEM_PEAK_GB = {"standard": ram_limit("ming.stream.standard"), "high": ram_limit("ming.stream.high")}
 MING_MEASURED_ETA = {"standard": 71, "high": 297}
 MING_LOWMEM_ETA = {"standard": 82, "high": 297}
 # Measured Pro Ming speed-up on M4 Max 64 GB (pro_perks.json ming-design-faster:
 # 43 s Standard vs 96 s dense, 4m30s = 270 s High vs 5m45s).
 MING_PRO_MEASURED_ETA = {"standard": 43, "high": 270}
-MING_FULL_MAX_RAM_GB = 18.5
+MING_FULL_MAX_RAM_GB = ram_limit("ming.full")
 _ming_dl_lock = threading.Lock()
 _ming_dl_state: dict = {}
 _MING_FILE_LINE = re.compile(r"^\[ming-image\]\s+\[(\d+)/(\d+)\]\s+(fetching|verified|cached)")
@@ -22833,7 +23020,7 @@ def ming_pro_speed_status() -> dict:
     active = bool(pro_status().get("active"))
     offered = _ming_pro_script() is not None
     ram = float(SYSTEM_RAM_GB or 0)
-    big = ram <= 0 or ram >= 24.0
+    big = ram <= 0 or ram >= ram_limit("ming.pro")
     reason = ("pro_required" if not active else "not_in_this_install" if not offered
               else "mac_too_small" if not big else "ok")
     return {
@@ -22841,7 +23028,7 @@ def ming_pro_speed_status() -> dict:
         "pro_active": active,
         "offered": offered,
         "available": reason == "ok",
-        "min_ram_gb": 24,
+        "min_ram_gb": int(ram_limit("ming.pro")),
         "reason": reason,
     }
 
@@ -22850,9 +23037,9 @@ def ming_engine_config(tier: str = "standard", transparent: bool = False, pro_sp
     py = _ming_python()
     t = "high" if str(tier).lower() == "high" else "standard"
     ram = float(SYSTEM_RAM_GB or 0)
-    cap = max(8.0, min(38.0, round(ram - max(6.0, ram / 8.0), 1))) if ram > 0 else 10.0
+    cap = max(ram_limit("image.worker_min"), min(ram_limit("image.worker_max"), round(ram - max(ram_limit("system.reserve"), ram / 8.0), 1))) if ram > 0 else ram_limit("image.worker_default")
     pro_script = _ming_pro_script() if (pro_speed and bool(pro_status().get("active"))) else None
-    pro_active_run = pro_script is not None and (ram <= 0 or ram >= 24.0)
+    pro_active_run = pro_script is not None and (ram <= 0 or ram >= ram_limit("ming.pro"))
     return agent_image_engine.ImageEngineConfig(
         kind="ming",
         ming_python_path=str(py) if py else "",
@@ -22867,7 +23054,7 @@ def ming_engine_config(tier: str = "standard", transparent: bool = False, pro_sp
         ming_max_refs=MING_MAX_REFS,
         ming_pro_profile=pro_active_run,
         ming_pro_script_path=str(pro_script) if pro_active_run else "",
-        ming_pro_keep_llm=bool(pro_active_run and ram >= 48.0),
+        ming_pro_keep_llm=bool(pro_active_run and ram >= ram_limit("ming.keep_text")),
     )
 
 
@@ -23101,14 +23288,14 @@ IDEOGRAM46_NOTICE = _i46_pins.NOTICE_TEXT
 #   4K UHD (3840x2160): 64 GB resident ~21 min (105s/step) / 9.10 GiB MLX; 16 GB rig (ramc-i46-4k-16gb-abc)
 #     6.30 GiB proc (+3.70 GiB spare < 4 GiB bar -> tight); 24 GB rig (ramc-i46-4k-24gb-abc)
 #     6.59 GiB proc / 4.56 GiB MLX (+11.41 GiB spare, 0 swap -> fits).
-IDEOGRAM46_PEAK_GB = {"standard": 6.8, "high": 8.0, "ultra": 11.0}
-IDEOGRAM46_LOWMEM_PEAK_GB = {"standard": 4.0, "high": 4.1, "ultra": 6.6}
-IDEOGRAM46_MIN_RAM_GB = {"standard": 16, "high": 16, "ultra": 24}
+IDEOGRAM46_PEAK_GB = {"standard": ram_limit("ideogram.resident.standard"), "high": ram_limit("ideogram.resident.high"), "ultra": ram_limit("ideogram.resident.ultra")}
+IDEOGRAM46_LOWMEM_PEAK_GB = {"standard": ram_limit("ideogram.stream.standard"), "high": ram_limit("ideogram.stream.high"), "ultra": ram_limit("ideogram.stream.ultra")}
+IDEOGRAM46_MIN_RAM_GB = {"standard": ram_limit("ideogram.standard"), "high": ram_limit("ideogram.high"), "ultra": ram_limit("ideogram.ultra")}
 # Magic Prompt WITH reference pictures (canvas, edits) runs the vision tower: RAM rig 10 Dec 2026
 # (run ramc-i46canvas-4ref-mp-16gb-abc): 4 pictures at 16 GB peaked
 # 8.57 GiB proc in the Magic Prompt stage (budget 10, +1.43 spare -> tight; our own pack ~+0.4 GiB more).
 # Every other stage stays <= ~4 GiB, so below this size the job runs with Magic Prompt off, not refused.
-IDEOGRAM46_MAGIC_REFS_MIN_RAM_GB = 24
+IDEOGRAM46_MAGIC_REFS_MIN_RAM_GB = ram_limit("ideogram.magic_refs")
 
 
 def ideogram46_magic_refs_ok() -> bool:
@@ -23121,9 +23308,9 @@ IDEOGRAM46_DRAFT_ETA = {"standard": 57, "high": 142, "ultra": 860}
 IDEOGRAM46_EST_ETA_16GB = {"standard": 99, "high": 235, "ultra": 1650}
 IDEOGRAM46_EST_ETA_24GB = {"standard": 95, "high": 235, "ultra": 1650}
 IDEOGRAM46_16MP_EST_ETA = {"resident": 3200, "lowmem": 4100}  # Estimated (untested 4096x4096; ~2.5x 3840x2160)
-IDEOGRAM46_FULL_MAX_RAM_GB = 18.5
-IDEOGRAM46_LLM_MAX_RAM_GB = 24.5
-IDEOGRAM46_WARM_MIN_RAM_GB = 24.0
+IDEOGRAM46_FULL_MAX_RAM_GB = ram_limit("ideogram.full")
+IDEOGRAM46_LLM_MAX_RAM_GB = ram_limit("ideogram.text")
+IDEOGRAM46_WARM_MIN_RAM_GB = ram_limit("ideogram.warm")
 _i46_dl_lock = threading.Lock()
 _i46_dl_state: dict = {}
 _i46_dl_proc: list = [None]
@@ -23150,7 +23337,7 @@ def ideogram46_lowmem_mode(tier: str = "standard") -> str:
     ram = float(SYSTEM_RAM_GB or 0)
     if ram <= 0 or ram <= IDEOGRAM46_FULL_MAX_RAM_GB:
         return "full"
-    if str(tier or "standard").lower() == "ultra" and ram < 32.0:
+    if str(tier or "standard").lower() == "ultra" and ram < ram_limit("ideogram.ultra_resident"):
         return "full"
     if ram <= IDEOGRAM46_LLM_MAX_RAM_GB:
         return "llm"
@@ -23308,7 +23495,7 @@ def ideogram46_engine_config(
     if t not in ("standard", "high", "ultra"):
         t = "standard"
     ram = float(SYSTEM_RAM_GB or 0)
-    cap = max(8.0, min(38.0, round(ram - max(6.0, ram / 8.0), 1))) if ram > 0 else 10.0
+    cap = max(ram_limit("image.worker_min"), min(ram_limit("image.worker_max"), round(ram - max(ram_limit("system.reserve"), ram / 8.0), 1))) if ram > 0 else ram_limit("image.worker_default")
     paths = ideogram46_paths()
     low_mem = ideogram46_lowmem_mode(t)
     warm_ok = (ram >= IDEOGRAM46_WARM_MIN_RAM_GB) and (low_mem != "full")
@@ -23355,7 +23542,7 @@ def ideogram46_engine_rows() -> list[dict]:
     )
     for engine, tier, label_part in specs:
         need = ideogram46_need_gb(tier)
-        min_mac = int(IDEOGRAM46_MIN_RAM_GB.get(tier, 16))
+        min_mac = int(IDEOGRAM46_MIN_RAM_GB.get(tier, IDEOGRAM46_MIN_RAM_GB["standard"]))
         try:
             fits_est, mac_gb_est = _image_engine_fit(need)
         except Exception:                                          # noqa: BLE001
@@ -25643,12 +25830,13 @@ def h3_visible_tiers() -> list[dict]:
         _pro_mac = bool(_dist.is_mac_app() and pro_is_active())
         if _pro_mac:
             if _fh_sw:
+                _pack_ok = not _h3_pro_pack_incompatible()   # make_job: pack_incompatible on Compact/Smallest
                 _c_hp1 = _pro_install_check_lane("hp1")
-                _hp1_ready = bool(_c_hp1.get("can_use") and _c_hp1.get("installed") and _h3_profile_worker() is not None)
+                _hp1_ready = bool(_pack_ok and _c_hp1.get("can_use") and _c_hp1.get("installed") and _h3_profile_worker() is not None)
                 _c_hp3 = _pro_install_check_lane("hp3")
                 _c_ft = _pro_install_check_lane("h3_flex_turbo")
                 _hp3_ready = bool(
-                    _c_hp3.get("can_use") and _c_hp3.get("installed")
+                    _pack_ok and _c_hp3.get("can_use") and _c_hp3.get("installed")
                     and _c_ft.get("installed") and _h3_profile_worker() is not None
                 )
             _c_v13 = _pro_install_check_lane("h3_v13")
@@ -25715,6 +25903,21 @@ def h3_visible_tiers() -> list[dict]:
                 t["installing"] = _dst["installing"]
                 t["install_progress"] = (_dst["download"].get("mb"), _dst["download"].get("total_mb"))
                 t["upgrade_available"] = _dst["upgrade_available"]
+        if not ok:
+            gate = {H3_NATIVE_RAM_CODE: "h3.native", H3_CHAIN_RAM_CODE: "h3.chain",
+                    H3_CHAIN_RAM_CODE_15S: "h3.chain"}.get(t.get("unavailable_code"))
+            if t.get("unavailable_code") == "ram" and t.get("pro_draft"):
+                gate = "h3." + t["quality"]
+                if t.get("unavailable_gb") == h3_drafts.RESIDENT_MIN_RAM_GB:
+                    gate = "h3.draft_resident"
+                elif gate not in ("h3.fast_draft", "h3.ultra_draft"):
+                    gate = None
+            if t.get("quality") == "high_720p" and reason == h3_fast_hd_fits_ram(quality="high_720p")[1] and reason:
+                gate = "h3.fast_hd_720"
+            if gate:
+                required = t["unavailable_gb"] if t.get("unavailable_code") == "ram" else ram_limit(gate)
+                t["ram_required"] = required
+                t["ram_measured"] = measured(gate, required)
         if "revoice_fits" in t:
             # Priced now, against the runner on disk (one that keeps the store on disk
             # opens Clean up sound on 16-35 GB Macs).
@@ -25758,7 +25961,8 @@ def h3_visible_tiers() -> list[dict]:
                     t["pro_eta_i2v"] = _fmt_eta(_pm_i2v)
                     t["pro_eta_lane"] = "hp1"
             if _hp3_ready and _q == "high" and _ln in H3_PRO_PROFILES["hp3"]["lengths"] and not t.get("dense") and not t.get("fast_hd") and not t.get("pro_draft") and t.get("flex_turbo_min") is not None:
-                _ft_pro = _h3_flex_turbo_pro_eta_min(t, "t2v")
+                _hp3_mode = "t2v" if _h3_hp3_is_resident() else "i2v"
+                _ft_pro = _h3_flex_turbo_pro_eta_min(t, _hp3_mode)
                 if _ft_pro is not None:
                     t["pro_flex_turbo_min"] = _ft_pro
                     t["pro_flex_turbo_eta"] = _fmt_eta(_ft_pro)
@@ -26123,6 +26327,8 @@ def h3_status() -> dict:
                                   "ram_ok_720p": h3_fast_hd_fits_ram(quality="high_720p")[0],
                                   "min_ram_gb": H3_FAST_HD_MIN_RAM_GB,
                                   "min_ram_gb_720p": H3_FAST_HD_720_MIN_RAM_GB,
+                                  "flex_min_ram_gb": ram_limit("install.hp3"),
+                                  "flex_shapes": h3_hp3_shapes(),
                                   "download_gb": None, "disk_need_gb": None,
                                   "code": "h3_" + paths["reason"],
                                   "notices_url": _H3_PROFILE_NOTICE_URL,
@@ -26222,7 +26428,7 @@ def h3_status() -> dict:
 # Wall ≈ MUSIC_FIXED_SEC + audio seconds × rate, scaled for other chips by the
 # LTX speed table (both are MLX GPU work). The slider is a ceiling, so this
 # prices a song that runs to Max length; most songs end sooner.
-MUSIC_MIN_RAM_GB = 16.0
+MUSIC_MIN_RAM_GB = ram_limit("music.start")
 MUSIC_SAMPLE_RATE = 48000
 MUSIC_CHANNELS = 2
 MUSIC_QUALITY_STEPS = {"draft": 8, "final": 32}
@@ -27814,7 +28020,7 @@ def run_speech_job_inner(job: dict) -> None:
     try:
         work = Path(tempfile.mkdtemp(prefix="phos-speech-"))
         _proc_guard_write("speech", 0, 0, note=f"job {job['id']}")
-        if SYSTEM_RAM_GB < 48:
+        if SYSTEM_RAM_GB < ram_limit("speech.keep_video"):
             HELPER.kill()   # a 16–32 GB Mac needs LTX's resident weights out of the way
         if job.get("cancel_requested"):
             raise JobStopped("Speech stopped")
@@ -29618,7 +29824,7 @@ def h3_q4_offered() -> bool:
         cfg = (_h3_app_fetch_mod().small_config().get("q4") or {})
         if not cfg:
             return False
-        lo, hi = float(cfg.get("ram_gb_min") or 16), cfg.get("ram_gb_max")
+        lo, hi = float(cfg.get("ram_gb_min") or H3_MIN_RAM_GB_LOWMEM), cfg.get("ram_gb_max")
     except Exception:                                              # noqa: BLE001
         return False
     ram = float(SYSTEM_RAM_GB or 0)
@@ -29631,9 +29837,9 @@ def h3_small_offered() -> bool:
         return False
     try:
         cfg = _h3_app_fetch_mod().small_config()
-        lo, hi = float(cfg.get("ram_gb_min") or 16), float(cfg.get("ram_gb_max") or 48)
+        lo, hi = float(cfg.get("ram_gb_min") or H3_MIN_RAM_GB_LOWMEM), float(cfg.get("ram_gb_max") or ram_limit("h3.small_max"))
     except Exception:                                              # noqa: BLE001
-        lo, hi = 16.0, 48.0
+        lo, hi = ram_limit("h3.stream"), ram_limit("h3.small_max")
     return lo <= float(SYSTEM_RAM_GB or 0) + 0.5 and float(SYSTEM_RAM_GB or 0) <= hi + 0.5
 
 
@@ -31469,6 +31675,7 @@ def pro_window_payload(lang: str | None = None) -> dict:
         # the window adds the ones its own feature list does not show yet, so a new perk is never missing.
         "perks": [{"id": p["id"], "name": pro_perks._word(p, "name", lang), "now": pro_perks._word(p, "now", lang),
                    "where": p.get("where") or "", "kind": p.get("kind") or "", "since": str(p.get("since") or ""),
+                   **({"small_mac_below_gb": p["small_mac_below_gb"]} if p.get("small_mac_below_gb") else {}),
                    **_pro_speed.conditions(p["id"], p, speed)}
                   for p in perks if _pro_speed.released_by(p, running_version())],
         # Three newest released Pro-only perks (never Free) for the Get Pro window strip.
@@ -32447,12 +32654,12 @@ REMAKE_FOLLOW = 0.6              # IC reference strength for Remake (Motion Cont
 # scratch Studio, MLX limit 29 GiB: 128 s as a job (150 s on the first render
 # after start, text encoder read from disk), MLX peak 15.1 GiB, process
 # footprint peak 21.1 GiB, no swap (staging/remake-ux/release/FIT.md).
-REMAKE_MEASURED = {"pixels": 448 * 768, "frames": 121, "seconds": 128.0, "peak_gb": 21.1}
+REMAKE_MEASURED = {"pixels": 448 * 768, "frames": 121, "seconds": 128.0, "peak_gb": ram_limit("remake.quick")}
 REMAKE_LOAD_SECONDS = 35.0       # the part of the measured time that does not scale with the clip
 # Better: Quick, then Upscale & Face Fix x2 of its result (896x1536, 121
 # frames, 3 refine steps, Q4). The Face Fix part alone, same run: 560 s, MLX
 # peak 28.7 GiB (against the 29 GiB limit), footprint peak 31.4 GiB.
-REMAKE_BETTER_MEASURED = {"pixels": 896 * 1536, "frames": 121, "seconds": 560.0, "peak_gb": 31.4}
+REMAKE_BETTER_MEASURED = {"pixels": 896 * 1536, "frames": 121, "seconds": 560.0, "peak_gb": ram_limit("remake.better")}
 REMAKE_BETTER_STEPS = 3
 REMAKE_PRESETS = ("quick", "better")
 REMAKE_DEFAULT_PROMPT = (
@@ -32465,7 +32672,7 @@ REMAKE_DEFAULT_PROMPT = (
 REMAKE_AUTO_FRAME_OPEN = True
 REMAKE_FRAME_ENGINES = ("h3image_draft_inline", "qwen_edit_lightning_inline")
 REMAKE_FRAME_H3_SECONDS = 340.0      # measured, two pictures in, 4 MP (see remake_frame_engine)
-REMAKE_FRAME_H3_PEAK_GB = 32.5       # measured resident peak on a 64 GB Mac
+REMAKE_FRAME_H3_PEAK_GB = ram_limit("remake.h3_frame")       # measured resident peak on a 64 GB Mac
 REMAKE_FRAME_PROMPT_PERSON = (
     "Replace the person in Picture 1 completely with the person from Picture 2: "
     "use only the face, natural matte skin tone and pores, hair, clothes and accessories shown in Picture 2. "
@@ -32678,13 +32885,13 @@ def _remake_mac_budget_gb(total_gb: float) -> float:
     """What a render may use on a Mac of `total_gb`: the app's own rule
     (total minus max(6, total/8), h3_memory_budget)."""
     total_gb = float(total_gb or 0.0)
-    return max(0.0, total_gb - max(6.0, total_gb / 8.0))
+    return max(0.0, total_gb - max(ram_limit("system.reserve"), total_gb / 8.0))
 
 
 def _remake_need_gb(peak_gb: float) -> float:
     """What a measured peak needs to run without swapping: the engine's planner
     rule, (peak + 0.5) x 1.10."""
-    return round((float(peak_gb) + 0.5) * 1.10, 1)
+    return round((float(peak_gb) + ram_setting("h3.runtime", "overhead")) * ram_setting("h3.runtime", "margin"), 1)
 
 
 def remake_estimate(width: int, height: int, frames: int) -> dict:
@@ -32694,8 +32901,8 @@ def remake_estimate(width: int, height: int, frames: int) -> dict:
     ratio = (max(1, width * height) * max(1, frames)) / float(m["pixels"] * m["frames"])
     quick_s = REMAKE_LOAD_SECONDS + (m["seconds"] - REMAKE_LOAD_SECONDS) * ratio
     # The model itself is most of the peak; the clip-sized part scales.
-    quick_peak = 15.0 + (m["peak_gb"] - 15.0) * max(0.5, ratio)
-    better_peak = 20.0 + (b["peak_gb"] - 20.0) * max(0.5, ratio)
+    quick_peak = ram_limit("remake.quick_fixed") + (m["peak_gb"] - ram_limit("remake.quick_fixed")) * max(0.5, ratio)
+    better_peak = ram_limit("remake.better_fixed") + (b["peak_gb"] - ram_limit("remake.better_fixed")) * max(0.5, ratio)
     better_s = quick_s + REMAKE_LOAD_SECONDS + (b["seconds"] - REMAKE_LOAD_SECONDS) * ratio
     mem = get_memory()
     free_gb = _image_free_gb(mem)
@@ -32747,7 +32954,7 @@ def remake_better_allowed(src_w: int, src_h: int, frames: int) -> bool:
         return False
     b = REMAKE_BETTER_MEASURED
     ratio = (max(1, w * h * 4) * max(1, f)) / float(b["pixels"] * b["frames"])
-    peak = 20.0 + (b["peak_gb"] - 20.0) * max(0.5, ratio)
+    peak = ram_limit("remake.better_fixed") + (b["peak_gb"] - ram_limit("remake.better_fixed")) * max(0.5, ratio)
     return _remake_mac_budget_gb(float(SYSTEM_RAM_GB or 0.0)) >= _remake_need_gb(peak)
 
 
@@ -34008,21 +34215,21 @@ def plan_memory_policy(frames: int, *, mode: str, quality: str) -> dict:
     mem = get_memory()
     pressure = int(mem.get("pressure_pct") or 0)
     swap_gb = float(mem.get("swap_gb") or 0.0)
-    pressured = pressure >= 82 or swap_gb >= 4.0
+    pressured = pressure >= ram_setting("ltx.decode_swap", "pressure_percent") or swap_gb >= ram_limit("ltx.decode_swap")
 
     # Base-tier machines should not spend memory for speed; they need to avoid
     # swap. High/Pro can full-decode more frames before streaming becomes wiser.
     tier_auto = {
         "base": 0,
-        "standard": 121,  # 5 s @ 24 fps
-        "high": 241,     # 10 s @ 24 fps
-        "pro": 361,      # 15 s @ 24 fps
+        "standard": ram_setting("ltx.standard", "auto_frames"),  # 5 s @ 24 fps
+        "high": ram_setting("ltx.high", "auto_frames"),     # 10 s @ 24 fps
+        "pro": ram_setting("ltx.pro", "auto_frames"),      # 15 s @ 24 fps
     }
     tier_fast = {
         "base": 0,
-        "standard": 241, # 10 s @ 24 fps
-        "high": 361,     # 15 s @ 24 fps
-        "pro": 481,      # 20 s @ 24 fps
+        "standard": ram_setting("ltx.standard", "fast_frames"), # 10 s @ 24 fps
+        "high": ram_setting("ltx.high", "fast_frames"),     # 15 s @ 24 fps
+        "pro": ram_setting("ltx.pro", "fast_frames"),      # 20 s @ 24 fps
     }
 
     reason = ""
@@ -34551,17 +34758,17 @@ UPSCALE_FULL_CLIP_FRAMES = 129
 # portrait 1440×2560 or a square 1536×1536 costs no more memory than landscape
 # QHD — and it is judged on the canvas the lane will actually render (the
 # tier's own size cap included), not on a blind ×2.
-UPSCALE_MAX_OUTPUT_W = 2560
-UPSCALE_MAX_OUTPUT_H = 1440
+UPSCALE_MAX_OUTPUT_W = ram_setting("upscale.qhd", "width")
+UPSCALE_MAX_OUTPUT_H = ram_setting("upscale.qhd", "height")
 # H14 (2026-11-16): QHD is a 96 GB number. The ×2 refine's peak is
 # activations (~0.8 MB per token, lab L53): 2048×1152 measured 53 GB on Q8
 # and Q4 alike, so QHD (1.56× the pixels) needs ~80 GB. 64 GB Macs were
 # allowed QHD and jetsam killed the helper every time ("helper exited from
 # SIGKILL", one M1 Max 64 GB six times across 5.0.22-5.0.25), while the
 # message told them to retry. Under 96 GB the limit is the measured lane.
-UPSCALE_MAX_OUTPUT_RAM_GB = 96
-UPSCALE_MAX_OUTPUT_SMALL_W = 2048
-UPSCALE_MAX_OUTPUT_SMALL_H = 1152
+UPSCALE_MAX_OUTPUT_RAM_GB = ram_limit("upscale.qhd")
+UPSCALE_MAX_OUTPUT_SMALL_W = ram_setting("upscale.qhd", "small_width")
+UPSCALE_MAX_OUTPUT_SMALL_H = ram_setting("upscale.qhd", "small_height")
 
 
 def upscale_max_output() -> tuple[int, int]:
@@ -34615,7 +34822,7 @@ def upscale_output_refusal(src_w, src_h) -> str | None:
 # allows the work of 768×512 × 129 frames (the length this lane was measured
 # at, UPSCALE_FULL_CLIP_FRAMES), scaled by the output area. Lab numbers from a
 # 64 GB Mac running the Compact settings, not a real 16/24 GB Mac.
-FACE_FIX_COMPACT_PIXEL_FRAMES = 768 * 512 * UPSCALE_FULL_CLIP_FRAMES
+FACE_FIX_COMPACT_PIXEL_FRAMES = ram_setting("ltx.base", "face_pixel_frames")
 # Issue #137: larger Macs run full ×2 canvases (up to 2048×1152 under 96 GB
 # per H14, QHD 2560×1440 from 96 GB), so sizing their budget from the Compact
 # 768×512 run (94.8M pixel-frames) cut 1152×2048 to 33 frames (1 s) and
@@ -34629,13 +34836,13 @@ FACE_FIX_COMPACT_PIXEL_FRAMES = 768 * 512 * UPSCALE_FULL_CLIP_FRAMES
 #   - 96 GB+:   2560×1440 × 129 f (475.5M px·f; H14 QHD lane, ~80 GiB peak).
 # Every large tier also keeps the 241-frame (~10 s) ceiling so unmeasured
 # 30-60 s clips are still refused before queueing even at small canvases.
-FACE_FIX_MAX_FRAMES = 241
-FACE_FIX_48GB_PIXEL_FRAMES = 768 * 512 * 241
+FACE_FIX_MAX_FRAMES = ram_setting("ltx.standard", "face_max_frames")
+FACE_FIX_48GB_PIXEL_FRAMES = ram_setting("ltx.standard", "face_pixel_frames")
 FACE_FIX_64GB_PIXEL_FRAMES = (
-    UPSCALE_MAX_OUTPUT_SMALL_W * UPSCALE_MAX_OUTPUT_SMALL_H * UPSCALE_FULL_CLIP_FRAMES
+    ram_setting("face_fix.large", "face_pixel_frames")
 )
 FACE_FIX_96GB_PIXEL_FRAMES = (
-    UPSCALE_MAX_OUTPUT_W * UPSCALE_MAX_OUTPUT_H * UPSCALE_FULL_CLIP_FRAMES
+    ram_setting("upscale.qhd", "face_pixel_frames")
 )
 FACE_FIX_LARGE_PIXEL_FRAMES = FACE_FIX_64GB_PIXEL_FRAMES
 
@@ -34647,7 +34854,7 @@ def face_fix_pixel_frame_budget() -> int:
     ram = float(SYSTEM_RAM_GB or 0)
     if ram >= UPSCALE_MAX_OUTPUT_RAM_GB or (ram <= 0 and SYSTEM_TIER in ("high", "pro")):
         return FACE_FIX_96GB_PIXEL_FRAMES
-    if ram >= 64:
+    if ram >= ram_limit("face_fix.large"):
         return FACE_FIX_64GB_PIXEL_FRAMES
     return FACE_FIX_48GB_PIXEL_FRAMES
 
@@ -37278,6 +37485,14 @@ def ltx_speedup_eligible(p: dict, *, mode: str, quality: str, width: int, height
     st = ltx_speedup_status()
     if not st.get("offered") or not st.get("ready"):
         return ""
+    # Same rule as run_job_inner (5.2.11): a lifted 1024x576 streamed canvas renders without
+    # the speed-up below `ltx.streamed_plain_pro`, so the queue must not price it sped.
+    try:
+        if (not _ltx_pro_streamed_speedup_floor() and _ltx_plain_streamed_canvas(
+                p, mode, quality, int(width), int(height), int(frames), speed_offered=st.get("offered"))):
+            return ""
+    except (TypeError, ValueError):
+        pass
     if quality == pro_speedup.NATIVE_1080_QUALITY and pro_speedup.fast_1080_enabled():
         admit = ltx_standard_720_admit_now(
             quality=quality, width=width, height=height, frames=frames, fps=fps,
@@ -37639,11 +37854,12 @@ def _pro_install_check_lane(lane_id: str) -> dict:
         installed = bool(pst.get("installed"))
         min_ram = float(pst.get("min_ram_gb") or spec["min_ram_gb"])
         if lane_id == "hp3":
-            if min_ram < 48.0:
-                min_ram = float(spec["min_ram_gb"])
-            # hp3's h3_profile_status() checks transient live avail_gb (35 GB), which can dip
-            # during background work; install eligibility depends on this Mac's RAM floor (48 GB).
-            ram_ok = ram > 0.0 and ram + 0.5 >= min_ram
+            # hp3's h3_profile_status() checks transient live avail_gb for resident admission,
+            # not this Mac's installed-RAM floor. Install eligibility: the pack's streamed window
+            # (install.hp3 to below h3.hp3_stream_max) or resident from h3.hp3_resident (both 48 GB in
+            # 5.2.11; before it 36-47 GB Macs had no hp3 because the resident path needs ~35 GiB live).
+            min_ram = float(ram_limit("install.hp3"))
+            ram_ok = ram > 0.0 and (_h3_hp3_is_streamed_only(ram) or _h3_hp3_is_resident(ram))
         else:
             ram_ok = (ram > 0.0 and ram + 0.5 >= min_ram) and bool(pst.get("ram_ok", True))
         supported = bool(pst.get("supported", True))
@@ -52850,41 +53066,41 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
 # heap observations on the M4 Max 64 GB.
 _PREFLIGHT_BASE_GB: dict[tuple[str, int], float] = {
     # Qwen-Image-Edit (24 GB safetensors per shard, several shards)
-    ("qwen_edit", 4): 18.0,
-    ("qwen_edit", 6): 24.0,
-    ("qwen_edit", 8): 32.0,
+    ("qwen_edit", 4): ram_limit("image.qwen_edit_q4"),
+    ("qwen_edit", 6): ram_limit("image.qwen_edit_q6"),
+    ("qwen_edit", 8): ram_limit("image.qwen_edit_q8"),
     # Ideogram 4 — 9.3B fp8 DiT + 8B text encoder, quantized on load. The
     # default is now -q 6 (M1-safe); -q 4 is fast mode for ≤16 GB Macs.
     # Numbers cocktailpeanut validated getting it to run on an M1 Max 64 GB:
     # q6 (default) ~24 GB, q4 ~18 GB, q8 ~32 GB. The lookup keys on
     # mflux_quantize (or 6), so the default render path resolves to the q6 row.
-    ("ideogram", 4): 18.0,
-    ("ideogram", 6): 24.0,
-    ("ideogram", 8): 32.0,
+    ("ideogram", 4): ram_limit("image.ideogram_q4"),
+    ("ideogram", 6): ram_limit("image.ideogram_q6"),
+    ("ideogram", 8): ram_limit("image.ideogram_q8"),
     # FLUX.2 — distilled 4B and base 4B/9B variants
     # 4.19.10, measured: Klein 4B 4-bit at 1024x1024 peaks 11.5 GiB of MLX
     # memory (mflux --low-ram changes nothing). 8 GB free is the admission
     # line (what Auto has always been priced at): macOS compresses the rest,
     # and 16 GB Macs complete these renders (fleet: 86 in 30 days).
-    ("flux2", 4):      8.0,
-    ("flux2", 6):      8.0,
-    ("flux2", 8):     12.0,
-    ("flux2_edit", 4): 6.0,   # klein-edit distilled 4B
-    ("flux2_edit", 6): 8.0,
-    ("flux2_edit", 8): 16.0,  # klein-base-edit (NON-distilled) jumps here
+    ("flux2", 4):      ram_limit("image.flux2_q4"),
+    ("flux2", 6):      ram_limit("image.flux2_q6"),
+    ("flux2", 8):     ram_limit("image.flux2_q8"),
+    ("flux2_edit", 4): ram_limit("image.flux2_edit_q4"),   # klein-edit distilled 4B
+    ("flux2_edit", 6): ram_limit("image.flux2_edit_q6"),
+    ("flux2_edit", 8): ram_limit("image.flux2_edit_q8"),  # klein-base-edit (NON-distilled) jumps here
     # Z-Image-Turbo — small T2I, fits comfortably on 8 GB Macs
-    ("z_image_turbo", 4): 4.0,
-    ("z_image_turbo", 6): 5.0,
+    ("z_image_turbo", 4): ram_limit("image.z_image_turbo_q4"),
+    ("z_image_turbo", 6): ram_limit("image.z_image_turbo_q6"),
     # FLUX.1 family (krea-dev / dev / schnell) — covered for completeness
-    ("flux1", 4): 6.0,
-    ("flux1", 6): 8.0,
-    ("flux1", 8): 12.0,
+    ("flux1", 4): ram_limit("image.flux1_q4"),
+    ("flux1", 6): ram_limit("image.flux1_q6"),
+    ("flux1", 8): ram_limit("image.flux1_q8"),
 }
 
 # When the user picks the explicit `_high_inline` Klein-Base-9B path the
 # family string is still "flux2" but the model carries `9b` in its name.
 # We surface the variant via a small heuristic on `mflux_model`.
-_PREFLIGHT_9B_GB = 36.0
+_PREFLIGHT_9B_GB = ram_limit("image.flux2_9b")
 
 
 def _effective_image_quantize(cfg) -> int:
@@ -52904,7 +53120,7 @@ def _effective_image_quantize(cfg) -> int:
 #: 4.19.10: Macs at or under this much memory render the "Auto" image engine
 #: on FLUX.2 [klein] 4B at 4-bit when the saved Auto engine cannot fit them
 #: (16 GB Macs report 16.0).
-LOW_RAM_IMAGE_GB = 16.5
+LOW_RAM_IMAGE_GB = ram_limit("image.auto_klein")
 KLEIN_4B_Q4_MODEL = "Runpod/FLUX.2-klein-4B-mflux-4bit"
 
 
@@ -52946,7 +53162,7 @@ def low_ram_auto_image_config(cfg, form: dict | None = None):
         "mflux_python_path": ""})
 
 
-def _preflight_estimate_ram_gb(cfg, refs: int = 0) -> float:
+def _preflight_estimate_ram_gb(cfg, refs: int = 0, width: int | None = None, height: int | None = None) -> float:
     """Return the best-effort RAM estimate (GB) for the given image cfg.
 
     Lookup order:
@@ -52959,7 +53175,7 @@ def _preflight_estimate_ram_gb(cfg, refs: int = 0) -> float:
     """
     if cfg.kind == "flux3":
         import flux3_engine
-        return flux3_engine.ram_need(cfg)
+        return flux3_engine.ram_need(cfg, width, height, refs, SYSTEM_RAM_GB)
     if cfg.kind == "ph3image":
         return PH3IMAGE_PEAK_GB
     if cfg.kind == "h3image":
@@ -52977,10 +53193,10 @@ def _preflight_estimate_ram_gb(cfg, refs: int = 0) -> float:
         # reachable via a saved agent_image_config / engine_override, so the
         # gate must still cover it or a 16 GB Mac OOMs instead of getting the
         # friendly "needs more memory" refusal.
-        return 18.0
+        return ram_limit("image.hidream")
     if cfg.kind != "mflux":
         # `mock` engine doesn't allocate; `bfl` is cloud-side.
-        return 1.0
+        return ram_limit("image.remote")
     # 4.19.10: the family the engine will actually run. A config saved with
     # family "auto" (the default Klein config, i.e. what "Auto" renders on
     # most Macs) matched no row here and fell back to the 8 GB guess.
@@ -53000,7 +53216,7 @@ def _preflight_estimate_ram_gb(cfg, refs: int = 0) -> float:
         steps = q - nearest[1]
         # +1 step ≈ +30% RAM, -1 step ≈ -30%. Multiplicative.
         return round(base * (1.30 ** steps), 1)
-    return 8.0
+    return ram_limit("image.unknown")
 
 
 def _preflight_disk_free_gb(path: Path) -> float:
@@ -53133,7 +53349,7 @@ def _image_engine_fit(need_gb: float) -> tuple[bool, int]:
     needing `need_gb` free memory. Total RAM is the judge here, not free:
     this is the "can this machine ever run it" question the Image Studio
     asks BEFORE offering an engine."""
-    floor = float(need_gb) + 4.0
+    floor = float(need_gb) + ram_limit("image.reserve")
     mac_gb = next((g for g in _MAC_SIZES_GB if g >= floor), int(round(floor)))
     return (float(SYSTEM_RAM_GB or 0) >= floor), mac_gb
 
@@ -53158,7 +53374,8 @@ def _image_free_gb(mem: dict) -> float:
     return max(ratio_free, min(avail, total_gb) if total_gb else avail)
 
 
-def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0) -> None:
+def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0,
+                         width: int | None = None, height: int | None = None) -> None:
     """Raise RuntimeError if the host can't safely run this image cfg.
 
     Checks (in order):
@@ -53267,7 +53484,7 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0) -
             "Quality in Image Studio for the same job; the ✦ Quality chip "
             "now picks it on its own.")
 
-    need_gb = _preflight_estimate_ram_gb(cfg, refs)
+    need_gb = _preflight_estimate_ram_gb(cfg, refs, width, height)
     mem = get_memory()
     total_gb = float(mem.get("total_gb") or 0.0)
     used_gb = float(mem.get("used_gb") or 0.0)
@@ -53292,7 +53509,7 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0) -
         if _is_h3_ultra and float(SYSTEM_RAM_GB or 0) < float(H3IMAGE_ULTRA_MIN_RAM_GB):
             raise RenderRefused(
                 "image_ram",
-                "Ultra needs a Mac with 24 GB or more for now.")
+                f"Ultra needs a Mac with {H3IMAGE_ULTRA_MIN_RAM_GB} GB or more for now.")
         # 4.19.10: "Pick Auto" was the advice even when Auto WAS this engine
         # (the saved Settings engine). Auto now drops to Klein on a small Mac
         # unless the render has references - say that instead.
@@ -53322,11 +53539,11 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0) -
         if ming_image_service.WORKER.alive():
             # Faster Ming-Image keeps its worker loaded between pictures; that memory already shows as
             # used. The worker checks its own warm budget (6 GB) and falls back to normal speed itself.
-            need_gb = min(need_gb, 6.0)
+            need_gb = min(need_gb, ram_limit("ming.warm"))
     if cfg.kind == "ideogram46" and getattr(cfg, "ideogram46_warm_service", False):
         import ideogram46_service
         if ideogram46_service.WORKER.alive():
-            need_gb = min(need_gb, 6.0)
+            need_gb = min(need_gb, ram_limit("ideogram.reuse"))
     if free_gb < need_gb and HELPER.is_alive():
         # The video helper keeps its pipelines warm between jobs; on a 32 GB
         # Mac that is most of the memory an image engine needs, and the fleet
@@ -53510,8 +53727,14 @@ def run_image_job_inner(job: dict) -> None:
     if _missing_ref:
         raise RenderRefused("image_refs", _missing_ref)
 
+    width = height = None
     if cfg.kind == "flux3":
         width, height = agent_image_engine.ASPECT_DIMS.get(aspect, (1280, 720))
+        _fw, _fh = flux3_engine.fit_size(width, height, SYSTEM_RAM_GB)
+        if (_fw, _fh) != (width, height):
+            push(f"[image] FLUX 3 on this {SYSTEM_RAM_GB:.0f} GB Mac: {width}x{height} made at {_fw}x{_fh} "
+                 f"(the largest size measured to fit below {ram_limit('flux3.large'):g} GB)")
+            width, height = _fw, _fh
         flux3_engine.validate(cfg, width, height, refs_resolved, SYSTEM_RAM_GB)
 
     # User-picked LoRAs from the unified picker (same hidden #lorasJson
@@ -53579,7 +53802,8 @@ def run_image_job_inner(job: dict) -> None:
     # PHOSPHENE_SKIP_PREFLIGHT=1.
     import image_diagnostics
     diagnostic = image_diagnostics.begin(STATE_DIR, engine_override, _analytics_enabled)
-    _preflight_image_job(cfg, engine_override=engine_override, refs=len(refs_resolved))
+    _preflight_image_job(cfg, engine_override=engine_override, refs=len(refs_resolved),
+                         width=width, height=height)
     # STOP DURING PREFLIGHT. Preflight can unload the helper and wait for
     # memory to settle, and a Stop pressed then found no image process to
     # kill; the engine started anyway and the job was filed done. Checked
@@ -57829,7 +58053,7 @@ def run_h3_job_inner(job: dict) -> None:
         else:
             h3_try_anyway(job, cmd, env, str(H3_ROOT))
     if fast_hd:
-        if active_h3_profile != "hp3":
+        if active_h3_profile != "hp3" or not _h3_hp3_is_resident():
             h3_memory_hold(job, cmd, env, str(H3_ROOT),
                            stdin_json=profile_stdin_json, low_memory=_h3_lowmem_active)
     elif not _h3_streamed_draft(cmd):
@@ -60736,7 +60960,7 @@ def run_job_inner(job: dict) -> None:
                 "hardware_tier",
                 f"Extend isn't supported on the {SYSTEM_CAPS['label']} hardware "
                 f"tier — the dev transformer needs more headroom than this Mac "
-                f"has. It works from {min_ram_gb_for('allows_extend') or 48} GB "
+                f"has. It works from {min_ram_gb_for('allows_extend') or TIER_MIN_RAM_GB['standard']} GB "
                 f"— or render the longer clip in one shot."
             )
         # Y1.036 — Extend always loads the Q8 `transformer-dev.safetensors`
@@ -60913,7 +61137,7 @@ def run_job_inner(job: dict) -> None:
                 "hardware_tier",
                 f"Retake isn't supported on the {SYSTEM_CAPS['label']} hardware "
                 f"tier — the dev transformer needs more headroom than this Mac "
-                f"has. It works from {min_ram_gb_for('allows_extend') or 48} GB."
+                f"has. It works from {min_ram_gb_for('allows_extend') or TIER_MIN_RAM_GB['standard']} GB."
             )
         ret_missing = hq_surface_missing()
         if ret_missing:
@@ -61879,7 +62103,7 @@ def run_job_inner(job: dict) -> None:
                 f"FFLF (keyframe interpolation) isn't supported on the "
                 f"{SYSTEM_CAPS['label']} hardware tier — Q8 + the dev "
                 f"transformer's two-stage memory peak doesn't fit. "
-                f"It works from {min_ram_gb_for('allows_keyframe') or 48} GB."
+                f"It works from {min_ram_gb_for('allows_keyframe') or TIER_MIN_RAM_GB['standard']} GB."
             )
         # Check the SAME file list the menu + /status report on. The old
         # "directory exists and non-empty" check let half-downloaded Q8
@@ -62549,7 +62773,7 @@ def run_job_inner(job: dict) -> None:
                     "hardware_tier",
                     f"Sliding windows chain Extend passes, and Extend isn't "
                     f"supported on the {SYSTEM_CAPS['label']} hardware tier — "
-                    f"it works from {min_ram_gb_for('allows_extend') or 48} GB. "
+                    f"it works from {min_ram_gb_for('allows_extend') or TIER_MIN_RAM_GB['standard']} GB. "
                     f"Use Long Clip Boost or a single window instead.")
             _ext_missing = hq_surface_missing()
             if _ext_missing:
@@ -62776,7 +63000,7 @@ def run_job_inner(job: dict) -> None:
                 f"{SYSTEM_CAPS['label']} hardware tier — Q8 dev transformer "
                 f"(~19 GB) plus the upscaler stage doesn't fit. "
                 f"Use Standard or Quick instead — High works from "
-                f"{min_ram_gb_for('allows_q8') or 48} GB."
+                f"{min_ram_gb_for('allows_q8') or TIER_MIN_RAM_GB['standard']} GB."
             )
         # Route to TwoStageHQPipeline (Q8 dev model + res_2s sampler + CFG anchor + TeaCache).
         # Defaults from ltx-2-mlx CLAUDE.md LTX_2_3_PARAMS.
@@ -62886,7 +63110,7 @@ def run_job_inner(job: dict) -> None:
                     else (
                         "off"
                         if (mode in ("i2v", "i2v_clean_audio")
-                            and frames > 49
+                            and frames > ram_setting("ltx.standard", "condition_frames")
                             and SYSTEM_TIER == "standard")
                         else "full"
                     )
@@ -62950,7 +63174,10 @@ def run_job_inner(job: dict) -> None:
         _model_dir = (str(pack_path("q8")) if _char_pack == "q8"
                       else base_model_dir())
         # The add-on may become available after the canvas check.
-        _speedup = "" if lifted_streamed else ltx_speedup_decide(
+        # A lifted streamed canvas keeps the Pro speed-up from `ltx.streamed_plain_pro` up (5.2.11);
+        # Free, and Pro below that row, render plain on it.
+        _speedup = "" if (lifted_streamed and not (
+            _ltx_pro_streamed_speedup_floor() and ltx_speedup_status().get("offered"))) else ltx_speedup_decide(
             p, mode=mode, quality=quality, width=width, height=height, frames=model_frames,
             fps=model_fps, added_styles=loras, character=bool(p.get("character_id")),
             windows=bool(str(p.get("long_mode") or "native") == "windows"),
@@ -64474,7 +64701,7 @@ def _resolve_flux3_default_preset(flux3_engine) -> str:
         pack = flux3_engine.PACKS.get(f"{recipe['variant']}-q{recipe['quantize']}")
         if pack and flux3_engine.snapshot_path(pack).is_dir():
             return cand
-    return "flux3_distilled_q4" if (SYSTEM_RAM_GB and SYSTEM_RAM_GB < 32) else "flux3_distilled_q6"
+    return "flux3_distilled_q4" if (SYSTEM_RAM_GB and SYSTEM_RAM_GB < ram_limit("flux3.q6")) else "flux3_distilled_q6"
 
 
 def _build_image_engine_config(

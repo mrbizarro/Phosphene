@@ -42,6 +42,11 @@ import threading
 import time
 from pathlib import Path
 
+# Standalone engine launches have only scripts/music on the import path.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from ram_limits import ram_limit
+sys.path.pop(0)
+
 TOKENS_PER_SECOND = 25
 MAX_SECONDS = 360  # upstream semantic max_tokens 9000
 RUNNER_VERSION = "1"
@@ -635,8 +640,9 @@ def default_budget_gib():
         import psutil
         total = psutil.virtual_memory().total / 2**30
     except Exception:
-        return 16.0
-    return float(max(12, min(24, int(total) - 8)))
+        return ram_limit("music.default")
+    return float(max(ram_limit("music.min"), min(ram_limit("music.max"),
+                                                 int(total) - ram_limit("music.os"))))
 
 
 def relax_guard():
@@ -652,7 +658,7 @@ def relax_guard():
     from lyra import measure
 
     gib, mib = measure._GIB, measure._MIB
-    min_avail = float(os.environ.get("YUE2_MIN_AVAILABLE_GIB", "1.5"))
+    min_avail = float(os.environ.get("YUE2_MIN_AVAILABLE_GIB", ram_limit("music.reserve")))
     swap_out = float(os.environ.get("YUE2_MAX_SWAP_OUT_MIB", "1024"))
     swap_growth = float(os.environ.get("YUE2_MAX_SWAP_GROWTH_MIB", "2048"))
     swap_avail = float(os.environ.get("YUE2_SWAP_GUARD_AVAILABLE_GIB", str(max(2.0, min_avail + 0.5))))
@@ -747,7 +753,7 @@ def relax_guard():
 def music_memory_need() -> float:
     # Measured song peak is about 11 GiB. Leave the guard's minimum free
     # beside that peak, rather than the old 6 GiB pre-load threshold.
-    return 11.0 + float(os.environ.get("YUE2_MIN_AVAILABLE_GIB", "1.5"))
+    return ram_limit("music.peak") + float(os.environ.get("YUE2_MIN_AVAILABLE_GIB", ram_limit("music.reserve")))
 
 
 def music_admission_snapshot() -> dict:
@@ -759,7 +765,7 @@ def music_admission_snapshot() -> dict:
     free = hostinfo.available_bytes() / 2**30
     level = hostinfo.pressure_level()
     need = music_memory_need()
-    verdict = ("unknown" if total <= 0 else "cannot" if total < 16 else
+    verdict = ("unknown" if total <= 0 else "cannot" if total < ram_limit("music.start") else
                "busy" if free < need or level != 1 else "ok")
     return {"verdict": verdict, "need_gib": need, "free_gib": free,
             "message": "other apps are using the memory this song needs"}

@@ -57,6 +57,7 @@ tier-aware default table.
 
 from __future__ import annotations
 
+from ram_limits import ram_limit
 import errno
 import json
 import os
@@ -113,6 +114,13 @@ def _clean_subprocess_env() -> dict:
     for key in list(env.keys()):
         if key.startswith("Malloc"):
             del env[key]
+    # Small Macs (<= image.no_cache_max_ram_gb): MLX buffer cache off in every image worker
+    # we spawn, including scripts we do not own (H3 engine, Pro pack, HiDream lab, mflux).
+    try:
+        import image_cache_policy
+        image_cache_policy.child_env(env)
+    except Exception:  # noqa: BLE001 - the policy never blocks a render
+        pass
     return env
 
 
@@ -2942,7 +2950,8 @@ _ph3image_pro_status = lambda: {"active": False}
 
 def ph3image_resident_headroom_gb(config):
     # Weights are already resident: reserve additional working space by canvas size.
-    return max(6.0, min(12.0, float(config.ph3image_mp) * 2.0))
+    work = float(config.ph3image_mp) * ram_limit("ph3.reuse_per_mp")
+    return max(ram_limit("ph3.reuse_min"), min(ram_limit("ph3.reuse_max"), work))
 
 
 # A private profile's metrics file keeps only what the Studio shows; the profile name stays
@@ -3061,9 +3070,9 @@ def _generate_ph3image(prompt: str, n: int, aspect: str, output_dir: Path, base_
         def memory_preflight(reusing):
             # Selection and admission share the worker mutex, so idle eviction
             # cannot turn a warm budget check into an unchecked cold load.
-            if hostinfo.total_ram_bytes() < 64 * 1024**3:
-                raise ph3_image_service.ResidencyUnavailable("Warm image retention needs 64 GB")
-            required = (ph3image_resident_headroom_gb(config) if reusing else 40) * 1024**3
+            if hostinfo.total_ram_bytes() < ram_limit("ph3.warm") * 1024**3:
+                raise ph3_image_service.ResidencyUnavailable(f"Warm image retention needs {ram_limit('ph3.warm')} GB")
+            required = (ph3image_resident_headroom_gb(config) if reusing else ram_limit("ph3.cold")) * 1024**3
             if hostinfo.available_bytes() < required:
                 raise ph3_image_service.ResidencyUnavailable("Not enough free memory for image retention")
         for index, request in enumerate(requests):
@@ -3075,7 +3084,7 @@ def _generate_ph3image(prompt: str, n: int, aspect: str, output_dir: Path, base_
             except ph3_image_service.ResidencyUnavailable:
                 # request() reaps the resident process before propagating admission
                 # failure. A staged image is still allowed if its smaller budget fits.
-                if hostinfo.available_bytes() < 26 * 1024**3:
+                if hostinfo.available_bytes() < ram_limit("ph3.batch") * 1024**3:
                     raise RuntimeError("P-H3-Image needs more free memory. Close other apps and retry.")
                 if on_log:
                     on_log("[p-h3-image] releasing warm models; rendering with staged memory")
@@ -3274,7 +3283,9 @@ def h3image_warm_ready(config: ImageEngineConfig) -> bool:
 
 def h3image_resident_headroom_gb(config: ImageEngineConfig) -> float:
     """Weights already resident: working space for one picture's forwards and decode, by canvas."""
-    return max(8.0, min(16.0, 6.0 + float(config.h3image_mp or 8.0) * 0.5))
+    work = float(config.h3image_mp or 8.0) * ram_limit("h3image.reuse_per_mp")
+    work += ram_limit("h3image.reuse_base")
+    return max(ram_limit("h3image.reuse_min"), min(ram_limit("h3image.reuse_max"), work))
 
 
 def h3image_cmd(config: ImageEngineConfig, script: str, *args) -> list:
@@ -3746,7 +3757,7 @@ def _generate_ming(prompt: str, n: int, aspect: str, output_dir: Path, base_seed
         # High (4 MP) does not keep the 16 GiB text model loaded: its last stage needs ~11 GiB more,
         # and both together are over the memory cap. Switching size restarts the worker once.
         keep_llm = (bool(config.ming_pro_keep_llm) and tier == "standard"
-                    and hostinfo.total_ram_bytes() >= 48 * 1024**3)
+                    and hostinfo.total_ram_bytes() >= ram_limit("ming.keep_text") * 1024**3)
         pro_cmd = [
             config.ming_python_path, "-c", _MING_PRO_BOOT, str(pro_script.parent),
             "--model", str(config.ming_model_dir),
@@ -3759,9 +3770,12 @@ def _generate_ming(prompt: str, n: int, aspect: str, output_dir: Path, base_seed
             pro_cmd += ["--wired-gb", f"{float(config.ming_wired_gb):.1f}"]
 
         def _ming_preflight(reusing: bool) -> None:
-            if hostinfo.total_ram_bytes() < 24 * 1024**3:
-                raise ming_image_service.ResidencyUnavailable("Faster Ming-Image needs a 24 GB Mac or more")
-            need_gb = (6.0 if reusing else (34.0 if keep_llm else 16.0)) + (4.0 if tier == "high" else 0.0)
+            if hostinfo.total_ram_bytes() < ram_limit("ming.pro") * 1024**3:
+                raise ming_image_service.ResidencyUnavailable(f"Faster Ming-Image needs a {ram_limit('ming.pro'):g} GB Mac or more")
+            need_gb = (ram_limit("ming.warm") if reusing else
+                       ram_limit("ming.cold_with_text") if keep_llm else ram_limit("ming.cold"))
+            if tier == "high":
+                need_gb += ram_limit("ming.high_extra")
             if hostinfo.available_bytes() < need_gb * 1024**3:
                 raise ming_image_service.ResidencyUnavailable("Not enough free memory for Faster Ming-Image")
 
@@ -3970,10 +3984,10 @@ def ideogram46_estimate_seconds(
     if t not in ("standard", "high", "ultra"):
         t = "standard"
     ram = _ideogram46_host_ram_gb(ram_gb)
-    if ram <= 18.5:
+    if ram <= ram_limit("ideogram.full"):
         base = IDEOGRAM46_EST_ETA_16GB[t]
         ultra_16mp = IDEOGRAM46_16MP_EST_ETA["lowmem"]
-    elif ram <= 24.5:
+    elif ram <= ram_limit("ideogram.text"):
         base = IDEOGRAM46_EST_ETA_24GB[t]
         ultra_16mp = IDEOGRAM46_16MP_EST_ETA["lowmem"]
     else:
@@ -4189,7 +4203,7 @@ def expand_ideogram46_magic_prompt(
     max_refs = max(0, int(getattr(config, "ideogram46_max_refs", 4)))
     used_refs = valid_refs[:max_refs]
     if used_refs and not getattr(config, "ideogram46_magic_refs_ok", True):
-        used_refs = []   # below 24 GB the picture reader does not fit (IDEOGRAM46_MAGIC_REFS_MIN_RAM_GB); expand from text
+        used_refs = []   # below ideogram.magic_refs (16 GB) the picture reader does not fit (IDEOGRAM46_MAGIC_REFS_MIN_RAM_GB); expand from text
     tier = str(config.ideogram46_tier or "standard").lower()
     if tier not in ("standard", "high", "ultra"):
         tier = "standard"
@@ -4314,7 +4328,7 @@ def _generate_ideogram46(
     if run_magic_prompt and used_refs and not getattr(config, "ideogram46_magic_refs_ok", True):
         run_magic_prompt = False
         if on_log:
-            on_log("[ideogram46] Magic Prompt with pictures needs a 24 GB Mac; running without it on this Mac.")
+            on_log(f"[ideogram46] Magic Prompt with pictures needs a {ram_limit('ideogram.magic_refs'):g} GB Mac; running without it on this Mac.")
 
     seeds = [
         (base_seed + i) if base_seed is not None else random.randint(0, 2**31 - 1)
@@ -4399,7 +4413,7 @@ def _generate_ideogram46(
         }
 
         def _warm_preflight(reusing: bool) -> None:
-            min_avail_gb = 6.0 if reusing else 12.0
+            min_avail_gb = ram_limit("ideogram.reuse") if reusing else ram_limit("ideogram.cold")
             if hostinfo.available_bytes() < int(min_avail_gb * (1024 ** 3)):
                 raise ideogram46_service.ResidencyUnavailable("Not enough free memory for warm Ideogram 4.6 worker")
 
