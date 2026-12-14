@@ -1364,7 +1364,7 @@ def render_window(
             prefetch=max(0, int(getattr(args, "dit_prefetch", 1))),
             workers=max(1, int(getattr(args, "dit_stream_workers", 4))),
             nocache=not getattr(args, "dit_stream_page_cache", False),
-            pipeline=bool(getattr(args, "dit_pipeline", False)),
+            pipeline=bool(getattr(args, "dit_pipeline", False)) and not getattr(args, "dit_serial", False),
         )
         if getattr(args, "lora_mode", "runtime") == "fuse":
             raise SystemExit("--stream-dit needs --lora-mode runtime (a fused adapter would be "
@@ -1379,6 +1379,7 @@ def render_window(
             from minimax_h3_mlx import lora as lora_mod
 
             lora_mod.AUDIT = bool(getattr(args, "lora_audit", False))
+            lora_mod.LOW_MEMORY = bool(getattr(args, "lora_low_memory", False))
             lora_stack = [lora_mod.parse_spec(str(spec)) for spec in lora_specs]
             if not getattr(args, "lora_already_applied", False):
                 reports = lora_mod.apply_loras(
@@ -2616,6 +2617,13 @@ def main() -> int:
                         help="with --stream-dit: queue each block before confirming the previous "
                         "one (one more slot), so the GPU does not idle while the host builds the "
                         "next block")
+    parser.add_argument("--dit-serial", action="store_true",
+                        help="Streamed DiT: confirm each block before the next one is queued (one "
+                        "block's working memory at a time instead of two). Same arithmetic, so the "
+                        "same frames; wins over the low-memory plan's pipelining.")
+    parser.add_argument("--lora-low-memory", action="store_true",
+                        help="runtime add-ons: finish the add-on sum before the base output and "
+                        "audit in row slices (lower peak, slower first step, same frames)")
     parser.add_argument("--dit-stream-workers", type=int, default=4, metavar="N",
                         help="with --stream-dit: concurrent tensor reads")
     parser.add_argument(
@@ -3133,6 +3141,8 @@ def main() -> int:
         "dit_stream_workers": int(args.dit_stream_workers) if args.stream_dit else None,
         "dit_stream_nocache": (not args.dit_stream_page_cache) if args.stream_dit else None,
         "dit_pipeline": bool(args.dit_pipeline) if args.stream_dit else None,
+        "dit_serial": bool(getattr(args, "dit_serial", False)),
+        "lora_low_memory": bool(getattr(args, "lora_low_memory", False)),
         "vae_decode_batch": resolved_decode_batch(),
         "cache_limit_gb": args.cache_gb,
         "decode_cache_limit_gb": args.decode_cache_gb,

@@ -469,9 +469,12 @@ function updateModelsCard(s) {
   // loads `transformer-dev.safetensors` for CFG-guided denoise; Q4 doesn't
   // ship it after the Y1.024 download trim, so surface the same CTA here.
   const _onH3 = document.body.dataset.engine === 'h3';
-  const needsQ8 = (!_onH3 && (currentMode === 'keyframe' || currentMode === 'extend'))
-                || (!_onH3 && _qualityUsesHq(document.getElementById('quality').value));
-  if (needsQ8 && !q8Ok && tier.allows_q8 !== false) {
+  const _needsKfExt = !_onH3 && (currentMode === 'keyframe' || currentMode === 'extend');
+  const _needsHq = !_onH3 && _qualityUsesHq(document.getElementById('quality').value);
+  const needsQ8 = _needsKfExt || _needsHq;
+  const allowsHigh = (tier.allows_high !== undefined) ? !!tier.allows_high : (tier.allows_q8 !== false);
+  const tierAllowsQ8Need = (_needsHq && allowsHigh) || (_needsKfExt && tier.allows_q8 !== false);
+  if (needsQ8 && !q8Ok && tierAllowsQ8Need) {
     if (dismissed) { card.style.display = 'none'; return; }
     card.style.display = '';
     card.classList.add('state-warn', 'dismissible');
@@ -683,7 +686,8 @@ function applyTierGates(tier) {
   // Both layers can disable — we OR them together via a class.
   const highBtn = document.getElementById('qualityHigh');
   if (highBtn) {
-    if (!tier.allows_q8) {
+    const allowsHigh = (tier.allows_high !== undefined) ? !!tier.allows_high : !!tier.allows_q8;
+    if (!allowsHigh) {
       highBtn.classList.add('disabled');
       highBtn.title = T('settings.off_on_the_tier_the', 'Off on the {label} tier · the high-quality model needs more memory than this Mac has', {label: tier.label});
     } else {
@@ -765,8 +769,8 @@ function openTierModal() {
       {
         title: T('settings.high_quality', 'High quality'),
         desc: T('settings.bigger_model_two_stage_denoising', 'Bigger model, two-stage denoising, sharper faces. Needs the optional Q8 download.'),
-        on: !!t.allows_q8,
-        size: sizeLine(!!t.allows_q8, 0, T('settings.needs_more_memory_than_this', 'Needs more memory than this Mac has')),
+        on: (t.allows_high !== undefined) ? !!t.allows_high : !!t.allows_q8,
+        size: sizeLine((t.allows_high !== undefined) ? !!t.allows_high : !!t.allows_q8, 0, T('settings.needs_more_memory_than_this', 'Needs more memory than this Mac has')),
         time: tt.high,
       },
       {

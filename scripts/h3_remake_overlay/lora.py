@@ -47,6 +47,13 @@ QKV_SUFFIX = ".attn.qkv_proj"
 # Set by `--lora-audit`: makes every wrapped layer record |lora_out| / |base_out| once.
 AUDIT = False
 
+# Set by `--lora-low-memory` (Remake's small-budget path only, chosen by h3_remake.small_budget):
+# finish the add-on sum before the base output exists and take the audit in row slices. Same
+# frames, a lower first-step peak, but one GPU wait per layer and about 15 per audited layer
+# (first denoise step 183.9 s vs 171.7 s at 64 GB, w1-h3-remake runs r1b and r0). Off: the
+# shipped order and audit, unchanged.
+LOW_MEMORY = False
+
 
 @dataclass
 class ModuleReport:
@@ -208,6 +215,21 @@ def runtime_adapter_dtype(t: mx.array) -> mx.array:
     return t if t.dtype in RUNTIME_SAFE_DTYPES else t.astype(mx.bfloat16)
 
 
+def _audit_ratio(delta: mx.array, y: mx.array, rows: int = 2048) -> float:
+    """``|delta| / |y|`` over every element, accumulated slice by slice in float32."""
+    d2 = y2 = 0.0
+    flat_d = delta.reshape(-1, delta.shape[-1])
+    flat_y = y.reshape(-1, y.shape[-1])
+    for s in range(0, flat_d.shape[0], rows):
+        a = flat_d[s:s + rows].astype(mx.float32)
+        b = flat_y[s:s + rows].astype(mx.float32)
+        part = mx.stack([mx.sum(a * a), mx.sum(b * b)])
+        mx.eval(part)
+        d2 += float(part[0].item())
+        y2 += float(part[1].item())
+    return float((d2 ** 0.5) / (y2 ** 0.5)) if y2 > 0 else float("inf")
+
+
 class LoRALinear(nn.Module):
     """``y = base(x) + scale * (x @ A^T) @ B^T``, the update kept out of the base weight.
 
@@ -252,8 +274,7 @@ class LoRALinear(nn.Module):
     def weight(self) -> mx.array:          # keeps `param_dtype()` working through the wrapper
         return self.base.weight
 
-    def __call__(self, x: mx.array) -> mx.array:
-        y = self.base(x)
+    def _delta(self, x: mx.array) -> mx.array | None:
         delta = None
         for a, b, scale in zip(self.lora_a, self.lora_b, self.lora_scales):
             if scale == 0.0:
@@ -263,6 +284,13 @@ class LoRALinear(nn.Module):
             if scale != 1.0:
                 part = part * scale
             delta = part if delta is None else delta + part.astype(delta.dtype)
+        return delta
+
+    def __call__(self, x: mx.array) -> mx.array:
+        if LOW_MEMORY:
+            return self._call_low_memory(x)
+        y = self.base(x)
+        delta = self._delta(x)
         if delta is None:
             return y
         delta = delta.astype(y.dtype)
@@ -275,6 +303,25 @@ class LoRALinear(nn.Module):
                  / mx.sqrt(mx.sum(y.astype(mx.float32) ** 2))).item()
             )
         return y + delta
+
+    def _call_low_memory(self, x: mx.array) -> mx.array:
+        # The add-on sum is built and finished BEFORE the base output exists, then added as
+        # ``delta + y`` (IEEE addition is commutative: the same bits as ``y + delta``). The shipped
+        # order keeps the base output and every add-on's full-width part alive at once; at Remake's
+        # 30,706 rows that was 1.5 to 1.9 GiB more per block (w1-h3-remake, 13 Dec 2026: same
+        # output sha on real Q8 blocks 0 and 5 with both Remake add-ons).
+        delta = self._delta(x)
+        if delta is None:
+            return self.base(x)
+        mx.eval(delta)
+        y = self.base(x)
+        delta = delta.astype(y.dtype)
+        if AUDIT and self._audit_ratio is None:
+            # Summed over row slices in float32: the whole-tensor float32 copies of ``delta`` and
+            # ``y`` the shipped audit makes were the largest thing in Remake's first step
+            # (w1-h3-remake, 13 Dec 2026). Read-only: the render never sees the ratio.
+            self._audit_ratio = _audit_ratio(delta, y)
+        return delta + y
 
 
 def plan(

@@ -245,9 +245,10 @@ class GemmaPKTextEncoder:
 
     # -- tokens ------------------------------------------------------------------------------
 
-    def forced_segmentation(self, prompt: str) -> tuple[list[int], list[int]]:
+    def forced_segmentation(self, prompt: str, q_ids: list[int] | None = None) -> tuple[list[int], list[int]]:
         """Gemma ids (no bos) and the index of the last Gemma id of each Qwen token."""
-        q_ids = self.qwen_tok.encode(prompt, add_special_tokens=False).ids
+        if q_ids is None:
+            q_ids = self.qwen_tok.encode(prompt, add_special_tokens=False).ids
         if not q_ids:
             raise ValueError("empty prompt")
         space = self.gemma_tok.encode(" ", add_special_tokens=False).ids or [0]
@@ -262,9 +263,9 @@ class GemmaPKTextEncoder:
 
     # -- encode ------------------------------------------------------------------------------
 
-    def hidden(self, prompt: str) -> tuple[mx.array, list[int]]:
+    def hidden(self, prompt: str, q_ids: list[int] | None = None) -> tuple[mx.array, list[int]]:
         """The five concatenated Gemma layers at the selected rows: ``(T, 5*3840)`` float32."""
-        seq, last = self.forced_segmentation(prompt)
+        seq, last = self.forced_segmentation(prompt, q_ids)
         ids = mx.array([[self.bos] + seq], dtype=mx.int32)
         states = self.tower.all_hidden_states(ids)  # 49 entries: embeddings + 48 layers
         sel = mx.array([i + 1 for i in last], dtype=mx.int32)
@@ -278,10 +279,22 @@ class GemmaPKTextEncoder:
             out = out + self.ctx(hc[None])[0]
         return out
 
-    def encode(self, prompt: str, images: list | None = None, label_format: str = "") -> tuple[mx.array, np.ndarray]:
+    def encode_segments(self, segments: list[str]) -> tuple[mx.array, np.ndarray]:
+        """Remake's text-only presentation (the engine's ``encode_segments``): each segment is
+        tokenised on its own with the Qwen tokenizer, so the H3 token grid is the one the real
+        encoder would see; the rows then come from Gemma exactly as in ``encode``."""
+        q_ids: list[int] = []
+        for segment in segments:
+            if not isinstance(segment, str):
+                raise ValueError(f"every segment must be a string, got {type(segment).__name__}.")
+            q_ids.extend(self.qwen_tok.encode(segment, add_special_tokens=False).ids)
+        return self.encode("", q_ids=q_ids)
+
+    def encode(self, prompt: str, images: list | None = None, label_format: str = "",
+               q_ids: list[int] | None = None) -> tuple[mx.array, np.ndarray]:
         if images:
             raise NotImplementedError("text-only adapter: References need the vision variant / the Qwen encoder")
-        h, _ = self.hidden(prompt)
+        h, _ = self.hidden(prompt, q_ids)
         out = self.project(h)
         if self.sink is not None:
             out = mx.concatenate([self.sink[0], out[1:]], axis=0)

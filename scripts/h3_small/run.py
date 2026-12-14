@@ -62,6 +62,10 @@ def parse(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     ap.add_argument("--encoder-dir", type=Path, default=None)
     ap.add_argument("--sink", type=Path, default=None)
     ap.add_argument("--pictures", choices=PICTURE_POLICIES, default="full-encoder")
+    # A Studio overlay folder of engine modules (Remake's scripts/h3_remake_overlay): installed
+    # before the swaps, so the encoder swap and the plan patches land on the overlay's modules,
+    # the ones the overlaid runner really imports.
+    ap.add_argument("--overlay", type=Path, default=None)
     opts = ap.parse_args(argv[:cut])
     rest = argv[cut + 1:]
     if not rest:
@@ -182,6 +186,14 @@ def make_encoder_class(real_cls, opts):
                 self.stream_stats = getattr(self._real, "stream_stats", None)
                 return out
             return self._gemma.encode(prompt, None)
+
+        def encode_segments(self, segments):
+            """Remake's text-only presentation: every segment tokenised on its own."""
+            if self._real is not None:
+                out = self._real.encode_segments(segments)
+                self.stream_stats = getattr(self._real, "stream_stats", None)
+                return out
+            return self._gemma.encode_segments(segments)
 
     return SmallPackTextEncoder
 
@@ -371,6 +383,32 @@ def install_compact(opts):
     return cls, real_cls
 
 
+class _Overlay:
+    """meta-path finder: minimax_h3_mlx.<name> from the overlay folder when it holds <name>.py
+    (the same rule as scripts/h3_remake_run.py's own finder)."""
+
+    def __init__(self, directory):
+        self.directory = Path(directory).resolve()
+
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname.startswith("minimax_h3_mlx."):
+            f = self.directory / (fullname.rsplit(".", 1)[1] + ".py")
+            if f.is_file():
+                return importlib.util.spec_from_file_location(fullname, f)
+        return None
+
+
+def install_overlay(directory) -> None:
+    if any(isinstance(f, _Overlay) for f in sys.meta_path):
+        return
+    sys.meta_path.insert(0, _Overlay(directory))
+    # The overlay's memory plan reads the Studio's RAM table (ram_limits.py at the Studio root, as
+    # scripts/h3_remake_run.py arranges). Appended, never first: the engine's modules win.
+    root = str(Path(directory).resolve().parents[1])
+    if root not in sys.path:
+        sys.path.append(root)
+
+
 def install(opts):
     """Apply every swap; returns (encoder class, real class). Separate from main() for tests."""
     engine = str(opts.engine.resolve())
@@ -378,6 +416,8 @@ def install(opts):
     sys.path[:] = [x for x in sys.path if Path(x or os.curdir).resolve() != HERE]
     if engine not in sys.path:
         sys.path.insert(0, engine)
+    if getattr(opts, "overlay", None) is not None:
+        install_overlay(opts.overlay)
     if getattr(opts, "encoder_dir", None) is not None:
         return install_compact(opts)
     _load_package()

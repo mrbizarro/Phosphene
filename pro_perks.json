@@ -2154,6 +2154,89 @@
           "gain": "自動安裝，全尺寸支援"
         }
       }
+    },
+    {
+      "id": "ltx-pro-small-macs",
+      "kind": "speed-up",
+      "name": "Faster LTX on 16 GB Macs",
+      "now": "Faster LTX in Pro on 16 GB Macs: a 5-second clip at 1024 x 576 in 2:17 instead of 3:02 (M4 Max 64 GB held to 16 GB). From 24 GB also at 720p. Your Mac will differ.",
+      "gain": "about 1.3x faster",
+      "where": "Video, LTX, Standard and Balanced at 1024 x 576 (720p from 24 GB), speed switch on",
+      "min_ram_gb": 16,
+      "mac_app_only": true,
+      "since": "5.2.12",
+      "ratio": 1.32,
+      "measured": {
+        "machine": "M4 Max 64 GB held to 16 GB (RAM rig)",
+        "clip": "5 s LTX-2.5 picture to video 1024x576, same picture, prompt and seed",
+        "rows": {
+          "free_s": 181.6,
+          "pro_s": 137.5
+        },
+        "source": "14 Dec 2026 RAM rig squeeze at 16 GB: Free 181.6 s (ramc-fit-a370b38f4a7c), Pro 137.5 s (ramc-fit-f246de3b1b32), exact match; 720p at 24 GB: Free 260.2 s, Pro 186.0 s (ramc-fit-ba870ae161da, measure). Rig sizes, not real small Macs."
+      },
+      "i18n": {
+        "de": {
+          "name": "Schnelleres LTX auf 16-GB-Macs",
+          "now": "Schnelleres LTX in Pro auf Macs mit 16 GB: ein 5-Sekunden-Clip in 1024 x 576 in 2:17 statt 3:02 (M4 Max 64 GB, auf 16 GB begrenzt). Ab 24 GB auch in 720p. Dein Mac wird abweichen.",
+          "gain": "etwa 1,3× schneller"
+        },
+        "es": {
+          "name": "LTX más rápido en Macs de 16 GB",
+          "now": "LTX más rápido en Pro en Macs de 16 GB: un clip de 5 s a 1024 x 576 en 2:17 en vez de 3:02 (M4 Max 64 GB limitado a 16 GB). Desde 24 GB también a 720p. Tu Mac variará.",
+          "gain": "aprox. 1,3× más rápido"
+        },
+        "fr": {
+          "name": "LTX plus rapide sur les Mac de 16 Go",
+          "now": "LTX plus rapide en Pro sur les Mac de 16 Go : un clip de 5 s en 1024 x 576 en 2:17 au lieu de 3:02 (M4 Max 64 Go limité à 16 Go). À partir de 24 Go aussi en 720p. Votre Mac variera.",
+          "gain": "environ 1,3× plus rapide"
+        },
+        "it": {
+          "name": "LTX più veloce sui Mac da 16 GB",
+          "now": "LTX più veloce in Pro sui Mac da 16 GB: una clip da 5 s a 1024 x 576 in 2:17 invece di 3:02 (M4 Max 64 GB limitato a 16 GB). Da 24 GB anche a 720p. Il tuo Mac varierà.",
+          "gain": "circa 1,3× più veloce"
+        },
+        "pt": {
+          "name": "LTX mais rápido em Macs de 16 GB",
+          "now": "LTX mais rápido no Pro em Macs de 16 GB: um clipe de 5 s em 1024 x 576 em 2:17 em vez de 3:02 (M4 Max 64 GB limitado a 16 GB). A partir de 24 GB também em 720p. O seu Mac vai variar.",
+          "gain": "cerca de 1,3× mais rápido"
+        },
+        "ru": {
+          "name": "Более быстрый LTX на Mac с 16 ГБ",
+          "now": "Более быстрый LTX в Pro на Mac с 16 ГБ: клип 5 с в 1024 x 576 за 2:17 вместо 3:02 (M4 Max 64 ГБ, ограничен до 16 ГБ). С 24 ГБ также в 720p. На вашем Mac будет иначе.",
+          "gain": "примерно в 1,3 раза быстрее"
+        },
+        "ja": {
+          "name": "16 GB の Mac で速い LTX",
+          "now": "16 GB の Mac で Pro の高速 LTX:5 秒のクリップが 1024 x 576 で 3:02 ではなく 2:17(M4 Max 64 GB を 16 GB に制限)。24 GB からは 720p でも動きます。お使いの Mac では異なります。",
+          "gain": "約 1.3 倍速い"
+        },
+        "ko": {
+          "name": "16 GB Mac에서 더 빠른 LTX",
+          "now": "16 GB Mac에서 Pro의 더 빠른 LTX: 5초 클립이 1024 x 576에서 3:02 대신 2:17(M4 Max 64 GB를 16 GB로 제한). 24 GB부터는 720p에서도 작동합니다. 사용 중인 Mac에서는 다를 수 있습니다.",
+          "gain": "약 1.3배 더 빠름"
+        },
+        "zh-Hans": {
+          "name": "16 GB Mac 上更快的 LTX",
+          "now": "16 GB Mac 上 Pro 的更快 LTX:5 秒视频在 1024 x 576 下用时 2:17,而不是 3:02(M4 Max 64 GB,限制为 16 GB)。24 GB 起也支持 720p。你的 Mac 会有差异。",
+          "gain": "约快 1.3 倍"
+        },
+        "zh-Hant": {
+          "name": "16 GB Mac 上更快的 LTX",
+          "now": "16 GB Mac 上 Pro 的更快 LTX:5 秒影片在 1024 x 576 下用時 2:17,而不是 3:02(M4 Max 64 GB,限制為 16 GB)。24 GB 起也支援 720p。你的 Mac 會有差異。",
+          "gain": "約快 1.3 倍"
+        },
+        "ar": {
+          "name": "LTX أسرع على أجهزة Mac بذاكرة 16 GB",
+          "now": "LTX أسرع في Pro على أجهزة Mac بذاكرة 16 GB: مقطع 5 ثوانٍ بدقة 1024 x 576 في 2:17 بدلاً من 3:02 (M4 Max 64 GB مقيَّد إلى 16 GB). ومن 24 GB أيضاً بدقة 720p. سيختلف جهازك.",
+          "gain": "أسرع بنحو 1.3 مرة"
+        },
+        "tr": {
+          "name": "16 GB'lık Mac'lerde daha hızlı LTX",
+          "now": "Pro'da 16 GB'lık Mac'lerde daha hızlı LTX: 5 sn'lik klip 1024 x 576'da 3:02 yerine 2:17 (M4 Max 64 GB, 16 GB'a sınırlı). 24 GB'tan itibaren 720p'de de. Mac'iniz farklı olacaktır.",
+          "gain": "yaklaşık 1,3 kat daha hızlı"
+        }
+      }
     }
   ]
 }

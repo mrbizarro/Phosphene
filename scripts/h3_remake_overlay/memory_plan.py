@@ -494,7 +494,9 @@ def plan_for_request(args, device: dict, frames: int, chain: int, window_keyfram
         # Explicit flags win: a caller that already asked for a setting keeps it.
         args.stream_text_encoder = True
         args.stream_dit = True
-        args.dit_pipeline = True
+        # --dit-serial (w1-h3-remake): one block in flight; the pipelined queue keeps two blocks'
+        # working memory alive at once (Remake fast at 30.7k rows: measured in that lab's REPORT).
+        args.dit_pipeline = not bool(getattr(args, "dit_serial", False))
         if getattr(args, "cache_gb", None) is None:
             args.cache_gb = plan.cache_gb
         if getattr(args, "decode_cache_gb", None) is None:

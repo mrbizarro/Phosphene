@@ -703,6 +703,9 @@ class ImageEngineConfig:
     h3restyle_scale: float = 1.3      # adapter strength, measured 1.0-1.3
     h3restyle_steps: int = 16         # sigma points (15 forwards)
     h3restyle_mp: float = 1.0         # output megapixels at the content's shape
+    h3restyle_launcher: tuple = ()    # small-pack launcher args (ending in "--") on Compact/Smallest
+    h3restyle_low_memory: str = "off" # "on": text encoder and DiT stream (same picture, lower peak)
+    h3restyle_dit_resident_gb: float = 0.0  # low memory: GiB of DiT blocks kept loaded
 
     # Ming-Image-0.2-Design (inclusionAI, MIT, R&D L92): pure-MLX runner in Phosphene's own
     # scripts/ming_image/ package. Standard (~1 MP) or High (~4 MP), 12 steps, native RGBA PNG.
@@ -3622,7 +3625,9 @@ def _generate_h3restyle(prompt: str, n: int, output_dir: Path, base_seed: int | 
         metrics = output_dir / f"cand_{i:02d}_h3restyle_{ts}.json"
         # Options first, then "--" and the prompt as data: a prompt that starts with "-" ("--watercolour")
         # must reach the runner as the prompt, not as an option (5.0.27 review).
-        cmd = [config.h3restyle_python_path, config.h3restyle_script_path, "-o", str(png),
+        low = ["--low-memory", "on", "--dit-resident-gb", f"{float(config.h3restyle_dit_resident_gb):g}"] \
+            if config.h3restyle_low_memory == "on" else []
+        cmd = [config.h3restyle_python_path, *config.h3restyle_launcher, config.h3restyle_script_path, *low, "-o", str(png),
                "--content", str(content), "--engine-root", config.h3restyle_engine_root,
                "--dit", config.h3restyle_dit, "--text-dir", config.h3restyle_text_dir,
                "--text-config", config.h3restyle_text_config, "--decoder", config.h3restyle_decoder,

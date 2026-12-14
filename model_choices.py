@@ -31,7 +31,9 @@ import time
 import model_fit
 
 # ltx_q8 is a VERSION of Video with sound: the 8-bit pack (registry key q8_25)
-# on top of the 4-bit one, offered from 48 GB (TIER_MIN_RAM_GB "standard").
+# on top of the 4-bit one, offered from the smallest Mac LTX High runs on
+# (_q8_floor: the streamed High floor, ram_limits "ltx.high_streamed", below the
+# 48 GB TIER_MIN_RAM_GB "standard" where Q8 runs resident).
 IDS = ("ltx", "flux2", "flux3", "h3", "pictures", "music", "ace_music", "voice", "ltx_q8")
 Q8_KEY = "q8_25"
 FILE = "model_choices.json"
@@ -307,9 +309,18 @@ def _q8_left(p) -> int:
         return int(float(repo.get("size_gb") or 0) * 1e9)
 
 
+def _q8_floor(p) -> int:
+    """Smallest Mac the 8-bit pack is offered on: where High (its main use) runs."""
+    resident = int((getattr(p, "TIER_MIN_RAM_GB", {}) or {}).get("standard", ram_limit("ltx.standard")))
+    high = getattr(p, "ltx_high_min_ram_gb", None)
+    try:
+        return int(min(resident, high() if callable(high) else ram_limit("ltx.high_streamed")))
+    except Exception:                                              # noqa: BLE001
+        return resident
+
+
 def _q8_fits(p) -> bool:
-    floor = float((getattr(p, "TIER_MIN_RAM_GB", {}) or {}).get("standard", ram_limit("ltx.standard")))
-    return _ram_gb(p) + 0.5 >= floor
+    return _ram_gb(p) + 0.5 >= float(_q8_floor(p))
 
 
 def _q8_start(p):
@@ -929,7 +940,7 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
         "ace_music": 0,
         "music": int(getattr(p, "MUSIC_MIN_RAM_GB", ram_limit("music.start"))),
         "voice": int(getattr(p, "SPEECH_MIN_RAM_GB", ram_limit("speech.start"))),
-        "ltx_q8": int((getattr(p, "TIER_MIN_RAM_GB", {}) or {}).get("standard", ram_limit("ltx.standard"))),
+        "ltx_q8": _q8_floor(p),
     }
     enabled_of = {"h3": enabled_h3, "pictures": enabled_h3, "ltx_q8": q8_repo is not None}
     # The 8-bit pack is loaded beside the 4-bit one's shared parts: choosing it
@@ -1020,10 +1031,16 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
                     min_ram_gb=min_ram[key], tight=False,
                     bytes=sum(parts[x]["bytes"] for x in dependencies),
                     own_bytes=int(parts[key]["bytes"]))
-        gate = {"ltx": "ltx.start", "ltx_q8": "ltx.standard", "h3": "h3.stream",
+        gate = {"ltx": "ltx.start",
+                "ltx_q8": ("ltx.high_streamed" if min_ram["ltx_q8"] < ram_limit("ltx.standard") else "ltx.standard"),
+                "h3": "h3.stream",
                 "music": "music.start", "voice": "speech.start", "flux3": "flux3.q4"}.get(key)
         if measured(gate, min_ram[key]):
             card["ram_measured"] = True
+        if key == "ltx_q8":
+            _mv = getattr(p, "model_version", None)
+            card["high_needs_addon"] = bool((_mv() if callable(_mv) else {}).get("hq_addon_repo_key"))
+            card["high_only_mac"] = bool(ram < ram_limit("ltx.standard"))
         # What the download takes at the speed every estimate quotes (the real speed shows once it runs).
         card["download_s"] = int(card["bytes"] * 8 / (QUOTE_MBPS * 1e6)) if card["bytes"] else 0
         # What stays on disk once setup is done, when it is well under the

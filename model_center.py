@@ -758,6 +758,11 @@ def inventory(p, plan):
         size_b = int(row.get('bytes') or float(row.get('size_gb') or 0) * 1e9)
         row['fit_row'] = model_choices.row_fit(p, table, rid, installed=row.get('state') == 'installed',
                                                need_disk=size_b + model_choices.RESERVE, free=free)
+        # The LTX-2.5 High add-on serves High, which streams below 48 GB from the
+        # "ltx.high_streamed" floor; without this the Models page fell back to 48.
+        if rid == 'repo:hq_25' and not row.get('min_ram_gb'):
+            from ram_limits import ram_limit
+            row['min_ram_gb'] = int(ram_limit('ltx.high_streamed'))
     plan['community'] = community_rows(p, table, free, plan.get('cards'))
     _pro_rows_fn = getattr(p, 'pro_install_models_rows', None)
     try:

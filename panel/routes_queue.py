@@ -364,6 +364,7 @@ def get_status(h, parsed) -> None:
         "tagline": P.SYSTEM_CAPS["tagline"],
         "blurb": P.SYSTEM_CAPS["blurb"],
         "allows_q8": P.SYSTEM_CAPS["allows_q8"],
+        "allows_high": P.ltx_high_allowed(),
         "allows_keyframe": P.SYSTEM_CAPS["allows_keyframe"],
         "allows_extend": P.SYSTEM_CAPS["allows_extend"],
         "t2v_max_dim": P.SYSTEM_CAPS["t2v_max_dim"],

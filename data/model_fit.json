@@ -275,20 +275,17 @@
       ],
       "fit": {
         "16": {
-          "v": "no",
-          "basis": "rule",
-          "need": 48,
-          "note": "LTX-2.5 quality tiers open at 48 GB (mlx_ltx_panel.py TIER_MIN_RAM_GB standard 48). On its own the 8-bit pack serves trained characters and voices; High, Extend and Keyframes also need the 29.5 GB High add-on."
+          "v": "tight",
+          "basis": "held",
+          "note": "High streams below 48 GB from 16 GB (ram_limits ltx.high_streamed). RAM rig, not a real 16 GB Mac: 1024x576 5 s squeeze fits at 16 GB, swap +0.002 GiB (ramc-fit-ff491bd75b12). On a Mac under 48 GB the 8-bit pack serves High only; trained characters, Extend and Keyframes keep the 48 GB tier. High also needs the High add-on."
         },
         "24": {
-          "v": "no",
-          "basis": "rule",
-          "need": 48
+          "v": "fits",
+          "basis": "held"
         },
         "32": {
-          "v": "no",
-          "basis": "rule",
-          "need": 48
+          "v": "fits",
+          "basis": "held"
         },
         "48": {
           "v": "fits",
@@ -982,19 +979,16 @@
       "engine": "LTX-2.5 High add-on",
       "fit": {
         "16": {
-          "v": "no",
-          "basis": "rule",
-          "need": 48
+          "v": "tight",
+          "basis": "held"
         },
         "24": {
-          "v": "no",
-          "basis": "rule",
-          "need": 48
+          "v": "fits",
+          "basis": "held"
         },
         "32": {
-          "v": "no",
-          "basis": "rule",
-          "need": 48
+          "v": "fits",
+          "basis": "held"
         },
         "48": {
           "v": "fits",

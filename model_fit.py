@@ -55,7 +55,9 @@ def _read(path: Path):
 # These bundled "no" cells restate Studio gates. Keep signed refreshes
 # independent, and preserve all time, fleet and tight-memory observations.
 _ROW_GATES = {
-    "ltx_q8": "ltx.standard", "repo:hq_25": "ltx.standard", "repo:q8": "ltx.standard",
+    # The LTX-2.5 8-bit pack and High add-on serve High, which streams from
+    # "ltx.high_streamed"; the 2.3 pack keeps the resident Q8 tier.
+    "ltx_q8": "ltx.high_streamed", "repo:hq_25": "ltx.high_streamed", "repo:q8": "ltx.standard",
     "repo:q4": "train.start", "flux3": "flux3.q4",
     **{f"hub:{variant}-q{q}": "flux3.q4" if q == 4 else ("flux3.q8" if q == 8 else "flux3.q6")
        for variant in ("distilled", "base") for q in (4, 6, 8)},

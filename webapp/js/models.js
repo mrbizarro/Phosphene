@@ -92,7 +92,7 @@ function modelsWords() {
   const h3First = !!modelsH3Offer().first;
   return {
     ltx: [null, h3First ? modelsLtxBesideH3() : T('models.ltx_line', 'Short clips with their own sound, from a prompt or a picture.')],
-    ltx_q8: [null, T('models.ltx_q8_line', 'Needed to train characters and voices. Adds to the 4-bit version.')],
+    ltx_q8: [null, modelsLtxQ8Line()],
     flux2: [null, T('models.flux2_line', 'Pictures from a prompt. The smallest download.')],
     flux3: [null, T('models.flux3_line', 'Sharp pictures from a prompt or from your own pictures. A quick download.')],
     h3: [null, h3First ? modelsH3Best() : T('models.h3_line', 'Finer motion, and spoken dialogue with matching lips. The biggest download.')],
@@ -104,6 +104,15 @@ function modelsWords() {
 }
 // MiniMax-H3-Image shares files with Hailuo H3 only beside Full quality (the text encoder) or Smallest (its
 // text reader); beside Compact it fetches its own (the server's shares_h3, 30 Nov 2026).
+function modelsLtxQ8Line(plan = M.plan) {
+  const c = modelsCard(plan, 'ltx_q8');
+  if (c && c.high_only_mac) {
+    return T('models.ltx_q8_line_high',
+      'Needed for High quality. High also needs the 29.5 GB High add-on (about 50 GB in all). Adds to the 4-bit version.');
+  }
+  return T('models.ltx_q8_line_addon',
+    'Needed for High quality, characters, and voices. High also needs the 29.5 GB High add-on (about 50 GB in all). Adds to the 4-bit version.');
+}
 function modelsPicturesLine(plan = M.plan) {
   const c = modelsCard(plan, 'pictures');
   if (c && c.shares_h3 === false) return T('models.pictures_line_own', 'Large, high-resolution pictures and photo edits.');
@@ -1549,12 +1558,19 @@ function modelsCatalog(plan) {
     ]
   });
   if (h3Offer.first) h3Fam();
+  const ltxQ8Card = modelsCard(plan, 'ltx_q8');
   pushFam({
     id: 'ltx', kind: 'video', name: MODELS_NAME.ltx, thumbId: 'ltx',
     line: h3Offer.first ? modelsLtxBesideH3() : T('models.ltx_line', 'Short clips with their own sound, from a prompt or a picture.'),
     versions: [
       take('ltx', T('models.ver_ltx_4bit', '4-bit · Standard')),
-      take('ltx_q8', T('models.ver_ltx_8bit', '8-bit · Characters & voices'), T('models.note_adds_4bit', 'Adds to 4-bit')),
+      take(
+        'ltx_q8',
+        (ltxQ8Card && ltxQ8Card.high_only_mac)
+          ? T('models.ver_ltx_8bit_high', '8-bit · High quality')
+          : T('models.ver_ltx_8bit', '8-bit · Characters & voices'),
+        T('models.note_adds_4bit_high_addon', 'Adds to 4-bit · High also needs the 29.5 GB High add-on (about 50 GB in all)')
+      ),
       take('repo:hq_25', T('models.ver_ltx_hq', 'High quality · Extend & Keyframes'), T('models.note_adds_8bit', 'Needs 8-bit first')),
       take('repo:q8', T('models.ver_ltx23_q8', 'LTX-2.3 · 8-bit (legacy)'), T('models.note_legacy', 'For older LTX-2.3 projects'))
     ]

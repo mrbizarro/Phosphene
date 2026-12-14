@@ -596,9 +596,9 @@ def post_train_auto_caption(h, path, qs, ctype) -> None:
             if isinstance(payload, dict):
                 evt = payload.get("event")
                 if evt == "loading":
-                    P.push("[caption] loading Gemma 3 12B (~3s on warm)…")
+                    P.push("[caption] loading Gemma 3 (~3s on warm)…")
                 elif evt == "loaded":
-                    P.push(f"[caption] Gemma loaded in "
+                    P.push(f"[caption] {payload.get('model') or 'Gemma'} loaded in "
                          f"{payload.get('elapsed_sec','?')}s — "
                          f"captioning {P.CAPTION_STATE['n']} images.")
                 elif evt == "progress":

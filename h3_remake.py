@@ -110,7 +110,7 @@ def status(active, spec, memory, budget, engine_ok, adapter_ok, option=None):
               'options': {}}
     for name, row in effective['options'].items():
         minimum = min(t['min_gb'] for t in effective['tiers'] if name in t['offer'])
-        need = (row['measured']['peak_gib'] + ram_setting("h3.runtime", "overhead")) * ram_setting("h3.runtime", "margin")
+        need = shipped_need_gib(row)
         fits = bool(tier and name in tier['offer'] and need <= budget)
         result['options'][name] = {'seconds': row['measured']['seconds'], 'on': 'M4 Max',
             'min_gb': minimum, 'need_gb': need, 'fits_mac': fits,
@@ -180,6 +180,26 @@ def prompt(describe='', request='', frames=None, fps=None):
         'overall_soundscape:\nThe source soundtrack from <Video 1> continues unchanged throughout the clip.',
         'non_diegetic_music:\nOnly the music already carried from <Video 1>; no music is added.'])
 
+# Lower-memory settings with the same frames (w1-h3-remake, 13 Dec 2026, 124/124 frame hashes equal on
+# the H17 recipe, runs r1b and r2): one DiT block in flight instead of two, the add-on sum finished
+# before the base output with the audit in row slices, the reference video encoded five frames per
+# convolution call (the engine's bit-identical slice), a 0.5 GiB buffer cache while encoding.
+# Slower (encode about +90 s, first denoise step about +12 s on an M4 Max), so only on a budget
+# below what the shipped recipe needs (small_budget): a Mac that runs Remake today keeps today's argv.
+SMALL_MAC_ARGV = ['--dit-serial', '--lora-low-memory', '--vae-encode-chunk', '5', '--encode-cache-gb', '0.5']
+
+
+def shipped_need_gib(row):
+    """Admission need of an option's shipped recipe: its measured peak (ram_limits.json
+    h3.remake_*_peak) plus the h3.runtime overhead, times its margin. The same sum status() admits by."""
+    return (row['measured']['peak_gib'] + ram_setting("h3.runtime", "overhead")) * ram_setting("h3.runtime", "margin")
+
+
+def small_budget(row, memory):
+    """True only where the shipped recipe does not fit the budget; the one switch for every cut."""
+    return float(memory) < shipped_need_gib(row)
+
+
 def argv(spec, option, *, source, picture, canvas, swap, extras, cache, memory, wired):
     row = spec['options'][option]
     result = ['--remake', 'swap', '--reference-video', str(source), '--reference', str(picture),
@@ -190,6 +210,8 @@ def argv(spec, option, *, source, picture, canvas, swap, extras, cache, memory, 
               '--low-memory', 'on', '--memory-gb', str(memory), '--wired-gb', str(wired),
               '--ref-cache', str(cache)]
     result += list(row['argv'])
+    if small_budget(row, memory):
+        result += SMALL_MAC_ARGV      # after the option's own encode settings: the later flag wins
     for item in row['loras']:
         result += ['--lora', str(extras[item['extra']]) + ':' + str(item['scale'])]
     return result

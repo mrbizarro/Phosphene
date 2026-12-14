@@ -24,6 +24,7 @@ PERK_LIMITS = {
     "ltx-fast-draft": "ltx.fast_draft",
     "ltx-standard": "ltx.standard",
     "ltx-faster": "install.ltx_speedup",
+    "ltx-pro-small-macs": "ltx.streamed_plain_pro",
     "h3-faster": "h3.high_i2v",
     "h3-flex-turbo": "h3.flex_turbo",
     "h3-image-ultra": "h3image.ultra",

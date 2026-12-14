@@ -54,6 +54,8 @@ def _engine_gap():
     try:
         if not P.h3_available():
             return 'h3_missing'
+        if P.h3_edits_pack() is not None:
+            return ''
         kind, compact = P.h3_dit_choice()
         return '' if (kind == 'q8' and compact is not None) else 'needs_full'
     except Exception:  # noqa: BLE001 - an unreadable install is treated as missing
@@ -227,15 +229,23 @@ def extra_paths(answer, option, job):
 
 def command(job, answer, extras, picture, prompt_file, output, metrics):
     p = job['params']; paths0 = P.h3_paths()
-    kind, compact = P.h3_dit_choice()
-    if kind != 'q8' or compact is None:
+    pack = P.h3_edits_pack()
+    if pack is not None:
+        kind, compact = 'q6', Path(pack['dit'])
+    else:
+        kind, compact = P.h3_dit_choice()
+    if kind not in ('q8', 'q6') or compact is None:
         raise RuntimeError('Finish setting up Hailuo H3 before starting Remake.')
     memory, wired = P.h3_memory_budget()
     cache_dir = P.STATE_DIR / 'cache' / 'h3_remake'; cache_dir.mkdir(parents=True, exist_ok=True)
     key = policy.cache_key(p['control_video_path'], picture, (p['width'], p['height']),
                            answer['frames'], answer['options'][p['remake_quality']]['encode'], ENGINE_PIN)
     cache = cache_dir / (key + '.npz'); policy.prune_cache(cache_dir, reserve=cache)
-    return [*P.hostinfo.keep_awake_prefix(), str(paths0['python']), str(P.ROOT / 'scripts/h3_remake_run.py'),
+    # On a ready-made pack the small-pack launcher runs Remake with that pack's text reader; the
+    # overlay is installed first so the swap lands on the modules Remake really imports.
+    launcher = (P.h3_edits_launcher_args(pack, P.ROOT / 'scripts' / 'h3_remake_overlay')
+                if pack is not None else [])
+    return [*P.hostinfo.keep_awake_prefix(), str(paths0['python']), *launcher, str(P.ROOT / 'scripts/h3_remake_run.py'),
             str(P.H3_ROOT), '--prompt-file', str(prompt_file), '--dit', str(compact),
             '--compact-root', str(paths0['compact_root']), '--text-config', str(paths0['text_config']),
             '-o', str(output), '--metrics', str(metrics), '--seed', str(p['seed'])] + policy.argv(

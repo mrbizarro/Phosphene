@@ -29,6 +29,14 @@ PINNED_SOURCES = {
     "MiniMaxH3TextEncoder._load_weights": "760522953699497e",
     "_StreamedWeights.load": "270b2ad3c0a0480d",
 }
+#: The Pro pack's own engine: same streamed loader, a
+#: whole-load method that adds the lazy word table (embed cache). Its method is wrapped, not
+#: copied: during the call the module's `nn` answers quantize() with each module's bit width
+#: from the file, and every quantised module is checked against the file's bit width afterwards.
+PRO_ENGINE_SOURCES = {
+    "MiniMaxH3TextEncoder._load_weights": "04084bafe1f75b17",
+    "_StreamedWeights.load": "270b2ad3c0a0480d",
+}
 
 
 def _src_digest(fn) -> str:
@@ -86,12 +94,15 @@ def install(te, check_sources: bool = True) -> bool:
     False when the engine already reads per-module bits (it defines _packed_bits)."""
     if hasattr(te, "_packed_bits") or getattr(te, "_phos_lowbit", False):
         return False
+    wrap_whole_load = False
     if check_sources:
         got = {
             "MiniMaxH3TextEncoder._load_weights": _src_digest(te.MiniMaxH3TextEncoder._load_weights),
             "_StreamedWeights.load": _src_digest(te._StreamedWeights.load),
         }
         bad = {k: v for k, v in got.items() if v != PINNED_SOURCES[k]}
+        if bad and got == PRO_ENGINE_SOURCES:
+            bad, wrap_whole_load = {}, True
         if bad:
             raise RuntimeError(
                 "The Hailuo H3 engine's text-encoder loader is not the one the Compact pack's "
@@ -212,7 +223,72 @@ def install(te, check_sources: bool = True) -> bool:
             print(f"  stream {prefix}: {sum(v.nbytes for v in weights.values()) / 1024**2:.1f} MiB", flush=True)
         return module
 
+    if wrap_whole_load:
+        _load_weights = _wrapped_whole_load(te, te.MiniMaxH3TextEncoder._load_weights)
     te.MiniMaxH3TextEncoder._load_weights = _load_weights
     te._StreamedWeights.load = load
     te._phos_lowbit = True
     return True
+
+
+class _BitAwareNN:
+    """Stands in for the text-encoder module's `nn` during one whole load: quantize() gives each
+    module the bit width its packed file rows say; everything else is the real mlx.nn."""
+
+    def __init__(self, real, owner, bits):
+        self._real, self._owner, self._bits = real, owner, bits
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    def quantize(self, module, group_size=64, bits=8, mode="affine", class_predicate=None, **kw):
+        bucket = ("language" if module is getattr(self._owner, "language", None)
+                  else "vision" if module is getattr(self._owner, "vision", None) else None)
+        table = self._bits.get(bucket) or {}
+
+        def pred(path, m):
+            hit = class_predicate(path, m) if class_predicate is not None else True
+            if hit is True and path in table:
+                return {"group_size": group_size, "bits": table[path], "mode": mode}
+            return hit
+
+        return self._real.quantize(module, group_size=group_size, bits=bits, mode=mode,
+                                   class_predicate=pred, **kw)
+
+
+def _wrapped_whole_load(te, real_load):
+    """The engine's own whole-load method with per-module bit widths (see PRO_ENGINE_SOURCES)."""
+    from minimax_h3_mlx.tensor_stream import tensor_index
+
+    def _load_weights(self, model_dir, dtype, verbose):
+        model_dir = Path(model_dir)
+        compact = model_dir / "text_encoder.safetensors"
+        shards = [str(compact)] if compact.exists() else sorted(te.glob.glob(str(model_dir / "*.safetensors")))
+        index = tensor_index(shards)
+        bits: dict[str, dict[str, int]] = {"language": {}, "vision": {}}
+        for key in index:
+            target = self._wanted(key)
+            if target is None:
+                continue
+            bucket, path = target
+            if key.endswith(".scales"):
+                bits[bucket][path[: -len(".scales")]] = _packed_bits(index, key[: -len(".scales")])
+        real_nn = te.nn
+        te.nn = _BitAwareNN(real_nn, self, bits)
+        try:
+            real_load(self, model_dir, dtype, verbose)
+        finally:
+            te.nn = real_nn
+        # The loader's update() takes the file's arrays whatever the module was built for, so
+        # check what was built: every quantised module at its file's bit width.
+        for bucket in ("language", "vision"):
+            module = getattr(self, bucket, None)
+            if module is None:
+                continue
+            built = dict(module.named_modules())
+            for path, want in bits[bucket].items():
+                got = getattr(built.get(path), "bits", None)
+                if got is not None and got != want:
+                    raise ValueError(f"{bucket}.{path}: file {want}-bit, built {got}-bit")
+
+    return _load_weights

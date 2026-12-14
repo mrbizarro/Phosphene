@@ -10154,7 +10154,9 @@ def ltx_standard_lift_on() -> bool:
 # 185.7 s, 7.35 GiB process peak, 4.65 GiB spare, frames matched the 9 Dec
 # reference. Rig, not a real 18 GB Mac.
 LTX_STREAMED_1024_MIN_GB = ram_limit("ltx.streamed_plain")
-# The same canvas with the Pro speed-up or Fast draft on top (5.2.11, row pending its rig receipt).
+# The same canvas with the Pro speed-up or Fast draft on top. With the add-on read per block
+# (ltx_lowram.OnDemandLoraState, lab ltx-pro 13 Dec 2026) it peaks at about Free's level;
+# the row cites its rig receipt.
 LTX_STREAMED_1024_PRO_MIN_GB = ram_limit("ltx.streamed_plain_pro")
 LTX_PICKER_MODES = ("t2v", "i2v", "i2v_clean_audio")
 
@@ -10204,10 +10206,22 @@ def _ltx_plain_streamed_canvas(p, mode, quality, width, height, frames, *, speed
     return True
 
 
+# The size the speed-up needed before the add-on was read per block (11.33 GiB, ramc-fit-302b237f6b8f):
+# a Pro pack that does not say it reads per block keeps this floor.
+LTX_STREAMED_1024_PRO_WHOLE_ADDON_MIN_GB = 24
+
+
 def _ltx_pro_streamed_speedup_floor() -> bool:
     """The Pro speed-up (and Fast draft) keeps running on the lifted 1024x576 streamed canvas from
-    `ltx.streamed_plain_pro` up. Below it the job still gets the Free canvas, without the speed-up."""
-    return float(SYSTEM_RAM_GB or 0) >= LTX_STREAMED_1024_PRO_MIN_GB
+    `ltx.streamed_plain_pro` up. Below it the job still gets the Free canvas, without the speed-up.
+    The row is measured with the add-on read per block; a pack without it keeps the old 24 GB floor."""
+    floor = LTX_STREAMED_1024_PRO_MIN_GB
+    try:
+        if not ltx_speedup_status().get("block_read"):
+            floor = max(floor, LTX_STREAMED_1024_PRO_WHOLE_ADDON_MIN_GB)
+    except Exception:  # noqa: BLE001 - unknown pack: the old floor
+        floor = max(floor, LTX_STREAMED_1024_PRO_WHOLE_ADDON_MIN_GB)
+    return float(SYSTEM_RAM_GB or 0) >= floor
 
 
 def ltx_job_canvas_cap(kind: str, quality, width: int, height: int, model_frames=None, *,
@@ -10217,6 +10231,13 @@ def ltx_job_canvas_cap(kind: str, quality, width: int, height: int, model_frames
     # SYSTEM_CAPS directly, not tier_max_dim(): this runs at import, while the quality table is
     # built, long before tier_max_dim is defined (a base-tier Mac crashed at start without it).
     cap = int(SYSTEM_CAPS.get(f"{kind}_max_dim", 0) or 0)
+    # High below the resident Q8 tier (ltx_high_streams) keeps the canvas its chips offer,
+    # exactly as on 48 GB where t2v/i2v_max_dim is 0. Shapes and memory: ram_limits
+    # "ltx.high_streamed". LTX_QUALITIES does not exist yet while the quality table itself
+    # is built at import; that pass only asks for non-HQ cells.
+    _q = (globals().get("LTX_QUALITIES") or {}).get(str(quality or ""))
+    if cap and kind in ("t2v", "i2v") and _q and _q.get("pipeline") == "hq" and ltx_high_streams():
+        return 0
     if cap and kind in ("t2v", "i2v") and recipe is not None and _ltx_plain_streamed_canvas(
             recipe, recipe.get("mode", kind), quality, width, height, model_frames, speed_offered=speed_offered):
         return BASE_CANVAS_24GB
@@ -10255,6 +10276,96 @@ def _ltx_small_canvas(p, quality, frames, width=None, height=None, *, preset="",
 
 SYSTEM_TIER = _detect_tier()
 SYSTEM_CAPS = CAPABILITIES[SYSTEM_TIER]
+
+# LTX High (Q8 two-stage) below the resident Q8 tier (night lab ltx-high24, 13 Dec 2026).
+# Under 48 GB the helper streams the Q8 dev transformer block by block and drops each
+# block's stage-2 adapter after its bind (mlx_warm_helper _stream_q8, _evict_lora_after_use),
+# so High no longer needs the whole 19 GiB transformer plus the 8.3 GiB adapter resident.
+# The floor is the ram_limits row "ltx.high_streamed"; its basis cites the rig receipt.
+# Only High moves: Extend, Keyframes, the Q8 character surface and every other
+# allows_q8 reader keep the tier's 48 GB.
+LTX_HIGH_STREAMED_MIN_GB = ram_limit("ltx.high_streamed")
+
+
+def ltx_high_streams() -> bool:
+    """High renders on this Mac on the streamed Q8 path (below the resident Q8 tier)."""
+    if SYSTEM_CAPS.get("allows_q8"):
+        return False
+    try:
+        return float(SYSTEM_RAM_GB or 0) >= float(LTX_HIGH_STREAMED_MIN_GB)
+    except (TypeError, ValueError):
+        return False
+
+
+def ltx_high_allowed() -> bool:
+    """Whether the High quality (Q8 two-stage HQ lane) may run on this Mac."""
+    return bool(SYSTEM_CAPS.get("allows_q8")) or ltx_high_streams()
+
+
+# Stage-2 memory of streamed High grows with its token count (latent frames x H/32 x W/32):
+# 9,216 tokens (1024x576, 5 s) read 8.5 GiB process; 27,280 (1280x704, 10 s) read 18.44 GiB on
+# the 24 GB profile, over its 18 GiB budget (night lab ltx-high24 run p7, ram_limits note).
+# "break_tokens" maps a Mac size (GB) to the smallest token count measured too big there
+# (receipts in the row note). A break on a bigger Mac also closes that shape on smaller ones.
+# Below "all_cells_gb" a High cell at or above its break is closed; nothing else is.
+LTX_HIGH_STREAMED_BREAKS = {int(k): int(v) for k, v in
+                            ram_setting("ltx.high_streamed", "break_tokens").items()}
+LTX_HIGH_STREAMED_ALL_CELLS_GB = float(ram_setting("ltx.high_streamed", "all_cells_gb"))
+
+
+def ltx_high_break_tokens(ram_gb=None) -> int | None:
+    """Smallest stage-2 token count measured too big on a Mac of this size or a bigger one."""
+    gb = float(SYSTEM_RAM_GB if ram_gb is None else ram_gb or 0)
+    found = [v for k, v in LTX_HIGH_STREAMED_BREAKS.items() if k >= gb - 0.5]
+    return min(found) if found else None
+
+
+def ltx_high_stage2_tokens(width, height, frames) -> int:
+    """Stage-2 (full resolution) video tokens of a High job."""
+    return ((int(frames) - 1) // 8 + 1) * (int(height) // 32) * (int(width) // 32)
+
+
+def ltx_high_cell_min_ram_gb(width, height, frames) -> int:
+    """Smallest Mac size (from ram_limits.json ltx.high_streamed) where this High shape fits."""
+    tokens = ltx_high_stage2_tokens(width, height, frames)
+    for gb in sorted(LTX_HIGH_STREAMED_BREAKS):
+        brk = ltx_high_break_tokens(gb)
+        if brk is None or tokens < brk:
+            return int(gb)
+    return int(round(LTX_HIGH_STREAMED_ALL_CELLS_GB))
+
+
+def ltx_high_cell_fits(width, height, frames) -> bool:
+    """Whether a High canvas and length fits this Mac (always true on the resident tier)."""
+    if not ltx_high_streams() or float(SYSTEM_RAM_GB or 0) >= LTX_HIGH_STREAMED_ALL_CELLS_GB:
+        return True
+    brk = ltx_high_break_tokens()
+    return brk is None or ltx_high_stage2_tokens(width, height, frames) < brk
+
+
+def _ltx_high_is_1024_canvas(width, height) -> bool:
+    try:
+        w, h = int(width), int(height)
+        return w > 0 and h > 0 and max(w, h) <= 1024 and min(w, h) <= 576
+    except (TypeError, ValueError):
+        return False
+
+
+def ltx_high_too_big_sentence(width=None, height=None, frames=None) -> str:
+    need_gb = (ltx_high_cell_min_ram_gb(width, height, frames)
+               if width is not None and height is not None and frames is not None
+               else int(round(LTX_HIGH_STREAMED_ALL_CELLS_GB)))
+    if width is not None and height is not None and _ltx_high_is_1024_canvas(width, height):
+        return (f"This size and length of High needs a Mac with {need_gb:g} GB "
+                f"or more. Pick a shorter clip here.")
+    return (f"This size and length of High needs a Mac with {need_gb:g} GB "
+            f"or more. Pick a shorter clip or the 1024×576 High here.")
+
+
+def ltx_high_min_ram_gb() -> int:
+    """The smallest Mac High runs on, for refusal text."""
+    resident = min_ram_gb_for("allows_q8") or TIER_MIN_RAM_GB["standard"]
+    return int(min(float(resident), float(LTX_HIGH_STREAMED_MIN_GB)))
 TRAIN_PROFILE = _select_train_profile(SYSTEM_RAM_GB, SYSTEM_TIER)
 
 
@@ -10918,118 +11029,212 @@ H3_FAST_HD_720_MIN_RAM_GB = ram_limit("h3.fast_hd_720")
 H3_FAST_HD_NAME = "Faster Hailuo H3 High"
 
 
-def _h3_hp3_is_resident(ram_gb: float | None = None) -> bool:
-    """True on Macs at or above the hp3 resident line (h3.hp3_resident in ram_limits.json)."""
-    raw = SYSTEM_RAM_GB if ram_gb is None else ram_gb
+def _h3_pro_stream_packs(profile_id: str) -> list[str]:
+    """Ready-made packs ("q4" Compact, "small" Smallest) the sealed Pro pack says this H3
+    profile may run on (h3_profile_status "stream_packs"). [] on Free, on a
+    pack that predates the field or on any error: the profile then stays Full-pack only."""
     try:
-        ram = float(raw) if raw is not None else 0.0
-    except (TypeError, ValueError):
-        return False
-    return bool(math.isfinite(ram) and ram >= float(ram_limit("h3.hp3_resident")))
+        ps = _h3_profile_ps()
+        if ps is None:
+            return []
+        pst = ps.h3_profile_status(str(profile_id), str(_h3_profile_models_root()),
+                                   ram_gb=SYSTEM_RAM_GB)
+        return [str(k) for k in ((pst or {}).get("stream_packs") or ())]
+    except Exception:  # noqa: BLE001
+        return []
 
 
-def _h3_hp3_is_streamed_only(ram_gb: float | None = None) -> bool:
-    """True on Macs between install.hp3 and h3.hp3_stream_max: the Pro pack streams hp3
-    only for 5 s picture to video at High in landscape (1024x576, 124 frames, one window).
-    Both lines read ram_limits.json; the pack runs resident there when enough memory is free."""
-    raw = SYSTEM_RAM_GB if ram_gb is None else ram_gb
-    try:
-        ram = float(raw) if raw is not None else 0.0
-    except (TypeError, ValueError):
-        return False
-    return bool(
-        math.isfinite(ram)
-        and float(ram_limit("install.hp3")) <= ram < float(ram_limit("h3.hp3_stream_max"))
-    )
-
-
-def _h3_hp3_shape_allowed(
-    *,
-    mode: str,
-    tier: dict | None,
-    width: int,
-    height: int,
-    frames: int,
-    chain_windows: int = 1,
-    window_frames: int | None = None,
-    ram_gb: float | None = None,
-    low_memory: str | None = None,
-) -> bool:
-    """Whether hp3 is eligible for this shape on this Mac.
-    From h3.hp3_resident up, all hp3 shapes are eligible as before.
-    Between install.hp3 and h3.hp3_stream_max, only the pack's streamed shape is eligible:
-    i2v, High, 5 s, 1024x576 landscape, 124 frames, single window."""
-    if _h3_hp3_is_resident(ram_gb):
-        return True
-    if not _h3_hp3_is_streamed_only(ram_gb):
-        return False
-    if str(low_memory or "").strip().lower() == "off":
-        return False
-    if not isinstance(tier, dict):
-        return False
-    q = str(tier.get("quality") or "").strip().lower()
-    ln = str(tier.get("length") or "").strip().lower()
-    wf = int(window_frames if window_frames is not None else (frames or 0))
-    cw = int(chain_windows or 1)
-    return (
-        str(mode or "").strip().lower() == "i2v"
-        and q == "high"
-        and ln == "5s"
-        and not bool(tier.get("dense"))
-        and not bool(tier.get("fast_hd"))
-        and not bool(tier.get("pro_draft"))
-        and int(width or 0) == 1024
-        and int(height or 0) == 576
-        and int(frames or 0) == 124
-        and wf == 124
-        and cw == 1
-    )
-
-
-def _h3_pro_pack_incompatible() -> bool:
-    """True when this Mac renders Hailuo H3 from the Compact or Smallest pack. The Pro H3
-    speed-ups (hp1, hp3) run only on the Full pack; make_job turns them off on the others
-    (`pack_incompatible`), so the page must not offer or price them there either."""
+def _h3_active_ready_made_pack() -> str | None:
+    """Return "small" or "q4" when this Mac renders H3 from a ready-made pack, else None."""
     try:
         kind = h3_pack_choice()
-        return kind in ("small", "q4") and h3_pack_state(kind) is not None
+        if kind in ("small", "q4") and h3_pack_state(kind) is not None:
+            return kind
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _h3_pro_pack_incompatible(profile_id: str = "hp3") -> bool:
+    """True when this Mac renders Hailuo H3 from the Compact or Smallest pack and the Pro pack
+    does not admit `profile_id` there. Smallest ("small") is admitted by default in 5.2.12;
+    Compact ("q4") stays off until its own text encoder is tested; make_job
+    turns un-admitted packs off (`pack_incompatible`), so the page must not offer or price them."""
+    try:
+        kind = _h3_active_ready_made_pack()
+        if kind is None:
+            return False
+        return kind not in _h3_pro_stream_packs(profile_id)
     except Exception:  # noqa: BLE001
         return False
 
 
-def h3_hp3_shapes(ram_gb: float | None = None) -> dict:
-    """Server-owned hp3 shape descriptor for this Mac, sent in /status and BOOT."""
-    if _h3_pro_pack_incompatible():
-        return {"resident": False, "modes": [], "qualities": [], "lengths": [],
-                "orientations": [], "max_windows": 0}
-    if _h3_hp3_is_resident(ram_gb):
-        return {
-            "resident": True,
-            "modes": list(H3_PRO_PROFILES["hp3"]["modes"]),
-            "qualities": list(H3_PRO_PROFILES["hp3"]["qualities"]),
-            "lengths": list(H3_PRO_PROFILES["hp3"]["lengths"]),
-            "orientations": ["landscape", "portrait"],
-            "max_windows": 3,
-        }
-    if _h3_hp3_is_streamed_only(ram_gb):
-        return {
-            "resident": False,
-            "modes": ["i2v"],
-            "qualities": ["high"],
-            "lengths": ["5s"],
-            "orientations": ["landscape"],
-            "max_windows": 1,
-        }
+def _h3_profile_pack_fields() -> dict:
+    """{"dit", "h3_pack"} for a Pro profile request on a ready-made pack (the Q6 video model and
+    its kind, so the Pro pack can match its per-pack entry); {} on the Full pack, whose request
+    stays exactly as before."""
+    try:
+        kind = h3_pack_choice()
+        if kind in ("small", "q4"):
+            st = h3_pack_state(kind)
+            if st and st.get("ready"):
+                return {"dit": str(st["dit"]), "h3_pack": kind}
+    except Exception:  # noqa: BLE001
+        pass
+    return {}
+
+
+def _h3_pack_streamed_table(profile_id: str, *, ram_gb: float | None = None, pst: dict | None = None) -> dict:
+    """Read the Pro pack's streamed shape table from h3_profile_status() and filter for this Mac.
+    Returns {resident, resident_720p (hp1 only), below_ram_gb, cells} with zero hardcoded shape list."""
+    pid = str(profile_id or "").strip().lower()
+    raw = SYSTEM_RAM_GB if ram_gb is None else ram_gb
+    try:
+        ram = float(raw) if raw is not None else 0.0
+    except (TypeError, ValueError):
+        ram = 0.0
+    if not math.isfinite(ram):
+        ram = 0.0
+    if pst is None:
+        ps = _h3_profile_ps() if pro_is_active() else None
+        if ps is not None:
+            try:
+                pst = ps.h3_profile_status(pid, str(_h3_profile_models_root()), ram_gb=ram)
+            except Exception:  # noqa: BLE001
+                pst = None
+    below_raw = (pst or {}).get("streamed_below_ram_gb") if isinstance(pst, dict) else None
+    try:
+        below_gb = float(below_raw) if below_raw is not None else float(ram_limit("h3.high_i2v"))
+    except (TypeError, ValueError):
+        below_gb = float(ram_limit("h3.high_i2v"))
+    pack_kind = _h3_active_ready_made_pack()
+    if pack_kind is not None:
+        admitted_packs = [str(k) for k in ((pst or {}).get("stream_packs") or ())] if isinstance(pst, dict) else []
+        if pack_kind not in admitted_packs:
+            out_inc: dict = {
+                "resident": False,
+                "below_ram_gb": below_gb,
+                "cells": [],
+            }
+            if pid == "hp1":
+                out_inc["resident_720p"] = False
+            return out_inc
+        resident = False
+        by_pack = (pst or {}).get("streamed_shapes_by_pack") if isinstance(pst, dict) else None
+        raw_entries = (
+            by_pack.get(pack_kind)
+            if isinstance(by_pack, dict) and pack_kind in by_pack
+            else (pst or {}).get("streamed_shapes")
+        )
+        stream_upper = 48.0 if pid == "hp3" else below_gb
+    else:
+        if pid == "hp3":
+            # Every hp3 shape only from the resident line (h3.hp3_resident). Below it the pack admits
+            # only its table shapes (resident first when enough memory is free, else streamed), so the
+            # page offers only the table there; streamed_below_ram_gb is informational.
+            hp3_resident_gb = float(ram_limit("h3.hp3_resident"))
+            resident = bool(ram >= hp3_resident_gb)
+            stream_upper = hp3_resident_gb
+        else:
+            resident = bool(h3_fast_hd_fits_ram(ram, quality="high")[0])
+            stream_upper = below_gb
+        raw_entries = (pst or {}).get("streamed_shapes") if isinstance(pst, dict) else None
+    cells: list[dict] = []
+    min_cell_ram: float | None = None
+    if isinstance(pst, dict) and str(pst.get("code") or "") != "switch_off" and 0.0 < ram < stream_upper:
+        for entry in (raw_entries or ()):
+            if not isinstance(entry, dict):
+                continue
+            try:
+                min_ram = float(entry.get("min_ram_gb") or 0.0)
+                w = int(entry.get("width") or 0)
+                h = int(entry.get("height") or 0)
+                wf = int(entry.get("window_frames") or 0)
+                cw = int(entry.get("chain_windows") or 1)
+            except (TypeError, ValueError):
+                continue
+            if min_ram <= 0.0 or ram < min_ram or w <= 0 or h <= 0 or wf <= 0 or cw < 1:
+                continue
+            if min_cell_ram is None or min_ram < min_cell_ram:
+                min_cell_ram = min_ram
+            cells.append({
+                "mode": str(entry.get("mode") or "").strip().lower(),
+                "quality": str(entry.get("quality") or "").strip().lower(),
+                "orientation": "portrait" if w < h else "landscape",
+                "width": w,
+                "height": h,
+                "length": str(entry.get("length") or "").strip().lower(),
+                "window_frames": wf,
+                "chain_windows": cw,
+            })
+    out: dict = {
+        "resident": resident,
+        "below_ram_gb": below_gb,
+        "cells": cells,
+    }
+    if min_cell_ram is not None:
+        out["min_cell_ram_gb"] = min_cell_ram
+    if pid == "hp1":
+        out["resident_720p"] = False if pack_kind is not None else bool(h3_fast_hd_fits_ram(ram, quality="high_720p")[0])
+    return out
+
+
+def h3_pro_streamed_shapes(ram_gb: float | None = None, *, hp1_pst: dict | None = None, hp3_pst: dict | None = None) -> dict:
+    """Server-owned streamed shape table for hp3 and hp1, sent to the page in /status and BOOT."""
+    hp3 = _h3_pack_streamed_table("hp3", ram_gb=ram_gb, pst=hp3_pst)
+    hp1 = _h3_pack_streamed_table("hp1", ram_gb=ram_gb, pst=hp1_pst)
     return {
-        "resident": False,
-        "modes": [],
-        "qualities": [],
-        "lengths": [],
-        "orientations": [],
-        "max_windows": 0,
+        "hp3": {"resident": hp3["resident"], "cells": hp3["cells"]},
+        "hp1": {
+            "resident": hp1["resident"],
+            "resident_720p": hp1["resident_720p"],
+            "cells": hp1["cells"],
+        },
     }
 
 
+def _h3_pro_shape_in_streamed(
+    profile_id: str,
+    *,
+    quality: str,
+    length: str,
+    chain_windows: int = 1,
+    mode: str | None = None,
+    width: int | None = None,
+    height: int | None = None,
+    streamed_map: dict | None = None,
+    ram_gb: float | None = None,
+) -> bool:
+    """True if this cell is allowed for profile_id on this Mac (either resident or in the
+    Pro pack's streamed table for this Mac's RAM)."""
+    pid = str(profile_id or "").strip().lower()
+    smap = streamed_map if isinstance(streamed_map, dict) else h3_pro_streamed_shapes(ram_gb=ram_gb)
+    spec = smap.get(pid)
+    if not isinstance(spec, dict):
+        return False
+    q = str(quality or "").strip().lower()
+    if pid == "hp1" and q == "high_720p":
+        if spec.get("resident_720p"):
+            return True
+    elif spec.get("resident"):
+        return True
+    ln = str(length or "").strip().lower()
+    cw = max(1, int(chain_windows or 1))
+    m_want = str(mode or "").strip().lower() if mode else None
+    for c in (spec.get("cells") or ()):
+        if str(c.get("quality") or "").lower() != q:
+            continue
+        if str(c.get("length") or "").lower() != ln:
+            continue
+        if int(c.get("chain_windows") or 1) != cw:
+            continue
+        if m_want is not None and str(c.get("mode") or "").lower() != m_want:
+            continue
+        if width is not None and height is not None:
+            if int(c.get("width") or 0) != int(width) or int(c.get("height") or 0) != int(height):
+                continue
+        return True
+    return False
 def h3_cell_takes_fast_hd(cell: dict) -> bool:
     """High and 720p non-dense cells admitted by the hp1 table."""
     return (cell.get("quality") in H3_FAST_HD_QUALITIES
@@ -11860,19 +12065,6 @@ def _h3_flex_turbo_pro_eta_min(
     ln = str(cell.get("length") or "").strip().lower()
     if (q != "high" or ln not in H3_PRO_PROFILES["hp3"]["lengths"]
             or cell.get("dense") or cell.get("fast_hd") or cell.get("pro_draft")):
-        return None
-    w = int(cell.get("width") or 0) if width is None else int(width or 0)
-    h = int(cell.get("height") or 0) if height is None else int(height or 0)
-    if not _h3_hp3_shape_allowed(
-        mode=mode,
-        tier=cell,
-        width=w,
-        height=h,
-        frames=int(cell.get("frames") or 0),
-        chain_windows=int(cell.get("chain_windows") or 1),
-        window_frames=int(cell.get("window_frames") or cell.get("frames") or 0),
-        ram_gb=ram_gb,
-    ):
         return None
     own = _lookup_pro_receipt_min("h3", q, ln, "flex_turbo", mode)
     if own is not None:
@@ -14388,7 +14580,12 @@ def h3_cell_gate(cell: dict, mode: str = "t2v") -> tuple[bool, str]:
         if cell.get("dense") or cell.get("length") not in H3_FAST_HD_LENGTHS:
             return (False, "Hailuo H3 720p (1280×704) does not run single-pass 10 s.")
         _ok720, _why720 = h3_fast_hd_fits_ram(quality="high_720p")
-        if not _ok720:
+        if not _ok720 and not _h3_pro_shape_in_streamed(
+            "hp1",
+            quality="high_720p",
+            length=str(cell.get("length") or ""),
+            chain_windows=int(cell.get("chain_windows") or 1),
+        ):
             return (False, _why720)
     if cell.get("quality") == "native" and not h3_native_fits_ram():
         return (False, h3_native_ram_reason())
@@ -14665,6 +14862,43 @@ LTX_MEASURED_ETA: dict[tuple[str, str, str, str], tuple[float, str]] = {
     # which row is wrong.
     ("ltx25", "balanced", "5s", "q8"): (2.32, "~2 min"),   # 139.4 s, character lane
 }
+
+# Streamed LTX High (16-47 GB Macs, night lab ltx-high24, 14 Dec 2026):
+# Full-step 1024x576 5 s wall times on the M4 Max RAM rig:
+#   - 16-24 GB (low-memory text encode + chunked decode): 340.0 s (5.67 min; ramc-fit-0291bd9f1b4f / 0baf98d4577a)
+#   - 32-47 GB (resident text encoder + single-piece decode): 332.0 s (5.53 min; ramc-fit-f4ee90646d80)
+# Compared to 248.5 s (4.14 min) resident on the same M4 Max. Scaled by _ltx_speed_factor() for
+# this Mac's chip and by the geometry/length model ratio for 3s/7s/10s and 1280x704 High 720p.
+LTX_HIGH_STREAMED_RIG_5S_SEC_SMALL = 340.0
+LTX_HIGH_STREAMED_RIG_5S_SEC_32GB = 332.0
+LTX_HIGH_RESIDENT_5S_SEC = 248.5
+
+
+def ltx_high_streamed_eta_min(quality: str, width: int, height: int, frames: int,
+                              *, ram_gb: float | None = None) -> float:
+    """Estimated minutes for streamed LTX High on 16-47 GB Macs from the night-lab rig anchors."""
+    gb = float(SYSTEM_RAM_GB if ram_gb is None else ram_gb or 0)
+    rig_5s_sec = (LTX_HIGH_STREAMED_RIG_5S_SEC_32GB
+                  if gb >= LTX_HIGH_STREAMED_ALL_CELLS_GB
+                  else LTX_HIGH_STREAMED_RIG_5S_SEC_SMALL)
+    qkey = str(quality or "high").strip().lower()
+    qdef = LTX_QUALITIES.get(qkey) or LTX_QUALITIES.get("high") or {}
+    s1 = int(qdef.get("stage1") or 10)
+    s2 = int(qdef.get("stage2") or 3)
+    e2 = int(qdef.get("stage2_evals") or 2)
+    f5 = int(LTX_LENGTHS["5s"]["frames"])
+    hw = _ltx_speed_factor()
+    if qkey == "high_720p":
+        res_720 = LTX_MEASURED_ETA.get((ACTIVE_MODEL_VERSION, "high_720p", "5s", "q8"))
+        base_5s_min = (res_720[0] if res_720 else 8.18) * (rig_5s_sec / LTX_HIGH_RESIDENT_5S_SEC)
+        nw, nh = int(qdef.get("native_width") or 1280), int(qdef.get("native_height") or 704)
+    else:
+        base_5s_min = rig_5s_sec / 60.0
+        nw, nh = int(qdef.get("native_width") or 1024), int(qdef.get("native_height") or 576)
+    m_cell = ltx_estimate_minutes(int(width), int(height), int(frames), s1, s2, e2)
+    m_ref = ltx_estimate_minutes(nw, nh, f5, s1, s2, e2)
+    ratio = (m_cell / m_ref) if (m_ref > 0 and (int(width), int(height), int(frames)) != (nw, nh, f5)) else 1.0
+    return base_5s_min * hw * ratio
 
 # The four tier notes. Python constants on the same four-hop path
 # H3_CHAIN_PROMPT_HELP takes (constant → bootstrap key → lazy textContent fill),
@@ -15086,7 +15320,10 @@ def _build_ltx_tiers() -> dict[str, dict]:
                 geo = (eta_min / _m_native) if _m_native > 0 else 1.0
             hit = LTX_MEASURED_ETA.get(
                 (version_id, ref_key, ln["key"], q["pack"]))
-            if hit:
+            if q.get("pipeline") == "hq" and ltx_high_streams():
+                eta_min = ltx_high_streamed_eta_min(q["key"], w, h, frames)
+                eta, eta_measured = _fmt_eta(eta_min), False
+            elif hit:
                 eta_min, eta_measured = hit[0] * hw * geo, native
                 eta = hit[1] if (hw == 1.0 and native) else _fmt_eta(eta_min)
             else:
@@ -15296,6 +15533,32 @@ def ltx_standard_720_fits_mac_check() -> tuple[bool, str]:
         return False, "clamped"
     if int((GENERATION_PROFILE or {}).get("max_dim", 0) or 0) > 0:
         return False, "clamped"
+    return True, "ok"
+
+
+def ltx_standard_720_streamed_check(width: int, height: int, frames: int, *,
+                                    block_read: bool = False) -> tuple[bool, str]:
+    """(ok, rule) for the Pro Standard 720p speed-up on the block-streamed model (24-36 GB
+    base-tier Macs with the Standard 1280 lift). The Pro pack reads its add-on per block there
+    (ltx_lowram.OnDemandLoraState), so the job keeps the Free streamed canvas's memory shape;
+    row `ltx.streamed_standard_pro` holds the measured Mac size. Native 1080p stays resident.
+
+    `block_read` is the pack's own status flag (`block: true`, ltx_speedup_status "block_read").
+    An older pack does not read per block, still answers "streamed" and then turns the job
+    down inside the helper, which used to change the decode of today's plain 720p render.
+    Without the flag the job takes exactly today's path."""
+    if not low_ram_streaming_enabled():
+        return False, "resident"
+    if not block_read:
+        return False, "streamed"
+    if not ltx_standard_lift_on():
+        return False, "streamed"
+    if float(SYSTEM_RAM_GB or 0) < ram_limit("ltx.streamed_standard_pro"):
+        return False, "streamed"
+    if int(width or 0) * int(height or 0) > LTX_STD_1280_MAX_PIXELS:
+        return False, "canvas"
+    if not 0 < int(frames or 0) <= int(_LIFT_MAX_FRAMES):
+        return False, "frames"
     return True, "ok"
 
 
@@ -15568,7 +15831,23 @@ def ltx_standard_720_admit_now(*, quality: str = "standard", width: int = 1280, 
     if std_pack not in pro_speedup.STANDARD_PACKS:
         return _reply(False, "pack", "the measured Standard pack only", pack=std_pack)
 
-    if over_bal:
+    if over_bal and low_ram_streaming_enabled():
+        # Block-streamed model: the measured streamed row decides; the Pro pack checks live memory.
+        # The streamed row is measured with the pack's per-block add-on read; an older pack
+        # (no `block` in its status) keeps today's plain path, like the 1024x576 floor.
+        if isinstance(base_status, dict):
+            _blk = base_status.get("block_read") is True
+        elif isinstance(doc, dict):
+            _blk = doc.get("block") is True
+        else:
+            try:
+                _blk = ltx_speedup_status().get("block_read") is True
+            except Exception:  # noqa: BLE001 - unknown pack: today's path
+                _blk = False
+        s_ok, s_rule = ltx_standard_720_streamed_check(w_i, h_i, f_i, block_read=_blk)
+        if not s_ok:
+            return _reply(False, s_rule, "Mac does not meet the Standard 720p floor", pack=std_pack)
+    elif over_bal:
         mac_ok, mac_rule = ltx_standard_720_fits_mac_check()
         if not mac_ok:
             return _reply(False, mac_rule, "Mac does not meet the Standard 720p floor", pack=std_pack)
@@ -16573,7 +16852,7 @@ def ltx_tiers_payload() -> dict:
     # aria-disabled + the reason in the title is the state the shared chip
     # factory already renders, and _ltxApplyShape already refuses to act on
     # a cell whose `available` is false.
-    if not SYSTEM_CAPS["allows_q8"]:
+    if not ltx_high_allowed():
         for t in tiers:
             if t.get("pipeline") == "hq":
                 t["available"] = False
@@ -16582,7 +16861,25 @@ def ltx_tiers_payload() -> dict:
                     f"tier — the Q8 dev transformer (~19 GB) plus the "
                     f"upscaler stage doesn't fit in this Mac's memory. "
                     f"Standard and Quick run here; High needs "
-                    f"{min_ram_gb_for('allows_q8') or TIER_MIN_RAM_GB['standard']} GB or more.")
+                    f"{ltx_high_min_ram_gb()} GB or more.")
+    else:
+        for t in tiers:
+            if t.get("pipeline") == "hq" and ltx_high_streams():
+                s_min = ltx_high_streamed_eta_min(t["quality"], t["width"], t["height"], t["frames"])
+                t["eta_min"] = round(s_min, 2)
+                t["eta"] = _fmt_eta(s_min)
+                t["eta_measured"] = False
+            if (t.get("pipeline") == "hq" and t.get("available", True)
+                    and not ltx_high_cell_fits(t["width"], t["height"], t["frames"])):
+                need_gb = ltx_high_cell_min_ram_gb(t["width"], t["height"], t["frames"])
+                t["available"] = False
+                t["unavailable_reason"] = ltx_high_too_big_sentence(t["width"], t["height"], t["frames"])
+                t["unavailable_code"] = (
+                    "ltx_high_too_big_shorter"
+                    if _ltx_high_is_1024_canvas(t["width"], t["height"])
+                    else "ltx_high_too_big"
+                )
+                t["unavailable_gb"] = need_gb
     _ltx_price_delivered_size_and_time_range(tiers)          # VC-28
     # Buttons tell the truth (install-all Decision 4): Pro time ONLY when Pro is active
     # on Mac app AND ltx_speedup is installed + verified (contract_state == "ok") and applies.
@@ -17822,6 +18119,38 @@ def h3_pack_choice(ram_gb: float | None = None, *, references: bool = False) -> 
     return next((k for k in order if ready[k]), None)
 
 
+#: Remake and Restyle on the Compact / Smallest video model (w1-h3-remake, 13 Dec 2026). Off unless
+#: this is "1": the Q6 model has the full model's tensor names and add-on targets,
+#: but each feature and Mac size still needs its rig receipt before it opens to everyone.
+H3_EDITS_ON_PACKS_ENV = "PHOS_H3_EDITS_ON_PACKS"
+
+
+def h3_edits_pack() -> dict | None:
+    """The ready-made pack Remake and Restyle run on, or None (today: the full install only).
+    Both read words only (no picture through the text encoder), so Smallest uses Gemma + the
+    adapter for every edit ("text-only")."""
+    if os.environ.get(H3_EDITS_ON_PACKS_ENV) != "1":
+        return None
+    try:
+        kind = h3_pack_choice()
+        if kind not in ("small", "q4"):
+            return None
+        st = h3_pack_state(kind)
+    except Exception:                                              # noqa: BLE001
+        return None
+    if not st.get("ready"):
+        return None
+    return {**st, "kind": kind, "pictures": "text-only"}
+
+
+def h3_edits_launcher_args(pack: dict, overlay: Path | None = None) -> list[str]:
+    """h3_small_launcher_args for an edit, with Remake's overlay folder when given."""
+    args = h3_small_launcher_args(pack)
+    if overlay is not None:
+        args = args[:-1] + ["--overlay", str(overlay), "--"]
+    return args
+
+
 def h3_cmd_has_pictures(cmd: list[str]) -> bool:
     """Whether this runner argv hands the text encoder a picture: a first/last frame, a
     timed keyframe, Face to keep / References, Extend, Add sound, or a chain (every window
@@ -17857,13 +18186,16 @@ def h3_small_picture_refusal_message(gb: float | None = None) -> str:
             f"5 s clip from text only.")
 
 
-def h3_small_launcher_args(small: dict) -> list[str]:
+def h3_small_launcher_args(small: dict, *, engine: Path | None = None) -> list[str]:
     """The launcher and its options, ending in "--": what goes between the H3 interpreter and
-    the script it runs (the video runner here; MiniMax-H3-Image's runners in image_engine)."""
+    the script it runs (the video runner here; MiniMax-H3-Image's runners in image_engine).
+    `engine` = the checkout whose text encoder is swapped: the pinned engine (H3_ROOT) by
+    default, the Pro pack's own engine for a Pro profile on a pack."""
+    eng = str(engine if engine is not None else H3_ROOT)
     if small.get("kind") == "q4":
-        return [str(H3_SMALL_LAUNCHER), "--engine", str(H3_ROOT),
+        return [str(H3_SMALL_LAUNCHER), "--engine", eng,
                 "--encoder-dir", str(small["encoder_dir"]), "--"]
-    return [str(H3_SMALL_LAUNCHER), "--engine", str(H3_ROOT),
+    return [str(H3_SMALL_LAUNCHER), "--engine", eng,
             "--gemma-dir", str(small["gemma_dir"]), "--adapter", str(small["adapter"]),
             "--sink", str(small["sink"]), "--pictures", str(small["pictures"]), "--"]
 
@@ -20711,22 +21043,17 @@ def resolve_h3_fast_hd(
         return (False, "pro_setup", {})
     if not isinstance(tier, dict):
         return (False, "cell", {})
-    if flex_turbo and not _h3_hp3_shape_allowed(
-        mode=mode,
-        tier=tier,
-        width=int(width or 0),
-        height=int(height or 0),
-        frames=int(frames or 0),
-        chain_windows=int(chain_windows or 1),
-        window_frames=int(window_frames if window_frames is not None else (frames or 0)),
-        ram_gb=ram_gb,
-        low_memory=low_memory,
-    ):
-        return (False, "ram", {})
     paths = h3_paths()
     models_root = _h3_profile_models_root()
     _tri_paths = h3_tristep_paths()
     use_fresh = (not at_queue) if fresh is None else bool(fresh)
+    # The pack's streamed hp3 check digests the Full Q8 DiT folder named here (the same folder
+    # the render job sends as "dit"). Without it streamed hp3 never ran on 18-47 GB Macs (5.2.11).
+    _dit_kind, _dit_q8 = h3_dit_choice() if paths.get("pack") == "full" else ("", None)
+    _dit_q8_dir = (
+        str(_dit_q8) if (_dit_kind == "q8" and _dit_q8 is not None)
+        else (str(paths.get("dit") or "") if not paths.get("pack") else "")
+    )
     job_desc = {
         "mode": str(mode or "").strip().lower(),
         "quality": str(tier.get("quality") or "").strip().lower(),
@@ -20754,11 +21081,14 @@ def resolve_h3_fast_hd(
         "h3_steps": int(h3_steps or 0),
         "user_loras": list(user_loras or ()),
         "low_memory": str(low_memory or ""),
+        "dit": _dit_q8_dir,
         "profile_want": fast_hd_want,
         "profile_queued": fast_hd_queued,
         "at_queue": bool(at_queue),
         "ram_gb": SYSTEM_RAM_GB if ram_gb is None else ram_gb,
     }
+    # On Compact / Smallest: the Q6 video model and the pack kind (Full: nothing added).
+    job_desc.update(_h3_profile_pack_fields())
     try:
         res = ps.h3_profile_admit(
             "auto",
@@ -20822,6 +21152,7 @@ def h3_fast_hd_status() -> dict:
     ram_ok, _ = h3_fast_hd_fits_ram(quality="high")
     ram_ok_720, _ = h3_fast_hd_fits_ram(quality="high_720p")
     pst = None
+    pst_hp3 = None
     if ps is not None:
         try:
             pst = ps.h3_profile_status(
@@ -20831,16 +21162,27 @@ def h3_fast_hd_status() -> dict:
             )
         except Exception:  # noqa: BLE001
             pst = None
+        try:
+            pst_hp3 = ps.h3_profile_status(
+                "hp3",
+                str(_h3_profile_models_root()),
+                ram_gb=SYSTEM_RAM_GB,
+            )
+        except Exception:  # noqa: BLE001
+            pst_hp3 = None
+    streamed_shapes = h3_pro_streamed_shapes(hp1_pst=pst, hp3_pst=pst_hp3)
+    hp1_stream_high = any(c.get("quality") == "high" for c in (streamed_shapes.get("hp1") or {}).get("cells") or ())
+    hp1_stream_720 = any(c.get("quality") == "high_720p" for c in (streamed_shapes.get("hp1") or {}).get("cells") or ())
     if isinstance(pst, dict):
         installed = bool(pst.get("installed"))
         supported = bool(pst.get("supported"))
-        available = bool(pro and worker and pst.get("available"))
-        available_720 = bool(pro and worker and pst.get("available_720p"))
+        available = bool(pro and worker and (pst.get("available") or (supported and installed and hp1_stream_high)))
+        available_720 = bool(pro and worker and (pst.get("available_720p") or (supported and installed and hp1_stream_720)))
         dl_gb = pst.get("download_gb")
         disk_gb = pst.get("disk_need_gb")
         notices_url = str(pst.get("notices_url") or _H3_PROFILE_NOTICE_URL)
         code = ("pro_setup" if not worker else str(pst.get("code") or "not_installed"))
-        pack_install_ok = bool(pst.get("install_available", True))
+        pack_install_ok = bool(pst.get("install_available", True) or (supported and (hp1_stream_high or hp1_stream_720)))
     else:
         installed = False
         supported = False
@@ -20872,14 +21214,14 @@ def h3_fast_hd_status() -> dict:
         "ram_ok": ram_ok,
         "ram_ok_720p": ram_ok_720,
         "flex_min_ram_gb": ram_limit("install.hp3"),
-        "flex_shapes": h3_hp3_shapes(),
+        "streamed_shapes": streamed_shapes,
         "min_ram_gb": H3_FAST_HD_MIN_RAM_GB,
         "min_ram_gb_720p": H3_FAST_HD_720_MIN_RAM_GB,
         "download_gb": dl_gb,
         "disk_need_gb": disk_gb,
         "code": code,
         "notices_url": notices_url,
-        "install_available": bool(pro and ps is not None and worker is not None and ram_ok and supported and pack_install_ok),
+        "install_available": bool(pro and ps is not None and worker is not None and (ram_ok or hp1_stream_high or hp1_stream_720) and supported and pack_install_ok),
         "installing": dl_snap["status"] in ("downloading", "preparing"),
         "download": dl_snap,
     }
@@ -22668,14 +23010,15 @@ def h3restyle_status() -> dict:
     supported = h3restyle_supported()
     paths = h3restyle_paths()
     downloaded = bool(paths["files_ok"])
-    # The full H3 text encoder and video model: ready-made Compact/Smallest installs hold neither.
+    # The full H3 text encoder and video model: ready-made Compact/Smallest installs hold neither
+    # (unless the edits-on-packs switch runs Restyle on the pack's own reader and Q6 model).
     _hp = h3_paths()
     _h3_pack = _hp.get("pack")
-    _h3_compact_only = (not _hp["missing"]) and _h3_pack in ("small", "q4")
+    _h3_compact_only = (not _hp["missing"]) and _h3_pack in ("small", "q4") and h3_edits_pack() is None
     h3_ready = (not _hp["missing"]) and not _h3_compact_only
     decoder = h3restyle_decoder_ready()
     try:
-        fits, mac_gb = _image_engine_fit(H3RESTYLE_PEAK_GB)
+        fits, mac_gb = _image_engine_fit(h3restyle_need_gb())
     except Exception:                                              # noqa: BLE001
         fits, mac_gb = True, 32
     return {
@@ -22702,12 +23045,48 @@ def h3restyle_status() -> dict:
     }
 
 
+#: Low-memory Restyle (scripts/h3_restyle.py --low-memory on): the streamed path's measured process
+#: peak with no DiT block kept loaded, and the working room kept above it when the Studio decides how
+#: many blocks may stay loaded. Same picture as the resident recipe (frame hash, REPORT of
+#: w1-h3-remake); basis in ram_limits.json.
+#: None until the row has its rig receipt: Restyle then stays on today's resident recipe everywhere.
+H3RESTYLE_STREAMED_PEAK_GB = (ram_limit("h3image.restyle_streamed")
+                              if "h3image.restyle_streamed" in __import__("ram_limits").LIMITS else None)
+H3RESTYLE_STREAM_ROOM_GB = 2.0
+
+
+def h3restyle_memory_plan(total_ram_gb: float | None = None) -> tuple[bool, float]:
+    """(stream?, GiB of DiT blocks kept loaded) for Restyle on this Mac. Today's resident recipe
+    wherever its measured peak fits the H3 budget; otherwise the streamed one, keeping as many
+    blocks loaded as the budget leaves above the streamed peak (fewer reads per step)."""
+    budget, _ = h3_memory_budget(total_ram_gb)
+    if H3RESTYLE_STREAMED_PEAK_GB is None or H3RESTYLE_PEAK_GB + ram_limit("image.reserve") <= budget:
+        return False, 0.0
+    spare = budget - H3RESTYLE_STREAMED_PEAK_GB - H3RESTYLE_STREAM_ROOM_GB
+    return True, max(0.0, round(spare, 1))
+
+
+def h3restyle_need_gb(total_ram_gb: float | None = None) -> float:
+    """What Restyle needs on this Mac: the resident peak, or the streamed one when it streams."""
+    low, _ = h3restyle_memory_plan(total_ram_gb)
+    return float(H3RESTYLE_STREAMED_PEAK_GB) if low else H3RESTYLE_PEAK_GB
+
+
 def h3restyle_engine_config():
     """One recipe, the measured one."""
     py = _h3_python()
     paths = h3_paths()
     dit = ph3image_dit_path()
+    pack = h3_edits_pack()
+    launcher: list[str] = []
+    if pack is not None:
+        dit = Path(pack["dit"])
+        launcher = h3_edits_launcher_args(pack)
+    low, resident = h3restyle_memory_plan()
     return agent_image_engine.ImageEngineConfig(
+        h3restyle_launcher=tuple(launcher),
+        h3restyle_low_memory="on" if low else "off",
+        h3restyle_dit_resident_gb=float(resident),
         kind="h3restyle",
         h3restyle_python_path=str(py) if py else "",
         h3restyle_script_path=str(_h3restyle_script()),
@@ -22728,7 +23107,7 @@ def h3restyle_engine_rows() -> list[dict]:
     """The one /image/engines row (the Image Studio's engine table). `sec_per_image` is the
     measured time until the user has two renders of their own."""
     status = h3restyle_status()
-    need = H3RESTYLE_PEAK_GB
+    need = h3restyle_need_gb()
     try:
         fits, mac_gb = _image_engine_fit(need)
     except Exception:                                              # noqa: BLE001
@@ -25826,13 +26205,15 @@ def h3_visible_tiers() -> list[dict]:
     _hp1_ready = False
     _hp3_ready = False
     _v13_pro_ready = False
+    _streamed_map = None
     try:
         _pro_mac = bool(_dist.is_mac_app() and pro_is_active())
         if _pro_mac:
             if _fh_sw:
-                _pack_ok = not _h3_pro_pack_incompatible()   # make_job: pack_incompatible on Compact/Smallest
+                _pack_ok = not _h3_pro_pack_incompatible("hp3")   # make_job: pack_incompatible on Compact/Smallest
+                _streamed_map = h3_pro_streamed_shapes()
                 _c_hp1 = _pro_install_check_lane("hp1")
-                _hp1_ready = bool(_pack_ok and _c_hp1.get("can_use") and _c_hp1.get("installed") and _h3_profile_worker() is not None)
+                _hp1_ready = bool(not _h3_pro_pack_incompatible("hp1") and _c_hp1.get("can_use") and _c_hp1.get("installed") and _h3_profile_worker() is not None)
                 _c_hp3 = _pro_install_check_lane("hp3")
                 _c_ft = _pro_install_check_lane("h3_flex_turbo")
                 _hp3_ready = bool(
@@ -25933,7 +26314,10 @@ def h3_visible_tiers() -> list[dict]:
         if ok and _pro_mac:
             _q = str(t.get("quality") or "")
             _ln = str(t.get("length") or "")
-            if _hp1_ready and h3_cell_takes_fast_hd(t):
+            _cw = int(t.get("chain_windows") or 1)
+            if _hp1_ready and h3_cell_takes_fast_hd(t) and _h3_pro_shape_in_streamed(
+                "hp1", quality=_q, length=_ln, chain_windows=_cw, streamed_map=_streamed_map
+            ):
                 if t.get("tristep_min") is not None:
                     _norm_t2v = float(t["tristep_min"])
                     _norm_i2v = float(t.get("tristep_min_i2v") if t.get("tristep_min_i2v") is not None else _norm_t2v)
@@ -25960,9 +26344,13 @@ def h3_visible_tiers() -> list[dict]:
                     t["pro_eta_min_i2v"] = _pm_i2v
                     t["pro_eta_i2v"] = _fmt_eta(_pm_i2v)
                     t["pro_eta_lane"] = "hp1"
-            if _hp3_ready and _q == "high" and _ln in H3_PRO_PROFILES["hp3"]["lengths"] and not t.get("dense") and not t.get("fast_hd") and not t.get("pro_draft") and t.get("flex_turbo_min") is not None:
-                _hp3_mode = "t2v" if _h3_hp3_is_resident() else "i2v"
-                _ft_pro = _h3_flex_turbo_pro_eta_min(t, _hp3_mode)
+            if (_hp3_ready and _q == "high" and _ln in H3_PRO_PROFILES["hp3"]["lengths"]
+                    and not t.get("dense") and not t.get("fast_hd") and not t.get("pro_draft")
+                    and t.get("flex_turbo_min") is not None
+                    and _h3_pro_shape_in_streamed(
+                        "hp3", quality=_q, length=_ln, chain_windows=_cw, streamed_map=_streamed_map
+                    )):
+                _ft_pro = _h3_flex_turbo_pro_eta_min(t, "t2v")
                 if _ft_pro is not None:
                     t["pro_flex_turbo_min"] = _ft_pro
                     t["pro_flex_turbo_eta"] = _fmt_eta(_ft_pro)
@@ -26328,7 +26716,7 @@ def h3_status() -> dict:
                                   "min_ram_gb": H3_FAST_HD_MIN_RAM_GB,
                                   "min_ram_gb_720p": H3_FAST_HD_720_MIN_RAM_GB,
                                   "flex_min_ram_gb": ram_limit("install.hp3"),
-                                  "flex_shapes": h3_hp3_shapes(),
+                                  "streamed_shapes": h3_pro_streamed_shapes(),
                                   "download_gb": None, "disk_need_gb": None,
                                   "code": "h3_" + paths["reason"],
                                   "notices_url": _H3_PROFILE_NOTICE_URL,
@@ -34077,8 +34465,12 @@ def honest_tier_times() -> dict:
         "keyframe": None,
         "extend": None,
     }
-    if SYSTEM_CAPS.get("allows_q8") and "high_5s" in LTX_TIERS:
-        out["high"] = _min_str(LTX_TIERS["high_5s"]["eta_min"])
+    if ltx_high_allowed() and "high_5s" in LTX_TIERS:
+        if ltx_high_streams():
+            h5 = LTX_TIERS["high_5s"]
+            out["high"] = _min_str(ltx_high_streamed_eta_min("high", h5["width"], h5["height"], h5["frames"]))
+        else:
+            out["high"] = _min_str(LTX_TIERS["high_5s"]["eta_min"])
     if SYSTEM_CAPS.get("allows_keyframe"):
         kf_w, kf_h, kf_min = ltx_keyframe_estimate_minutes(
             int(LTX_LENGTHS["5s"]["frames"]))
@@ -36468,6 +36860,8 @@ def ltx_speedup_status(selection: dict | None = None) -> dict:
         "contract_state": _cstate,
         "gb": doc.get("gb"),
         "reason": _reason,
+        # The pack reads the add-on per block on the streamed model (lab ltx-pro, 14 Dec 2026).
+        "block_read": doc.get("block") is True,
     }
     _pack_est = doc.get("estimates") if isinstance(doc.get("estimates"), dict) else None
     if _pack_est is None and _dist.is_mac_app():
@@ -37853,20 +38247,26 @@ def _pro_install_check_lane(lane_id: str) -> dict:
             return {**base, "reason": "not_offered"}
         installed = bool(pst.get("installed"))
         min_ram = float(pst.get("min_ram_gb") or spec["min_ram_gb"])
+        stream_info = _h3_pack_streamed_table(lane_id, ram_gb=ram, pst=pst)
+        stream_ok = bool(stream_info.get("cells"))
         if lane_id == "hp3":
-            # hp3's h3_profile_status() checks transient live avail_gb for resident admission,
-            # not this Mac's installed-RAM floor. Install eligibility: the pack's streamed window
-            # (install.hp3 to below h3.hp3_stream_max) or resident from h3.hp3_resident (both 48 GB in
-            # 5.2.11; before it 36-47 GB Macs had no hp3 because the resident path needs ~35 GiB live).
-            min_ram = float(ram_limit("install.hp3"))
-            ram_ok = ram > 0.0 and (_h3_hp3_is_streamed_only(ram) or _h3_hp3_is_resident(ram))
+            if stream_ok:
+                min_ram = float(stream_info.get("min_cell_ram_gb") or min_ram)
+                ram_ok = True
+            else:
+                min_ram = float(ram_limit("install.hp3"))
+                ram_ok = ram > 0.0 and ram + 0.5 >= min_ram
         else:
-            ram_ok = (ram > 0.0 and ram + 0.5 >= min_ram) and bool(pst.get("ram_ok", True))
+            if stream_ok:
+                min_ram = min(min_ram, float(stream_info.get("min_cell_ram_gb") or min_ram))
+                ram_ok = True
+            else:
+                ram_ok = (ram > 0.0 and ram + 0.5 >= min_ram) and bool(pst.get("ram_ok", True))
         supported = bool(pst.get("supported", True))
         switch_on = str(pst.get("code") or "") != "switch_off"
         can_use = bool(
             h3_ok and ram_ok and supported and switch_on
-            and (installed or pst.get("install_available", True) or (lane_id == "hp3" and pst.get("code") == "ram"))
+            and (installed or pst.get("install_available", True) or stream_ok or (lane_id == "hp3" and pst.get("code") == "ram"))
         )
         dl_bytes = int(round(float(pst["download_gb"]) * 1e9)) if pst.get("download_gb") else int(spec["size_bytes"])
         return {
@@ -39153,6 +39553,10 @@ class WarmHelper:
             env["LTX_IDLE_TIMEOUT"] = str(HELPER_IDLE_TIMEOUT)
             env["LTX_LOW_MEMORY"] = HELPER_LOW_MEMORY
             env["LTX_LOW_RAM_STREAM"] = "1" if low_ram_streaming_enabled() else "0"
+            # High below the resident Q8 tier streams (ltx_high_streams). A value in the
+            # environment wins, like LTX_LOW_RAM_STREAM.
+            if not (os.environ.get("LTX_Q8_STREAM") or "").strip():
+                env["LTX_Q8_STREAM"] = "high" if ltx_high_streams() else "0"
             # 4.19.10: the VAE decode budget follows this Mac's memory (the
             # engine reads it at decode time). The user's own value wins.
             if not (os.environ.get("LTX2_VAE_DECODE_BUDGET_GB") or "").strip():
@@ -57271,7 +57675,8 @@ def run_h3_job_inner(job: dict) -> None:
     # adapter through scripts/h3_small/run.py. The full path below is unchanged.
     _pack_kind = refs_reader if refs_pictures else h3_pack_choice()
     _small = h3_pack_state(_pack_kind) if _pack_kind in ("small", "q4") else None
-    if fast_hd and _small is not None:
+    if (fast_hd and _small is not None
+            and (refs_pictures or _pack_kind not in _h3_pro_stream_packs(active_h3_profile))):
         fast_hd = False
         p.pop("h3_profile", None)
         p.pop("h3_profile_ran", None)
@@ -57520,9 +57925,30 @@ def run_h3_job_inner(job: dict) -> None:
                 "embed_cache_model_id": (_h3_embed_cache_model_id(paths) if _use_h3_embed_cache else None),
                 "lazy_load": bool(_use_h3_embed_cache),
             }
+            if _small is not None:
+                # Compact / Smallest (Pro pack admitted this pack): the Pro pack matches the Q6
+                # model against its per-pack entry, and the worker runs through the pack
+                # launcher, which swaps the Pro engine's text encoder exactly as it does the
+                # Free engine's (the 28.2 GB encoder is not on these Macs).
+                profile_job_desc["h3_pack"] = _pack_kind
             profile_stdin_json = json.dumps(profile_job_desc)
             _worker = _h3_profile_worker()
             assert _worker is not None
+            if _small is not None:
+                if (_small["pictures"] == "full-encoder" and _small["encoder"] is None
+                        and (first_frame is not None or int(chain_windows) > 1)):
+                    raise RenderRefused("h3_text_encoder", h3_small_picture_refusal_message())
+                _ps_mod = _h3_profile_ps()
+                _eng = Path(getattr(_ps_mod, "__file__", None) or _worker).resolve().parent / "pro_engine" / "h3"
+                if emit_notes:
+                    push("[h3] Hailuo H3 " + ("Compact" if _small.get("kind") == "q4" else "small")
+                         + " pack: Q6 video model with the Pro speed-up")
+                return [
+                    *hostinfo.keep_awake_prefix(),
+                    str(paths["python"]), *h3_small_launcher_args(_small, engine=_eng),
+                    "--boot-module", str(_worker.parent), "pro_h3_p1",
+                    "run", "--profile", active_h3_profile,
+                ]
             return [
                 *hostinfo.keep_awake_prefix(),
                 str(paths["python"]), "-c", _H3_PROFILE_BOOT,
@@ -58053,7 +58479,7 @@ def run_h3_job_inner(job: dict) -> None:
         else:
             h3_try_anyway(job, cmd, env, str(H3_ROOT))
     if fast_hd:
-        if active_h3_profile != "hp3" or not _h3_hp3_is_resident():
+        if active_h3_profile != "hp3" or not _h3_pack_streamed_table("hp3").get("resident"):
             h3_memory_hold(job, cmd, env, str(H3_ROOT),
                            stdin_json=profile_stdin_json, low_memory=_h3_lowmem_active)
     elif not _h3_streamed_draft(cmd):
@@ -62993,15 +63419,17 @@ def run_job_inner(job: dict) -> None:
     # flag below reads it on every path (5.2.3 review: unbound on LTX High).
     _speedup = None
     if ltx_quality_uses_hq(quality):
-        if not SYSTEM_CAPS["allows_q8"]:
+        if not ltx_high_allowed():
             raise RenderRefused(
                 "hardware_tier",
                 f"High quality (Q8 two-stage) isn't supported on the "
                 f"{SYSTEM_CAPS['label']} hardware tier — Q8 dev transformer "
                 f"(~19 GB) plus the upscaler stage doesn't fit. "
                 f"Use Standard or Quick instead — High works from "
-                f"{min_ram_gb_for('allows_q8') or TIER_MIN_RAM_GB['standard']} GB."
+                f"{ltx_high_min_ram_gb()} GB."
             )
+        if not ltx_high_cell_fits(width, height, model_frames):
+            raise RenderRefused("hardware_tier", ltx_high_too_big_sentence(width, height, model_frames))
         # Route to TwoStageHQPipeline (Q8 dev model + res_2s sampler + CFG anchor + TeaCache).
         # Defaults from ltx-2-mlx CLAUDE.md LTX_2_3_PARAMS.
         # Same completeness check as keyframe — see comment there.
@@ -69276,6 +69704,7 @@ def page(theme: str = "", accept_language: str = "") -> str:
             # plain chained H3 render (see H3_RUNNER_KEEPS_WINDOWS_ON_STOP).
             "h3_stop_after_window": bool(H3_RUNNER_KEEPS_WINDOWS_ON_STOP),
             "allows_extend": bool(SYSTEM_CAPS.get("allows_extend")),
+            "allows_high": bool(ltx_high_allowed()),
             # VA-35: client-side canvas clamps, mirroring /status's tier
             # block (routes_queue.py) so the FIRST paint already knows them —
             # the A2V form used to show the raw 1024×576 it would submit and

@@ -48,6 +48,7 @@ from pathlib import Path
 __all__ = [
     "EmbeddingCache",
     "EMBEDDINGS",
+    "OnDemandLoraState",
     "StreamedLoras",
     "embedding_key",
     "stream_text_encoder_wanted",
@@ -614,6 +615,53 @@ class _LoraBinder:
         return getattr(self._inner, name)
 
 
+class OnDemandLoraState:
+    """A renamed LoRA state dict whose arrays are built when a block binds.
+
+    ``meta`` maps every key (already through ``LTXV_LORA_COMFY_RENAMING_MAP``)
+    to ``(shape, dtype)``; ``load(keys)`` returns ``{key: mx.array}`` for those
+    keys, freshly built. :class:`StreamedLoras` given one of these keeps no
+    A/B in memory: each bind asks for that block's arrays and the shared
+    block drops them at the next bind, exactly like the base weights the
+    block streamer evicts. Why (lab ltx-pro, 13 Dec 2026): a 1.23 GB
+    rank-64 add-on held whole for every block added ~1.2 GiB of Metal
+    memory for the entire render on a 16 GB Mac, including the refine pass
+    where it is switched off. Same bytes, same dtype narrowing, same order,
+    so the output is unchanged.
+    """
+
+    __slots__ = ("meta", "_load")
+
+    def __init__(self, meta, load):
+        self.meta = {str(k): (tuple(int(d) for d in shape), dtype) for k, (shape, dtype) in dict(meta).items()}
+        self._load = load
+
+    def load(self, keys) -> dict:
+        keys = list(keys)
+        got = self._load(keys)
+        missing = [k for k in keys if k not in got]
+        if missing:
+            raise KeyError(f"on-demand LoRA state did not return {missing[:3]}")
+        return got
+
+
+class _Ref:
+    """One on-demand tensor: its key, shape, the dtype it is narrowed to and
+    the rank it is zero-padded to (``rank`` axis 0 for A, 1 for B)."""
+
+    __slots__ = ("key", "shape", "dtype", "target", "pad_to", "axis")
+
+    def __init__(self, key, shape, dtype):
+        self.key, self.shape, self.dtype = key, tuple(shape), dtype
+        self.target, self.pad_to, self.axis = dtype, None, 0
+
+
+def _narrowed(dtype, base, rl):
+    """``runtime_loras._match_dtype``'s rule on a dtype: narrow, never widen."""
+    want = rl._compute_dtype(base)
+    return want if dtype.size > want.size else dtype
+
+
 class StreamedLoras:
     """Unfused runtime LoRAs carried through a ``StreamingLTXModel``.
 
@@ -658,10 +706,33 @@ class StreamedLoras:
 
         merged: dict[tuple[int, str], list] = {}
         rest = []
+        specs = list(specs)
+        self._on_demand = None
+        for state, _strength in specs:
+            sd = state.sd if hasattr(state, "sd") else state
+            if isinstance(sd, OnDemandLoraState):
+                if len(specs) != 1:
+                    raise ValueError("an on-demand LoRA state must be the only LoRA in the set")
+                self._on_demand = sd
         for state, strength in specs:
             sd = state.sd if hasattr(state, "sd") else state
             non_block = {}
-            for name, (a, b) in rl._split_lora_pairs(sd).items():
+            if self._on_demand is not None:
+                pairs = {}
+                for key, (shape, dtype) in sd.meta.items():
+                    if key.endswith(rl.LORA_A_SUFFIX):
+                        name = key[: -len(rl.LORA_A_SUFFIX)]
+                        b_key = name + rl.LORA_B_SUFFIX
+                        if b_key in sd.meta:
+                            pairs[name] = (_Ref(key, shape, dtype), _Ref(b_key, *sd.meta[b_key]))
+                nb = [n for n in pairs if not n.startswith(block_prefix)]
+                if nb:
+                    got = sd.load([k for n in nb for k in (n + rl.LORA_A_SUFFIX, n + rl.LORA_B_SUFFIX)])
+                    for n in nb:
+                        pairs[n] = (got[n + rl.LORA_A_SUFFIX], got[n + rl.LORA_B_SUFFIX])
+            else:
+                pairs = rl._split_lora_pairs(sd)
+            for name, (a, b) in pairs.items():
                 if name.startswith(block_prefix):
                     idx_s, _, rel = name[len(block_prefix):].partition(".")
                     try:
@@ -715,6 +786,10 @@ class StreamedLoras:
                     continue
                 if len(deltas) == 1:
                     a, b, s = deltas[0]
+                    if isinstance(a, _Ref):
+                        a.target, b.target = _narrowed(a.dtype, base, rl), _narrowed(b.dtype, base, rl)
+                        combined[i] = (a, b, s)
+                        continue
                 else:
                     dt = deltas[0][0].dtype
                     a = mx.concatenate([d[0].astype(dt) for d in deltas], axis=0)
@@ -735,8 +810,9 @@ class StreamedLoras:
                 self._eager = True
             scale = next(iter(scales))
             rank = max(ranks)
-            a_dt = next(iter(combined.values()))[0].dtype
-            b_dt = next(iter(combined.values()))[1].dtype
+            a0, b0 = next(iter(combined.values()))[:2]
+            a_dt = a0.target if isinstance(a0, _Ref) else a0.dtype
+            b_dt = b0.target if isinstance(b0, _Ref) else b0.dtype
             zero_a = mx.zeros((rank, in_f), dtype=a_dt)
             zero_b = mx.zeros((out_f, rank), dtype=b_dt)
             first_ab = None
@@ -745,12 +821,22 @@ class StreamedLoras:
                 if i in combined:
                     a, b, _s = combined[i]
                     r = int(a.shape[0])
-                    if r < rank:
+                    if isinstance(a, _Ref):
+                        if r < rank:
+                            a.pad_to, a.axis = rank, 0
+                            b.pad_to, b.axis = rank, 1
+                        self.applied.append(f"{block_prefix}{i}.{rel}")
+                        if first_ab is None:
+                            # The adapter is built over zeros of the bind shape;
+                            # every bind replaces them with the block's own A/B.
+                            first_ab = (zero_a, zero_b)
+                    elif r < rank:
                         a = mx.concatenate([a, mx.zeros((rank - r, in_f), dtype=a.dtype)], axis=0)
                         b = mx.concatenate([b, mx.zeros((out_f, rank - r), dtype=b.dtype)], axis=1)
-                    self.applied.append(f"{block_prefix}{i}.{rel}")
-                    if first_ab is None:
-                        first_ab = (a, b)
+                    if not isinstance(a, _Ref):
+                        self.applied.append(f"{block_prefix}{i}.{rel}")
+                        if first_ab is None:
+                            first_ab = (a, b)
                 else:
                     a, b = zero_a, zero_b
                 self._per_block.setdefault(i, []).extend(
@@ -790,7 +876,33 @@ class StreamedLoras:
                 adapter = self._adapters.get(rel)
                 if adapter is not None:
                     adapter.lora_scale = float(s)
-        return self._per_block.get(idx, [])
+        items = self._per_block.get(idx, [])
+        if self._on_demand is None:
+            return items
+        # On demand: build this block's A/B now. Nothing keeps them but the
+        # shared block, which lets go at the next bind.
+        refs = [v for _n, v in items if isinstance(v, _Ref)]
+        if not refs:
+            return items
+        mx = _mx()
+        got = self._on_demand.load([r.key for r in refs])
+        out = []
+        for name, v in items:
+            if isinstance(v, _Ref):
+                arr = got[v.key]
+                if tuple(arr.shape) != v.shape:
+                    raise ValueError(f"on-demand LoRA {v.key}: shape {tuple(arr.shape)}, expected {v.shape}")
+                if arr.dtype != v.target:
+                    arr = arr.astype(v.target)
+                if v.pad_to is not None:
+                    r = int(arr.shape[v.axis])
+                    if v.axis == 0:
+                        arr = mx.concatenate([arr, mx.zeros((v.pad_to - r, arr.shape[1]), dtype=arr.dtype)], axis=0)
+                    else:
+                        arr = mx.concatenate([arr, mx.zeros((arr.shape[0], v.pad_to - r), dtype=arr.dtype)], axis=1)
+                v = arr
+            out.append((name, v))
+        return out
 
     def set_enabled(self, on: bool) -> None:
         on = bool(on) and bool(self._adapters)
@@ -822,6 +934,7 @@ class StreamedLoras:
         self._adapters = {}
         self._bases = {}
         self._where = {}
+        self._on_demand = None
 
 
 def _engine_declared_scale(rl, path) -> float:

@@ -694,6 +694,7 @@ function _h3TriStepProOn(cell, opts) {
   } else if (typeof _h3ReferenceExtra === 'function' && _h3ReferenceExtra(cell, true, opts) > 0) {
     return false;
   }
+  if (typeof _h3ProStreamedAllowed === 'function' && !_h3ProStreamedAllowed('hp1', cell, opts)) return false;
   return true;
 }
 function _h3TriStepMin(cell, opts) {
@@ -783,7 +784,7 @@ function _h3CellEtaMinCore(cell, opts) {
   const flexTurboOn = (opts.flexTurbo != null) ? opts.flexTurbo
     : (opts.flex == null && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell));
   if (flexTurboOn && cell.flex_turbo_min != null) {
-    return (cell.pro_flex_turbo_min != null && (typeof _h3FlexTurboProAllowed !== 'function' || _h3FlexTurboProAllowed(cell, opts)))
+    return (cell.pro_flex_turbo_min != null && (typeof _h3ProStreamedAllowed !== 'function' || _h3ProStreamedAllowed('hp3', cell, opts)))
       ? cell.pro_flex_turbo_min : cell.flex_turbo_min;
   }
   if (h3V13On(cell, { fast: false, steps: opts.steps, flex: false, mode: opts.mode })) return (typeof _h3V13Min === 'function') ? _h3V13Min(cell, opts) : (((typeof _h3IsI2V === 'function' && _h3IsI2V(opts)) && cell.v13_min_i2v != null) ? cell.v13_min_i2v : cell.v13_min);
@@ -847,7 +848,7 @@ function h3CellEta(cell, opts) {
   const flexTurboOn = (opts.flexTurbo != null) ? opts.flexTurbo
     : (opts.flex == null && typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell));
   if (flexTurboOn && cell.flex_turbo_eta) {
-    return (cell.pro_flex_turbo_eta && (typeof _h3FlexTurboProAllowed !== 'function' || _h3FlexTurboProAllowed(cell, opts)))
+    return (cell.pro_flex_turbo_eta && (typeof _h3ProStreamedAllowed !== 'function' || _h3ProStreamedAllowed('hp3', cell, opts)))
       ? cell.pro_flex_turbo_eta : cell.flex_turbo_eta;
   }
   const ov = (opts.steps != null) ? String(opts.steps)
@@ -3087,7 +3088,7 @@ function _ltxApplyShape(qKey, lKey) {
   // did not write and never has this one clobbered.
   if (cell.available === false) {
     const note = document.getElementById('engineRowNote');
-    const reason = cell.unavailable_reason || '';
+    const reason = cellUnavailableReason(cell) || cell.unavailable_reason || '';
     if (note && reason && note.dataset.packNote !== '1') {
       note.textContent = reason;
       if (qKey === '1080p' && note.dataset) note.dataset.ltx1080Note = '1';
@@ -3215,6 +3216,16 @@ function cellUnavailableReason(cell) {
     return T('engines.h3_native_needs_more_memory',
       'On this {gb} GB Mac, Hailuo H3 goes up to High (1024\u00d7576). Native (1344\u00d7768) runs out of memory here, so pick High.',
       {gb});
+  }
+  if (cell.unavailable_code === 'ltx_high_too_big' && cell.unavailable_gb) {
+    return T('engines.ltx_high_too_big',
+      'This size and length of High needs a Mac with {gb} GB or more. Pick a shorter clip or the 1024\u00d7576 High here.',
+      {gb: Math.round(Number(cell.unavailable_gb))});
+  }
+  if (cell.unavailable_code === 'ltx_high_too_big_shorter' && cell.unavailable_gb) {
+    return T('engines.ltx_high_too_big_shorter',
+      'This size and length of High needs a Mac with {gb} GB or more. Pick a shorter clip here.',
+      {gb: Math.round(Number(cell.unavailable_gb))});
   }
   return cell.unavailable_reason || '';
 }
@@ -3708,7 +3719,31 @@ function _cellAdmitsProSpeedup(cell, engine) {
     }
     if (eng === 'h3') {
       if (cell.pro_draft || cell.draft) return false;
-      if (String(cell.quality || '').toLowerCase() !== 'high') return false;
+      const q = String(cell.quality || '').toLowerCase();
+      if (q !== 'high' && q !== 'high_720p') return false;
+      if (typeof _h3ReferenceExtra === 'function' && _h3ReferenceExtra(cell, false) > 0) return false;
+      if (typeof h3TriStepOn === 'function' && h3TriStepOn(cell)) {
+        const macOk = (typeof isMacApp !== 'function') || isMacApp();
+        if (!macOk) return false;
+        if (typeof _h3ProStreamedAllowed === 'function' && _h3HasServerStreamedTable('hp1')) {
+          return _h3ProStreamedAllowed('hp1', cell);
+        }
+        if (cell.pro_eta_min != null) return true;
+        const fh = (typeof H3 === 'object' && H3 && H3.fast_hd) || ((typeof BOOT === 'object' && BOOT && BOOT.h3 && BOOT.h3.fast_hd) || null);
+        if (fh && fh.ram_ok === false) return false;
+        const ram = Number((typeof BOOT === 'object' && BOOT && BOOT.ram_gb) || 0);
+        return ram === 0 || ram >= Number(fh?.min_ram_gb || (typeof H3 === 'object' && H3?.pro_profile)?.min_ram_gb || 48);
+      }
+      if (typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell)) {
+        const macOk = (typeof isMacApp !== 'function') || isMacApp();
+        if (!macOk) return false;
+        if (typeof _h3ProStreamedAllowed === 'function' && _h3HasServerStreamedTable('hp3')) {
+          return _h3ProStreamedAllowed('hp3', cell);
+        }
+        if (cell.pro_flex_turbo_min != null) return true;
+        return false;
+      }
+      if (q !== 'high') return false;
       if (String(cell.length || '').toLowerCase() !== '5s') return false;
       const w = Number(cell.width || 0), h = Number(cell.height || 0);
       if (w > 0 && h > 0 && w < h) return false;
@@ -3719,19 +3754,6 @@ function _cellAdmitsProSpeedup(cell, engine) {
         const av = String(aspectEl.value || '').toLowerCase();
         if (av === '9:16' || av === 'portrait' || av === '3:4' || av === '4:5') return false;
       }
-      if (typeof _h3ReferenceExtra === 'function' && _h3ReferenceExtra(cell, false) > 0) return false;
-      if (typeof h3TriStepOn === 'function' && h3TriStepOn(cell)) {
-        if (cell.pro_eta_min != null) return true;
-        const fh = (typeof H3 === 'object' && H3 && H3.fast_hd) || ((typeof BOOT === 'object' && BOOT && BOOT.h3 && BOOT.h3.fast_hd) || null);
-        if (fh && fh.ram_ok === false) return false;
-        const ram = Number((typeof BOOT === 'object' && BOOT && BOOT.ram_gb) || 0);
-        return ram === 0 || ram >= Number(fh?.min_ram_gb || (typeof H3 === 'object' && H3?.pro_profile)?.min_ram_gb || 48);
-      }
-      if (typeof h3FlexTurboOn === 'function' && h3FlexTurboOn(cell)) {
-        const macOk = (typeof isMacApp !== 'function') || isMacApp();
-        if (!macOk) return false;
-        return _h3FlexTurboProAllowed(cell);
-      }
       if (typeof h3FlexOn === 'function' && h3FlexOn(cell)) return false;
       if (typeof globalThis.h3TurboOn === 'function' && globalThis.h3TurboOn(cell)) return false;
       if (!_h3IsI2V()) return false;
@@ -3741,32 +3763,43 @@ function _cellAdmitsProSpeedup(cell, engine) {
     return false;
   } catch (e) { return false; }
 }
-function _h3FlexTurboProAllowed(cell, opts) {
+function _h3ServerStreamedSpec(profileId) {
+  const map = (typeof H3 === 'object' && H3 && H3.pro_profile && H3.pro_profile.streamed_shapes)
+    || ((typeof BOOT === 'object' && BOOT && BOOT.h3 && BOOT.h3.pro_profile && BOOT.h3.pro_profile.streamed_shapes) || null);
+  if (!map || typeof map !== 'object') return null;
+  const spec = map[profileId];
+  return (spec && typeof spec === 'object') ? spec : null;
+}
+function _h3HasServerStreamedTable(profileId) {
+  return _h3ServerStreamedSpec(profileId) !== null;
+}
+function _h3ProStreamedAllowed(profileId, cell, opts) {
   if (!cell || cell.dense || cell.fast_hd || cell.pro_draft) return false;
   if (typeof _h3ReferenceExtra === 'function' && _h3ReferenceExtra(cell, false, opts) > 0) return false;
-  const shapes = (typeof H3 === 'object' && H3 && H3.pro_profile && H3.pro_profile.flex_shapes)
-    || ((typeof BOOT === 'object' && BOOT && BOOT.h3 && BOOT.h3.pro_profile && BOOT.h3.pro_profile.flex_shapes) || null);
-  if (!shapes) return cell.pro_flex_turbo_min != null;
-  const modes = Array.isArray(shapes.modes) ? shapes.modes : [];
-  const quals = Array.isArray(shapes.qualities) ? shapes.qualities : [];
-  const lens = Array.isArray(shapes.lengths) ? shapes.lengths : [];
-  const orients = Array.isArray(shapes.orientations) ? shapes.orientations : [];
-  const maxWin = Number(shapes.max_windows || 0);
-  if (!modes.length || !quals.length || !lens.length || !orients.length || maxWin < 1) return false;
-  const mode = String((opts && opts.mode != null ? opts.mode : ((document.getElementById('mode') || {}).value || 't2v'))).toLowerCase();
-  if (!modes.includes(mode)) return false;
+  const spec = _h3ServerStreamedSpec(profileId);
+  if (!spec) return true;
   const q = String(cell.quality || '').toLowerCase();
-  if (!quals.includes(q)) return false;
+  if (profileId === 'hp1' && q === 'high_720p') {
+    if (spec.resident_720p) return true;
+  } else if (spec.resident) {
+    return true;
+  }
+  const cells = Array.isArray(spec.cells) ? spec.cells : [];
+  if (!cells.length) return false;
+  const mode = String((opts && opts.mode != null ? opts.mode : ((document.getElementById('mode') || {}).value || 't2v'))).toLowerCase();
   const len = String(cell.length || '').toLowerCase();
-  if (!lens.includes(len)) return false;
   const win = Math.max(1, Number(cell.chain_windows || 1));
-  if (win > maxWin) return false;
   const w = Number(cell.width || 0), h = Number(cell.height || 0);
   const orient = (w > 0 && h > 0 && w < h)
     ? 'portrait'
     : String((opts && opts.orientation != null ? opts.orientation : ((document.getElementById('h3_orientation') || {}).value || 'landscape'))).toLowerCase();
-  if (!orients.includes(orient)) return false;
-  return true;
+  return cells.some(c =>
+    c && String(c.mode || '').toLowerCase() === mode
+      && String(c.quality || '').toLowerCase() === q
+      && String(c.length || '').toLowerCase() === len
+      && String(c.orientation || '').toLowerCase() === orient
+      && Math.max(1, Number(c.chain_windows || 1)) === win
+  );
 }
 function _h3ProHighI2VOn(cell, opts) {
   if (!cell || !_h3IsI2V(opts)) return false;

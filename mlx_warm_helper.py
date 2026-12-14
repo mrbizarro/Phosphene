@@ -104,6 +104,106 @@ LOW_MEMORY = os.environ.get("LTX_LOW_MEMORY", "true").lower() in ("true", "1", "
 LOW_RAM_STREAM = os.environ.get("LTX_LOW_RAM_STREAM", "0").lower() in ("true", "1", "yes")
 
 
+# Set by the panel for High below the resident Q8 tier (mlx_ltx_panel.ltx_high_streams,
+# floor ram_limits "ltx.high_streamed"). Fixed for the helper lifetime, like LOW_RAM_STREAM.
+# On a Mac that is below that tier only High reaches a Q8 pipeline: Extend, Keyframes and
+# the IC-LoRA lanes are refused or stay on Q4 there by their own allows_* gates.
+# "high" (what the panel sends) streams only the two-stage HQ lanes; "1" (lab) streams
+# every Q8 pipeline _stream_q8 is called for, including Extend and IC-LoRA.
+Q8_STREAM_MODE = (os.environ.get("LTX_Q8_STREAM") or "").strip().lower()
+Q8_STREAM = Q8_STREAM_MODE in ("1", "high")
+
+
+def _stream_q8(pipe, loras, *, two_stage=False):
+    """Opt into the BasePipeline block loader before any model loads.
+
+    The pinned RetakePipeline constructor discards low_ram_streaming. Set
+    both effects of BasePipeline's flag here, including for Extend.
+    """
+    if not Q8_STREAM or (loras and not _streamed_loras_available()):
+        return
+    if Q8_STREAM_MODE == "high" and not two_stage:
+        return
+    import mlx.core as mx
+    mx.set_cache_limit(0)
+    pipe.low_ram_streaming = True
+    if two_stage:
+        # The native strength-1 shortcut substitutes transformer-distilled.
+        # Keep the very same dev file and adapter as resident fusion instead.
+        from functools import partial
+        from weakref import proxy
+        pipe._swap_to_distilled_streamer = partial(_stream_q8_refine, proxy(pipe))
+
+
+def _stream_q8_refine(pipe):
+    """Use the engine's per-block apply_loras even at strength 1."""
+    from pathlib import Path
+    from ltx_core_mlx.loader.block_streaming import BlockLoraSource
+    from ltx_core_mlx.loader.sd_ops import LTXV_LORA_BLOCK_PREFIX, LTXV_LORA_COMFY_RENAMING_MAP
+    path = pipe._resolve_safetensors(pipe.model_dir, Path(pipe._distilled_lora).stem)
+    source = BlockLoraSource(path, block_prefix=LTXV_LORA_BLOCK_PREFIX,
+                             strength=pipe._distilled_lora_strength,
+                             sd_ops=LTXV_LORA_COMFY_RENAMING_MAP)
+    if not source.has_block(0):
+        raise RuntimeError("Missing first block of the second-stage adapter")
+    # BlockLoraSource skips everything outside transformer_blocks. The
+    # 2.5 adapter also changes the time embeddings and output projections.
+    # Apply those once to the resident portion, with the same key mapping
+    # and quantization arithmetic as TI2VidTwoStagesPipeline.
+    shared = {mapped: value for key, value in source._lora_data.items()
+              if (mapped := LTXV_LORA_COMFY_RENAMING_MAP.apply_to_key(key))
+              and not mapped.startswith(LTXV_LORA_BLOCK_PREFIX)}
+    if shared:
+        from mlx.utils import tree_flatten
+        from ltx_core_mlx.loader.fuse_loras import apply_loras
+        from ltx_core_mlx.loader.primitives import StateDict, LoraStateDictWithStrength
+        inner = pipe.dit.inner
+        weights = {k: v for k, v in tree_flatten(inner.parameters())
+                   if not k.startswith(LTXV_LORA_BLOCK_PREFIX)}
+        fused = apply_loras(StateDict(sd=weights, size=0, dtype=set()), [
+            LoraStateDictWithStrength(StateDict(sd=shared, size=0, dtype=set()), source.strength)
+        ])
+        inner.load_weights(list(fused.sd.items()), strict=False)
+    _evict_lora_after_use(source)
+    sources = object.__getattribute__(pipe.dit, "_lora_sources")
+    sources.append(source)
+
+
+def _evict_lora_after_use(source):
+    """Let each block's adapter matrices go once its weights are fused.
+
+    BlockLoraSource keeps one dict of every tensor in the adapter file and
+    never drops an entry, so each block's A/B pair stays in memory after its
+    first stage-2 bind. The LTX-2.5 distilled adapter is 8.3 GiB: by the
+    last block of the first stage-2 step all of it was held, which was the
+    whole jump from 2.06 to 10.49 GiB active (peak 15.14 GiB) in the 1024x576
+    High probe ramc-fit-b8b297d2997f. BlockStreamer already pops each block's
+    weights and re-maps the file for the next sweep; this does the same for
+    the adapter. Same tensors, same arithmetic, so the frames are unchanged.
+    """
+    import mlx.core as mx
+    original = source.get_block_lora_dict
+
+    def keys_of(idx):
+        return [key for slots in source._block_keys.get(idx, {}).values()
+                for key in slots.values()]
+
+    def get_block_lora_dict(idx):
+        keys = keys_of(idx)
+        if any(key not in source._lora_data for key in keys):
+            source._lora_data = mx.load(source._lora_path)   # lazy re-map
+        out = original(idx)
+        for key in keys:
+            source._lora_data.pop(key, None)
+        return out
+
+    # The shared (non-block) part is fused into the resident weights already.
+    blocks = {key for idx in source._block_keys for key in keys_of(idx)}
+    for key in [k for k in source._lora_data if k not in blocks]:
+        source._lora_data.pop(key, None)
+    source.get_block_lora_dict = get_block_lora_dict
+
+
 def _stream_for(loras) -> bool:
     """Whether a pipeline built for this job streams its transformer blocks.
 
@@ -2793,6 +2893,7 @@ def get_pipe(kind: str, loras: list[dict] | None = None,
                     low_ram_streaming=_stream_for(loras),
                     dev_transformer=ext_dev,
                 )
+                _stream_q8(pipe, loras)
                 _attach_loras(pipe, loras)
                 _extend_pipe = pipe
                 _extend_lora_key = fp
@@ -3059,6 +3160,7 @@ def get_hq_pipe(model_dir: str, loras: list[dict] | None = None,
                 model_dir=model_dir, gemma_model_id=GEMMA_PATH, low_memory=LOW_MEMORY,
                 **hq_kwargs,
             )
+            _stream_q8(_hq_pipe, loras, two_stage=True)
             _attach_loras(_hq_pipe, loras)
             _hq_model_dir = model_dir
             _hq_lora_key = fp
@@ -3132,6 +3234,7 @@ def get_kf_pipe(model_dir: str, dev_transformer: str | None = None,
                 distilled_lora=lora_name,
                 distilled_lora_strength=1.0,
             )
+            _stream_q8(_kf_pipe, loras, two_stage=True)
             _attach_loras(_kf_pipe, loras)
             _kf_model_dir = model_dir
             _kf_weight_key = weight_key
@@ -4413,7 +4516,13 @@ def _restore_plain_request_if_unaccepted(msg, p: dict, kwargs: dict, *, pipe=Non
     plain_pol = str(plain_p.get("memory_policy") or "").strip().lower()
     plain_full = plain_p.get("vae_full_decode_max_frames")
     nf = int(restored.get("num_frames") or plain_p.get("frames") or 0)
-    if plain_pol not in ("auto", "fast") or not isinstance(plain_full, int) or isinstance(plain_full, bool) or plain_full < nf:
+    if LOW_RAM_STREAM:
+        # Block-streamed (base-tier) helper: the Free path decides the decode from the frame
+        # count alone (_apply_vae_streaming_decision at the generate call). Its plain request
+        # always carries the base-tier "safe"/0 plan, so forcing streaming here gave a declined
+        # Pro 720p job a different decode from today's plain render. Resident Macs keep the careful rule below.
+        _apply_vae_streaming_decision(nf)
+    elif plain_pol not in ("auto", "fast") or not isinstance(plain_full, int) or isinstance(plain_full, bool) or plain_full < nf:
         os.environ["LTX_VAE_STREAMING"] = "1"
     else:
         _apply_vae_streaming_decision(nf)
@@ -6017,6 +6126,7 @@ for line in sys.__stdin__:
                 pass
             pipe = ICLoraPipeline(model_dir=Path(model_dir), lora_paths=[],
                                   gemma_model_id=GEMMA_PATH, low_memory=LOW_MEMORY)
+            _stream_q8(pipe, [(lora, strength)])
             pipe._pending_loras = [(lora, strength)]
             _scale = read_lora_reference_downscale_factor(lora)
             if _scale != 1:

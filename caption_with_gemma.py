@@ -8,6 +8,12 @@ lighting / setting / mood) while explicitly skipping identity features
 (face, hair, age, ethnicity) so the LoRA learns identity from pixels and
 not from prose. Mirrors the caption recipe Bizarro v2 was trained on.
 
+Which captioner: with no --gemma-path the script asks captioner.choose() (rows
+`caption.gemma12b` / `caption.gemma4b` in ram_limits.json, set from rig receipts) for
+the Gemma 3 this Mac can run, preferring the 12B. Memory: caption_memory.py (vision
+attention in blocks, pictures encoded first and the vision tower freed before the
+language weights load).
+
 Why a subprocess + not the warm helper:
     Lightricks' Gemma wrapper (used by the helper for prompt enhancement)
     is text-only — it explicitly does not pass images through the vision
@@ -37,8 +43,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import re
+import shutil
 import sys
 import time
 import traceback
@@ -101,6 +109,50 @@ def _normalise_caption(text: str, trigger: str) -> str:
     return f"[VISUAL]: {trigger}, {body}"
 
 
+def _model_name(path: pathlib.Path) -> str:
+    """A folder name a person can read: a Hugging Face cache snapshot is named by its hash."""
+    if path.parent.name == "snapshots" and len(path.parents) > 1:
+        return path.parents[1].name.replace("models--", "").replace("--", "/")
+    return path.name
+
+
+def _captioner_for_this_mac(default_path: pathlib.Path) -> pathlib.Path:
+    """The Gemma 3 folder this Mac should caption with. The 12B's folder when the
+    Mac meets its row, the 4B's when only that one fits (and is installed), else the
+    default path unchanged so the old "not found" message still names the 12B."""
+    try:
+        import captioner
+        import hostinfo
+        ram_gb = hostinfo.total_ram_bytes() / 1024 ** 3
+        if ram_gb <= 0:
+            return default_path
+        picked = captioner.choose(ram_gb, default_path.parent)
+    except Exception:                                      # noqa: BLE001 - never block a caption on the chooser
+        return default_path
+    return picked["path"] if picked["installed"] else default_path
+
+
+def _load_staged(load, apply_chat_template, gemma_path, images, system, scratch):
+    """Memory-lean loading: lazy weights, every picture through the vision tower first,
+    then the tower is freed and the language weights load. Returns
+    (model, processor, formatted, select, encode_failures). Raises if anything about the
+    installed mlx_vlm is not what caption_memory expects; the caller then loads normally."""
+    import caption_memory
+    if not caption_memory.install():
+        raise RuntimeError("mlx_vlm Gemma 3 modules not recognised")
+    caption_memory.last_position_logits()
+    model, processor = load(str(gemma_path), lazy=True)
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": _USER_TMPL}]
+    formatted = apply_chat_template(processor, model.config, messages, num_images=1)
+    files, failures = caption_memory.encode_pictures(model, processor, formatted, images, scratch)
+    if not files:
+        raise RuntimeError("no picture could be encoded: " + "; ".join(sorted(set(failures.values()))[:2]))
+    caption_memory.free_vision(model)
+    caption_memory.load_language(model)
+    select = caption_memory.use_encoded_pictures(model, files)
+    return model, processor, formatted, select, failures
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", required=True,
@@ -150,6 +202,7 @@ def main() -> int:
             resolved = str(pathlib.Path(__file__).resolve().parent
                            / "mlx_models" / "gemma-3-12b-it-4bit")
         gemma_path = pathlib.Path(resolved).resolve()
+        gemma_path = _captioner_for_this_mac(gemma_path)
     if not gemma_path.is_dir():
         _emit("error",
               message=f"Gemma model dir not found: {gemma_path} — "
@@ -196,16 +249,30 @@ def main() -> int:
                       f"Run /train/preflight from the panel to fetch it, or "
                       f"point LTX_GEMMA_PATH at that folder.")
         return 1
-    try:
-        model, processor = load(str(gemma_path))
-    except Exception as e:
-        _emit("error", message=f"failed to load Gemma: "
-                                f"{type(e).__name__}: {e}")
-        return 1
-    _emit("loaded", elapsed_sec=round(time.time() - t_load, 2))
-
     system = _SYSTEM_TMPL.format(trigger=args.trigger)
     n = len(images)
+    select = None
+    encode_failures: dict[str, str] = {}
+    formatted = None
+    scratch = dataset / ".caption_features"
+    if os.environ.get("PHOS_CAPTION_STAGED", "1") != "0":
+        try:
+            model, processor, formatted, select, encode_failures = _load_staged(
+                load, apply_chat_template, gemma_path, [str(p) for p in images], system, scratch)
+        except Exception as e:                                 # noqa: BLE001
+            _emit("note", message=f"memory-lean loading skipped ({type(e).__name__}: {e}); loading normally")
+            select = None
+            shutil.rmtree(scratch, ignore_errors=True)
+    if select is None:
+        try:
+            model, processor = load(str(gemma_path))
+        except Exception as e:
+            _emit("error", message=f"failed to load Gemma: "
+                                    f"{type(e).__name__}: {e}")
+            return 1
+    _emit("loaded", elapsed_sec=round(time.time() - t_load, 2),
+          model=_model_name(gemma_path), staged=select is not None)
+
     t_start = time.time()
     # Counted, not assumed. A per-image failure `continue`s below, so the
     # number of images is NOT the number of captions on disk. Reporting the
@@ -222,8 +289,13 @@ def main() -> int:
             {"role": "user", "content": _USER_TMPL},
         ]
         try:
-            formatted = apply_chat_template(
-                processor, model.config, messages, num_images=1)
+            if select is not None:
+                if str(img_path) in encode_failures:
+                    raise RuntimeError(encode_failures[str(img_path)])
+                select(img_path)
+            else:
+                formatted = apply_chat_template(
+                    processor, model.config, messages, num_images=1)
             out = generate(
                 model, processor, formatted, image=[str(img_path)],
                 max_tokens=args.max_tokens, verbose=False,
@@ -252,6 +324,8 @@ def main() -> int:
               file=img_path.name,
               elapsed_sec=round(time.time() - t_step, 2),
               caption=caption)
+
+    shutil.rmtree(scratch, ignore_errors=True)
 
     # Nothing on disk is not a run that finished, whatever the exit code
     # said. Emitting `done` here left the panel green while the whole
