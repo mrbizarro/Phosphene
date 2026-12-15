@@ -682,12 +682,14 @@ def post_analytics_ui(h, path, qs, ctype) -> None:
         plan = str(_f("plan")).strip()
         bar = str(_f("bar")).strip()
         src = str(_f("from")).strip()
+        lane = str(_f("lane")).strip()
         if (where not in P.PRO_HINT_WHERE or action not in P.PRO_CLICK_ACTIONS
                 or (plan and plan not in P.PRO_CLICK_PLANS)
                 or (bar and bar not in P.PRO_TOPBAR_DESIGNS)
-                or (src and src not in P.PRO_LICENCE_FROM)):
+                or (src and src not in P.PRO_LICENCE_FROM)
+                or (lane and lane not in P.PRO_HINT_LANES)):
             h._json({"ok": False, "error": "unknown pro_click"}, 400); return
-        P.pro_click_report(where, action, plan, bar, src)
+        P.pro_click_report(where, action, plan, bar, src, lane=lane)
     elif event == "support_click":
         # The Support control of the Studio top bar (webapp/js/topbar.js): which control
         # and which design. Nothing else; the page cannot add a field.
@@ -707,6 +709,28 @@ def post_analytics_ui(h, path, qs, ctype) -> None:
         if feature not in ("editor_open", "editor_export", "enhance_prompt", "share"):
             h._json({"ok": False, "error": "unknown feature"}, 400); return
         P._analytics_feature(feature, _f("detail"))
+    elif event == "first_start_card":
+        # 14 Dec 2026: picture-first and first-start cards. Page reports shown/pressed;
+        # `done` is server-only (fired from _analytics_render_event on finished renders).
+        card = str(_f("card")).strip()
+        action = str(_f("action")).strip()
+        model = str(_f("model")).strip()
+        if (card not in P.FIRST_START_CARDS
+                or action not in P.FIRST_START_PAGE_ACTIONS
+                or model not in P.FIRST_START_MODELS):
+            h._json({"ok": False, "error": "unknown first_start_card"}, 400); return
+        P._analytics_first_start_card(card, action, model)
+    elif event == "refusal_choice":
+        # 14 Dec 2026: refusal-to-choice recovery buttons. Page reports shown/pressed;
+        # `done` is server-only (fired from _analytics_render_event on finished renders).
+        kind = str(_f("kind")).strip()
+        action = str(_f("action")).strip()
+        model = str(_f("model")).strip()
+        if (kind not in P.REFUSAL_CHOICE_KINDS
+                or action not in P.REFUSAL_CHOICE_PAGE_ACTIONS
+                or model not in P.REFUSAL_CHOICE_MODELS):
+            h._json({"ok": False, "error": "unknown refusal_choice"}, 400); return
+        P._analytics_refusal_choice(kind, action, model)
     else:
         h._json({"ok": False, "error": "unknown event"}, 400); return
     h._json({"ok": True})

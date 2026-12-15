@@ -471,7 +471,7 @@ function helpifyLabelHints(root) {
 }
 // Feedback 4: option buttons show their name only; the grey sub-line under the name is the button's
 // tooltip. Works for buttons drawn later too (Storyboard's engine pills), so it is read on hover.
-const SUB_TIP_SCOPE = '#audioModeGroup .mode-chip, #trainTypeGroup .pill-btn, #sbEngineGroup .pill-btn, #osCharacterGroup .pill-btn, #h3OrientationGroup .pill-btn, #genForm .cz-body .pill-group:not(#h3SpeedGroup):not(#schedPresetGroup) > .pill-btn, #genForm .kf-toggle-chip';
+const SUB_TIP_SCOPE = '#audioModeGroup .mode-chip, #trainTypeGroup .pill-btn, #sbEngineGroup .pill-btn, #osCharacterGroup .pill-btn, #h3OrientationGroup .pill-btn, #genForm .cz-body .pill-group:not(#h3SpeedGroup):not(#h3FlexTurboSpeedGroup):not(#schedPresetGroup) > .pill-btn, #genForm .kf-toggle-chip';
 if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('pointerover', (e) => {
     const b = e.target && e.target.closest && e.target.closest(SUB_TIP_SCOPE);

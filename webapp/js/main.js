@@ -32,6 +32,7 @@ function _wireModeGroupTabSemantics() {
 // Translate the markup first (docs/TRANSLATING.md) — a no-op in English —
 // so every later startup step reads the page in its final language.
 applyI18n(document);
+try { if (typeof proPricesApply === 'function') proPricesApply(); } catch (e) {}
 // Feedback 3: static Video-form explanations become a "?" (tips.js), after the page is translated.
 if (typeof helpifyHints === 'function') helpifyHints();
 i18nFillLanguageMenu();
@@ -86,7 +87,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) poll
 // click that landed mid-rewrite could be lost. A single delegated
 // listener on document survives every rewrite + costs nothing.
 document.addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-action="retry"], [data-action="retry-smaller"], [data-action="retry-h3-smaller"], [data-action="retry-anyway"], [data-action="dismiss"], [data-action="stop-early"], [data-action="resume"], [data-action="split"], [data-action="reopen"], [data-action="repair-engine"], [data-action="repair-h3"], [data-action="repair-model"]');
+  const btn = e.target.closest('[data-action="retry"], [data-action="retry-smaller"], [data-action="retry-h3-smaller"], [data-action="retry-with-ltx"], [data-action="retry-h3-draft3s"], [data-action="retry-image-fit"], [data-action="retry-anyway"], [data-action="dismiss"], [data-action="stop-early"], [data-action="resume"], [data-action="split"], [data-action="reopen"], [data-action="repair-engine"], [data-action="repair-h3"], [data-action="repair-model"]');
   if (!btn) return;
   e.stopPropagation();
   e.preventDefault();
@@ -130,6 +131,17 @@ document.addEventListener('click', (e) => {
   } else if (btn.dataset.action === 'retry-h3-smaller') {
     // 29 Nov 2026: H3 memory refusal - the smaller size the Studio found to fit now.
     if (typeof retryJob === 'function' && btn.dataset.tier) retryJob(id, { overrides: { h3_tier: btn.dataset.tier } });
+  } else if (btn.dataset.action === 'retry-with-ltx') {
+    try { if (typeof _uiEvent === 'function') _uiEvent('refusal_choice', {kind: 'h3_memory_low_ltx', action: 'pressed', model: 'ltx'}); } catch (_) {}
+    if (typeof retryJob === 'function') retryJob(id, { overrides: { engine: 'ltx', refusal_choice: 'h3_memory_low_ltx' } });
+  } else if (btn.dataset.action === 'retry-h3-draft3s') {
+    try { if (typeof _uiEvent === 'function') _uiEvent('refusal_choice', {kind: 'h3_memory_low_draft3s', action: 'pressed', model: 'h3'}); } catch (_) {}
+    if (typeof retryJob === 'function') retryJob(id, { overrides: { h3_tier: 'draft_3s', refusal_choice: 'h3_memory_low_draft3s' } });
+  } else if (btn.dataset.action === 'retry-image-fit') {
+    const eng = btn.dataset.engine || 'auto';
+    const mdl = btn.dataset.model || 'flux2';
+    try { if (typeof _uiEvent === 'function') _uiEvent('refusal_choice', {kind: 'image_ram_switch', action: 'pressed', model: mdl}); } catch (_) {}
+    if (typeof retryJob === 'function') retryJob(id, { overrides: { engine_override: eng, refusal_choice: 'image_ram_switch' } });
   } else if (btn.dataset.action === 'retry-anyway') {
     // 29 Nov 2026: H3 memory refusal - start it regardless (the person's choice).
     if (typeof retryJob === 'function') retryJob(id, { overrides: { h3_mem_override: 'on' } });
@@ -160,6 +172,15 @@ poll();
 setMode('t2v');
 setAspect('landscape');         // sets aspect first so the default preset orients correctly
 setQuality('balanced');         // bundles quality + dims; respects current aspect
+if (typeof BOOT !== 'undefined' && BOOT && BOOT.ltx && BOOT.ltx.eight_gb_cap) {
+  const maxF = Number(BOOT.ltx.eight_gb_cap.max_frames) || 73;
+  const fEl = document.getElementById('frames');
+  const dEl = document.getElementById('duration');
+  const lEl = document.getElementById('ltx_length');
+  if (fEl) fEl.value = String(maxF);
+  if (dEl) dEl.value = ((maxF - 1) / 24).toFixed(2);
+  if (lEl && BOOT.ltx.default_length) lEl.value = BOOT.ltx.default_length;
+}
 applyTierTimes();               // no-op for LTX since v4.0 — the tier table owns those subtitles
 if (typeof applyExtendPillPrices === 'function') applyExtendPillPrices();  // VA-12
 renderCharacterStrip();         // the generation-scoped character quality ladder
@@ -182,6 +203,21 @@ updateDerived();
 // below touches the form. Autosave wiring runs regardless of whether a
 // draft existed to restore — the point is that the NEXT reload has one.
 if (typeof restoreDraftOnBoot === 'function') { try { restoreDraftOnBoot(); } catch (e) {} }
+if (typeof BOOT !== 'undefined' && BOOT && BOOT.ltx && BOOT.ltx.eight_gb_cap) {
+  const maxF = Number(BOOT.ltx.eight_gb_cap.max_frames) || 73;
+  const fEl = document.getElementById('frames');
+  const dEl = document.getElementById('duration');
+  const lEl = document.getElementById('ltx_length');
+  const uEl = document.getElementById('upscale');
+  if (fEl && (parseInt(fEl.value, 10) || 0) > maxF) {
+    fEl.value = String(maxF);
+    if (dEl) dEl.value = ((maxF - 1) / 24).toFixed(2);
+    if (lEl && BOOT.ltx.default_length) lEl.value = BOOT.ltx.default_length;
+  }
+  if (uEl && uEl.value === 'fit_720p' && typeof setUpscale === 'function') setUpscale('off');
+  updateDerived();
+  if (typeof renderTierAxes === 'function') { try { renderTierAxes('ltx'); } catch (e) {} }
+}
 if (typeof draftAutosaveInstall === 'function') { try { draftAutosaveInstall(); } catch (e) {} }
 
 // Wire the picker components (I2V image + FFLF start/end) and seed the

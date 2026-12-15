@@ -2320,6 +2320,7 @@ function openProModal(opener = null, where = null, plan = null, door = null, fea
   const openerPlan = opener && opener.dataset ? opener.dataset.proPlan : '';
   proFoundingRing(plan === 'founding' || plan === 'founding_cny' || openerPlan === 'founding');
   proBillingSelect(plan === 'monthly' || openerPlan === 'monthly' ? 'monthly' : 'yearly');
+  if (typeof proPricesApply === 'function') proPricesApply();
   proCheckoutHrefs();
   proCnyApply();
   proWindowLoad();
@@ -2514,6 +2515,7 @@ async function proStatusRefresh() {
   const mark = document.getElementById('proMark');
   const active = !!(st && st.active);
   document.documentElement.dataset.pro = active ? (st.plan || 'pro') : '';
+  if (typeof proHintSyncNow === 'function') proHintSyncNow();
   // The header "Pro" door is for Free in Pinokio only: a Pro member sees the PRO mark by the logo
   // instead, and the Mac app has its own Pro chip in the top bar.
   const btn = document.getElementById('proBtn');
@@ -3420,12 +3422,98 @@ async function proLicenceActivate(ev) {
 }
 const proLicenceRefresh = () => proLicencePost('/pro/refresh');
 const proLicenceDeactivate = () => proLicencePost('/pro/deactivate');
+// ---- Single price source (14 Dec 2026): server BOOT.pro_prices + GET /pro/window.prices ---------------
+// Fallback switches at 29 Dec 2026 00:00 UTC (the site and the licence server use the same clock) so an offline/cached page never shows
+// pre-change prices after 28 Dec 23:59 UTC.
+const PRO_PRICE_SWITCH_MS = Date.parse('2026-12-29T00:00:00Z');
+function proFallbackPrices(nowMs = Date.now()) {
+  if (nowMs >= PRO_PRICE_SWITCH_MS) {
+    return {
+      phase: 'after', currency: 'USD',
+      monthly: 19, yearly: 149, yearly_per_month: 12, yearly_save: 79,
+      three_year: 299, three_year_years: 3, three_year_per_month: 8, three_year_kind: 'founding',
+      founding_cny: null, year_cny_wechat: null, cny_confirmed: false, source: 'fallback',
+    };
+  }
+  return {
+    phase: 'before', currency: 'USD',
+    monthly: 15, yearly: 120, yearly_per_month: 10, yearly_save: 60,
+    three_year: 199, three_year_years: 3, three_year_per_month: 6, three_year_kind: 'founding',
+    founding_cny: 1330, year_cny_wechat: 668, cny_confirmed: true, source: 'fallback',
+  };
+}
+function proValidPrices(p) {
+  return !!(p && typeof p === 'object'
+    && Number(p.monthly) > 0 && Number(p.yearly) > 0 && Number(p.three_year) > 0);
+}
+function proCurrentPrices(override) {
+  if (proValidPrices(override)) return override;
+  if (typeof proWindowDoc !== 'undefined' && proWindowDoc && proValidPrices(proWindowDoc.prices)) return proWindowDoc.prices;
+  if (typeof BOOT !== 'undefined' && BOOT && proValidPrices(BOOT.pro_prices)) return BOOT.pro_prices;
+  return proFallbackPrices();
+}
+function proUsd(n) { return '$' + Math.round(Number(n)); }
+function proCnyFmt(n) { return '¥' + Math.round(Number(n)).toLocaleString('en-US'); }
+function proPricesApply(override) {
+  const p = proCurrentPrices(override);
+  const monthly = proUsd(p.monthly);
+  const yearly = proUsd(p.yearly);
+  const yearlyPerMo = proUsd(p.yearly_per_month != null ? p.yearly_per_month : Math.round(p.yearly / 12));
+  const yearlySave = proUsd(p.yearly_save != null ? p.yearly_save : Math.max(0, p.monthly * 12 - p.yearly));
+  const threeYear = proUsd(p.three_year);
+  const threeYears = Number(p.three_year_years) || 3;
+  const threeYearPerMo = proUsd(p.three_year_per_month != null ? p.three_year_per_month : Math.round(p.three_year / (12 * threeYears)));
+  const hasCny = !!(p.cny_confirmed && Number(p.founding_cny) > 0 && Number(p.year_cny_wechat) > 0);
+  const cnyThreeYear = hasCny ? proCnyFmt(p.founding_cny) : '';
+  const cnyYear = hasCny ? proCnyFmt(p.year_cny_wechat) : '';
+
+  const setPrice = (key, val) => {
+    document.querySelectorAll(`#proModal [data-pro-price="${key}"]`).forEach(el => { el.textContent = val; });
+  };
+  setPrice('monthly', monthly);
+  setPrice('yearly', yearly);
+  setPrice('three_year', threeYear);
+  setPrice('founding_cny', cnyThreeYear);
+  setPrice('year_cny_wechat', cnyYear);
+
+  const setText = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  setText('proSegYearly', T('proModal.seg_yearly', 'Yearly · {price}/yr', { price: yearly }));
+  setText('proSegMonthly', T('proModal.seg_monthly', 'Monthly · {price}/mo', { price: monthly }));
+  setText('proPlanYearlyLine', T('proModal.v2_yearly_line',
+    'About {per_month} a month, {save} less than paying monthly. Renews yearly, cancel anytime.',
+    { per_month: yearlyPerMo, save: yearlySave }));
+  setText('proCtaYearly', T('proModal.v2_cta_yearly', 'Get Pro yearly · {price}', { price: yearly }));
+  setText('proCtaMonthly', T('proModal.v2_cta_monthly', 'Get Pro monthly · {price}', { price: monthly }));
+
+  const titleEl = document.getElementById('proPlanFoundingTitle');
+  if (titleEl) {
+    const planName = T('proModal.founding_name', 'Founding');
+    const planSub = T('proModal.three_years_of_pro', '3 years of Pro');
+    titleEl.innerHTML = `${escapeHtml(planName)} <span>${escapeHtml(planSub)}</span>`;
+  }
+  setText('proPlanFoundingLineUsd', T('proModal.v2_founding_line',
+    'About {per_month} a month. No renewal, nothing to cancel.',
+    { per_month: threeYearPerMo }));
+  setText('proCtaFounding', T('proModal.become_a_founder_price', 'Become a Founder · {price}', { price: threeYear }));
+  if (hasCny) {
+    setText('proCtaFoundingCny', T('proModal.become_a_founder_price', 'Become a Founder · {price}', { price: cnyThreeYear }));
+  }
+  setText('proSafeNoSurprises', T('proModal.cancel_monthly_or_yearly', 'Cancel monthly or yearly anytime. Founding is one payment and never renews.'));
+  return p;
+}
 // ---- The Pro window's selling half (28 Nov 2026), filled from GET /pro/window -----------------------------
 // Every number comes from a file the server read (pro_speed.py: phosphene.video/data/pro-speed.json for the
 // times, /stats.json for renders, the star card's count); the page only formats it. A number that cannot be
 // read stays hidden; nothing falls back to a typed figure.
-const proCny = () => ((typeof BOOT !== 'undefined' && BOOT.i18n && BOOT.i18n.lang) || '') === 'zh-Hans'
-  && !!(proWindowDoc && (proWindowDoc.plans || []).includes('founding_cny'));
+const proCny = () => {
+  if (((typeof BOOT !== 'undefined' && BOOT.i18n && BOOT.i18n.lang) || '') !== 'zh-Hans') return false;
+  if (!(proWindowDoc && (proWindowDoc.plans || []).includes('founding_cny'))) return false;
+  const p = proCurrentPrices();
+  return !!(p && p.cny_confirmed && Number(p.founding_cny) > 0 && Number(p.year_cny_wechat) > 0);
+};
 function proFmtNum(n) { return Math.floor(Number(n)).toLocaleString('en-US'); }
 function proFmtTime(sec) {
   const s = Math.round(Number(sec) || 0);
@@ -3585,6 +3673,7 @@ async function proWindowLoad() {
     proWindowDoc = r.ok ? await r.json() : null;
   } catch (_) { proWindowDoc = null; }
   const d = proWindowDoc || {};
+  proPricesApply(d.prices);
   proProofRender(d.proof);
   if (d.ltx_applies_when) globalThis.proLtxAppliesWhen = d.ltx_applies_when;
   proValueRender(d);
@@ -3887,7 +3976,7 @@ Object.assign(globalThis, {
   refreshOutputsFolder, setOutputsFolder, pickOutputsFolder, resetOutputsFolder, outputsFolderSentence, proSpeedChanged, proDraftRender,
   crisperRender, crisperChanged, crisperPrepare, mingSpeedRender, mingSpeedChanged,
   downloadFirstVideo,
-  openProModal, closeProModal, proCheckoutUrl, proStatusRefresh, proAddonText, proAddonGetReady, proIsOn,
+  openProModal, closeProModal, proCheckoutUrl, proCurrentPrices, proPricesApply, proStatusRefresh, proAddonText, proAddonGetReady, proIsOn,
   openYourPro, closeYourPro, proMarksApply, proSpotText, proNoteHtml,
   proLicenceActivate, proLicenceRefresh, proLicenceDeactivate, proExpand, proShowPerk, proShowNew, proBackToPlans, proGoLicence, proBillingSelect,
   pushSubscription, pushToggle, pushTest,

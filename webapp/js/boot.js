@@ -184,9 +184,15 @@ function siteLinkApply(a) {
         // data-pro-where names the surface when utm_content carries something else (What's new: the version).
         const where = (a.dataset.proWhere || a.dataset.utmContent || '').replace(/-/g, '_');
         // The Pro window's plan buttons and What's new's offer links also say which plan (monthly, yearly, founding);
-        // nothing else rides along.
+        // the post-render speed-up note carries which lane led to the click; nothing else rides along.
         const plan = (where === 'pro_modal' || where === 'whats_new') && ['monthly', 'yearly', 'founding', 'founding_cny', 'year_cny_wechat'].includes(a.dataset.plan) ? a.dataset.plan : null;
-        if (where && where !== 'speedup_line') _uiEvent('pro_click', plan ? {where, action: 'get', plan} : {where, action: 'get'});
+        const lane = (where === 'pro_hint' && a.dataset.proLane) ? String(a.dataset.proLane).trim() : null;
+        if (where && where !== 'speedup_line') {
+          const payload = {where, action: 'get'};
+          if (plan) payload.plan = plan;
+          if (lane) payload.lane = lane;
+          _uiEvent('pro_click', payload);
+        }
       }
     }
   };

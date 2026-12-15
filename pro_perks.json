@@ -1,5 +1,5 @@
 {
-  "_note": "THE public list of every Pro speed-up and Pro feature, with the numbers measured for it. One entry per perk; adding a speed-up = adding one entry here, plus its id in that release's \"pro_perks\" in whats_new.json. It feeds the Now in Pro section at the top of What's new (whats_new.py), the Pro moment after a Free render (pro_speedup.py: the Fast draft ratios and the moment line) and the saved-time figure (PRO_SPEEDUPS in mlx_ltx_panel.py). Ids are stable across the Studio. Public wording only: what people get and the measured gain, never how it works (no step counts, adapters, decoders or recipe names; the H3 speed perk is 'Faster Flex Turbo'). Every number is a measurement described in measured.source. 'since' is the Studio version a perk first shipped in, null while it is not released yet (Now in Pro never shows those as new). An unreleased perk with a 'next' line is TEASED instead: 'Coming next in Pro' under Now in Pro, or on its own when a release adds nothing to Pro (owner, 14 Nov 2026: \"if we don't have something to release in Pro, we can still tease it\"). No 'next' = kept quiet. A 'next' line is public, plain and only measured facts; remove it (or let the gate remind you) when 'since' is set. 'now' is the one line Now in Pro shows; 'gain' the short measured figure; 'moment' the gentle in-app line ({pro} and {free} are filled from this Mac's own render time; shown at most a few times a week, see PRO_HINT_* in mlx_ltx_panel.py).",
+  "_note": "THE public list of every Pro speed-up and Pro feature, with the numbers measured for it. One entry per perk; adding a speed-up = adding one entry here, plus its id in that release's \"pro_perks\" in whats_new.json. It feeds the Now in Pro section at the top of What's new (whats_new.py), the Pro moment after a Free render (pro_speedup.py: the Fast draft ratios and the moment line) and the saved-time figure (PRO_SPEEDUPS in mlx_ltx_panel.py). Ids are stable across the Studio. Public wording only: what people get and the measured gain, never how it works (no step counts, adapters, decoders or recipe names; the H3 speed perk is 'Faster Flex Turbo'). Every number is a measurement described in measured.source. 'since' is the Studio version a perk first shipped in, null while it is not released yet (Now in Pro never shows those as new). An unreleased perk with a 'next' line is TEASED instead: 'Coming next in Pro' under Now in Pro, or on its own when a release adds nothing to Pro (owner, 14 Nov 2026: \"if we don't have something to release in Pro, we can still tease it\"). No 'next' = kept quiet. A 'next' line is public, plain and only measured facts; remove it (or let the gate remind you) when 'since' is set. 'now' is the one line Now in Pro shows; 'gain' the short measured figure; 'moment' the gentle in-app line ({saved} is filled in words from this Mac's own render time; shown at most a few times a week, see PRO_HINT_* in mlx_ltx_panel.py).",
   "schema": 1,
   "pro_url": "https://phosphene.video/pricing/",
   "perks": [
@@ -72,7 +72,11 @@
           "now": "智慧字幕：根據你的腳本或歌詞產生字幕，並與聲音對齊。匯出前可以編輯每一行並選擇風格。",
           "gain": "用腳本產生字幕"
         }
-      }
+      },
+      "ram_range": [
+        8,
+        null
+      ]
     },
     {
       "id": "h3-remake-fast",
@@ -323,9 +327,9 @@
       "id": "ltx-fast-draft",
       "kind": "speed-up",
       "name": "Fast draft in half the time",
-      "now": "LTX Fast draft in about half the time: 76 s instead of 150 s for a 5-second clip (M4 Max 64 GB lab measurement). Runs on Macs from 16 GB.",
+      "now": "LTX Fast draft: about 2x faster on 5-second clips. Runs on Macs from 16 GB (measured on a 64 GB M4 Max; smaller chips take longer).",
       "gain": "about 2x faster",
-      "moment": "Pro would have made this clip in about {pro} instead of {free}, with Fast draft. Pro keeps Phosphene free.",
+      "moment": "With Pro, this clip is ready {saved} sooner.",
       "where": "Speed row, Fast draft, on LTX-2.5 Quick, Balanced and Standard (landscape and portrait)",
       "min_ram_gb": 16,
       "mac_app_only": true,
@@ -338,71 +342,99 @@
             "free_s": 149.8,
             "pro_s": 76.0,
             "frames": 121,
-            "where": "M4 Max 64 GB, 1024x576"
+            "where": "M4 Max 64 GB, 1024x576",
+            "ram_range": [
+              32,
+              null
+            ],
+            "receipt": "13 Nov 2026 M4 Max 64 GB, four 5 s Balanced 1024x576 clips (seeds 4141 and 7707): Free 149.8 s mean vs Pro Fast draft 76.0 s mean"
+          },
+          "streamed": {
+            "free_s": 183.8,
+            "pro_s": 101.6,
+            "frames": 121,
+            "where": "M4 Max 64 GB held to 16 GB (RAM rig), 1024x576",
+            "ram_range": [
+              16,
+              24
+            ],
+            "receipt": "14 Dec 2026 RAM rig 16 GB squeeze (ramc-fit-a370b38f4a7c vs ramc-fit-e4e2b50131dd)"
           }
         },
-        "source": "13 Nov 2026, M4 Max 64 GB lab run, four 5 s clips, seeds 4141 and 7707: Free 147.2/150.5/150.9/150.4 s, Fast draft 75.5/75.9/76.3/76.2 s on 64 GB"
+        "source": "13 Nov 2026, M4 Max 64 GB lab run, four 5 s clips, seeds 4141 and 7707: Free 147.2/150.5/150.9/150.4 s, Fast draft 75.5/75.9/76.3/76.2 s on 64 GB; 14 Dec 2026 RAM rig 16 GB squeeze: Free 183.8 s (ramc-fit-a370b38f4a7c), Pro Fast draft 101.6 s (ramc-fit-e4e2b50131dd, exact, zero swap). Rig size, not a real 16 GB Mac."
       },
       "i18n": {
         "de": {
           "name": "Schneller Entwurf in halber Zeit",
-          "now": "LTX Schneller Entwurf in etwa der halben Zeit: 76 s statt 150 s für einen 5-Sekunden-Clip (Labormessung M4 Max 64 GB). Läuft auf Macs ab 16 GB.",
-          "gain": "etwa 2× schneller"
+          "now": "LTX Schneller Entwurf: etwa 2x schneller bei 5-Sekunden-Clips. Läuft auf Macs ab 16 GB (gemessen auf einem 64 GB M4 Max; kleinere Chips dauern länger).",
+          "gain": "etwa 2× schneller",
+          "moment": "Mit Pro ist dieser Clip {saved} früher fertig."
         },
         "es": {
           "name": "Borrador rápido en la mitad de tiempo",
-          "now": "Borrador rápido de LTX en casi la mitad de tiempo: 76 s en lugar de 150 s para un clip de 5 segundos (prueba en M4 Max 64 GB). Funciona en Mac desde 16 GB.",
-          "gain": "cerca de 2× más rápido"
+          "now": "Borrador rápido de LTX: cerca de 2x más rápido en clips de 5 segundos. Funciona en Mac desde 16 GB (medido en un M4 Max de 64 GB; chips menores tardan más).",
+          "gain": "cerca de 2× más rápido",
+          "moment": "Con Pro, este clip está listo {saved} antes."
         },
         "fr": {
           "name": "Brouillon rapide en deux fois moins de temps",
-          "now": "Brouillon rapide LTX en deux fois moins de temps environ : 76 s au lieu de 150 s pour un clip de 5 secondes (mesuré sur M4 Max 64 Go). Dès 16 Go.",
-          "gain": "environ 2× plus rapide"
+          "now": "Brouillon rapide LTX : environ 2x plus rapide sur les clips de 5 secondes. Dès 16 Go (mesuré sur M4 Max 64 Go ; puces plus petites plus lentes).",
+          "gain": "environ 2× plus rapide",
+          "moment": "Avec Pro, ce clip est prêt {saved} plus tôt."
         },
         "it": {
           "name": "Bozza veloce in metà tempo",
-          "now": "Bozza veloce LTX in circa metà tempo: 76 s invece di 150 s per una clip di 5 secondi (misurato su M4 Max 64 GB). Su Mac da 16 GB.",
-          "gain": "circa 2× più veloce"
+          "now": "Bozza veloce LTX: circa 2x più veloce su clip di 5 secondi. Su Mac da 16 GB (misurato su M4 Max 64 GB; chip più piccoli impiegano di più).",
+          "gain": "circa 2× più veloce",
+          "moment": "Con Pro, questa clip è pronta {saved} prima."
         },
         "ja": {
           "name": "高速ドラフトが半分の時間に",
-          "now": "LTXの高速ドラフトが約半分の時間に。5秒のクリップで150秒が76秒に（M4 Max 64 GBでの計測）。16 GB以上のMacで動作します。",
-          "gain": "約2倍高速"
+          "now": "LTX高速ドラフト：5秒クリップが約2倍速く。16 GB以上のMacで動作します（64 GB M4 Maxで計測。下位チップではより時間がかかります）。",
+          "gain": "約2倍高速",
+          "moment": "Proなら、このクリップが{saved}早く仕上がります。"
         },
         "ko": {
           "name": "절반 시간에 끝나는 빠른 초안",
-          "now": "LTX 빠른 초안이 약 절반의 시간에: 5초 클립 기준 150초 대신 76초(M4 Max 64 GB 측정). 16 GB 이상 Mac에서 작동합니다.",
-          "gain": "약 2배 빠름"
+          "now": "LTX 빠른 초안: 5초 클립이 약 2배 빠릅니다. 16 GB 이상 Mac에서 작동합니다(64 GB M4 Max에서 측정, 하위 칩은 더 오래 걸립니다).",
+          "gain": "약 2배 빠름",
+          "moment": "Pro에서는 이 클립이 {saved} 더 빨리 완성됩니다."
         },
         "pt": {
           "name": "Rascunho rápido na metade do tempo",
-          "now": "Rascunho rápido do LTX em cerca de metade do tempo: 76 s em vez de 150 s para um clipe de 5 segundos (medido em M4 Max 64 GB). Em Macs a partir de 16 GB.",
-          "gain": "cerca de 2× mais rápido"
+          "now": "Rascunho rápido do LTX: cerca de 2x mais rápido em clipes de 5 segundos. Em Macs a partir de 16 GB (medido em M4 Max 64 GB; chips menores demoram mais).",
+          "gain": "cerca de 2× mais rápido",
+          "moment": "Com o Pro, este clipe fica pronto {saved} antes."
         },
         "ru": {
           "name": "«Быстрый черновик» вдвое быстрее",
-          "now": "«Быстрый черновик» LTX примерно вдвое быстрее: 76 с вместо 150 с для 5-секундного клипа (замер на M4 Max 64 GB). Работает на Mac от 16 GB.",
-          "gain": "примерно в 2 раза быстрее"
+          "now": "«Быстрый черновик» LTX: примерно в 2 раза быстрее для 5-секундных клипов. Работает на Mac от 16 ГБ (измерено на 64 ГБ M4 Max; младшие чипы медленнее).",
+          "gain": "примерно в 2 раза быстрее",
+          "moment": "С Pro этот клип готов на {saved} раньше."
         },
         "zh-Hans": {
           "name": "快速草稿，时间减半",
-          "now": "LTX 快速草稿用时约减半：5 秒片段从 150 秒降到 76 秒（M4 Max 64 GB 实测）。16 GB 及以上 Mac 均可用。",
-          "gain": "约快 2 倍"
+          "now": "LTX 快速草稿：5 秒片段约快 2 倍。16 GB 及以上 Mac 均可用（在 64 GB M4 Max 上实测；较小芯片耗时更长）。",
+          "gain": "约快 2 倍",
+          "moment": "使用 Pro，这个片段可提前 {saved} 完成。"
         },
         "tr": {
           "name": "Yarı sürede Hızlı taslak",
-          "now": "LTX Hızlı taslak yaklaşık yarı sürede: 5 saniyelik klip için 150 sn yerine 76 sn (M4 Max 64 GB ölçümü). 16 GB ve üzeri Mac’lerde çalışır.",
-          "gain": "yaklaşık 2× daha hızlı"
+          "now": "LTX Hızlı taslak: 5 saniyelik kliplerde yaklaşık 2x daha hızlı. 16 GB ve üzeri Mac'lerde çalışır (64 GB M4 Max'te ölçüldü; daha küçük çipler daha uzun sürer).",
+          "gain": "yaklaşık 2× daha hızlı",
+          "moment": "Pro ile bu klip {saved} daha erken hazır."
         },
         "ar": {
           "name": "مسودة سريعة في نصف الوقت",
-          "now": "«مسودة سريعة» في LTX في نحو نصف الوقت: 76 ثانية بدلًا من 150 لمقطع مدته 5 ثوانٍ (قياس على M4 Max بذاكرة 64 GB). يعمل على أجهزة Mac بدءًا من 16 GB.",
-          "gain": "أسرع بنحو 2×"
+          "now": "مسودة سريعة في LTX: أسرع بنحو 2× لمقاطع 5 ثوانٍ. يعمل على أجهزة Mac بدءاً من 16 GB (مقاس على M4 Max بذاكرة 64 GB؛ الشرائح الأصغر تستغرق وقتاً أطول).",
+          "gain": "أسرع بنحو 2×",
+          "moment": "مع Pro، يصبح هذا المقطع جاهزًا قبل {saved}."
         },
         "zh-Hant": {
           "name": "快速草稿，時間減半",
-          "now": "LTX 快速草稿用時約減半：5 秒片段從 150 秒降到 76 秒（M4 Max 64 GB 實測）。16 GB 及以上 Mac 均可用。",
-          "gain": "約快 2 倍"
+          "now": "LTX 快速草稿：5 秒片段約快 2 倍。16 GB 及以上 Mac 均可用（在 64 GB M4 Max 上實測；較小晶片耗時更長）。",
+          "gain": "約快 2 倍",
+          "moment": "使用 Pro，這個片段可提前 {saved} 完成。"
         }
       }
     },
@@ -410,10 +442,10 @@
       "id": "ltx-standard",
       "kind": "speed-up",
       "name": "Faster 720p LTX video",
-      "now": "Faster Standard (720p) LTX clips in landscape and portrait (3 to 10 s) on Phosphene Pro on Macs with enough free memory. Only in the Phosphene Mac app.",
+      "now": "Faster Standard (720p) LTX clips in landscape and portrait (up to 5 s on 24 GB Macs, 3 to 10 s from 48 GB) on Phosphene Pro on Macs with enough free memory. Only in the Phosphene Mac app.",
       "gain": "faster 720p",
-      "where": "Video, LTX, Standard (720p, landscape and portrait, 3 to 10 s)",
-      "min_ram_gb": 48,
+      "where": "Video, LTX, Standard (720p, landscape and portrait: up to 5 s on 24 GB, 3 to 10 s from 48 GB)",
+      "min_ram_gb": 24,
       "since": "5.2.0",
       "bench_jobs": [
         "ltx.standard.5s.720p"
@@ -422,62 +454,74 @@
         "ar": {
           "name": "فيديو LTX بدقة 720p أسرع",
           "now": "مقاطع LTX Standard (720p) أسرع بالوضع الأفقي والعمودي (3 إلى 10 ثوانٍ) في Phosphene Pro على أجهزة Mac بذاكرة كافية. في تطبيق Mac فقط.",
-          "gain": "720p أسرع"
+          "gain": "720p أسرع",
+          "moment": "مع Pro، يصبح هذا المقطع جاهزًا قبل {saved}."
         },
         "de": {
           "name": "Schnelleres 720p LTX Video",
           "now": "Schnellere Standard-Clips (720p) in LTX im Quer- und Hochformat (3 bis 10 s) mit Phosphene Pro auf Macs mit genug freiem Speicher. Nur in der Mac App.",
-          "gain": "schnelleres 720p"
+          "gain": "schnelleres 720p",
+          "moment": "Mit Pro ist dieser Clip {saved} früher fertig."
         },
         "es": {
           "name": "Video LTX 720p más rápido",
           "now": "Clips LTX Standard (720p) más rápidos en horizontal y vertical (3 a 10 s) en Phosphene Pro en Macs con suficiente memoria libre. Solo en la app para Mac.",
-          "gain": "720p más rápido"
+          "gain": "720p más rápido",
+          "moment": "Con Pro, este clip está listo {saved} antes."
         },
         "fr": {
           "name": "Vidéo LTX 720p plus rapide",
           "now": "Clips LTX Standard (720p) plus rapides en paysage et portrait (3 à 10 s) dans Phosphene Pro sur les Mac avec assez de mémoire libre. App Mac uniquement.",
-          "gain": "720p plus rapide"
+          "gain": "720p plus rapide",
+          "moment": "Avec Pro, ce clip est prêt {saved} plus tôt."
         },
         "it": {
           "name": "Video LTX 720p più veloce",
           "now": "Clip LTX Standard (720p) più veloci in orizzontale e verticale (3-10 s) in Phosphene Pro sui Mac con abbastanza memoria libera. Solo nell'app per Mac.",
-          "gain": "720p più veloce"
+          "gain": "720p più veloce",
+          "moment": "Con Pro, questa clip è pronta {saved} prima."
         },
         "ja": {
           "name": "より速い 720p LTX 動画",
           "now": "十分な空きメモリがある Mac で Phosphene Pro の LTX Standard (720p、横・縦、3〜10 秒) がより速く仕上がります。Phosphene Mac アプリのみ。",
-          "gain": "より速い 720p"
+          "gain": "より速い 720p",
+          "moment": "Proなら、このクリップが{saved}早く仕上がります。"
         },
         "ko": {
           "name": "더 빠른 720p LTX 비디오",
           "now": "여유 메모리가 충분한 Mac에서 Phosphene Pro의 LTX Standard (720p, 가로·세로, 3~10초) 클립이 더 빠르게 완성됩니다. Phosphene Mac 앱 전용.",
-          "gain": "더 빠른 720p"
+          "gain": "더 빠른 720p",
+          "moment": "Pro에서는 이 클립이 {saved} 더 빨리 완성됩니다."
         },
         "pt": {
           "name": "Vídeo LTX 720p mais rápido",
           "now": "Clipes LTX Standard (720p) mais rápidos em paisagem e retrato (3 a 10 s) no Phosphene Pro em Macs com memória livre suficiente. Só no app para Mac.",
-          "gain": "720p mais rápido"
+          "gain": "720p mais rápido",
+          "moment": "Com o Pro, este clipe fica pronto {saved} antes."
         },
         "ru": {
           "name": "Более быстрое 720p видео LTX",
           "now": "Клипы LTX Standard (720p) в Phosphene Pro создаются быстрее в горизонтальном и вертикальном формате (3-10 с) при достаточной памяти. Только в приложении для Mac.",
-          "gain": "быстрее 720p"
+          "gain": "быстрее 720p",
+          "moment": "С Pro этот клип готов на {saved} раньше."
         },
         "tr": {
           "name": "Daha hızlı 720p LTX video",
           "now": "Yeterli boş belleği olan Mac'lerde Phosphene Pro ile yatay ve dikeyde (3-10 sn) daha hızlı LTX Standard (720p) klipler. Yalnızca Phosphene Mac uygulamasında.",
-          "gain": "daha hızlı 720p"
+          "gain": "daha hızlı 720p",
+          "moment": "Pro ile bu klip {saved} daha erken hazır."
         },
         "zh-Hans": {
           "name": "更快的 720p LTX 视频",
           "now": "在可用内存充足的 Mac 上，Phosphene Pro 的 LTX Standard (720p，横屏与竖屏，3 到 10 秒) 视频生成更快。仅限 Phosphene Mac 应用。",
-          "gain": "更快 720p"
+          "gain": "更快 720p",
+          "moment": "使用 Pro，这个片段可提前 {saved} 完成。"
         },
         "zh-Hant": {
           "name": "更快的 720p LTX 影片",
           "now": "在可用記憶體充足的 Mac 上，Phosphene Pro 的 LTX Standard (720p，橫式與直式，3 到 10 秒) 影片生成更快。僅限 Phosphene Mac 應用程式。",
-          "gain": "更快 720p"
+          "gain": "更快 720p",
+          "moment": "使用 Pro，這個片段可提前 {saved} 完成。"
         }
       },
       "measured": {
@@ -485,17 +529,38 @@
         "clip": "5 s LTX Standard picture to video, 1280x704, Fast draft vs Free, same picture and Mac",
         "rows": {
           "free_s": 250.51,
-          "pro_s": 128.17
+          "pro_s": 128.17,
+          "ram_range": [
+            48,
+            null
+          ],
+          "receipt": "8 Dec 2026 release examples E2, M4 Max 64 GB: 5 s Standard 1280x704 i2v, Free 250.51 s vs Pro Fast draft 128.17 s",
+          "streamed": {
+            "free_s": 260.2,
+            "pro_s": 126.2,
+            "frames": 121,
+            "where": "M4 Max 64 GB held to 24 GB (RAM rig), 1280x704",
+            "ram_range": [
+              24,
+              24
+            ],
+            "receipt": "14 Dec 2026 RAM rig 24 GB (ramc-fit-c9a853a5bd28 vs ramc-fit-fa7ebdca4531)"
+          }
         },
-        "source": "Release examples E2 (8 Dec 2026), M4 Max 64 GB, through the app: Free 250.51 s, Pro Fast draft 128.17 s; Order L proof: Free 249.3 s, Pro Faster 189.5 s, Pro Fast draft 131.0 s"
+        "source": "Release examples E2 (8 Dec 2026), M4 Max 64 GB, through the app: Free 250.51 s, Pro Fast draft 128.17 s; Order L proof: Free 249.3 s, Pro Faster 189.5 s, Pro Fast draft 131.0 s; 14 Dec 2026 RAM rig 24 GB streamed: Free 260.2 s (ramc-fit-c9a853a5bd28), Pro Faster 186.2 s (ramc-fit-ba870ae161da), Pro Fast draft 126.2 s (ramc-fit-fa7ebdca4531). Rig size, not a real 24 GB Mac."
       },
-      "mac_app_only": true
+      "mac_app_only": true,
+      "moment": "With Pro, this clip is ready {saved} sooner.",
+      "ram_range": [
+        48,
+        null
+      ]
     },
     {
       "id": "ltx-faster",
       "kind": "speed-up",
       "name": "Faster LTX clips",
-      "now": "LTX clips with about a quarter less waiting across Quick, Balanced and Standard (landscape and portrait): 5 s in 113 s instead of 152 s, on by default.",
+      "now": "Faster LTX: about 1.3x faster across Quick, Balanced and Standard (landscape and portrait), on by default.",
       "gain": "about 1.3x faster",
       "where": "Beside Quality, on LTX-2.5 Quick, Balanced and Standard (landscape, portrait and square)",
       "min_ram_gb": 16,
@@ -507,72 +572,116 @@
         "clip": "5 s LTX-2.5 Balanced, same clip and seed",
         "rows": {
           "free_s": 152,
-          "pro_s": 113
+          "pro_s": 113,
+          "ram_range": [
+            32,
+            null
+          ],
+          "receipt": "11 Nov 2026 M4 Max 64 GB: 5 s LTX-2.5 Balanced 1024x576, Free 152 s vs Pro 113 s (published ratio 1.29)",
+          "streamed": {
+            "free_s": 183.8,
+            "pro_s": 137.6,
+            "frames": 121,
+            "where": "M4 Max 64 GB held to 16 GB (RAM rig), 1024x576",
+            "ram_range": [
+              16,
+              24
+            ],
+            "receipt": "14 Dec 2026 RAM rig 16 GB squeeze (ramc-fit-a370b38f4a7c vs ramc-fit-f246de3b1b32)"
+          },
+          "streamed_768_10s": {
+            "free_s": 192.8,
+            "pro_s": 155.8,
+            "frames": 241,
+            "where": "M4 Max 64 GB held to 16 GB (RAM rig), 768x448 10 s",
+            "ram_range": [
+              16,
+              24
+            ],
+            "receipt": "14 Dec 2026 RAM rig 16 GB squeeze (ramc-fit-d312e97239cf vs ramc-fit-318f8aa91b35)"
+          }
         },
-        "source": "11 Nov 2026, same clip and seed: 152 s Free, 113 s Pro on 64 GB"
+        "source": "11 Nov 2026, same clip and seed: 152 s Free, 113 s Pro on 64 GB; 14 Dec 2026 RAM rig 16 GB squeeze: 1024x576 5 s Free 183.8 s (ramc-fit-a370b38f4a7c) vs Pro 137.6 s (ramc-fit-f246de3b1b32); 768x448 10 s Free 192.8 s (ramc-fit-d312e97239cf) vs Pro 155.8 s (ramc-fit-318f8aa91b35). Rig sizes, not real 16 GB Macs."
       },
       "i18n": {
         "de": {
           "name": "Schnellere LTX-Clips",
-          "now": "LTX-Clips mit etwa einem Viertel weniger Wartezeit in Schnell, Ausgewogen und Standard (Quer- und Hochformat): 5 s in 113 s statt 152 s, standardmäßig an.",
-          "gain": "etwa 1,3× schneller"
+          "now": "Faster LTX: etwa 1,3x schneller in Schnell, Ausgewogen und Standard (Quer- und Hochformat), standardmäßig an.",
+          "gain": "etwa 1,3× schneller",
+          "moment": "Mit Pro ist dieser Clip {saved} früher fertig."
         },
         "es": {
           "name": "Clips de LTX más rápidos",
-          "now": "Clips de LTX con casi un cuarto menos de espera en Rápida, Equilibrada y Estándar (horizontal y vertical): 5 s en 113 s en lugar de 152 s, activado por defecto.",
-          "gain": "cerca de 1.3× más rápido"
+          "now": "Faster LTX: cerca de 1.3x más rápido en Rápida, Equilibrada y Estándar (horizontal y vertical), activado por defecto.",
+          "gain": "cerca de 1.3× más rápido",
+          "moment": "Con Pro, este clip está listo {saved} antes."
         },
         "fr": {
           "name": "Clips LTX plus rapides",
-          "now": "Clips LTX avec environ un quart d'attente en moins en Rapide, Équilibrée et Standard (paysage et portrait) : 5 s en 113 s au lieu de 152 s, activé par défaut.",
-          "gain": "environ 1,3× plus rapide"
+          "now": "Faster LTX : environ 1,3x plus rapide en Rapide, Équilibrée et Standard (paysage et portrait), activé par défaut.",
+          "gain": "environ 1,3× plus rapide",
+          "moment": "Avec Pro, ce clip est prêt {saved} plus tôt."
         },
         "it": {
           "name": "Clip LTX più veloci",
-          "now": "Clip LTX con circa un quarto di attesa in meno in Rapida, Bilanciata e Standard (orizzontale e verticale): 5 s in 113 s invece di 152 s, attivo in automatico.",
-          "gain": "circa 1,3× più veloce"
+          "now": "Faster LTX: circa 1,3x più veloce in Rapida, Bilanciata e Standard (orizzontale e verticale), attivo in automatico.",
+          "gain": "circa 1,3× più veloce",
+          "moment": "Con Pro, questa clip è pronta {saved} prima."
         },
         "ja": {
           "name": "LTXクリップを高速化",
-          "now": "クイック・バランス・標準（横・縦）のLTXクリップの待ち時間が約4分の1短縮：5秒で152秒が113秒に。最初からオンです。",
-          "gain": "約1.3倍高速"
+          "now": "Faster LTX：クイック・バランス・標準（横・縦）で約1.3倍速く。最初からオンです。",
+          "gain": "約1.3倍高速",
+          "moment": "Proなら、このクリップが{saved}早く仕上がります。"
         },
         "ko": {
           "name": "더 빠른 LTX 클립",
-          "now": "Quick, Balanced, Standard(가로·세로)에서 LTX 클립 대기 시간이 약 4분의 1 줄어요: 5초 기준 152초 대신 113초, 기본으로 켜져 있어요.",
-          "gain": "약 1.3배 빠름"
+          "now": "Faster LTX: Quick, Balanced, Standard(가로·세로)에서 약 1.3배 빠릅니다. 기본으로 켜져 있어요.",
+          "gain": "약 1.3배 빠름",
+          "moment": "Pro에서는 이 클립이 {saved} 더 빨리 완성됩니다."
         },
         "pt": {
           "name": "Clipes LTX mais rápidos",
-          "now": "Clipes LTX com cerca de um quarto a menos de espera em Rápida, Equilibrada e Padrão (paisagem e retrato): 5 s em 113 s em vez de 152 s, ativado por padrão.",
-          "gain": "cerca de 1,3× mais rápido"
+          "now": "Faster LTX: cerca de 1,3x mais rápido em Rápida, Equilibrada e Padrão (paisagem e retrato), ativado por padrão.",
+          "gain": "cerca de 1,3× mais rápido",
+          "moment": "Com o Pro, este clipe fica pronto {saved} antes."
         },
         "ru": {
           "name": "Ускоренные клипы LTX",
-          "now": "Клипы LTX примерно на четверть быстрее в Быстром, Сбалансированном и Стандартном качестве (горизонтально и вертикально): 5 с за 113 с вместо 152 с, включено по умолчанию.",
-          "gain": "примерно в 1,3 раза быстрее"
+          "now": "Faster LTX: примерно в 1,3 раза быстрее в Быстром, Сбалансированном и Стандартном качестве (горизонтально и вертикально), включено по умолчанию.",
+          "gain": "примерно в 1,3 раза быстрее",
+          "moment": "С Pro этот клип готов на {saved} раньше."
         },
         "zh-Hans": {
           "name": "更快的 LTX 片段",
-          "now": "快速、均衡和标准画质（横屏与竖屏）的 LTX 片段等待时间减少约四分之一：5 秒从 152 秒降到 113 秒，默认开启。",
-          "gain": "约快 1.3 倍"
+          "now": "Faster LTX：在快速、均衡和标准（横屏和竖屏）下约快 1.3 倍，默认开启。",
+          "gain": "约快 1.3 倍",
+          "moment": "使用 Pro，这个片段可提前 {saved} 完成。"
         },
         "tr": {
           "name": "Daha hızlı LTX klipleri",
-          "now": "Hızlı, Dengeli ve Standart'ta (yatay ve dikey) yaklaşık dörtte bir daha az beklemeyle LTX klipleri: 5 sn için 152 sn yerine 113 sn, varsayılan olarak açık.",
-          "gain": "yaklaşık 1,3× daha hızlı"
+          "now": "Faster LTX: Hızlı, Dengeli ve Standart'ta (yatay ve dikey) yaklaşık 1,3x daha hızlı, varsayılan olarak açık.",
+          "gain": "yaklaşık 1,3× daha hızlı",
+          "moment": "Pro ile bu klip {saved} daha erken hazır."
         },
         "ar": {
           "name": "مقاطع LTX أسرع",
-          "now": "مقاطع LTX بانتظار أقل بنحو الربع في سريع ومتوازن وقياسي (أفقي وعمودي): 5 ثوانٍ في 113 ثانية بدلًا من 152، ومفعّلة افتراضيًا.",
-          "gain": "أسرع بنحو 1.3×"
+          "now": "Faster LTX: أسرع بنحو 1.3× في سريع ومتوازن وقياسي (أفقي وعمودي)، ومفعّل افتراضياً.",
+          "gain": "أسرع بنحو 1.3×",
+          "moment": "مع Pro، يصبح هذا المقطع جاهزًا قبل {saved}."
         },
         "zh-Hant": {
           "name": "更快的 LTX 片段",
-          "now": "快速、均衡與標準畫質（橫式與直式）的 LTX 片段等待時間減少約四分之一：5 秒從 152 秒降到 113 秒，預設開啟。",
-          "gain": "約快 1.3 倍"
+          "now": "Faster LTX：在快速、均衡與標準（橫向與直向）下約快 1.3 倍，預設開啟。",
+          "gain": "約快 1.3 倍",
+          "moment": "使用 Pro，這個片段可提前 {saved} 完成。"
         }
-      }
+      },
+      "moment": "With Pro, this clip is ready {saved} sooner.",
+      "ram_range": [
+        32,
+        null
+      ]
     },
     {
       "id": "ltx-crisper-detail",
@@ -643,7 +752,11 @@
           "now": "LTX-2.5 片段的皮膚、頭髮、布料和背景細節明顯更精細，渲染時間大致不變（快速、均衡、標準）。預設關閉；開啟後產生的畫面會有所不同。",
           "gain": "細節明顯更精細"
         }
-      }
+      },
+      "ram_range": [
+        16,
+        null
+      ]
     },
     {
       "id": "h3-faster",
@@ -661,7 +774,12 @@
         "clip": "Hailuo H3 High, picture to video, 5 s, seed 6101",
         "rows": {
           "free_s": 930.2,
-          "pro_s": 764.9
+          "pro_s": 764.9,
+          "ram_range": [
+            36,
+            null
+          ],
+          "receipt": "assets/pro/compare.json (h3_5s), M4 Max 64 GB: 5 s High 1024x576 Speed Best i2v, Free 930.2 s vs Pro 764.9 s"
         },
         "source": "assets/pro/compare.json (h3_5s): Free 930.2 s, Pro 764.9 s, M4 Max 64 GB lab (SSIM 0.958, PSNR 30.9 dB)"
       },
@@ -669,64 +787,77 @@
         "de": {
           "name": "Schnellere 5-Sekunden-Bild-zu-Video-Clips mit Hailuo H3",
           "now": "5-Sekunden-Bild-zu-Video-Clips mit Hailuo H3 (Hoch) in 12:45 statt 15:30, derselbe Clip auf demselben Mac.",
-          "gain": "etwa 1,2× schneller"
+          "gain": "etwa 1,2× schneller",
+          "moment": "Mit Pro ist dieser Clip {saved} früher fertig."
         },
         "es": {
           "name": "Clips de imagen a video de 5 s de Hailuo H3 más rápidos",
           "now": "Clips de imagen a video de 5 segundos de Hailuo H3 (Alto) en 12:45 en lugar de 15:30, el mismo clip en el mismo Mac.",
-          "gain": "cerca de 1.2× más rápido"
+          "gain": "cerca de 1.2× más rápido",
+          "moment": "Con Pro, este clip está listo {saved} antes."
         },
         "fr": {
           "name": "Clips image vers vidéo Hailuo H3 de 5 s plus rapides",
           "now": "Clips image vers vidéo Hailuo H3 de 5 secondes (Élevé) en 12:45 au lieu de 15:30, le même clip sur le même Mac.",
-          "gain": "environ 1,2× plus rapide"
+          "gain": "environ 1,2× plus rapide",
+          "moment": "Avec Pro, ce clip est prêt {saved} plus tôt."
         },
         "it": {
           "name": "Clip da immagine a video Hailuo H3 da 5 s più veloci",
           "now": "Clip da immagine a video Hailuo H3 da 5 secondi (Alto) in 12:45 invece di 15:30, la stessa clip sullo stesso Mac.",
-          "gain": "circa 1,2× più veloce"
+          "gain": "circa 1,2× più veloce",
+          "moment": "Con Pro, questa clip è pronta {saved} prima."
         },
         "ja": {
           "name": "5秒のHailuo H3 画像から動画クリップを高速化",
           "now": "5秒のHailuo H3（高画質・画像から動画）クリップが15:30から12:45に。同じクリップ、同じMacでの比較です。",
-          "gain": "約1.2倍高速"
+          "gain": "約1.2倍高速",
+          "moment": "Proなら、このクリップが{saved}早く仕上がります。"
         },
         "ko": {
           "name": "더 빠른 5초 Hailuo H3 이미지-투-비디오 클립",
           "now": "5초 Hailuo H3 고화질 이미지-투-비디오 클립을 15:30 대신 12:45에. 같은 Mac에서 같은 클립 기준이에요.",
-          "gain": "약 1.2배 빠름"
+          "gain": "약 1.2배 빠름",
+          "moment": "Pro에서는 이 클립이 {saved} 더 빨리 완성됩니다."
         },
         "pt": {
           "name": "Clipes de imagem para vídeo de 5 s do Hailuo H3 mais rápidos",
           "now": "Clipes de imagem para vídeo de 5 segundos do Hailuo H3 (Alto) em 12:45 em vez de 15:30, o mesmo clipe no mesmo Mac.",
-          "gain": "cerca de 1,2× mais rápido"
+          "gain": "cerca de 1,2× mais rápido",
+          "moment": "Com o Pro, este clipe fica pronto {saved} antes."
         },
         "ru": {
           "name": "Ускоренные 5-секундные клипы Hailuo H3 из изображения",
           "now": "5-секундные клипы Hailuo H3 (Высокое, из изображения) за 12:45 вместо 15:30: тот же клип на том же Mac.",
-          "gain": "примерно в 1,2 раза быстрее"
+          "gain": "примерно в 1,2 раза быстрее",
+          "moment": "С Pro этот клип готов на {saved} раньше."
         },
         "zh-Hans": {
           "name": "更快的 5 秒 Hailuo H3 图生视频片段",
           "now": "5 秒 Hailuo H3 高清图生视频片段只需 12:45，原来要 15:30。同一片段，同一台 Mac。",
-          "gain": "约快 1.2 倍"
+          "gain": "约快 1.2 倍",
+          "moment": "使用 Pro，这个片段可提前 {saved} 完成。"
         },
         "tr": {
           "name": "Daha hızlı 5 saniyelik Hailuo H3 görüntüden videoya klipler",
           "now": "5 saniyelik Hailuo H3 Yüksek görüntüden videoya klipleri 15:30 yerine 12:45’te. Aynı klip, aynı Mac.",
-          "gain": "yaklaşık 1,2× daha hızlı"
+          "gain": "yaklaşık 1,2× daha hızlı",
+          "moment": "Pro ile bu klip {saved} daha erken hazır."
         },
         "ar": {
           "name": "مقاطع تحويل الصورة إلى فيديو أسرع من Hailuo H3 بطول 5 ثوانٍ",
           "now": "مقاطع تحويل الصورة إلى فيديو من Hailuo H3 (جودة عالية) بطول 5 ثوانٍ في 12:45 بدلًا من 15:30، المقطع نفسه على جهاز Mac نفسه.",
-          "gain": "أسرع بنحو 1.2×"
+          "gain": "أسرع بنحو 1.2×",
+          "moment": "مع Pro، يصبح هذا المقطع جاهزًا قبل {saved}."
         },
         "zh-Hant": {
           "name": "更快的 5 秒 Hailuo H3 圖生影片片段",
           "now": "5 秒 Hailuo H3 高畫質圖生影片片段只要 12:45，原本需要 15:30。同一片段，同一台 Mac。",
-          "gain": "約快 1.2 倍"
+          "gain": "約快 1.2 倍",
+          "moment": "使用 Pro，這個片段可提前 {saved} 完成。"
         }
-      }
+      },
+      "moment": "With Pro, this clip is ready {saved} sooner."
     },
     {
       "id": "h3-flex-turbo",
@@ -823,7 +954,12 @@
         "clip": "one P-H3-Image picture, the next one after the first",
         "rows": {
           "free_s": 56,
-          "pro_s": 22
+          "pro_s": 22,
+          "ram_range": [
+            32,
+            null
+          ],
+          "receipt": "M4 Max 64 GB: repeat Fast picture (next after the first), Free 56 s vs Pro 22 s (published ratio 1.54)"
         },
         "source": "the next picture after the first, M4 Max 64 GB: 22 s on Pro Fast, 56 s on Free's default"
       },
@@ -831,64 +967,77 @@
         "de": {
           "name": "Schnellerer Schnellmodus",
           "now": "P-H3-Image Schnell macht das nächste Bild in etwa 22 s statt 56 s, in kleinerer Größe.",
-          "gain": "etwa 2,5× schneller"
+          "gain": "etwa 2,5× schneller",
+          "moment": "Mit Pro ist dieses Bild {saved} früher fertig."
         },
         "es": {
           "name": "Modo Rápido más veloz",
           "now": "P-H3-Image Rápido crea la siguiente imagen en unos 22 s en lugar de 56 s, a un tamaño menor.",
-          "gain": "cerca de 2.5× más rápido"
+          "gain": "cerca de 2.5× más rápido",
+          "moment": "Con Pro, esta imagen está lista {saved} antes."
         },
         "fr": {
           "name": "Mode Rapide accéléré",
           "now": "P-H3-Image Rapide crée l'image suivante en 22 s environ au lieu de 56 s, dans un format plus petit.",
-          "gain": "environ 2,5× plus rapide"
+          "gain": "environ 2,5× plus rapide",
+          "moment": "Avec Pro, cette image est prête {saved} plus tôt."
         },
         "it": {
           "name": "Modalità Veloce più rapida",
           "now": "P-H3-Image Veloce crea l'immagine successiva in circa 22 s invece di 56 s, a dimensioni più piccole.",
-          "gain": "circa 2,5× più veloce"
+          "gain": "circa 2,5× più veloce",
+          "moment": "Con Pro, questa immagine è pronta {saved} prima."
         },
         "ja": {
           "name": "高速モードをさらに高速化",
           "now": "P-H3-Image Fastで、次の画像が56秒から約22秒に。サイズは小さめです。",
-          "gain": "約2.5倍高速"
+          "gain": "約2.5倍高速",
+          "moment": "Proなら、この画像が{saved}早く仕上がります。"
         },
         "ko": {
           "name": "더 빠른 빠름 모드",
           "now": "P-H3-Image 빠름 모드가 다음 이미지를 56초 대신 약 22초 만에 만들어요. 크기는 더 작아요.",
-          "gain": "약 2.5배 빠름"
+          "gain": "약 2.5배 빠름",
+          "moment": "Pro에서는 이 이미지가 {saved} 더 빨리 완성됩니다."
         },
         "pt": {
           "name": "Modo Rápido mais ágil",
           "now": "O P-H3-Image Rápido faz a próxima imagem em cerca de 22 s em vez de 56 s, num tamanho menor.",
-          "gain": "cerca de 2,5× mais rápido"
+          "gain": "cerca de 2,5× mais rápido",
+          "moment": "Com o Pro, esta imagem fica pronta {saved} antes."
         },
         "ru": {
           "name": "Ускоренный режим «Быстро»",
           "now": "P-H3-Image в режиме «Быстро» делает следующее изображение примерно за 22 с вместо 56 с, в меньшем размере.",
-          "gain": "примерно в 2,5 раза быстрее"
+          "gain": "примерно в 2,5 раза быстрее",
+          "moment": "С Pro эта картинка готова на {saved} раньше."
         },
         "zh-Hans": {
           "name": "更快的快速模式",
           "now": "P-H3-Image Fast 生成下一张图片约需 22 秒，原来要 56 秒，尺寸更小。",
-          "gain": "约快 2.5 倍"
+          "gain": "约快 2.5 倍",
+          "moment": "使用 Pro，这张图片可提前 {saved} 完成。"
         },
         "tr": {
           "name": "Daha hızlı Hızlı görseller",
           "now": "P-H3-Image Hızlı, bir sonraki görseli 56 sn yerine yaklaşık 22 sn’de, daha küçük boyutta yapar.",
-          "gain": "yaklaşık 2,5× daha hızlı"
+          "gain": "yaklaşık 2,5× daha hızlı",
+          "moment": "Pro ile bu görsel {saved} daha erken hazır."
         },
         "ar": {
           "name": "صور «سريع» أسرع",
           "now": "يصنع P-H3-Image في وضع «سريع» الصورة التالية في نحو 22 ثانية بدلًا من 56، بحجم أصغر.",
-          "gain": "أسرع بنحو 2.5×"
+          "gain": "أسرع بنحو 2.5×",
+          "moment": "مع Pro، تصبح هذه الصورة جاهزة قبل {saved}."
         },
         "zh-Hant": {
           "name": "更快的快速模式",
           "now": "P-H3-Image 快速模式產生下一張圖片約需 22 秒，原本要 56 秒，尺寸較小。",
-          "gain": "約快 2.5 倍"
+          "gain": "約快 2.5 倍",
+          "moment": "使用 Pro，這張圖片可提前 {saved} 完成。"
         }
-      }
+      },
+      "moment": "With Pro, this picture is ready {saved} sooner."
     },
     {
       "id": "h3-image-ultra",
@@ -968,7 +1117,11 @@
           "now": "MiniMax-H3-Image Ultra 圖片：6144x4096（2400 萬像素），耗時 15:48（Phosphene Pro，M4 Max 64 GB，24 GB 以上 Mac）。不同 Mac 耗時不同。",
           "gain": "2400 萬像素（6144x4096）"
         }
-      }
+      },
+      "ram_range": [
+        24,
+        null
+      ]
     },
     {
       "id": "ai-fill",
@@ -1120,7 +1273,11 @@
           "now": "使用 Phosphene Remote App，在 iPhone 上開始並查看渲染。",
           "gain": "用手機渲染"
         }
-      }
+      },
+      "ram_range": [
+        8,
+        null
+      ]
     },
     {
       "id": "h3-image-keep",
@@ -1136,62 +1293,74 @@
         "ar": {
           "name": "صور متكررة أسرع",
           "now": "صور Hailuo H3 التالية بعد الأولى تنتهي أسرع في تطبيق Mac على الأجهزة ذات الذاكرة الكافية.",
-          "gain": "صور متكررة أسرع"
+          "gain": "صور متكررة أسرع",
+          "moment": "مع Pro، تصبح هذه الصورة جاهزة قبل {saved}."
         },
         "de": {
           "name": "Schnellere Folgebilder",
           "now": "Weitere Hailuo H3 Bilder nach dem ersten sind in der Mac-App auf Macs mit genug freiem Speicher schneller fertig.",
-          "gain": "schnellere Folgebilder"
+          "gain": "schnellere Folgebilder",
+          "moment": "Mit Pro ist dieses Bild {saved} früher fertig."
         },
         "es": {
           "name": "Imágenes repetidas más rápidas",
           "now": "Las imágenes Hailuo H3 después de la primera terminan antes en la app de Mac cuando hay suficiente memoria libre.",
-          "gain": "imágenes repetidas más rápidas"
+          "gain": "imágenes repetidas más rápidas",
+          "moment": "Con Pro, esta imagen está lista {saved} antes."
         },
         "fr": {
           "name": "Images répétées plus rapides",
           "now": "Les images Hailuo H3 après la première se terminent plus vite dans l'app Mac lorsqu'il y a assez de mémoire libre.",
-          "gain": "images répétées plus rapides"
+          "gain": "images répétées plus rapides",
+          "moment": "Avec Pro, cette image est prête {saved} plus tôt."
         },
         "it": {
           "name": "Immagini ripetute più veloci",
           "now": "Le immagini Hailuo H3 dopo la prima terminano prima nell'app Mac sui Mac con abbastanza memoria libera.",
-          "gain": "immagini ripetute più veloci"
+          "gain": "immagini ripetute più veloci",
+          "moment": "Con Pro, questa immagine è pronta {saved} prima."
         },
         "ja": {
           "name": "連続画像の高速化",
           "now": "十分な空きメモリがある Mac のアプリで、Hailuo H3 の 2 枚目以降の画像がより早く仕上がります。",
-          "gain": "連続画像がより速く"
+          "gain": "連続画像がより速く",
+          "moment": "Proなら、この画像が{saved}早く仕上がります。"
         },
         "ko": {
           "name": "더 빠른 연속 이미지",
           "now": "여유 메모리가 충분한 Mac 앱에서 Hailuo H3 첫 이미지 이후 생성이 더 빨라집니다.",
-          "gain": "더 빠른 연속 이미지"
+          "gain": "더 빠른 연속 이미지",
+          "moment": "Pro에서는 이 이미지가 {saved} 더 빨리 완성됩니다."
         },
         "pt": {
           "name": "Imagens repetidas mais rápidas",
           "now": "As imagens Hailuo H3 depois da primeira terminam antes no app para Mac quando há memória livre suficiente.",
-          "gain": "imagens repetidas mais rápidas"
+          "gain": "imagens repetidas mais rápidas",
+          "moment": "Com o Pro, esta imagem fica pronta {saved} antes."
         },
         "ru": {
           "name": "Быстрые повторные картинки",
           "now": "Следующие картинки Hailuo H3 после первой готовы быстрее в приложении Mac при достаточной свободной памяти.",
-          "gain": "быстрее повторные картинки"
+          "gain": "быстрее повторные картинки",
+          "moment": "С Pro эта картинка готова на {saved} раньше."
         },
         "tr": {
           "name": "Daha hızlı tekrar görseller",
           "now": "Yeterli boş belleği olan Mac'lerde ilk görselden sonraki Hailuo H3 görselleri Mac uygulamasında daha çabuk biter.",
-          "gain": "daha hızlı tekrar görseller"
+          "gain": "daha hızlı tekrar görseller",
+          "moment": "Pro ile bu görsel {saved} daha erken hazır."
         },
         "zh-Hans": {
           "name": "更快的连续出图",
           "now": "在可用内存充足的 Mac 应用中，Hailuo H3 第一张之后的图片生成更快。",
-          "gain": "连续出图更快"
+          "gain": "连续出图更快",
+          "moment": "使用 Pro，这张图片可提前 {saved} 完成。"
         },
         "zh-Hant": {
           "name": "更快的連續出圖",
           "now": "在可用記憶體充足的 Mac App 中，Hailuo H3 第一張之後的圖片生成更快。",
-          "gain": "連續出圖更快"
+          "gain": "連續出圖更快",
+          "moment": "使用 Pro，這張圖片可提前 {saved} 完成。"
         }
       },
       "measured": {
@@ -1199,11 +1368,27 @@
         "clip": "Hailuo H3 Draft 4 MP and Standard 8 MP repeat picture, Mac app",
         "rows": {
           "free_s": 129.0,
-          "pro_s": 93.5
+          "pro_s": 93.5,
+          "standard": {
+            "free_s": 241.5,
+            "pro_s": 207.6,
+            "where": "M4 Max 64 GB, Standard 8 MP",
+            "ram_range": [
+              36,
+              null
+            ],
+            "receipt": "8 Dec 2026 app-path proof, M4 Max 64 GB: Standard 8 MP repeat picture, Free 241.5 s vs Pro 207.6 s"
+          },
+          "ram_range": [
+            36,
+            null
+          ],
+          "receipt": "8 Dec 2026 app-path proof, M4 Max 64 GB: Draft 4 MP repeat picture, Free 129.0 s vs Pro 93.5 s"
         },
         "source": "Order K app-path proof (8 Dec 2026), M4 Max 64 GB: Draft 4 MP 129.0 s -> 93.5 s, Standard 8 MP 241.5 s -> 207.6 s, pixel-equal"
       },
-      "mac_app_only": true
+      "mac_app_only": true,
+      "moment": "With Pro, this picture is ready {saved} sooner."
     },
     {
       "id": "h3-references",
@@ -1283,7 +1468,11 @@
           "now": "Hailuo H3 參考圖：以最多 3 張人物、物品或地點的圖片為基礎打造鏡頭，它們都會保持原本的樣子。",
           "gain": "最多 3 張圖片"
         }
-      }
+      },
+      "ram_range": [
+        32,
+        null
+      ]
     },
     {
       "id": "h3-reference-voices",
@@ -1355,7 +1544,11 @@
           "now": "在 Hailuo H3 參考圖中使用已儲存的聲音。",
           "gain": "已儲存的聲音"
         }
-      }
+      },
+      "ram_range": [
+        32,
+        null
+      ]
     },
     {
       "id": "revoice",
@@ -1427,7 +1620,11 @@
           "now": "重新配音：為完成的影片或音訊檔中的任何一句台詞換上已儲存的聲音。畫面和其他聲音維持不變。",
           "gain": "為完成的片段換上新聲音"
         }
-      }
+      },
+      "ram_range": [
+        24,
+        null
+      ]
     },
     {
       "id": "ming-design-faster",
@@ -1444,7 +1641,12 @@
         "clip": "4 dense-text 1 MP design prompts, same seeds",
         "rows": {
           "free_s": 95.8,
-          "pro_s": 42.5
+          "pro_s": 42.5,
+          "ram_range": [
+            24,
+            null
+          ],
+          "receipt": "27 Nov 2026 M4 Max 64 GB: 4 dense-text 1 MP design layouts, Free 95.8 s mean vs Pro 42.5 s mean"
         },
         "source": "27 Nov 2026, M4 Max 64 GB: 4 hero design layouts at 1 MP (newspaper, safety card, monolith, specimen cabinet), Free 102.9/100.3/77.2/103.0 s (mean 95.8 s) vs Pro 41.9/50.6/30.6/46.8 s (mean 42.5 s), 246 of 246 words exact on both"
       },
@@ -1452,64 +1654,77 @@
         "de": {
           "name": "Schnelleres Ming-Image 0.2 Design",
           "now": "Ming-Image 0.2 Design in Standard (1 MP) rendert mit Pro mehr als doppelt so schnell: etwa 43 s statt 96 s bei dichten Layouts (M4 Max 64 GB), bei gleicher Textgenauigkeit.",
-          "gain": "etwa 2,2× schneller bei 1 MP"
+          "gain": "etwa 2,2× schneller bei 1 MP",
+          "moment": "Mit Pro ist dieses Bild {saved} früher fertig."
         },
         "es": {
           "name": "Ming-Image 0.2 Design más rápido",
           "now": "Ming-Image 0.2 Design en Estándar (1 MP) renderiza más del doble de rápido en Pro: unos 43 s en lugar de 96 s en diseños con mucho texto (M4 Max 64 GB), con la misma precisión de texto.",
-          "gain": "cerca de 2.2× más rápido a 1 MP"
+          "gain": "cerca de 2.2× más rápido a 1 MP",
+          "moment": "Con Pro, esta imagen está lista {saved} antes."
         },
         "fr": {
           "name": "Ming-Image 0.2 Design plus rapide",
           "now": "Ming-Image 0.2 Design en Standard (1 MP) s'exécute plus de deux fois plus vite avec Pro : environ 43 s au lieu de 96 s sur des mises en page denses (M4 Max 64 GB), avec la même précision du texte.",
-          "gain": "environ 2,2× plus rapide en 1 MP"
+          "gain": "environ 2,2× plus rapide en 1 MP",
+          "moment": "Avec Pro, cette image est prête {saved} plus tôt."
         },
         "it": {
           "name": "Ming-Image 0.2 Design più veloce",
           "now": "Ming-Image 0.2 Design in Standard (1 MP) renderizza più del doppio più veloce con Pro: circa 43 s invece di 96 s sui layout ricchi di testo (M4 Max 64 GB), con la stessa precisione del testo.",
-          "gain": "circa 2,2× più veloce a 1 MP"
+          "gain": "circa 2,2× più veloce a 1 MP",
+          "moment": "Con Pro, questa immagine è pronta {saved} prima."
         },
         "ja": {
           "name": "Ming-Image 0.2 Designを高速化",
           "now": "Standard（1 MP）のMing-Image 0.2 DesignがProで2倍以上高速に：文字の多いレイアウトでも96秒が約43秒（M4 Max 64 GB）、文字の正確さはそのままです。",
-          "gain": "1 MPで約2.2倍高速"
+          "gain": "1 MPで約2.2倍高速",
+          "moment": "Proなら、この画像が{saved}早く仕上がります。"
         },
         "ko": {
           "name": "더 빠른 Ming-Image 0.2 Design",
           "now": "Pro에서 Standard(1 MP) Ming-Image 0.2 Design이 2배 이상 빨라져요: 텍스트가 많은 레이아웃도 96초 대신 약 43초(M4 Max 64 GB), 글자 정확도는 그대로예요.",
-          "gain": "1 MP에서 약 2.2배 빠름"
+          "gain": "1 MP에서 약 2.2배 빠름",
+          "moment": "Pro에서는 이 이미지가 {saved} 더 빨리 완성됩니다."
         },
         "pt": {
           "name": "Ming-Image 0.2 Design mais rápido",
           "now": "Ming-Image 0.2 Design em Padrão (1 MP) renderiza mais de duas vezes mais rápido no Pro: cerca de 43 s em vez de 96 s em layouts densos (M4 Max 64 GB), com a mesma precisão de texto.",
-          "gain": "cerca de 2,2× mais rápido em 1 MP"
+          "gain": "cerca de 2,2× mais rápido em 1 MP",
+          "moment": "Com o Pro, esta imagem fica pronta {saved} antes."
         },
         "ru": {
           "name": "Ускоренный Ming-Image 0.2 Design",
           "now": "Ming-Image 0.2 Design в режиме Стандарт (1 MP) в Pro работает более чем вдвое быстрее: около 43 с вместо 96 с на плотных макетах (M4 Max 64 GB), с той же точностью текста.",
-          "gain": "примерно в 2,2 раза быстрее при 1 MP"
+          "gain": "примерно в 2,2 раза быстрее при 1 MP",
+          "moment": "С Pro эта картинка готова на {saved} раньше."
         },
         "zh-Hans": {
           "name": "更快的 Ming-Image 0.2 Design",
           "now": "Pro 版中，Ming-Image 0.2 Design 标准模式（1 MP）速度提升两倍以上：文字密集排版从 96 秒降到约 43 秒（M4 Max 64 GB），文字准确度保持不变。",
-          "gain": "1 MP 约快 2.2 倍"
+          "gain": "1 MP 约快 2.2 倍",
+          "moment": "使用 Pro，这张图片可提前 {saved} 完成。"
         },
         "tr": {
           "name": "Daha hızlı Ming-Image 0.2 Design",
           "now": "Ming-Image 0.2 Design, Standart’ta (1 MP) Pro ile iki kattan fazla hızlı render eder: yoğun düzenlerde 96 sn yerine yaklaşık 43 sn (M4 Max 64 GB), aynı metin doğruluğuyla.",
-          "gain": "1 MP’de yaklaşık 2,2× daha hızlı"
+          "gain": "1 MP’de yaklaşık 2,2× daha hızlı",
+          "moment": "Pro ile bu görsel {saved} daha erken hazır."
         },
         "ar": {
           "name": "Ming-Image 0.2 Design أسرع",
           "now": "يعالج Ming-Image 0.2 Design بجودة «قياسي» (1 MP) بأكثر من ضعف السرعة على Pro: نحو 43 ثانية بدلًا من 96 في التصاميم الكثيفة (M4 Max بذاكرة 64 GB)، بدقة النص نفسها.",
-          "gain": "أسرع بنحو 2.2× عند 1 MP"
+          "gain": "أسرع بنحو 2.2× عند 1 MP",
+          "moment": "مع Pro، تصبح هذه الصورة جاهزة قبل {saved}."
         },
         "zh-Hant": {
           "name": "更快的 Ming-Image 0.2 Design",
           "now": "Pro 版中，Ming-Image 0.2 Design 標準模式（1 MP）速度提升兩倍以上：文字密集的版面從 96 秒降到約 43 秒（M4 Max 64 GB），文字準確度維持不變。",
-          "gain": "1 MP 約快 2.2 倍"
+          "gain": "1 MP 約快 2.2 倍",
+          "moment": "使用 Pro，這張圖片可提前 {saved} 完成。"
         }
-      }
+      },
+      "moment": "With Pro, this picture is ready {saved} sooner."
     },
     {
       "id": "ming-design-faster-high",
@@ -1526,7 +1741,12 @@
         "clip": "4 dense-text 4 MP design prompts, same seeds",
         "rows": {
           "free_s": 345.5,
-          "pro_s": 270.8
+          "pro_s": 270.8,
+          "ram_range": [
+            24,
+            null
+          ],
+          "receipt": "28 Nov 2026 M4 Max 64 GB: 4 dense-text 4 MP design layouts, Free 345.5 s mean vs Pro 270.8 s mean"
         },
         "source": "28 Nov 2026, M4 Max 64 GB: 4 hero design layouts at High 4 MP (newspaper, safety card, WAIT dam, specimen cabinet), Free 365.4/379.8/257.3/379.6 s (mean 345.5 s) vs Pro 296.5/287.1/208.7/290.9 s (mean 270.8 s), every word Free renders also on Pro (111/112, 63/63, 68/68 read back; the WAIT dam the same)"
       },
@@ -1534,64 +1754,77 @@
         "de": {
           "name": "Schnelleres Ming-Image 0.2 Design bei Hoch (4 MP)",
           "now": "Ming-Image 0.2 Design in Hoch (4 MP) rendert mit Pro etwa 1,3× schneller: etwa 4 min 30 s statt 5 min 45 s bei dichten Layouts (M4 Max 64 GB), jedes Wort aus Free bleibt erhalten.",
-          "gain": "etwa 1,3× schneller bei 4 MP"
+          "gain": "etwa 1,3× schneller bei 4 MP",
+          "moment": "Mit Pro ist dieses Bild {saved} früher fertig."
         },
         "es": {
           "name": "Ming-Image 0.2 Design más rápido en Alta (4 MP)",
           "now": "Ming-Image 0.2 Design en Alta (4 MP) renderiza unas 1,3 veces más rápido en Pro: unos 4 min 30 s en lugar de 5 min 45 s en diseños con mucho texto (M4 Max 64 GB), con cada palabra que da Free.",
-          "gain": "cerca de 1,3× más rápido a 4 MP"
+          "gain": "cerca de 1,3× más rápido a 4 MP",
+          "moment": "Con Pro, esta imagen está lista {saved} antes."
         },
         "fr": {
           "name": "Ming-Image 0.2 Design plus rapide en Haute (4 MP)",
           "now": "Ming-Image 0.2 Design en Haute (4 MP) s'exécute environ 1,3× plus vite avec Pro : environ 4 min 30 s au lieu de 5 min 45 s sur des mises en page denses (M4 Max 64 GB), avec chaque mot que donne Free.",
-          "gain": "environ 1,3× plus rapide en 4 MP"
+          "gain": "environ 1,3× plus rapide en 4 MP",
+          "moment": "Avec Pro, cette image est prête {saved} plus tôt."
         },
         "it": {
           "name": "Ming-Image 0.2 Design più veloce in Alta (4 MP)",
           "now": "Ming-Image 0.2 Design in Alta (4 MP) renderizza circa 1,3× più veloce con Pro: circa 4 min 30 s invece di 5 min 45 s sui layout ricchi di testo (M4 Max 64 GB), con ogni parola che rende Free.",
-          "gain": "circa 1,3× più veloce a 4 MP"
+          "gain": "circa 1,3× più veloce a 4 MP",
+          "moment": "Con Pro, questa immagine è pronta {saved} prima."
         },
         "ja": {
           "name": "高画質（4 MP）のMing-Image 0.2 Designを高速化",
           "now": "高画質（4 MP）のMing-Image 0.2 DesignがProで約1.3倍高速に：文字の多いレイアウトで5分45秒が約4分30秒（M4 Max 64 GB）、Freeで出る文字はすべてそのままです。",
-          "gain": "4 MPで約1.3倍高速"
+          "gain": "4 MPで約1.3倍高速",
+          "moment": "Proなら、この画像が{saved}早く仕上がります。"
         },
         "ko": {
           "name": "고화질(4 MP)에서 더 빠른 Ming-Image 0.2 Design",
           "now": "Pro에서 고화질(4 MP) Ming-Image 0.2 Design이 약 1.3배 빨라져요: 텍스트가 많은 레이아웃도 5분 45초 대신 약 4분 30초(M4 Max 64 GB), Free에서 나오는 글자는 모두 그대로예요.",
-          "gain": "4 MP에서 약 1.3배 빠름"
+          "gain": "4 MP에서 약 1.3배 빠름",
+          "moment": "Pro에서는 이 이미지가 {saved} 더 빨리 완성됩니다."
         },
         "pt": {
           "name": "Ming-Image 0.2 Design mais rápido em Alta (4 MP)",
           "now": "Ming-Image 0.2 Design em Alta (4 MP) renderiza cerca de 1,3× mais rápido no Pro: cerca de 4 min 30 s em vez de 5 min 45 s em layouts densos (M4 Max 64 GB), com cada palavra que o Free mostra.",
-          "gain": "cerca de 1,3× mais rápido em 4 MP"
+          "gain": "cerca de 1,3× mais rápido em 4 MP",
+          "moment": "Com o Pro, esta imagem fica pronta {saved} antes."
         },
         "ru": {
           "name": "Ускоренный Ming-Image 0.2 Design в режиме Высокое (4 Мп)",
           "now": "Ming-Image 0.2 Design в режиме Высокое (4 Мп) в Pro работает примерно в 1,3 раза быстрее: около 4 мин 30 с вместо 5 мин 45 с на плотных макетах (M4 Max 64 GB), и каждое слово, которое даёт Free, на месте.",
-          "gain": "примерно в 1,3 раза быстрее при 4 Мп"
+          "gain": "примерно в 1,3 раза быстрее при 4 Мп",
+          "moment": "С Pro эта картинка готова на {saved} раньше."
         },
         "zh-Hans": {
           "name": "高清模式（400 万像素）更快的 Ming-Image 0.2 Design",
           "now": "Pro 版中，Ming-Image 0.2 Design 高清模式（400 万像素）快约 1.3 倍：文字密集排版从 5 分 45 秒降到约 4 分 30 秒（M4 Max 64 GB），Free 版能出的每个字都保留。",
-          "gain": "400 万像素约快 1.3 倍"
+          "gain": "400 万像素约快 1.3 倍",
+          "moment": "使用 Pro，这张图片可提前 {saved} 完成。"
         },
         "tr": {
           "name": "Yüksek’te (4 MP) daha hızlı Ming-Image 0.2 Design",
           "now": "Ming-Image 0.2 Design, Yüksek’te (4 MP) Pro ile yaklaşık 1,3× daha hızlı render eder: yoğun düzenlerde 5 dk 45 sn yerine yaklaşık 4 dk 30 sn (M4 Max 64 GB). Free’nin oluşturduğu her sözcük korunur.",
-          "gain": "4 MP’de yaklaşık 1,3× daha hızlı"
+          "gain": "4 MP’de yaklaşık 1,3× daha hızlı",
+          "moment": "Pro ile bu görsel {saved} daha erken hazır."
         },
         "ar": {
           "name": "Ming-Image 0.2 Design أسرع بجودة «عالي» (4 MP)",
           "now": "يعالج Ming-Image 0.2 Design بجودة «عالي» (4 MP) أسرع بنحو 1.3× على Pro: نحو 4 دقائق و30 ثانية بدلًا من 5 دقائق و45 ثانية في التصاميم الكثيفة (M4 Max بذاكرة 64 GB)، مع الحفاظ على كل كلمة يكتبها Free.",
-          "gain": "أسرع بنحو 1.3× عند 4 MP"
+          "gain": "أسرع بنحو 1.3× عند 4 MP",
+          "moment": "مع Pro، تصبح هذه الصورة جاهزة قبل {saved}."
         },
         "zh-Hant": {
           "name": "「高」模式（4 MP）更快的 Ming-Image 0.2 Design",
           "now": "Pro 版中，Ming-Image 0.2 Design「高」模式（4 MP）快約 1.3 倍：文字密集的版面從 5 分 45 秒降到約 4 分 30 秒（M4 Max 64 GB），Free 版能產生的每個字都會保留。",
-          "gain": "4 MP 約快 1.3 倍"
+          "gain": "4 MP 約快 1.3 倍",
+          "moment": "使用 Pro，這張圖片可提前 {saved} 完成。"
         }
-      }
+      },
+      "moment": "With Pro, this picture is ready {saved} sooner."
     },
     {
       "id": "h3-p1",
@@ -1607,7 +1840,22 @@
         "clip": "5 s Hailuo H3 High (renders at 1024x576), Speed Fast, picture to video with sound",
         "rows": {
           "free_s": 505.0,
-          "pro_s": 333.4
+          "pro_s": 333.4,
+          "ram_range": [
+            16,
+            null
+          ],
+          "ram_ranges": [
+            [
+              16,
+              35
+            ],
+            [
+              48,
+              null
+            ]
+          ],
+          "receipt": "7 Dec 2026 FACTS_51.md, M4 Max 64 GB (Free 505.0 s vs Pro 333.4 s, 5 s High 1024x576 Speed Fast i2v) and 14-15 Dec 2026 16-24 GB RAM rig (ramc-fit-50d32b2f4269 16 GB Full squeeze exact 324.6 s, ramc-fit-d06f22bafe3f 16 GB Smallest squeeze exact 312.2 s, ramc-fit-a4f958da043b 18 GB 287.2 s, ramc-fit-7ea0542852f6 24 GB 286.2 s)"
         },
         "source": "FACTS_51.md (7 Dec 2026), M4 Max 64 GB: 8:25 before vs 5:33 (333.36 s and 328.98 s, slower published) on Phosphene Pro"
       },
@@ -1615,70 +1863,87 @@
         "de": {
           "name": "Schnelleres Hailuo H3 Hoch",
           "now": "Hailuo H3 Hoch (Schnell, Quer- und Hochformat, 3 bis 15 s): 5 s in 5:33 statt 8:25 mit Phosphene Pro (M4 Max 64 GB, ab 48 GB). Dein Mac weicht ab.",
-          "gain": "5:33 statt 8:25"
+          "gain": "5:33 statt 8:25",
+          "moment": "Mit Pro ist dieser Clip {saved} früher fertig."
         },
         "es": {
           "name": "Hailuo H3 Alta más rápido",
           "now": "Hailuo H3 Alta (Rápida, horizontal y vertical, 3 a 15 s): 5 s en 5:33 en lugar de 8:25 con Phosphene Pro (M4 Max 64 GB, 48 GB+). Tu Mac variará.",
-          "gain": "5:33 en lugar de 8:25"
+          "gain": "5:33 en lugar de 8:25",
+          "moment": "Con Pro, este clip está listo {saved} antes."
         },
         "fr": {
           "name": "Hailuo H3 Haute plus rapide",
           "now": "Hailuo H3 Haute (Rapide, paysage et portrait, 3 à 15 s) : 5 s en 5:33 au lieu de 8:25 avec Phosphene Pro (M4 Max 64 GB, dès 48 GB). Votre Mac peut différer.",
-          "gain": "5:33 au lieu de 8:25"
+          "gain": "5:33 au lieu de 8:25",
+          "moment": "Avec Pro, ce clip est prêt {saved} plus tôt."
         },
         "it": {
           "name": "Hailuo H3 Alta più veloce",
           "now": "Hailuo H3 Alta (Veloce, orizzontale e verticale, 3-15 s): 5 s in 5:33 invece di 8:25 con Phosphene Pro (M4 Max 64 GB, 48 GB+). Il tuo Mac può variare.",
-          "gain": "5:33 invece di 8:25"
+          "gain": "5:33 invece di 8:25",
+          "moment": "Con Pro, questa clip è pronta {saved} prima."
         },
         "ja": {
           "name": "Hailuo H3 高画質を高速化",
           "now": "Phosphene Pro で Hailuo H3 高画質（Speed Fast、横・縦、3〜15 秒）：5 秒が 8:25 から 5:33 に（M4 Max 64 GB、48 GB 以上）。お使いの Mac により異なります。",
-          "gain": "8:25 から 5:33"
+          "gain": "8:25 から 5:33",
+          "moment": "Proなら、このクリップが{saved}早く仕上がります。"
         },
         "ko": {
           "name": "더 빠른 Hailuo H3 고화질",
           "now": "Phosphene Pro에서 Hailuo H3 고화질(Speed Fast, 가로·세로, 3~15초): 5초가 8:25 대신 5:33에 완성돼요(M4 Max 64 GB, 48 GB+). 사용 중인 Mac에 따라 달라져요.",
-          "gain": "8:25 대신 5:33"
+          "gain": "8:25 대신 5:33",
+          "moment": "Pro에서는 이 클립이 {saved} 더 빨리 완성됩니다."
         },
         "pt": {
           "name": "Hailuo H3 Alta mais rápido",
           "now": "Hailuo H3 Alta (Rápida, paisagem e retrato, 3 a 15 s): 5 s em 5:33 em vez de 8:25 no Phosphene Pro (M4 Max 64 GB, 48 GB+). Seu Mac pode variar.",
-          "gain": "5:33 em vez de 8:25"
+          "gain": "5:33 em vez de 8:25",
+          "moment": "Com o Pro, este clipe fica pronto {saved} antes."
         },
         "ru": {
           "name": "Ускоренный Hailuo H3 Высокое",
           "now": "Hailuo H3 Высокое (Быстро, горизонтально и вертикально, 3-15 с): 5 с за 5:33 вместо 8:25 в Phosphene Pro (M4 Max 64 GB, от 48 GB). На вашем Mac время отличается.",
-          "gain": "5:33 вместо 8:25"
+          "gain": "5:33 вместо 8:25",
+          "moment": "С Pro этот клип готов на {saved} раньше."
         },
         "zh-Hans": {
           "name": "更快的 Hailuo H3 高画质",
           "now": "在 Phosphene Pro 中，Hailuo H3 高画质（Speed Fast，横屏与竖屏，3 到 15 秒）：5 秒从 8:25 缩至 5:33（M4 Max 64 GB，48 GB+）。不同 Mac 耗时不同。",
-          "gain": "5:33 对比 8:25"
+          "gain": "5:33 对比 8:25",
+          "moment": "使用 Pro，这个片段可提前 {saved} 完成。"
         },
         "tr": {
           "name": "Daha hızlı Hailuo H3 Yüksek",
           "now": "Phosphene Pro ile Hailuo H3 Yüksek (Hızlı, yatay ve dikey, 3-15 sn): 5 sn 8:25 yerine 5:33 sürer (M4 Max 64 GB, 48 GB+). Mac'inizde değişebilir.",
-          "gain": "8:25 yerine 5:33"
+          "gain": "8:25 yerine 5:33",
+          "moment": "Pro ile bu klip {saved} daha erken hazır."
         },
         "ar": {
           "name": "Hailuo H3 عالي أسرع",
           "now": "ينجز Phosphene Pro جودة Hailuo H3 عالي (سريع، أفقي وعمودي، 3 إلى 15 ثانية): 5 ثوانٍ في 5:33 بدلًا من 8:25 (M4 Max 64 GB، 48 GB فأكثر). يختلف الوقت حسب جهازك.",
-          "gain": "5:33 بدلًا من 8:25"
+          "gain": "5:33 بدلًا من 8:25",
+          "moment": "مع Pro، يصبح هذا المقطع جاهزًا قبل {saved}."
         },
         "zh-Hant": {
           "name": "更快的 Hailuo H3 高畫質",
           "now": "在 Phosphene Pro 中，Hailuo H3 高畫質（Speed Fast，橫式與直式，3 到 15 秒）：5 秒從 8:25 縮短至 5:33（M4 Max 64 GB，48 GB+）。不同 Mac 耗時不同。",
-          "gain": "5:33 對比 8:25"
+          "gain": "5:33 對比 8:25",
+          "moment": "使用 Pro，這個片段可提前 {saved} 完成。"
         }
-      }
+      },
+      "moment": "With Pro, this clip is ready {saved} sooner.",
+      "ram_range": [
+        48,
+        null
+      ]
     },
     {
       "id": "h3-720p",
       "kind": "feature",
       "name": "Hailuo H3 High · 720p",
-      "now": "High · 720p on Hailuo H3 (landscape and portrait, 3 to 15 s): real 720p detail, 5 s in 8:58 on Phosphene Pro (Speed Fast, M4 Max 64 GB, 48 GB+). Your Mac will differ.",
+      "now": "High · 720p on Hailuo H3 (landscape and portrait, 3 to 15 s): real 720p detail on Phosphene Pro (Speed Fast, 48 GB+).",
       "gain": "real 720p (1280x704)",
       "where": "Video, Hailuo H3, High · 720p, Speed Fast (landscape and portrait, 3 to 15 s)",
       "min_ram_gb": 48,
@@ -1694,62 +1959,62 @@
       "i18n": {
         "de": {
           "name": "Hailuo H3 Hoch · 720p",
-          "now": "Hoch · 720p in Hailuo H3 (Quer- und Hochformat, 3 bis 15 s): echtes 720p, 5 s in 8:58 mit Phosphene Pro (Schnell, M4 Max 64 GB, ab 48 GB). Dein Mac weicht ab.",
+          "now": "Hoch · 720p auf Hailuo H3 (Quer- und Hochformat, 3 bis 15 s): echte 720p-Details in Phosphene Pro (Tempo Schnell, ab 48 GB).",
           "gain": "echtes 720p (1280x704)"
         },
         "es": {
           "name": "Hailuo H3 Alta · 720p",
-          "now": "Alta · 720p en Hailuo H3 (horizontal y vertical, 3 a 15 s): 720p real, 5 s en 8:58 con Phosphene Pro (Rápida, M4 Max 64 GB, 48 GB+). Tu Mac variará.",
+          "now": "Alta · 720p en Hailuo H3 (horizontal y vertical, 3 a 15 s): detalle 720p real en Phosphene Pro (Velocidad Rápida, desde 48 GB).",
           "gain": "720p real (1280x704)"
         },
         "fr": {
           "name": "Hailuo H3 Haute · 720p",
-          "now": "Haute · 720p sur Hailuo H3 (paysage et portrait, 3 à 15 s) : vrai 720p, 5 s en 8:58 avec Phosphene Pro (Rapide, M4 Max 64 GB, 48 GB+). Votre Mac peut différer.",
+          "now": "Élevée · 720p sur Hailuo H3 (paysage et portrait, 3 à 15 s) : vrai détail 720p dans Phosphene Pro (Vitesse Rapide, 48 Go et plus).",
           "gain": "vrai 720p (1280x704)"
         },
         "it": {
           "name": "Hailuo H3 Alta · 720p",
-          "now": "Alta · 720p su Hailuo H3 (orizzontale e verticale, 3-15 s): vero 720p, 5 s in 8:58 con Phosphene Pro (Veloce, M4 Max 64 GB, 48 GB+). Il tuo Mac può variare.",
+          "now": "Alta · 720p su Hailuo H3 (orizzontale e verticale, 3-15 s): dettaglio 720p reale con Phosphene Pro (Velocità Rapida, da 48 GB).",
           "gain": "vero 720p (1280x704)"
         },
         "ja": {
           "name": "Hailuo H3 高画質 · 720p",
-          "now": "Hailuo H3 高画質 · 720p（横・縦、3〜15 秒）：本来の 720p、5 秒を 8:58（Phosphene Pro、Speed Fast、M4 Max 64 GB、48 GB 以上）。お使いの Mac により異なります。",
+          "now": "Hailuo H3 の高画質・720p（横・縦、3〜15秒）：Phosphene Proで本物の720pディテール（速度：速い、48 GB以上）。",
           "gain": "本来の 720p（1280x704）"
         },
         "ko": {
           "name": "Hailuo H3 고화질 · 720p",
-          "now": "Hailuo H3 고화질 · 720p(가로·세로, 3~15초): 실제 720p, 5초를 8:58에 완성해요(Phosphene Pro, Speed Fast, M4 Max 64 GB, 48 GB+). Mac에 따라 달라져요.",
+          "now": "Hailuo H3 높음 · 720p(가로·세로, 3~15초): Phosphene Pro에서 실제 720p 디테일(속도 빠름, 48 GB 이상).",
           "gain": "실제 720p (1280x704)"
         },
         "pt": {
           "name": "Hailuo H3 Alta · 720p",
-          "now": "Alta · 720p no Hailuo H3 (paisagem e retrato, 3 a 15 s): 720p real, 5 s em 8:58 no Phosphene Pro (Rápida, M4 Max 64 GB, 48 GB+). Seu Mac pode variar.",
+          "now": "Alta · 720p no Hailuo H3 (paisagem e retrato, 3 a 15 s): detalhe 720p real no Phosphene Pro (Velocidade Rápida, a partir de 48 GB).",
           "gain": "720p real (1280x704)"
         },
         "ru": {
           "name": "Hailuo H3 Высокое · 720p",
-          "now": "Высокое · 720p в Hailuo H3 (горизонтально и вертикально, 3-15 с): настоящее 720p, 5 с за 8:58 в Phosphene Pro (Быстро, M4 Max 64 GB, от 48 GB). Время отличается.",
+          "now": "Высокое · 720p в Hailuo H3 (горизонтально и вертикально, 3-15 с): настоящая детализация 720p в Phosphene Pro (Быстро, от 48 ГБ).",
           "gain": "настоящее 720p (1280x704)"
         },
         "zh-Hans": {
           "name": "Hailuo H3 高画质 · 720p",
-          "now": "Hailuo H3 高画质 · 720p（横屏与竖屏，3 到 15 秒）：真实 720p 细节，5 秒约 8:58（Phosphene Pro，Speed Fast，M4 Max 64 GB，48 GB+）。不同 Mac 耗时不同。",
+          "now": "Hailuo H3 高质量 · 720p（横屏和竖屏，3 至 15 秒）：Phosphene Pro 提供原生 720p 细节（快速模式，48 GB 及以上）。",
           "gain": "真实 720p（1280x704）"
         },
         "tr": {
           "name": "Hailuo H3 Yüksek · 720p",
-          "now": "Hailuo H3 Yüksek · 720p (yatay ve dikey, 3-15 sn): gerçek 720p, 5 sn 8:58'de (Phosphene Pro, Hızlı, M4 Max 64 GB, 48 GB+). Mac'inizde değişebilir.",
+          "now": "Hailuo H3'te Yüksek · 720p (yatay ve dikey, 3-15 sn): Phosphene Pro'da gerçek 720p ayrıntı (Hızlı, 48 GB ve üzeri).",
           "gain": "gerçek 720p (1280x704)"
         },
         "ar": {
           "name": "Hailuo H3 عالي · 720p",
-          "now": "جودة عالي · 720p في Hailuo H3 (أفقي وعمودي، 3 إلى 15 ثانية): تفاصيل 720p حقيقية، 5 ثوانٍ في 8:58 على Phosphene Pro (سريع، M4 Max 64 GB، 48 GB فأكثر). يختلف الوقت حسب جهازك.",
+          "now": "عالي · 720p في Hailuo H3 (أفقي وعمودي، 3 إلى 15 ثانية): تفاصيل 720p حقيقية على Phosphene Pro (سرعة سريعة، 48 GB فأكثر).",
           "gain": "720p حقيقي (1280x704)"
         },
         "zh-Hant": {
           "name": "Hailuo H3 高畫質 · 720p",
-          "now": "Hailuo H3 高畫質 · 720p（橫式與直式，3 到 15 秒）：真實 720p 細節，5 秒約 8:58（Phosphene Pro，Speed Fast，M4 Max 64 GB，48 GB+）。不同 Mac 耗時不同。",
+          "now": "Hailuo H3 高品質 · 720p（橫向與直向，3 至 15 秒）：Phosphene Pro 提供原生 720p 細節（快速模式，48 GB 及以上）。",
           "gain": "真實 720p（1280x704）"
         }
       }
@@ -1917,7 +2182,11 @@
         },
         "source": "Order P2 app-path proof (8 Dec 2026), M4 Max 64 GB: same clip by frame and audio hashes, second take not slower; no customer time promised; scope: resident full-model path only (engine embed_cache refuses low-memory/streamed and the Compact/Smallest packs); 36 GB = H3_MIN_RAM_GB_Q8 resident floor (25.63 GiB measured peak)"
       },
-      "mac_app_only": true
+      "mac_app_only": true,
+      "ram_range": [
+        36,
+        null
+      ]
     },
     {
       "id": "h3-flex-turbo-high",
@@ -1933,62 +2202,74 @@
         "ar": {
           "name": "Flex Turbo أسرع في High",
           "now": "ينتهي Hailuo H3 Flex Turbo بجودة High أسرع بالوضع الأفقي والعمودي (3 إلى 15 ثانية) في Phosphene Pro على أجهزة Mac بذاكرة كافية. في تطبيق Mac فقط.",
-          "gain": "Flex Turbo أسرع في High"
+          "gain": "Flex Turbo أسرع في High",
+          "moment": "مع Pro، يصبح هذا المقطع جاهزًا قبل {saved}."
         },
         "de": {
           "name": "Schnelleres Flex Turbo in High",
           "now": "Hailuo H3 Flex Turbo in High ist im Quer- und Hochformat (3 bis 15 s) in Phosphene Pro auf Macs mit genug freiem Speicher schneller fertig. Nur in der Mac App.",
-          "gain": "schnelleres Flex Turbo in High"
+          "gain": "schnelleres Flex Turbo in High",
+          "moment": "Mit Pro ist dieser Clip {saved} früher fertig."
         },
         "es": {
           "name": "Flex Turbo más rápido en High",
           "now": "Hailuo H3 Flex Turbo en High termina antes en horizontal y vertical (3 a 15 s) en Phosphene Pro en Macs con suficiente memoria libre. Solo en la app para Mac.",
-          "gain": "Flex Turbo más rápido en High"
+          "gain": "Flex Turbo más rápido en High",
+          "moment": "Con Pro, este clip está listo {saved} antes."
         },
         "fr": {
           "name": "Flex Turbo plus rapide en High",
           "now": "Hailuo H3 Flex Turbo en High se termine plus vite en paysage et portrait (3 à 15 s) dans Phosphene Pro sur les Mac avec assez de mémoire libre. App Mac uniquement.",
-          "gain": "Flex Turbo plus rapide en High"
+          "gain": "Flex Turbo plus rapide en High",
+          "moment": "Avec Pro, ce clip est prêt {saved} plus tôt."
         },
         "it": {
           "name": "Flex Turbo più veloce su High",
           "now": "Hailuo H3 Flex Turbo su High termina prima in orizzontale e verticale (3-15 s) in Phosphene Pro sui Mac con abbastanza memoria libera. Solo nell'app per Mac.",
-          "gain": "Flex Turbo più veloce su High"
+          "gain": "Flex Turbo più veloce su High",
+          "moment": "Con Pro, questa clip è pronta {saved} prima."
         },
         "ja": {
           "name": "High でのより速い Flex Turbo",
           "now": "十分な空きメモリがある Mac で Phosphene Pro の Hailuo H3 Flex Turbo（High、横・縦、3〜15 秒）がより速く仕上がります。Phosphene Mac アプリのみ。",
-          "gain": "High でより速く"
+          "gain": "High でより速く",
+          "moment": "Proなら、このクリップが{saved}早く仕上がります。"
         },
         "ko": {
           "name": "High에서 더 빠른 Flex Turbo",
           "now": "여유 메모리가 충분한 Mac에서 Phosphene Pro의 Hailuo H3 Flex Turbo High(가로·세로, 3~15초)가 더 빨리 끝납니다. Phosphene Mac 앱 전용.",
-          "gain": "High에서 더 빠르게"
+          "gain": "High에서 더 빠르게",
+          "moment": "Pro에서는 이 클립이 {saved} 더 빨리 완성됩니다."
         },
         "pt": {
           "name": "Flex Turbo mais rápido em High",
           "now": "O Hailuo H3 Flex Turbo em High termina antes em paisagem e retrato (3 a 15 s) no Phosphene Pro em Macs com memória livre suficiente. Só no app para Mac.",
-          "gain": "Flex Turbo mais rápido em High"
+          "gain": "Flex Turbo mais rápido em High",
+          "moment": "Com o Pro, este clipe fica pronto {saved} antes."
         },
         "ru": {
           "name": "Более быстрый Flex Turbo в High",
           "now": "Hailuo H3 Flex Turbo в качестве High работает быстрее в горизонтальном и вертикальном формате (3-15 с) в Phosphene Pro при достаточной памяти. Только в приложении для Mac.",
-          "gain": "быстрее Flex Turbo в High"
+          "gain": "быстрее Flex Turbo в High",
+          "moment": "С Pro этот клип готов на {saved} раньше."
         },
         "tr": {
           "name": "High'da daha hızlı Flex Turbo",
           "now": "Yeterli boş belleği olan Mac'lerde Phosphene Pro ile Hailuo H3 Flex Turbo High yatay ve dikeyde (3-15 sn) daha çabuk biter. Yalnızca Phosphene Mac uygulamasında.",
-          "gain": "High'da daha hızlı Flex Turbo"
+          "gain": "High'da daha hızlı Flex Turbo",
+          "moment": "Pro ile bu klip {saved} daha erken hazır."
         },
         "zh-Hans": {
           "name": "High 下更快的 Flex Turbo",
           "now": "在可用内存充足的 Mac 上，Phosphene Pro 的 Hailuo H3 Flex Turbo（High，横屏与竖屏，3 到 15 秒）生成更快。仅限 Phosphene Mac 应用。",
-          "gain": "High 下更快"
+          "gain": "High 下更快",
+          "moment": "使用 Pro，这个片段可提前 {saved} 完成。"
         },
         "zh-Hant": {
           "name": "High 下更快的 Flex Turbo",
           "now": "在可用記憶體充足的 Mac 上，Phosphene Pro 的 Hailuo H3 Flex Turbo（High，橫式與直式，3 到 15 秒）生成更快。僅限 Phosphene Mac 應用程式。",
-          "gain": "High 下更快"
+          "gain": "High 下更快",
+          "moment": "使用 Pro，這個片段可提前 {saved} 完成。"
         }
       },
       "measured": {
@@ -1996,11 +2277,130 @@
         "clip": "5 s Hailuo H3 Flex Turbo at High (1024x576), picture to video",
         "rows": {
           "free_s": 698.0,
-          "pro_s": 344.0
+          "pro_s": 344.0,
+          "ram_range": [
+            16,
+            null
+          ],
+          "receipt": "8 Dec 2026 M4 Max 64 GB (Free 698.0 s vs Pro 344.0 s, 5 s High 1024x576 i2v) and 14 Dec 2026 16-24 GB RAM rig (ramc-fit-e5c9b0259866 Full 16 GB 345.5 s, ramc-fit-64c7859139ef Smallest 16 GB 325.1 s, ramc-fit-b794306d2cfe 18 GB, ramc-fit-f6a13d45665d 18-24 GB)"
         },
         "source": "Order F / F2 / R4 product-path proof (8 Dec 2026), M4 Max 64 GB: Free 11:38, Pro 5:44 (R4 smoke 349.8 s, profile hp3); 31-33 GiB peak, 48 GB+ from measured peak; Free 698 s, Pro 344 s (not on the pricing table: no benchmark job for Flex Turbo High yet)"
       },
-      "mac_app_only": true
+      "mac_app_only": true,
+      "moment": "With Pro, this clip is ready {saved} sooner.",
+      "ram_range": [
+        48,
+        null
+      ]
+    },
+    {
+      "id": "h3-flex-turbo-fastest",
+      "kind": "speed-up",
+      "name": "Fastest Flex Turbo at High",
+      "now": "Fastest Flex Turbo at High: about twice as fast again, with a slightly different take (3:12 instead of 5:40 on simulated 16 GB M4 Max, or 11:01 on Free). Only in the Phosphene Mac app.",
+      "gain": "about twice as fast again",
+      "where": "Video, Hailuo H3, High, Flex Turbo (landscape picture to video, 5 s)",
+      "since": null,
+      "bench_jobs": [],
+      "i18n": {
+        "ar": {
+          "name": "أسرع Flex Turbo بدقة High",
+          "now": "أسرع Flex Turbo بدقة High: أسرع بنحو الضعف مرة أخرى مع لقطة مختلفة قليلًا (3:12 بدلًا من 5:40 على محاكاة M4 Max 16 GB، أو 11:01 في المجاني). فقط في تطبيق Phosphene لنظام Mac.",
+          "gain": "أسرع بنحو الضعف مرة أخرى",
+          "moment": "مع Pro، يصبح هذا المقطع جاهزًا قبل {saved}، مع لقطة مختلفة قليلًا."
+        },
+        "de": {
+          "name": "Schnellstes Flex Turbo in High",
+          "now": "Schnellstes Flex Turbo in High: etwa noch einmal doppelt so schnell, mit einer leicht anderen Aufnahme (3:12 statt 5:40 auf simuliertem 16 GB M4 Max, oder 11:01 in Free). Nur in der Mac App.",
+          "gain": "etwa noch einmal doppelt so schnell",
+          "moment": "Mit Pro ist dieser Clip {saved} früher fertig, mit einer leicht anderen Aufnahme."
+        },
+        "es": {
+          "name": "Flex Turbo más rápido en High",
+          "now": "Flex Turbo más rápido en High: cerca del doble de rápido otra vez, con una toma ligeramente distinta (3:12 en vez de 5:40 en M4 Max 16 GB simulado, o 11:01 en Free). Solo en la app de Phosphene para Mac.",
+          "gain": "cerca del doble de rápido otra vez",
+          "moment": "Con Pro, este clip está listo {saved} antes, con una toma ligeramente distinta."
+        },
+        "fr": {
+          "name": "Flex Turbo le plus rapide en High",
+          "now": "Flex Turbo le plus rapide en High : encore près de deux fois plus rapide, avec une prise légèrement différente (3:12 au lieu de 5:40 sur M4 Max 16 Go simulé, ou 11:01 en Free). Uniquement dans l'app Phosphene pour Mac.",
+          "gain": "encore près de deux fois plus rapide",
+          "moment": "Avec Pro, ce clip est prêt {saved} plus tôt, avec une prise légèrement différente."
+        },
+        "it": {
+          "name": "Flex Turbo più veloce in High",
+          "now": "Flex Turbo più veloce in High: di nuovo quasi il doppio più veloce, con una ripresa leggermente diversa (3:12 invece di 5:40 su M4 Max 16 GB simulato, o 11:01 su Free). Solo nell'app Phosphene per Mac.",
+          "gain": "quasi il doppio più veloce di nuovo",
+          "moment": "Con Pro, questa clip è pronta {saved} prima, con una ripresa leggermente diversa."
+        },
+        "ja": {
+          "name": "High で最速の Flex Turbo",
+          "now": "High で最速の Flex Turbo：さらに約2倍高速、少し違うテイクになります（M4 Max 16 GB 模擬で 5:40 に対し 3:12、無料版では 11:01）。Phosphene Mac アプリ限定です。",
+          "gain": "さらに約2倍高速",
+          "moment": "Pro ならこのクリップが {saved} 早く仕上がり、少し違うテイクになります。"
+        },
+        "ko": {
+          "name": "High에서 가장 빠른 Flex Turbo",
+          "now": "High에서 가장 빠른 Flex Turbo: 다시 약 2배 더 빠르며 약간 다른 테이크로 완성됩니다 (16 GB 모의 M4 Max 기준 5:40 대신 3:12, 무료 11:01). Phosphene Mac 앱 전용입니다.",
+          "gain": "다시 약 2배 더 빠름",
+          "moment": "Pro에서는 이 클립이 {saved} 더 빨리 준비되며 약간 다른 테이크가 됩니다."
+        },
+        "pt": {
+          "name": "Flex Turbo mais rápido em High",
+          "now": "Flex Turbo mais rápido em High: quase duas vezes mais rápido novamente, com uma tomada ligeiramente diferente (3:12 em vez de 5:40 em M4 Max 16 GB simulado, ou 11:01 no Free). Apenas no app Phosphene para Mac.",
+          "gain": "quase 2x mais rápido de novo",
+          "moment": "Com o Pro, este clipe fica pronto {saved} antes, com uma tomada ligeiramente diferente."
+        },
+        "ru": {
+          "name": "Самый быстрый Flex Turbo в High",
+          "now": "Самый быстрый Flex Turbo в High: ещё примерно вдвое быстрее, с немного другим дублем (3:12 вместо 5:40 на имитации 16 GB M4 Max, или 11:01 в бесплатной версии). Только в приложении Phosphene для Mac.",
+          "gain": "ещё примерно вдвое быстрее",
+          "moment": "С Pro этот ролик готов на {saved} раньше, с немного другим дублем."
+        },
+        "tr": {
+          "name": "High'da en hızlı Flex Turbo",
+          "now": "High'da en hızlı Flex Turbo: bir kez daha yaklaşık iki kat hızlı, biraz farklı bir çekimle (16 GB benzetimli M4 Max'te 5:40 yerine 3:12, ücretsizde 11:01). Yalnızca Phosphene Mac uygulamasında.",
+          "gain": "bir kez daha yaklaşık 2x hızlı",
+          "moment": "Pro ile bu klip {saved} daha erken hazır, biraz farklı bir çekimle."
+        },
+        "zh-Hans": {
+          "name": "High 下最快的 Flex Turbo",
+          "now": "High 下最快的 Flex Turbo：速度再快约一倍，呈现略有不同的一版画面（16 GB 模拟 M4 Max 为 3:12 对比 5:40，免费版为 11:01）。仅限 Phosphene Mac 应用。",
+          "gain": "速度再快约一倍",
+          "moment": "使用 Pro，这个片段可提前 {saved} 完成，画面版本略有不同。"
+        },
+        "zh-Hant": {
+          "name": "High 下最快的 Flex Turbo",
+          "now": "High 下最快的 Flex Turbo：速度再快約一倍，呈現略有不同的畫面版本（16 GB 模擬 M4 Max 為 3:12 對比 5:40，免費版為 11:01）。僅限 Phosphene Mac 應用程式。",
+          "gain": "速度再快約一倍",
+          "moment": "使用 Pro，這個片段可提前 {saved} 完成，畫面版本略有不同。"
+        }
+      },
+      "measured": {
+        "machine": "M4 Max 64 GB (simulated 16 GB)",
+        "clip": "5 s Hailuo H3 Flex Turbo at High (1024x576), picture to video",
+        "rows": {
+          "free_s": 660.5,
+          "pro_s": 192.4,
+          "pack": "full",
+          "mode": "i2v",
+          "quality": "high",
+          "width": 1024,
+          "height": 576,
+          "length": "5s",
+          "frames": 124,
+          "window_frames": 124,
+          "chain_windows": 1,
+          "ram_range": [
+            16,
+            32
+          ],
+          "receipt": "Pending RAM rig receipt (ph3-hp4-full-16 queued); 14 Dec 2026 simulated 16 GB M4 Max: sheriff 191.7 s (4.71 GiB) vs 340.0 s (hp3), fisherman 192.4 s (4.76 GiB) vs 341.9 s (hp3) and 660.5 s / 659.7 s Free"
+        },
+        "source": "14 Dec 2026 simulated 16 GB M4 Max lab runs on sheriff and fisherman: 191.7 s and 192.4 s (4.71-4.76 GiB process peak, 3.88 GiB MLX) against 340.0 s and 341.9 s on hp3 (1.77x-1.78x) and 660.5 s / 659.7 s on Free (3.43x-3.45x)"
+      },
+      "mac_app_only": true,
+      "moment": "With Pro, this clip is ready {saved} sooner, with a slightly different take."
     },
     {
       "id": "pro-more-macs",
@@ -2159,10 +2559,14 @@
       "id": "ltx-pro-small-macs",
       "kind": "speed-up",
       "name": "Faster LTX on 16 GB Macs",
-      "now": "Faster LTX in Pro on 16 GB Macs: a 5-second clip at 1024 x 576 in 2:17 instead of 3:02 (M4 Max 64 GB held to 16 GB). From 24 GB also at 720p. Your Mac will differ.",
+      "now": "Faster LTX: about 1.3x faster on 5 s clips at 1024 x 576, and Fast draft about 2x faster (measured on an M4 Max held to 16 GB; smaller chips take longer).",
       "gain": "about 1.3x faster",
-      "where": "Video, LTX, Standard and Balanced at 1024 x 576 (720p from 24 GB), speed switch on",
+      "where": "Video, LTX, Standard and Balanced at 1024 x 576 (720p up to 5 s from 24 GB), speed switch on",
       "min_ram_gb": 16,
+      "ram_range": [
+        16,
+        21
+      ],
       "mac_app_only": true,
       "since": "5.2.12",
       "ratio": 1.32,
@@ -2171,70 +2575,396 @@
         "clip": "5 s LTX-2.5 picture to video 1024x576, same picture, prompt and seed",
         "rows": {
           "free_s": 181.6,
-          "pro_s": 137.5
+          "pro_s": 137.5,
+          "streamed_720p": {
+            "free_s": 260.2,
+            "pro_s": 186.0,
+            "frames": 121,
+            "where": "M4 Max 64 GB held to 24 GB (RAM rig), 1280x704",
+            "ram_range": [
+              24,
+              24
+            ],
+            "receipt": "14 Dec 2026 RAM rig 24 GB (ramc-fit-c9a853a5bd28 vs ramc-fit-ba870ae161da)"
+          },
+          "ram_range": [
+            16,
+            24
+          ],
+          "receipt": "14 Dec 2026 RAM rig 16 GB (ramc-fit-a370b38f4a7c vs ramc-fit-f246de3b1b32); 18 GB measure (ramc-fit-d37192632d49)"
         },
         "source": "14 Dec 2026 RAM rig squeeze at 16 GB: Free 181.6 s (ramc-fit-a370b38f4a7c), Pro 137.5 s (ramc-fit-f246de3b1b32), exact match; 720p at 24 GB: Free 260.2 s, Pro 186.0 s (ramc-fit-ba870ae161da, measure). Rig sizes, not real small Macs."
       },
       "i18n": {
         "de": {
           "name": "Schnelleres LTX auf 16-GB-Macs",
-          "now": "Schnelleres LTX in Pro auf Macs mit 16 GB: ein 5-Sekunden-Clip in 1024 x 576 in 2:17 statt 3:02 (M4 Max 64 GB, auf 16 GB begrenzt). Ab 24 GB auch in 720p. Dein Mac wird abweichen.",
-          "gain": "etwa 1,3× schneller"
+          "now": "Faster LTX: etwa 1,3x schneller bei 5-s-Clips in 1024 x 576, Schneller Entwurf etwa 2x schneller (gemessen auf M4 Max mit 16-GB-Limit; kleinere Chips dauern länger).",
+          "gain": "etwa 1,3× schneller",
+          "moment": "Mit Pro ist dieser Clip {saved} früher fertig."
         },
         "es": {
           "name": "LTX más rápido en Macs de 16 GB",
-          "now": "LTX más rápido en Pro en Macs de 16 GB: un clip de 5 s a 1024 x 576 en 2:17 en vez de 3:02 (M4 Max 64 GB limitado a 16 GB). Desde 24 GB también a 720p. Tu Mac variará.",
-          "gain": "aprox. 1,3× más rápido"
+          "now": "Faster LTX: cerca de 1.3x más rápido en clips de 5 s a 1024 x 576, y Borrador rápido cerca de 2x (medido en un M4 Max limitado a 16 GB; chips menores tardan más).",
+          "gain": "aprox. 1,3× más rápido",
+          "moment": "Con Pro, este clip está listo {saved} antes."
         },
         "fr": {
           "name": "LTX plus rapide sur les Mac de 16 Go",
-          "now": "LTX plus rapide en Pro sur les Mac de 16 Go : un clip de 5 s en 1024 x 576 en 2:17 au lieu de 3:02 (M4 Max 64 Go limité à 16 Go). À partir de 24 Go aussi en 720p. Votre Mac variera.",
-          "gain": "environ 1,3× plus rapide"
+          "now": "Faster LTX : environ 1,3x plus rapide sur les clips 5 s en 1024 x 576, Brouillon rapide environ 2x (mesuré sur M4 Max limité à 16 Go ; puces plus petites plus lentes).",
+          "gain": "environ 1,3× plus rapide",
+          "moment": "Avec Pro, ce clip est prêt {saved} plus tôt."
         },
         "it": {
           "name": "LTX più veloce sui Mac da 16 GB",
-          "now": "LTX più veloce in Pro sui Mac da 16 GB: una clip da 5 s a 1024 x 576 in 2:17 invece di 3:02 (M4 Max 64 GB limitato a 16 GB). Da 24 GB anche a 720p. Il tuo Mac varierà.",
-          "gain": "circa 1,3× più veloce"
+          "now": "Faster LTX: circa 1,3x più veloce su clip di 5 s a 1024 x 576 e Bozza veloce circa 2x (misurato su M4 Max limitato a 16 GB; chip più piccoli impiegano di più).",
+          "gain": "circa 1,3× più veloce",
+          "moment": "Con Pro, questa clip è pronta {saved} prima."
         },
         "pt": {
           "name": "LTX mais rápido em Macs de 16 GB",
-          "now": "LTX mais rápido no Pro em Macs de 16 GB: um clipe de 5 s em 1024 x 576 em 2:17 em vez de 3:02 (M4 Max 64 GB limitado a 16 GB). A partir de 24 GB também em 720p. O seu Mac vai variar.",
-          "gain": "cerca de 1,3× mais rápido"
+          "now": "Faster LTX: cerca de 1,3x mais rápido em clipes de 5 s em 1024 x 576, e Rascunho rápido cerca de 2x (medido em M4 Max limitado a 16 GB; chips menores demoram mais).",
+          "gain": "cerca de 1,3× mais rápido",
+          "moment": "Com o Pro, este clipe fica pronto {saved} antes."
         },
         "ru": {
           "name": "Более быстрый LTX на Mac с 16 ГБ",
-          "now": "Более быстрый LTX в Pro на Mac с 16 ГБ: клип 5 с в 1024 x 576 за 2:17 вместо 3:02 (M4 Max 64 ГБ, ограничен до 16 ГБ). С 24 ГБ также в 720p. На вашем Mac будет иначе.",
-          "gain": "примерно в 1,3 раза быстрее"
+          "now": "Faster LTX: примерно в 1,3 раза быстрее на 5-с роликах 1024 x 576, «Быстрый черновик» примерно в 2 раза (M4 Max с лимитом 16 ГБ; младшие чипы медленнее).",
+          "gain": "примерно в 1,3 раза быстрее",
+          "moment": "С Pro этот клип готов на {saved} раньше."
         },
         "ja": {
           "name": "16 GB の Mac で速い LTX",
-          "now": "16 GB の Mac で Pro の高速 LTX:5 秒のクリップが 1024 x 576 で 3:02 ではなく 2:17(M4 Max 64 GB を 16 GB に制限)。24 GB からは 720p でも動きます。お使いの Mac では異なります。",
-          "gain": "約 1.3 倍速い"
+          "now": "Faster LTX：1024 x 576の5秒クリップが約1.3倍速く、高速ドラフトは約2倍速く（16 GBに制限したM4 Maxで計測。下位チップではより時間がかかります）。",
+          "gain": "約 1.3 倍速い",
+          "moment": "Proなら、このクリップが{saved}早く仕上がります。"
         },
         "ko": {
           "name": "16 GB Mac에서 더 빠른 LTX",
-          "now": "16 GB Mac에서 Pro의 더 빠른 LTX: 5초 클립이 1024 x 576에서 3:02 대신 2:17(M4 Max 64 GB를 16 GB로 제한). 24 GB부터는 720p에서도 작동합니다. 사용 중인 Mac에서는 다를 수 있습니다.",
-          "gain": "약 1.3배 더 빠름"
+          "now": "Faster LTX: 1024 x 576 5초 클립이 약 1.3배 빠르고 빠른 초안은 약 2배 빠릅니다(16 GB로 제한된 M4 Max에서 측정, 하위 칩은 더 오래 걸립니다).",
+          "gain": "약 1.3배 더 빠름",
+          "moment": "Pro에서는 이 클립이 {saved} 더 빨리 완성됩니다."
         },
         "zh-Hans": {
           "name": "16 GB Mac 上更快的 LTX",
-          "now": "16 GB Mac 上 Pro 的更快 LTX:5 秒视频在 1024 x 576 下用时 2:17,而不是 3:02(M4 Max 64 GB,限制为 16 GB)。24 GB 起也支持 720p。你的 Mac 会有差异。",
-          "gain": "约快 1.3 倍"
+          "now": "Faster LTX：1024 x 576 的 5 秒片段约快 1.3 倍，快速草稿约快 2 倍（在限制为 16 GB 的 M4 Max 上实测；较小芯片耗时更长）。",
+          "gain": "约快 1.3 倍",
+          "moment": "使用 Pro，这个片段可提前 {saved} 完成。"
         },
         "zh-Hant": {
           "name": "16 GB Mac 上更快的 LTX",
-          "now": "16 GB Mac 上 Pro 的更快 LTX:5 秒影片在 1024 x 576 下用時 2:17,而不是 3:02(M4 Max 64 GB,限制為 16 GB)。24 GB 起也支援 720p。你的 Mac 會有差異。",
-          "gain": "約快 1.3 倍"
+          "now": "Faster LTX：1024 x 576 的 5 秒片段約快 1.3 倍，快速草稿約快 2 倍（在限制為 16 GB 的 M4 Max 上實測；較小晶片耗時更長）。",
+          "gain": "約快 1.3 倍",
+          "moment": "使用 Pro，這個片段可提前 {saved} 完成。"
         },
         "ar": {
           "name": "LTX أسرع على أجهزة Mac بذاكرة 16 GB",
-          "now": "LTX أسرع في Pro على أجهزة Mac بذاكرة 16 GB: مقطع 5 ثوانٍ بدقة 1024 x 576 في 2:17 بدلاً من 3:02 (M4 Max 64 GB مقيَّد إلى 16 GB). ومن 24 GB أيضاً بدقة 720p. سيختلف جهازك.",
-          "gain": "أسرع بنحو 1.3 مرة"
+          "now": "Faster LTX: أسرع بنحو 1.3× لمقاطع 5 ثوانٍ بدقة 1024 x 576، وFast draft أسرع بنحو 2× (مقاس على M4 Max مقيد بـ 16 GB؛ الشرائح الأصغر تستغرق وقتاً أطول).",
+          "gain": "أسرع بنحو 1.3 مرة",
+          "moment": "مع Pro، يصبح هذا المقطع جاهزًا قبل {saved}."
         },
         "tr": {
           "name": "16 GB'lık Mac'lerde daha hızlı LTX",
-          "now": "Pro'da 16 GB'lık Mac'lerde daha hızlı LTX: 5 sn'lik klip 1024 x 576'da 3:02 yerine 2:17 (M4 Max 64 GB, 16 GB'a sınırlı). 24 GB'tan itibaren 720p'de de. Mac'iniz farklı olacaktır.",
-          "gain": "yaklaşık 1,3 kat daha hızlı"
+          "now": "Faster LTX: 1024 x 576 5 sn kliplerde yaklaşık 1,3x, Hızlı taslakta yaklaşık 2x daha hızlı (16 GB ile sınırlı M4 Max'te ölçüldü; daha küçük çipler daha uzun sürer).",
+          "gain": "yaklaşık 1,3 kat daha hızlı",
+          "moment": "Pro ile bu klip {saved} daha erken hazır."
+        }
+      },
+      "moment": "With Pro, this clip is ready {saved} sooner."
+    },
+    {
+      "id": "ltx-pro-24gb",
+      "kind": "speed-up",
+      "name": "Faster LTX on 24 GB Macs",
+      "now": "Faster LTX: about 1.4x faster on 5 s clips at 720p, and Fast draft about 2x faster (measured on an M4 Max held to 24 GB; smaller chips take longer).",
+      "gain": "about 1.4x faster",
+      "where": "Video, LTX, Standard (720p, up to 5 s on 24 GB Macs), speed switch on",
+      "ram_range": [
+        24,
+        27
+      ],
+      "mac_app_only": true,
+      "since": "5.2.13",
+      "ratio": 1.4,
+      "measured": {
+        "machine": "M4 Max 64 GB held to 24 GB (RAM rig)",
+        "clip": "5 s LTX-2.5 picture to video 1280x704 (720p), same picture, prompt and seed",
+        "rows": {
+          "free_s": 260.2,
+          "pro_s": 186.0,
+          "frames": 121,
+          "ram_range": [
+            24,
+            24
+          ],
+          "receipt": "14 Dec 2026 RAM rig 24 GB (ramc-fit-c9a853a5bd28 vs ramc-fit-ba870ae161da)"
+        },
+        "source": "14 Dec 2026 RAM rig 24 GB streamed 720p: Free 260.2 s (ramc-fit-c9a853a5bd28), Pro Faster 186.0 s (ramc-fit-ba870ae161da), Pro Fast draft 126.2 s (ramc-fit-fa7ebdca4531). Rig size, not a real 24 GB Mac."
+      },
+      "i18n": {
+        "de": {
+          "name": "Schnelleres LTX auf 24-GB-Macs",
+          "now": "Faster LTX: etwa 1,4x schneller bei 5-s-Clips in 720p, Schneller Entwurf etwa 2x schneller (gemessen auf M4 Max mit 24-GB-Limit; kleinere Chips dauern länger).",
+          "gain": "etwa 1,4× schneller"
+        },
+        "es": {
+          "name": "LTX más rápido en Macs de 24 GB",
+          "now": "Faster LTX: cerca de 1.4x más rápido en clips de 5 s a 720p, y Borrador rápido cerca de 2x (medido en un M4 Max limitado a 24 GB; chips menores tardan más).",
+          "gain": "aprox. 1,4× más rápido"
+        },
+        "fr": {
+          "name": "LTX plus rapide sur les Mac de 24 Go",
+          "now": "Faster LTX : environ 1,4x plus rapide sur les clips 5 s en 720p, Brouillon rapide environ 2x (mesuré sur M4 Max limité à 24 Go ; puces plus petites plus lentes).",
+          "gain": "environ 1,4× plus rapide"
+        },
+        "it": {
+          "name": "LTX più veloce sui Mac da 24 GB",
+          "now": "Faster LTX: circa 1,4x più veloce su clip di 5 s a 720p e Bozza veloce circa 2x (misurato su M4 Max limitato a 24 GB; chip più piccoli impiegano di più).",
+          "gain": "circa 1,4× più veloce"
+        },
+        "pt": {
+          "name": "LTX mais rápido em Macs de 24 GB",
+          "now": "Faster LTX: cerca de 1,4x mais rápido em clipes de 5 s em 720p, e Rascunho rápido cerca de 2x (medido em M4 Max limitado a 24 GB; chips menores demoram mais).",
+          "gain": "cerca de 1,4× mais rápido"
+        },
+        "ru": {
+          "name": "Более быстрый LTX на Mac с 24 ГБ",
+          "now": "Faster LTX: примерно в 1,4 раза быстрее на 5-с роликах 720p, «Быстрый черновик» примерно в 2 раза (M4 Max с лимитом 24 ГБ; младшие чипы медленнее).",
+          "gain": "примерно в 1,4 раза быстрее"
+        },
+        "ja": {
+          "name": "24 GB の Mac で速い LTX",
+          "now": "Faster LTX：720pの5秒クリップが約1.4倍速く、高速ドラフトは約2倍速く（24 GBに制限したM4 Maxで計測。下位チップではより時間がかかります）。",
+          "gain": "約 1.4 倍速い"
+        },
+        "ko": {
+          "name": "24 GB Mac에서 더 빠른 LTX",
+          "now": "Faster LTX: 720p 5초 클립이 약 1.4배 빠르고 빠른 초안은 약 2배 빠릅니다(24 GB로 제한된 M4 Max에서 측정, 하위 칩은 더 오래 걸립니다).",
+          "gain": "약 1.4배 더 빠름"
+        },
+        "zh-Hans": {
+          "name": "24 GB Mac 上更快的 LTX",
+          "now": "Faster LTX：720p 的 5 秒片段约快 1.4 倍，快速草稿约快 2 倍（在限制为 24 GB 的 M4 Max 上实测；较小芯片耗时更长）。",
+          "gain": "约快 1.4 倍"
+        },
+        "zh-Hant": {
+          "name": "24 GB Mac 上更快的 LTX",
+          "now": "Faster LTX：720p 的 5 秒片段約快 1.4 倍，快速草稿約快 2 倍（在限制為 24 GB 的 M4 Max 上實測；較小晶片耗時更長）。",
+          "gain": "約快 1.4 倍"
+        },
+        "ar": {
+          "name": "LTX أسرع على أجهزة Mac بذاكرة 24 GB",
+          "now": "Faster LTX: أسرع بنحو 1.4× لمقاطع 5 ثوانٍ بدقة 720p، وFast draft أسرع بنحو 2× (مقاس على M4 Max مقيد بـ 24 GB؛ الشرائح الأصغر تستغرق وقتاً أطول).",
+          "gain": "أسرع بنحو 1.4 مرة"
+        },
+        "tr": {
+          "name": "24 GB'lık Mac'lerde daha hızlı LTX",
+          "now": "Faster LTX: 720p 5 sn kliplerde yaklaşık 1,4x, Hızlı taslakta yaklaşık 2x daha hızlı (24 GB ile sınırlı M4 Max'te ölçüldü; daha küçük çipler daha uzun sürer).",
+          "gain": "yaklaşık 1,4 kat daha hızlı"
+        }
+      }
+    },
+    {
+      "id": "h3-p1-small-macs",
+      "kind": "speed-up",
+      "name": "Faster H3 High",
+      "now": "Faster H3 High: about 2x faster on 5 s landscape clips from a picture (measured on an M4 Max held to 16 GB; smaller chips take longer).",
+      "gain": "about 2x faster",
+      "where": "Video, Hailuo H3, High, 5 s from a picture, landscape",
+      "ram_range": [
+        16,
+        35
+      ],
+      "mode": "i2v",
+      "downloads": [
+        "full",
+        "small"
+      ],
+      "mac_app_only": true,
+      "since": "5.2.13",
+      "measured": {
+        "machine": "M4 Max 64 GB held to 16 GB (RAM rig)",
+        "clip": "5 s Hailuo H3 High picture to video, 1024x576, landscape",
+        "rows": {
+          "free_s": 660.0,
+          "pro_s": 324.6,
+          "ram_range": [
+            16,
+            35
+          ],
+          "mode": "i2v",
+          "downloads": [
+            "full",
+            "small"
+          ],
+          "receipt": "14-15 Dec 2026 RAM rig 16 GB squeeze: Full 324.6 s (ramc-fit-50d32b2f4269), Smallest 312.2 s (ramc-fit-d06f22bafe3f) vs Free about 11 min"
+        },
+        "source": "14-15 Dec 2026 RAM rig 16 GB squeeze: Full 324.6 s (ramc-fit-50d32b2f4269), Smallest 312.2 s (ramc-fit-d06f22bafe3f); 18 GB 287.2 s (ramc-fit-a4f958da043b); 24 GB 286.2 s (ramc-fit-7ea0542852f6)."
+      },
+      "i18n": {
+        "ar": {
+          "name": "Faster H3 High",
+          "now": "Faster H3 High: أسرع بنحو 2× لمقاطع أفقية مدتها 5 ثوانٍ من صورة (مقاس على M4 Max مقيد بـ 16 GB؛ الشرائح الأصغر تستغرق وقتاً أطول).",
+          "gain": "أسرع بنحو 2×"
+        },
+        "de": {
+          "name": "Faster H3 High",
+          "now": "Faster H3 High: etwa 2x schneller bei 5-s-Querformat-Clips aus einem Bild (gemessen auf einem M4 Max mit 16-GB-Limit; kleinere Chips dauern länger).",
+          "gain": "etwa 2× schneller"
+        },
+        "es": {
+          "name": "Faster H3 High",
+          "now": "Faster H3 High: cerca de 2x más rápido en clips horizontales de 5 s desde imagen (medido en un M4 Max limitado a 16 GB; chips menores tardan más).",
+          "gain": "cerca de 2× más rápido"
+        },
+        "fr": {
+          "name": "Faster H3 High",
+          "now": "Faster H3 High : environ 2x plus rapide sur des clips paysage 5 s depuis une image (mesuré sur M4 Max limité à 16 Go ; puces plus petites plus lentes).",
+          "gain": "environ 2× plus rapide"
+        },
+        "it": {
+          "name": "Faster H3 High",
+          "now": "Faster H3 High: circa 2x più veloce su clip orizzontali di 5 s da immagine (misurato su M4 Max limitato a 16 GB; chip più piccoli impiegano di più).",
+          "gain": "circa 2× più veloce"
+        },
+        "ja": {
+          "name": "Faster H3 High",
+          "now": "Faster H3 High：画像からの5秒横向きクリップが約2倍速く（16 GBに制限したM4 Maxで計測。下位チップではより時間がかかります）。",
+          "gain": "約2倍高速"
+        },
+        "ko": {
+          "name": "Faster H3 High",
+          "now": "Faster H3 High: 이미지에서 만든 5초 가로 클립이 약 2배 빠릅니다(16 GB로 제한된 M4 Max에서 측정, 하위 칩은 더 오래 걸립니다).",
+          "gain": "약 2배 빠름"
+        },
+        "pt": {
+          "name": "Faster H3 High",
+          "now": "Faster H3 High: cerca de 2x mais rápido em clipes horizontais de 5 s de imagem (medido em um M4 Max limitado a 16 GB; chips menores demoram mais).",
+          "gain": "cerca de 2× mais rápido"
+        },
+        "ru": {
+          "name": "Faster H3 High",
+          "now": "Faster H3 High: примерно в 2 раза быстрее для горизонтальных 5-с роликов из изображения (измерено на M4 Max с лимитом 16 ГБ; младшие чипы медленнее).",
+          "gain": "примерно в 2 раза быстрее"
+        },
+        "tr": {
+          "name": "Faster H3 High",
+          "now": "Faster H3 High: görselden 5 sn yatay kliplerde yaklaşık 2x daha hızlı (16 GB ile sınırlı M4 Max'te ölçüldü; daha küçük çipler daha uzun sürer).",
+          "gain": "yaklaşık 2× daha hızlı"
+        },
+        "zh-Hans": {
+          "name": "Faster H3 High",
+          "now": "Faster H3 High：图生 5 秒横屏片段约快 2 倍（在限制为 16 GB 的 M4 Max 上实测；较小芯片耗时更长）。",
+          "gain": "约快 2 倍"
+        },
+        "zh-Hant": {
+          "name": "Faster H3 High",
+          "now": "Faster H3 High：圖生 5 秒橫向片段約快 2 倍（在限制為 16 GB 的 M4 Max 上實測；較小晶片耗時更長）。",
+          "gain": "約快 2 倍"
+        }
+      }
+    },
+    {
+      "id": "h3-720p-small-macs",
+      "kind": "feature",
+      "name": "Faster H3 High at 720p",
+      "now": "Faster H3 High at 720p: real 720p 5 s clips from a picture or words, portrait with the full H3 download on 24 GB (measured on an M4 Max held to 24 GB; smaller chips take longer).",
+      "gain": "real 720p (5 s)",
+      "where": "Video, Hailuo H3, High 720p, 5 s",
+      "ram_range": [
+        24,
+        35
+      ],
+      "modes": [
+        "i2v",
+        "t2v"
+      ],
+      "downloads": [
+        "full",
+        "small"
+      ],
+      "mac_app_only": true,
+      "since": "5.2.13",
+      "measured": {
+        "machine": "M4 Max 64 GB held to 24 GB (RAM rig)",
+        "clip": "5 s Hailuo H3 High 720p (1280x704)",
+        "rows": {
+          "pro_s": 500.3,
+          "ram_range": [
+            24,
+            35
+          ],
+          "modes": [
+            "i2v",
+            "t2v"
+          ],
+          "downloads": [
+            "full",
+            "small"
+          ],
+          "receipt": "14-15 Dec 2026 RAM rig 24 GB and 32 GB: ramc-fit-8f26c3fb53a1, b366d7f4a5bb, 0530933a9a15, 32da9d72b583, c5f4b6067543, 8ed61b228c4d"
+        },
+        "source": "14-15 Dec 2026 RAM rig 24 GB (Full i2v/t2v/portrait, Smallest landscape) and 32 GB (Smallest portrait): ramc-fit-8f26c3fb53a1, b366d7f4a5bb, 0530933a9a15, 32da9d72b583, c5f4b6067543, 8ed61b228c4d."
+      },
+      "i18n": {
+        "ar": {
+          "name": "Faster H3 High بدقة 720p",
+          "now": "Faster H3 High بدقة 720p: مقاطع 720p حقيقية لمدة 5 ثوانٍ من صورة أو نص، والعمودي مع تنزيل H3 الكامل على 24 GB (مقاس على M4 Max مقيد بـ 24 GB؛ الشرائح الأصغر أطول).",
+          "gain": "720p حقيقية (5 ثوانٍ)"
+        },
+        "de": {
+          "name": "Faster H3 High in 720p",
+          "now": "Faster H3 High in 720p: echtes 720p für 5 s aus Bild oder Text, Hochformat auf 24 GB mit dem vollständigen H3-Download (M4 Max mit 24-GB-Limit; kleinere Chips dauern länger).",
+          "gain": "echtes 720p (5 s)"
+        },
+        "es": {
+          "name": "Faster H3 High en 720p",
+          "now": "Faster H3 High en 720p: clips 720p reales de 5 s desde imagen o texto, vertical en 24 GB con la descarga completa de H3 (M4 Max limitado a 24 GB; chips menores tardan más).",
+          "gain": "720p real (5 s)"
+        },
+        "fr": {
+          "name": "Faster H3 High en 720p",
+          "now": "Faster H3 High en 720p : vrais clips 720p de 5 s depuis image ou texte, portrait sur 24 Go avec téléchargement complet H3 (M4 Max limité à 24 Go ; puces plus petites plus lentes).",
+          "gain": "vrai 720p (5 s)"
+        },
+        "it": {
+          "name": "Faster H3 High in 720p",
+          "now": "Faster H3 High in 720p: clip 720p reali di 5 s da immagine o testo, verticale su 24 GB col download completo H3 (M4 Max limitato a 24 GB; chip più piccoli impiegano di più).",
+          "gain": "vero 720p (5 s)"
+        },
+        "ja": {
+          "name": "Faster H3 High 720p",
+          "now": "Faster H3 High 720p：画像やテキストから5秒のリアル720pクリップ。24 GBでの縦向きはH3フルダウンロード利用時（24 GB制限M4 Maxで計測。下位チップは時間がかかります）。",
+          "gain": "リアル 720p（5秒）"
+        },
+        "ko": {
+          "name": "Faster H3 High 720p",
+          "now": "Faster H3 High 720p: 이미지나 텍스트에서 실제 720p 5초 클립, 24 GB 세로는 H3 전체 다운로드 기준(24 GB로 제한된 M4 Max에서 측정, 하위 칩은 더 오래 걸립니다).",
+          "gain": "실제 720p(5초)"
+        },
+        "pt": {
+          "name": "Faster H3 High em 720p",
+          "now": "Faster H3 High em 720p: clipes 720p reais de 5 s de imagem ou texto, retrato em 24 GB com download completo do H3 (M4 Max limitado a 24 GB; chips menores demoram mais).",
+          "gain": "720p real (5 s)"
+        },
+        "ru": {
+          "name": "Faster H3 High в 720p",
+          "now": "Faster H3 High в 720p: настоящие 720p-ролики 5 с из фото или текста, портрет на 24 ГБ с полной загрузкой H3 (M4 Max с лимитом 24 ГБ; младшие чипы медленнее).",
+          "gain": "настоящие 720p (5 с)"
+        },
+        "tr": {
+          "name": "720p Faster H3 High",
+          "now": "720p Faster H3 High: görsel veya metinden gerçek 720p 5 sn klipler, 24 GB'ta dikey tam H3 indirmesiyle (24 GB ile sınırlı M4 Max'te ölçüldü; küçük çipler daha uzun sürer).",
+          "gain": "gerçek 720p (5 sn)"
+        },
+        "zh-Hans": {
+          "name": "Faster H3 High 720p",
+          "now": "Faster H3 High 720p：图生或文生 5 秒原生 720p 片段，24 GB 竖屏需完整 H3 下载（在限制为 24 GB 的 M4 Max 上实测；较小芯片耗时更长）。",
+          "gain": "原生 720p（5 秒）"
+        },
+        "zh-Hant": {
+          "name": "Faster H3 High 720p",
+          "now": "Faster H3 High 720p：圖生或文生 5 秒原生 720p 片段，24 GB 直向需完整 H3 下載（在限制為 24 GB 的 M4 Max 上實測；較小晶片耗時更長）。",
+          "gain": "原生 720p（5 秒）"
         }
       }
     }

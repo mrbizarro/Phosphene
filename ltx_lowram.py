@@ -935,6 +935,7 @@ class StreamedLoras:
         self._bases = {}
         self._where = {}
         self._on_demand = None
+        _free()
 
 
 def _engine_declared_scale(rl, path) -> float:

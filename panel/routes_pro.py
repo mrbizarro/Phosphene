@@ -91,14 +91,15 @@ def post_crisper_detail_install(h, path, qs, ctype) -> None:
     h._json(result, 202 if result.get("started") else 200)
 
 
-def _whats_new_doc(force: bool, lang: str | None = None) -> dict:
+def _whats_new_doc(force: bool, lang: str | None = None, *,
+                   ram_gb: float | None = None, pro_override: bool | None = None) -> dict:
     import whats_new
     root = Path(P.ROOT)
     try:
         version = (root / "VERSION").read_text("utf-8").strip()
     except OSError:
         version = ""
-    pro = bool(P.pro_status().get("active"))
+    pro = bool(P.pro_status().get("active")) if pro_override is None else bool(pro_override)
     # A brand-new install has nothing to compare against: "What's new in this
     # version" over an empty studio is one more window between a new person
     # and their first clip. Until the first render, it opens only from the
@@ -106,21 +107,41 @@ def _whats_new_doc(force: bool, lang: str | None = None) -> dict:
     if not force and P.first_run_now():
         whats_new.mark_seen(Path(P.STATE_DIR), version)
         return {"show": False}
+    host_ram = float(P.SYSTEM_RAM_GB or 0) or None
+    eff_ram = host_ram if ram_gb is None else ram_gb
+    mac_estimates = None
+    if hasattr(P, "whats_new_mac_estimates"):
+        try:
+            mac_estimates = P.whats_new_mac_estimates(ram_gb=ram_gb)
+        except Exception:  # noqa: BLE001
+            mac_estimates = None
     return whats_new.card(root, Path(P.STATE_DIR), version, pro, force=force,
                           pack_json=root / "pro_engine" / "whats_new_pro.json", lang=lang,
-                          mac_app=P._dist.is_mac_app())
+                          mac_app=P._dist.is_mac_app(),
+                          ram_gb=eff_ram,
+                          mac_estimates=mac_estimates)
 
 
 @get("/whats-new")
 def get_whats_new(h, parsed) -> None:
     """The once-per-version "What's new" card; ?force=1 reopens this version's card (version pill)."""
+    import os
     from urllib.parse import parse_qs
     qs = parse_qs(parsed.query)
     force = (qs.get("force") or [""])[0] in ("1", "true")
     # the page's own language (BOOT.i18n.lang), so the lines match the window's buttons (owner, 17 Nov 2026)
     lang = (qs.get("lang") or [""])[0]
     lang = lang if re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?", lang or "") else None
-    h._json(_whats_new_doc(force, lang))
+    ram_override = None
+    pro_override = None
+    if os.environ.get("PHOSPHENE_DEV") == "1":
+        raw_ram = (qs.get("ram") or [""])[0].strip()
+        if raw_ram in ("8", "16", "18", "24", "32", "36", "48", "64"):
+            ram_override = float(raw_ram)
+        raw_pro = (qs.get("pro") or [""])[0].strip()
+        if raw_pro in ("0", "1"):
+            pro_override = raw_pro == "1"
+    h._json(_whats_new_doc(force, lang, ram_gb=ram_override, pro_override=pro_override))
 
 
 @get("/whats-new/how")

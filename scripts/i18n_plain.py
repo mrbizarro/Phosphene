@@ -143,18 +143,65 @@ def plain(text: str) -> str:
     return "".join(out)
 
 
+_INSTALLED_FILES: set[str] = set()
+_REALPATH_CACHE: dict[str, str] = {}
+_GLOBAL_INSTALL = False
+
+
 def install() -> None:
     """For a test module that pins English copy by substring: make
-    Path.read_text() of files under webapp/ return plain(text). One call at
-    the top of the test file; this process only, webapp files only."""
+    Path.read_text() of files under webapp/ return plain(text) when called
+    from that test module. One call at the top of the test file; scoped to
+    callers that opted in so multi-file pytest runs do not strip data-i18n
+    or T() wrappers from unrelated tests (e.g. test_pro_window_riders,
+    test_pro_window_sell, test_i18n)."""
+    global _GLOBAL_INSTALL
+    import os
     import pathlib
+    import sys
+
+    def _realpath(p: str) -> str:
+        rp = _REALPATH_CACHE.get(p)
+        if rp is None:
+            rp = os.path.realpath(p)
+            _REALPATH_CACHE[p] = rp
+        return rp
+
+    caller_file = ""
+    try:
+        caller_file = sys._getframe(1).f_globals.get("__file__") or ""
+    except ValueError:
+        caller_file = ""
+    if caller_file:
+        _INSTALLED_FILES.add(_realpath(caller_file))
+    else:
+        _GLOBAL_INSTALL = True
+
     if getattr(pathlib.Path.read_text, "_i18n_plain", False):
         return
     orig = pathlib.Path.read_text
 
+    def _in_installed_caller() -> bool:
+        if _GLOBAL_INSTALL:
+            return True
+        if not _INSTALLED_FILES:
+            return False
+        try:
+            frame = sys._getframe(2)
+        except ValueError:
+            return False
+        while frame is not None:
+            f = frame.f_globals.get("__file__")
+            if f and _realpath(f) in _INSTALLED_FILES:
+                return True
+            frame = frame.f_back
+        return False
+
     def read_text(self, *a, **kw):
         t = orig(self, *a, **kw)
         parts = self.resolve().parts
-        return plain(t) if "webapp" in parts else t
+        if "webapp" in parts and _in_installed_caller():
+            return plain(t)
+        return t
     read_text._i18n_plain = True
     pathlib.Path.read_text = read_text

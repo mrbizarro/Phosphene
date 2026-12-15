@@ -47,7 +47,7 @@
 # A tag is the only form of this reference that an upstream history rewrite
 # cannot take away.
 #
-# `v0.14.19+ltx25.9` on mrbizarro/ltx-2-mlx == v0.14.19 plus:
+# `v0.14.19+ltx25.10` on mrbizarro/ltx-2-mlx == v0.14.19 plus:
 #   - the LTX-2.5 port (versioned DiT config, duration head, Euler-ancestral
 #     sampler, the vendored Gemma 4 text tower, encoder keyed off the checkpoint)
 #   - unfused runtime LoRAs (c78cc71..3259338)
@@ -69,15 +69,19 @@
 #   - ltx25.9: the Gemma attention mask is built in the text tower's own dtype
 #     (H36): a float16 tower stopped every render at once with "Mask type must
 #     promote to output type float16". bfloat16 towers compute the same bytes.
+#   - ltx25.10 (5.2.13): streamed DiT memory cuts (token chunking, compact AdaLN,
+#     sub-layer eval) and an exact streaming VAE decode, each behind an opt-in env
+#     flag (LTX_DIT_CHUNK_TOKENS, LTX_DIT_COMPACT_ADALN, LTX_VAE_EXACT_STREAM) that
+#     mlx_warm_helper turns on for streamed low-memory renders. Off = same bytes.
 #
-# The three packages declare `0.14.19+ltx25.9`, and `_LTX_EXPECTED_VERSION` in
+# The three packages declare `0.14.19+ltx25.10`, and `_LTX_EXPECTED_VERSION` in
 # mlx_warm_helper.py must equal that string. Move the two together or the
 # version-skew gate reports a permanent false alarm.
 #
 # To bump: retag on the fork, change LTX_PIN here, change the documented value
 # in install.js, bump the three pyprojects AND _LTX_EXPECTED_VERSION, run
 # `node scripts/check_ltx_pin.js`, smoke-test on dev, push.
-LTX_PIN="v0.14.19+ltx25.9"
+LTX_PIN="v0.14.19+ltx25.10"
 # GitHub first, our own server (same tags, same commits) as the backup (owner, 17 Nov 2026:
 # our server's bandwidth is for outages). Either source alone is enough. No credential prompt:
 # a hidden GitHub repo answers 401, which must move on, not wait for a password.

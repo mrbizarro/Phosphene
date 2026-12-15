@@ -6350,7 +6350,8 @@
     .pill-btn.cell-only-best:hover { opacity: .9; }
     /* H3 Speed switch (⚡ Fast | ✦ Best), above the Quality cards. */
     .h3-speed { margin: 0 0 10px; }
-    .h3-speed .h3-speed-group .pill-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .h3-speed .h3-speed-group .pill-btn, .h3-speed .h3-ft-fastest-row .pill-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .h3-speed .h3-ft-fastest-row { margin-top: 6px; }
     .h3-speed .h3-turbo-note { margin-top: 6px; }
     /* Upscale & Face Fix beside Generate. */
     .form-action-footer .h3-facefix-footer { margin: 2px 0 8px; font-size: 13px; }
@@ -7330,7 +7331,7 @@
     .player-surface {
       position: relative;
       flex: 0 0 auto;
-      width: min(100%, calc(var(--player-max-h, calc(100vh - 340px)) * var(--media-ar, 1.7778)));
+      width: min(100%, calc(var(--player-max-h, calc((100vh - 340px) * 0.92)) * var(--media-ar, 1.7778)));
       aspect-ratio: var(--media-aspect, 16 / 9);
       margin: 0 auto;
       border-radius: var(--r-lg);
@@ -7352,12 +7353,12 @@
        past the carousel. Height budget is tighter than landscape — we
        deliberately leave room for TWO rows of carousel cards (~280px)
        plus filter + meta chrome (~80px) below the player. Capped at
-       520px so a 4K monitor doesn't get a giant vertical strip either. */
+       478px (~8% below 520px) so a 4K monitor doesn't get a giant vertical strip either. */
     .player-surface[data-orient="vertical"] {
       width: auto;
-      height: min(520px, var(--player-max-h, calc(100vh - 380px)));
+      height: min(478px, var(--player-max-h, calc((100vh - 380px) * 0.92)));
       max-width: 100%;
-      max-height: min(520px, var(--player-max-h, calc(100vh - 380px)));
+      max-height: min(478px, var(--player-max-h, calc((100vh - 380px) * 0.92)));
     }
     .player-wrap {
       flex: 1 1 auto;
@@ -8596,6 +8597,16 @@
       align-items: center;
     }
     .now-card .now-card-actions:empty { display: none; }
+    /* When a refusal card offers multiple recovery choices (e.g. Make it with LTX-2.5 now +
+       Try a 3 s H3 draft), flow the row cleanly below the text instead of floating over .ttl. */
+    .now-card.failed .now-card-actions:has(.now-card-retry ~ .now-card-retry) {
+      position: static;
+      flex: 0 0 100%;
+      width: 100%;
+      flex-wrap: wrap;
+      order: 3;
+      margin-top: 8px;
+    }
     .now-card .now-card-retry,
     .now-card .now-card-dismiss {
       display: inline-flex;
@@ -8603,6 +8614,7 @@
       gap: 5px;
       padding: 0 9px;
       height: 24px;
+      white-space: nowrap;
       border-radius: var(--r-xs);
       border: 1px solid var(--border);
       background: rgba(255,255,255,0.04);
@@ -8611,6 +8623,22 @@
       font-weight: 500;
       cursor: pointer;
       transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast);
+    }
+    .now-card.failed .now-card-actions:has(.now-card-retry ~ .now-card-retry) .now-card-retry {
+      height: 28px;
+      padding: 0 10px;
+    }
+    .now-card .now-card-retry[data-action="retry-with-ltx"],
+    .now-card .now-card-retry[data-action="retry-image-fit"] {
+      background: rgba(94, 212, 139, 0.16);
+      border-color: rgba(94, 212, 139, 0.45);
+      color: #dcfce7;
+      font-weight: 600;
+    }
+    .now-card .now-card-retry[data-action="retry-with-ltx"]:hover,
+    .now-card .now-card-retry[data-action="retry-image-fit"]:hover {
+      background: rgba(94, 212, 139, 0.28);
+      border-color: rgba(94, 212, 139, 0.7);
     }
     .now-card .now-card-retry .ph,
     .now-card .now-card-dismiss .ph {
@@ -15844,6 +15872,26 @@ html[data-pro=""] .tool-rail .workflow-tabs button[data-workflow="remote"] .new-
 .wn-np-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 10px; }
 .wn-np-foot p { flex: 1 1 320px; margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.45; }
 /* a member's quiet link to the Pro page, under "Included in your Pro" (no buy button) */
+.wn-ram-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--r-pill);
+  border: 1px solid rgba(94, 234, 255, .34); background: rgba(94, 234, 255, .09); color: #bdf5ff;
+  font: 600 var(--fs-xs)/1 var(--sans); }
+.wn-race { padding: 10px 12px 9px; border: 1px solid rgba(255, 255, 255, .09); border-radius: var(--r-sm);
+  background: rgba(140, 160, 220, .05); margin-bottom: 10px; }
+.wn-race-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin-bottom: 7px; }
+.wn-race-h { font-size: var(--fs-sm); font-weight: 650; color: #fff; margin: 0 0 7px; }
+.wn-race-top .wn-race-h { margin: 0; }
+.wn-race-est { font-size: var(--fs-xs); color: #b7b7c4; font-weight: 500; }
+.wn-race-grid { display: grid; grid-template-columns: 44px 1fr 118px; gap: 5px 10px; align-items: center; font-size: var(--fs-xs); }
+.wn-race-grid.is-no-time { grid-template-columns: 44px 1fr; }
+.wn-race-who { color: #9c9ca6; font-weight: 500; }
+.wn-race-track { height: 7px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .07); overflow: hidden; }
+.wn-race-fill { display: block; height: 100%; border-radius: var(--r-pill); background: #5a5a64; }
+.wn-race-fill.is-pro { background: linear-gradient(90deg, var(--site-pink), var(--site-violet)); }
+.wn-race-t { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.wn-race-t.is-pro { color: var(--pro-ink); font-weight: 650; }
+.wn-race-note { margin: 7px 0 0; font-size: var(--fs-xs); color: #9494a0; line-height: 1.35; }
+.wn-np-member-lead { margin: 0 0 9px; font-size: var(--fs-sm); line-height: 1.45; color: #ececf2; }
+.wn-deadline { margin: 0; flex: 1 1 220px; font-size: var(--fs-xs); line-height: 1.4; color: #d8d8e2; font-weight: 500; }
 .wn-np-member { margin: 10px 0 0; font-size: var(--fs-sm); }
 .wn-np-member .wn-np-what { color: var(--pro-ink); }
 /* the offer (owner, 20 Nov 2026, Option A "Luminous Pro Action Bar"): a Founding pill and the bright monthly button side
@@ -15962,16 +16010,129 @@ html[data-pro=""] .tool-rail .workflow-tabs button[data-workflow="remote"] .new-
   #playerMorePop { min-width: 264px; }
   #playerMorePop button { white-space: nowrap; }
 }
-/* Pro at the right moment: one quiet line under a finished Free render, in the Pro tag and line styles
-   above (theme tokens, so it holds on light and dark). */
-.row-list li.pro-hint-row { display: flex; align-items: center; gap: 8px; padding: 2px 12px 8px; margin-top: -4px;
-  background: none; border: 0; font-size: var(--fs-xs); line-height: 1.45; color: var(--muted); }
-.row-list li.pro-hint-row .pro-tag { margin: 0; }
-.row-list li.pro-hint-row .pro-hint-text { min-width: 0; }
-.row-list li.pro-hint-row .pro-hint-see { flex: none; color: var(--pro-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+/* Pro at the right moment: transparent bottom overlay inside the stage player (no layout shift,
+   stays above .vbar-stage, hides on video hover / fullscreen), plus text-only tight row inside Recent. */
+.row-list li.pro-hint-row,
+.pro-hint-bar { display: flex; align-items: center; gap: 10px;
+  font-size: 13px; line-height: 1.35; color: var(--muted); }
+.row-list li.pro-hint-row { padding: 8px 10px; margin: 2px 0 6px; gap: 9px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface, rgba(140, 160, 220, 0.04)); }
+.player-surface > .pro-hint-slot {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+  width: auto; box-sizing: border-box; margin: 0; border: 0;
+  border-radius: 0 0 11px 11px;
+  background: linear-gradient(to bottom, transparent 0%, rgba(10, 10, 15, 0.56) 24%, rgba(10, 10, 15, 0.78) 100%);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  opacity: 1; visibility: visible;
+  transition: opacity 160ms ease, visibility 0s linear 0s;
+  container-type: inline-size;
+  --pro-ink: color-mix(in srgb, var(--site-violet) 58%, #fff);
+  --pro-bg: color-mix(in srgb, var(--site-violet) 16%, rgba(10, 10, 15, 0.32));
+  --pro-edge: color-mix(in srgb, var(--site-violet) 46%, transparent);
+  color: rgba(255, 255, 255, 0.84);
+}
+.pro-hint-slot[hidden] { display: none; }
+.player-surface:has(.vbar-stage) > .pro-hint-slot { bottom: 54px; }
+.player-surface:has(> .pro-hint-slot:not([hidden])) .vbar-stage { padding-top: 8px; padding-bottom: 8px; }
+.player-surface:has(> .pro-hint-slot:not([hidden])):has(.vbar-stage.is-paused) > .pro-hint-slot { border-radius: 0; }
+.player-surface:has(> .pro-hint-slot:not([hidden])):not(.is-pro-hint-hover):not(:has(#playerWrap > video:hover)):not(:has(#playerWrap > img:hover)):not(:fullscreen):not(:-webkit-full-screen):not(:has(:fullscreen)):not(:has(:-webkit-full-screen)):not(.is-pro-hint-fs) .vbar-stage.is-paused {
+  background: rgba(10, 10, 15, 0.78);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  border-radius: 0 0 11px 11px;
+}
+.player-surface.is-pro-hint-hover > .pro-hint-slot,
+.player-surface:has(#playerWrap > video:hover) > .pro-hint-slot,
+.player-surface:has(#playerWrap > img:hover) > .pro-hint-slot,
+.player-surface:fullscreen > .pro-hint-slot,
+.player-surface:-webkit-full-screen > .pro-hint-slot,
+.player-surface:has(:fullscreen) > .pro-hint-slot,
+.player-surface:has(:-webkit-full-screen) > .pro-hint-slot,
+.player-surface.is-pro-hint-fs > .pro-hint-slot {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 160ms ease, visibility 0s linear 160ms;
+}
+.pro-hint-bar { padding: 6px 12px 5px; min-height: 0; font-size: 13px; line-height: 1.25; color: rgba(255, 255, 255, 0.84); }
+.row-list li.pro-hint-row .pro-tag,
+.pro-hint-bar .pro-tag { margin: 0; flex: none; }
+.pro-hint-body { flex: 1 1 auto; min-width: 0; }
+.pro-hint-head { color: var(--text); font-weight: 600; font-size: 14px; line-height: 1.35; }
+.pro-hint-bar .pro-hint-head { color: #fff; font-size: 13px; line-height: 1.25;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+.pro-hint-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.pro-hint-race-row { display: flex; align-items: center; gap: 12px; margin-top: 4px; min-width: 0; }
+.pro-hint-race { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: 32px minmax(48px, 1fr) auto;
+  gap: 2px 8px; align-items: center; font-size: 13px; line-height: 1.2; }
+.pro-hint-who { color: rgba(255, 255, 255, 0.72); font-size: 13px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.pro-hint-track { display: block; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.pro-hint-fill { display: block; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.56); }
+.pro-hint-fill.is-pro { background: linear-gradient(90deg, #ff2e9f, var(--site-violet, #b14aff)); }
+.pro-hint-time { color: rgba(255, 255, 255, 0.86); font-size: 13px; font-variant-numeric: tabular-nums;
+  white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.pro-hint-time.is-pro { color: var(--pro-ink); font-weight: 600; }
+.pro-hint-note { flex: 0 1 auto; color: rgba(255, 255, 255, 0.72); font-size: 13px; line-height: 1.2; margin: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.row-list li.pro-hint-row .pro-hint-see,
+.pro-hint-bar .pro-hint-see { flex: none; color: var(--pro-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.pro-hint-bar .pro-hint-see { font-size: 13px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75); }
 .row-list li.pro-hint-row .pro-hint-see:hover { color: var(--text); }
-.row-list li.pro-hint-row .pro-hint-x { flex: none; margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
-.row-list li.pro-hint-row .pro-hint-x:hover { color: var(--text); }
+.pro-hint-bar .pro-hint-see:hover { color: #fff; }
+.row-list li.pro-hint-row .pro-hint-x,
+.pro-hint-bar .pro-hint-x { flex: 0 0 auto; width: auto; min-width: 24px; height: 24px; margin-left: 4px;
+  display: inline-grid; place-items: center; background: none; border: 0; color: var(--muted);
+  font-size: 16px; line-height: 1; cursor: pointer; padding: 0 4px; border-radius: 6px; }
+.pro-hint-bar .pro-hint-x { min-width: 22px; height: 22px; margin-left: 0; font-size: 15px; color: rgba(255, 255, 255, 0.76); }
+.row-list li.pro-hint-row .pro-hint-x:hover { color: var(--text); background: var(--v2-hover, rgba(255,255,255,0.06)); }
+.pro-hint-bar .pro-hint-x:hover { color: #fff; background: rgba(255, 255, 255, 0.14); }
+@container (max-width: 560px) {
+  .pro-hint-bar { padding: 5px 8px; gap: 6px; }
+  .pro-hint-bar .pro-tag { height: 18px; padding: 0 5px; font-size: 13px; }
+  .pro-hint-bar .pro-hint-head { font-size: 13px; line-height: 1.2; }
+  .pro-hint-race-row { gap: 6px; margin-top: 3px; }
+  .pro-hint-race { grid-template-columns: 28px minmax(28px, 1fr) auto; gap: 2px 6px; font-size: 13px; }
+  .pro-hint-who, .pro-hint-time { font-size: 13px; }
+  .pro-hint-note { display: none; }
+  .pro-hint-bar .pro-hint-see { font-size: 13px; }
+  .pro-hint-bar .pro-hint-x { min-width: 20px; height: 20px; font-size: 14px; }
+}
+@container (max-width: 360px) {
+  .pro-hint-bar { padding: 4px 6px; gap: 5px; }
+  .pro-hint-bar .pro-tag { height: 16px; padding: 0 4px; font-size: 13px; }
+  .pro-hint-bar .pro-hint-head { font-size: 13px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pro-hint-race-row { margin-top: 2px; }
+  .pro-hint-race { grid-template-columns: 24px minmax(18px, 1fr) auto; gap: 1px 4px; font-size: 13px; }
+  .pro-hint-who, .pro-hint-time { font-size: 13px; }
+  .pro-hint-bar .pro-hint-see { font-size: 13px; }
+  .pro-hint-bar .pro-hint-x { min-width: 18px; height: 18px; font-size: 13px; padding: 0 2px; }
+}
+@media (max-width: 600px) {
+  .player-surface:has(> .pro-hint-slot:not([hidden])) .vbar-stage { padding: 4px 8px; gap: 6px; }
+  .player-surface:has(> .pro-hint-slot:not([hidden])) .vbar-stage .vb-seek { height: 24px; padding: 0; }
+  .player-surface:has(.vbar-stage) > .pro-hint-slot { bottom: 42px; }
+}
+@media (max-width: 900px) {
+  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]) {
+    height: auto; overflow-y: auto;
+  }
+  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]) main.layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    height: auto;
+    min-height: 0;
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]) main.layout > .stage-pane {
+    grid-column: 1; grid-row: 1; margin: 8px; padding: 10px; max-height: none; overflow: visible;
+  }
+  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]) main.layout > .form-pane {
+    grid-column: 1; grid-row: 2; max-height: none; overflow: visible;
+  }
+  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]) main.layout > #bottomPane {
+    grid-column: 1; grid-row: 3;
+  }
+}
 
 /* Compact orientation segments must not inherit full-width, column buttons. */
 #aspectRow {
@@ -16626,7 +16787,8 @@ body .pro-tag.is-lead { margin: 0 6px 0 0; }
    exactly (standing rule), so its tags stay; the PRO mark by the logo is .pro-mark, not a tag. */
 html[data-pro]:not([data-pro=""]) .pro-tag,
 html[data-pro]:not([data-pro=""]) .tool-rail .workflow-tabs .rail-pro { display: none !important; }
-html[data-pro]:not([data-pro=""]) #whatsNewCard .pro-tag { display: inline-flex !important; }
+html[data-pro]:not([data-pro=""]) #whatsNewCard .pro-tag,
+html[data-pro]:not([data-pro=""]) #h3FlexTurboSpeedGroup .pro-tag { display: inline-flex !important; }
 /* The mode-bar badge sits inline now (it used to float over the tile edge). */
 body #modeGroup .mode-chip[data-mode="revoice"] .pro-tag { position: static; top: auto; right: auto; margin: 0 0 0 3px; }
 
@@ -17211,12 +17373,12 @@ body:not(.form-easy) .easy-carry { display: none !important; }
 #genForm .label-hint-pop { margin: 4px 0 6px; }
 #genForm .mf-label .help-dot { vertical-align: 0; }
 /* Speed (H3 Fast / Best / Flex, LTX Tuned / Fast draft), Steps, Orientation: one slim row each. */
-#shotSetupDetails #h3SpeedGroup .pill-btn, #shotSetupDetails #schedPresetGroup .pill-btn,
+#shotSetupDetails #h3SpeedGroup .pill-btn, #shotSetupDetails #h3FlexTurboSpeedGroup .pill-btn, #shotSetupDetails #schedPresetGroup .pill-btn,
 #shotSetupDetails #h3StepsRow .pill-btn, #shotSetupDetails #h3OrientationGroup .pill-btn {
   min-height: 0 !important; height: auto; padding: 6px 6px 5px !important; gap: 1px !important; line-height: 1.15;
 }
-#shotSetupDetails #h3SpeedGroup .pill-btn > span:first-child, #shotSetupDetails #schedPresetGroup .pill-btn > span:first-child { font: 600 14px/1.15 var(--sans) !important; }
-#shotSetupDetails #h3SpeedGroup .pill-btn .sub, #shotSetupDetails #schedPresetGroup .pill-btn .sub {
+#shotSetupDetails #h3SpeedGroup .pill-btn > span:first-child, #shotSetupDetails #h3FlexTurboSpeedGroup .pill-btn > span:first-child, #shotSetupDetails #schedPresetGroup .pill-btn > span:first-child { font: 600 14px/1.15 var(--sans) !important; }
+#shotSetupDetails #h3SpeedGroup .pill-btn .sub, #shotSetupDetails #h3FlexTurboSpeedGroup .pill-btn .sub, #shotSetupDetails #schedPresetGroup .pill-btn .sub {
   font: 400 13px/1.15 var(--sans) !important; color: var(--muted) !important; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
 }
 #shotSetupDetails #h3OrientationGroup .pill-btn .sub { display: none !important; }
@@ -17250,9 +17412,9 @@ aside.form-pane .label-hint-pop { margin: 4px 0 6px; }
 /* The selected option's long note now sits in that option's tooltip. */
 body[data-workflow="manual"] #ltxTierNote, body[data-workflow="manual"] #h3TierNote { display: none !important; }
 /* Upscale, Advanced, Batch and Keyframe options: the name; the grey sub-line is the tooltip. */
-#genForm .cz-body .pill-group:not(#h3SpeedGroup):not(#schedPresetGroup) > .pill-btn > .sub,
+#genForm .cz-body .pill-group:not(#h3SpeedGroup):not(#h3FlexTurboSpeedGroup):not(#schedPresetGroup) > .pill-btn > .sub,
 #genForm .kf-toggle-chip > .sub, #genForm .kf-toggle-chip .sub { display: none !important; }
-#genForm .cz-body .pill-group:not(#h3SpeedGroup):not(#schedPresetGroup) > .pill-btn { min-height: 0 !important; padding-top: 7px !important; padding-bottom: 7px !important; }
+#genForm .cz-body .pill-group:not(#h3SpeedGroup):not(#h3FlexTurboSpeedGroup):not(#schedPresetGroup) > .pill-btn { min-height: 0 !important; padding-top: 7px !important; padding-bottom: 7px !important; }
 #genForm .kf-toggle-label { font: 600 13px/1.2 var(--sans) !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--text) !important; }
 /* The Remix row's label reads like every other label. */
 body[data-workflow="manual"] #remixSubGroup > div:first-child { text-transform: none !important; letter-spacing: 0 !important; font: 600 13px/1.2 var(--sans) !important; color: var(--muted) !important; }
@@ -18961,3 +19123,22 @@ body #healthPop {
 .mv-tip { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
 .mv-tip button { flex: none; padding: 0; width: 26px; height: 26px; background: none; color: inherit; font-size: 18px; }
 @media (prefers-reduced-motion: reduce) { .mv-bar i { transition: none; } }
+
+/* Picture-first ready card shown in Models progress while video keeps downloading */
+.mdl-pic-ready {
+  margin: 0 0 16px; padding: 14px 16px; border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--success) 45%, var(--border));
+  background: color-mix(in srgb, var(--success) 10%, var(--panel));
+}
+.mdl-pic-ready-ttl { font-size: 15px; font-weight: 650; color: var(--text); margin-bottom: 4px; }
+.mdl-pic-ready-sub { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.mdl-pic-ready-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.mdl-pic-prompt {
+  flex: 1 1 280px; min-width: 0; padding: 8px 11px; border-radius: 9px;
+  border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font-size: 13px;
+}
+.mdl-pic-go {
+  flex: none; padding: 8px 16px; border-radius: 9px; border: 0; cursor: pointer;
+  font-size: 13px; font-weight: 600; color: #0b1116; background: var(--success);
+}
+.mdl-pic-go:hover { filter: brightness(1.06); }

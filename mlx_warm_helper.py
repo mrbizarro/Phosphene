@@ -244,6 +244,9 @@ MODEL_UPSCALE_ENABLED = os.environ.get("LTX_ENABLE_MODEL_UPSCALE", "").lower() i
 # auto-pick the streaming or full-decode path. Power users can set
 # LTX_VAE_STREAMING_THRESHOLD=N to override the cutoff.
 _USER_VAE_STREAMING_OVERRIDE = os.environ.get("LTX_VAE_STREAMING")
+_USER_DIT_CHUNK_OVERRIDE = os.environ.get("LTX_DIT_CHUNK_TOKENS")
+_USER_COMPACT_ADALN_OVERRIDE = os.environ.get("LTX_DIT_COMPACT_ADALN")
+_USER_VAE_EXACT_OVERRIDE = os.environ.get("LTX_VAE_EXACT_STREAM")
 
 
 def _log_memory_pressure() -> None:
@@ -827,6 +830,21 @@ def _apply_vae_streaming_decision(num_frames: int) -> None:
     else:
         # Long clip: let the patched decoder default ("auto") pick streaming.
         os.environ.pop("LTX_VAE_STREAMING", None)
+
+
+def _apply_hd16_chunk_policy(enabled: bool = False, *, streamed: bool) -> None:
+    """Opt into compact AdaLN, chunked DiT, and exact streaming VAE decode only
+    when the panel marks the job as a newly opened low-RAM cell (`low_ram_chunked`)
+    AND the actual pipeline instance streams (`pipe.low_ram_streaming`).
+    Jobs that already worked under v5.2.12 keep all three settings off ("0").
+    Explicit env overrides set at helper start time are always respected."""
+    needs_chunk = bool(enabled) and bool(streamed)
+    if _USER_DIT_CHUNK_OVERRIDE is None:
+        os.environ["LTX_DIT_CHUNK_TOKENS"] = "2048" if needs_chunk else "0"
+    if _USER_COMPACT_ADALN_OVERRIDE is None:
+        os.environ["LTX_DIT_COMPACT_ADALN"] = "1" if needs_chunk else "0"
+    if _USER_VAE_EXACT_OVERRIDE is None:
+        os.environ["LTX_VAE_EXACT_STREAM"] = "1" if needs_chunk else "0"
 
 
 def _source_fps(video_path: str, fallback=None) -> float:
@@ -4099,7 +4117,7 @@ def configure_acceleration(mode: str) -> str:
 # of letting it surface as an un-triageable TypeError mid-render.
 #
 # 2026-08-12: this is a FORK BUILD, not an upstream tag. The vendored checkout
-# is mrbizarro/ltx-2-mlx at the immutable tag `v0.14.19+ltx25.9` — v0.14.19 plus
+# is mrbizarro/ltx-2-mlx at the immutable tag `v0.14.19+ltx25.10` — v0.14.19 plus
 # the LTX-2.5 port (keyframe pos-emb, Gemma 4 tower, ancestral sampler). The
 # release segment stays 0.14.19 because that is genuinely what it branches from;
 # the `+ltx25.N` local segment is what makes the two distinguishable.
@@ -4124,7 +4142,7 @@ def configure_acceleration(mode: str) -> str:
 # — a skew gate blind to the one skew that mattered. Bumping the pin here
 # without bumping the packages (or the reverse) puts it back into permanent
 # SKEW warnings, so the two move together or not at all.
-_LTX_EXPECTED_VERSION = "0.14.19+ltx25.9"
+_LTX_EXPECTED_VERSION = "0.14.19+ltx25.10"
 
 
 def _detect_ltx_version() -> dict:
@@ -4278,7 +4296,15 @@ def mlx_cache_limit_bytes(total_ram_bytes: int, override: str | None = None) -> 
     if total_ram_bytes <= 0:
         # sysctl failed. Take the smallest cap rather than the machine's.
         return MLX_CACHE_FLOOR_BYTES
-    return max(MLX_CACHE_FLOOR_BYTES,
+    floor = MLX_CACHE_FLOOR_BYTES
+    if total_ram_bytes < 12 * 1024**3:
+        try:
+            from ram_limits import eight_gb_enabled
+            if eight_gb_enabled():
+                floor = min(floor, 1 * 1024**3)
+        except Exception:
+            pass
+    return max(floor,
                min(MLX_CACHE_CEIL_BYTES, int(total_ram_bytes) // MLX_CACHE_RAM_DIVISOR))
 
 
@@ -4564,6 +4590,7 @@ for line in sys.__stdin__:
     # lane added tomorrow would otherwise inherit whatever the last job left.
     if isinstance(action, str) and action.startswith(("generate", "extend")):
         apply_mlx_cache_policy()
+        _apply_hd16_chunk_policy(False, streamed=False)
         # And the decoder's int32 cap (see _DECODE_MAX_ELEMENTS): once, for
         # every lane, before any of them can decode.
         try:
@@ -4665,6 +4692,10 @@ for line in sys.__stdin__:
             # generate() so it propagates through the whole chain (the patched
             # decode_and_stream reads os.environ at decode call time).
             _apply_vae_streaming_decision(kwargs["num_frames"])
+            _apply_hd16_chunk_policy(
+                bool(p.get("low_ram_chunked")),
+                streamed=bool(getattr(pipe, "low_ram_streaming", False)),
+            )
             # LIVE PREVIEW. Read-only: the thumbnail is a decode of the x0
             # estimate the denoise loop ALREADY HOLDS, so nothing is
             # recomputed, no scheduler is re-entered and no tensor the
@@ -4983,6 +5014,7 @@ for line in sys.__stdin__:
         continue
 
     if action == "retake_segment":
+        _apply_hd16_chunk_policy(False, streamed=False)
         # Segment Retake (VA-26): regenerate ONE interior stretch of a clip
         # while the rest is preserved — the engine's RetakePipeline.retake()
         # / retake_from_video(), already the Extend backend (`ExtendPipeline
@@ -5139,6 +5171,10 @@ for line in sys.__stdin__:
                                distilled_lora=p.get("distilled_lora"))
             # Y1.037: short-clip VAE-streaming opt-out (HQ T2V/I2V path).
             _apply_vae_streaming_decision(int(p["frames"]))
+            _apply_hd16_chunk_policy(
+                bool(p.get("low_ram_chunked")),
+                streamed=bool(getattr(pipe, "low_ram_streaming", False)),
+            )
             lp_kwargs: dict = {}
             # LIVE PREVIEW ON THE HQ LANE TOO — it was only ever built in the
             # `generate` branch. High advertises preview_every=2 in the quality
@@ -5477,6 +5513,10 @@ for line in sys.__stdin__:
                                 dev_transformer=p.get("dev_transformer"),
                                 distilled_lora=p.get("distilled_lora"))
             _apply_vae_streaming_decision(num_frames)
+            _apply_hd16_chunk_policy(
+                bool(p.get("low_ram_chunked")),
+                streamed=bool(getattr(pipe, "low_ram_streaming", False)),
+            )
             kwargs = dict(
                 prompt=p["prompt"],
                 output_path=p["output_path"],
@@ -5618,6 +5658,10 @@ for line in sys.__stdin__:
             num_frames = int(p["frames"])
             pipe = get_a2v_distilled_pipe(model_dir, loras=p.get("loras") or [])
             _apply_vae_streaming_decision(num_frames)
+            _apply_hd16_chunk_policy(
+                bool(p.get("low_ram_chunked")),
+                streamed=bool(getattr(pipe, "low_ram_streaming", False)),
+            )
             kwargs = dict(
                 prompt=p["prompt"],
                 output_path=p["output_path"],

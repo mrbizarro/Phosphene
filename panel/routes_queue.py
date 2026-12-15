@@ -125,6 +125,14 @@ def get_status(h, parsed) -> None:
     payload["hidden_count"] = hidden_count
     # Install source ({is, iv} or {}): Get Pro / pricing links carry it once resolved.
     payload["install"] = P.install_source_tags()
+    # Current Pro edition state on every status sync so activating Pro drops any Free hint immediately.
+    _pro_active = bool(P.pro_status().get("active"))
+    payload["pro_active"] = _pro_active
+    payload["edition"] = "pro" if _pro_active else P._analytics_edition()
+    if _pro_active:
+        for _j in payload.get("history") or ():
+            if isinstance(_j, dict):
+                _j.pop("pro_hint", None)
     # The one-time "star us on GitHub" card (owner, 2 Nov 2026): true only
     # between the third finished render and the page putting the card up.
     payload["star_prompt_due"] = P.star_prompt_due()
@@ -291,6 +299,8 @@ def get_status(h, parsed) -> None:
     payload["hq_surface_missing"] = P.hq_surface_missing()
     payload["q8_path"] = str(P.pack_path("q8"))
     payload["base_available"] = not _base_missing
+    payload["first_picture"] = P.first_ready_picture()
+    payload["eight_gb"] = bool(P.ram_limits.eight_gb_enabled())
     # Nothing of the video model on this Mac at all (a new install that chose
     # something else, or a removal) is a choice, not a half-finished install:
     # the header pill stays calm for it and keeps its warning for a partial one.
@@ -548,11 +558,41 @@ def post_queue_retry(h, path, qs, ctype) -> None:
         # smaller (a cell the Studio itself found to fit, job["h3_smaller"]);
         # `h3_mem_override` = Try anyway (h3_try_anyway).
         allowed = {"quality", "frames", "pro_speedup_choice", "pro_fast_draft",
-                   "h3_tier", "h3_mem_override"}
+                   "h3_tier", "h3_mem_override", "engine", "engine_override", "refusal_choice"}
         unknown = set(overrides) - allowed
         if unknown:
             h._json({"error": f"overrides may only set {sorted(allowed)}, "
                                f"got {sorted(unknown)}"}, 400); return
+        if "refusal_choice" in overrides and str(overrides["refusal_choice"] or "") not in (
+                "h3_memory_low_ltx", "h3_memory_low_draft3s", "image_ram_switch"):
+            h._json({"error": "unknown refusal_choice"}, 400); return
+        if "engine_override" in overrides:
+            if str(src_params.get("mode") or "") != "image":
+                h._json({"error": "engine_override may only be set on image jobs"}, 400); return
+            if str(overrides["engine_override"] or "") not in (
+                    "auto", "z_image_turbo_inline", "flux3_distilled_q4"):
+                h._json({"error": f"unknown image engine_override {overrides['engine_override']!r}"}, 400); return
+        if "engine" in overrides:
+            if overrides["engine"] != "ltx" or (src_params.get("engine") or "") != "h3":
+                h._json({"error": "engine override may only switch a Hailuo H3 job to ltx"}, 400); return
+            if str(src_params.get("mode") or "t2v") not in ("t2v", "i2v"):
+                h._json({"error": "only text-to-video and image-to-video can switch to LTX-2.5"}, 400); return
+            for k in ("h3_tier", "h3_quality", "h3_length", "h3_orientation",
+                      "h3_chain_windows", "h3_window_frames", "h3_chain_prompts",
+                      "h3_chain_prompts_complete", "h3_steps", "h3_mem_override",
+                      "h3_turbo", "h3_tristep", "h3_v13", "h3_clean_sound", "h3_upscale"):
+                new_params.pop(k, None)
+            ram = float(P.SYSTEM_RAM_GB or 0)
+            ltx_q = "quick" if (0 < ram <= 24.5) else "balanced"
+            ltx_frames = 73 if (0 < ram <= 18.5) else 121
+            q_spec = P.LTX_QUALITIES.get(ltx_q) or {"native_width": 640, "native_height": 384}
+            w, ht = int(q_spec["native_width"]), int(q_spec["native_height"])
+            if str(src_params.get("h3_orientation") or "") == "portrait":
+                w, ht = ht, w
+            cap = P.ltx_job_canvas_cap(str(src_params.get("mode") or "t2v"), ltx_q, w, ht, ltx_frames)
+            w, ht = P.ltx_fit_canvas(w, ht, cap)
+            overrides = {**overrides, "quality": ltx_q, "frames": ltx_frames}
+            new_params["width"], new_params["height"] = w, ht
         if "quality" in overrides and overrides["quality"] not in (
                 "quick", "balanced", "standard", "high"):
             h._json({"error": f"unknown quality {overrides['quality']!r}"}, 400); return

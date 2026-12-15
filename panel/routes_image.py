@@ -380,6 +380,7 @@ def get_image_engine_status(h, parsed) -> None:
             # V4_QUALITY_48 (slower) but the static estimate stays on
             # the default tier until observed timings h-correct it.
             ("ideogram4_inline",           P.IDEOGRAM_REPO_UNGATED,        28.0, 150.0,  60.0),
+            ("z_image_turbo_inline",       P.Z_IMAGE_Q4_MODEL,              5.9,  15.0,  12.0),
             # HiDream lab subprocess: ~45s cold load (BF16 weights →
             # MLX) per batch. Denoise times measured from the May 2026
             # step+FBCache bench at HD 2560×1440.
@@ -396,6 +397,7 @@ def get_image_engine_status(h, parsed) -> None:
             "qwen_edit_inline":           "qwen_edit",
             "qwen_edit_high_inline":      "qwen_edit",
             "ideogram4_inline":           "ideogram",
+            "z_image_turbo_inline":       "z_image_turbo",
         }
         out = []
         for engine, repo, dl_gb, sec, cold in ENGINES:
@@ -462,6 +464,10 @@ def get_image_engine_status(h, parsed) -> None:
             except Exception:                              # noqa: BLE001
                 _need = 8.0
             _fits, _mac_gb = P._image_engine_fit(_need)
+            if (engine == "z_image_turbo_inline"
+                    and 0 < float(P.SYSTEM_RAM_GB or 0) < 12.0):
+                _fits = False
+                _mac_gb = max(int(_mac_gb or 16), int(P.ram_limit("ltx.start")))
             # The one download-size table (IMAGE_REPO_DOWNLOAD) wins over the
             # row's literal: Reference Edit read "24 GB" for a 57.7 GB fetch.
             dl_gb = P.image_repo_download_gb(repo, dl_gb)
@@ -509,7 +515,8 @@ def get_image_engine_status(h, parsed) -> None:
                  "magic_refs_gb": ram_limit("ideogram.magic_refs"),
                  "flux_large_gb": ram_limit("flux3.large"),
                  "flux_multi_ref_gb": ram_limit("flux3.multi_ref"),
-                 "host_ram_gb": int(round(float(P.SYSTEM_RAM_GB or 0)))})
+                 "host_ram_gb": int(round(float(P.SYSTEM_RAM_GB or 0))),
+                 "eight_gb": bool(P.ram_limits.eight_gb_enabled())})
     except Exception as exc:                                # noqa: BLE001
         h._json({"error": f"engine_status failed: {exc}"}, 500)
 

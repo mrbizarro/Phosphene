@@ -25,7 +25,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from ram_limits import measured, ram_limit
+from ram_limits import eight_gb_enabled, measured, ram_limit
 
 ROOT = Path(__file__).resolve().parent
 SHIPPED = ROOT / "data" / "model_fit.json"
@@ -37,7 +37,7 @@ INTERVAL_SEC = 6 * 3600
 VERDICTS = ("fits", "tight", "no")
 BASES = ("measured", "fleet", "held", "rule", "chosen")
 # The chooser's own download actions. A recommendation can only name these.
-QUEUE_IDS = ("ltx", "ltx_q8", "flux2", "flux3", "h3", "pictures", "music", "ace_music", "voice")
+QUEUE_IDS = ("ltx", "ltx_q8", "flux2", "flux3", "ideogram46", "z_image", "h3", "pictures", "music", "ace_music", "voice")
 GROUPS = ("video", "pictures", "music", "voice", "addons")
 
 _lock = threading.Lock()
@@ -66,8 +66,15 @@ _ROW_GATES = {
 
 def shipped() -> dict:
     doc = _read(SHIPPED) or {"schema": 1, "version": "0", "rows": {}, "sets": [],
-                             "classes": [16, 24, 32, 48, 64]}
-    doc["lowest_floor_gb"] = ram_limit("ltx.start")
+                             "classes": [8, 16, 24, 32, 48, 64]}
+    use_8gb = eight_gb_enabled()
+    doc["lowest_floor_gb"] = 8 if use_8gb else ram_limit("ltx.start")
+    if not use_8gb:
+        ltx_floor = ram_limit("ltx.start")
+        for rid in ("ltx", "ideogram46", "z_image"):
+            cells = doc["rows"].get(rid, {}).get("fit")
+            if isinstance(cells, dict) and "8" in cells:
+                cells["8"] = {"v": "no", "basis": "rule", "need": ltx_floor}
     for rid, gate in _ROW_GATES.items():
         minimum = ram_limit(gate)
         cells = doc["rows"].get(rid, {}).get("fit", {})
@@ -140,6 +147,10 @@ def valid(table, base: dict | None = None) -> bool:
                     and ff.get("first") in QUEUE_IDS and ff.get("first") in known
                     and ff.get("then") in QUEUE_IDS and ff.get("then") in known
                     and ff.get("first") != ff.get("then")):
+                return False
+            ff_order = ff.get("order")
+            if ff_order is not None and not (isinstance(ff_order, list) and ff_order
+                                             and all(i in QUEUE_IDS and i in known for i in ff_order)):
                 return False
             for s in ff.get("sets") or []:
                 if not (isinstance(s, dict) and _num(s.get("min_ram_gb")) and _num(s.get("max_ram_gb"))):
@@ -390,7 +401,9 @@ def recommend(t: dict, cards: list, parts: dict, ram_gb: float, free: int | None
     # A Mac that already has Hailuo H3 is not asked to download LTX-2.5 to make its first video.
     ff = fast_first(t, ram_gb)
     if ff and (by_id.get(ff["then"]) or {}).get("installed") and not (by_id.get(ff["first"]) or {}).get("installed"):
-        options = [o for o in ([i for i in opt if i != ff["first"]] if ff["then"] in opt else opt for opt in options) if o]
+        plain = next((s.get("options") or [] for s in (t.get("sets") or [])
+                      if s["min_ram_gb"] <= ram_gb + 0.5 < s["max_ram_gb"]), [])
+        options = [o for o in ([i for i in opt if i != ff["first"]] for opt in (plain or options)) if o]
     fallback = None
     for option in options:
         if not all(usable(i) for i in option):
@@ -423,9 +436,9 @@ def recommend(t: dict, cards: list, parts: dict, ram_gb: float, free: int | None
 
 
 def fast_first(t: dict, ram_gb: float) -> dict | None:
-    """The quick-first download order for this Mac (owner, 6 Dec 2026): below `below_ram_gb`,
-    when `first` (LTX-2.5) and `then` (Hailuo H3) are both chosen, `first` downloads first so the
-    first video can start while `then` keeps downloading. None on bigger Macs or without the rule."""
+    """The quick-first download order for this Mac: picture model first, then LTX-2.5,
+    then Hailuo H3, so a new user can make a first picture within minutes while video
+    keeps downloading. None without the rule or above below_ram_gb."""
     ff = t.get("fast_first") or {}
     try:
         if not ff or ram_gb + 0.5 >= float(ff.get("below_ram_gb", 0)):
@@ -434,7 +447,10 @@ def fast_first(t: dict, ram_gb: float) -> dict | None:
         return None
     if not ff.get("first") or not ff.get("then"):
         return None
-    return dict(first=ff["first"], then=ff["then"])
+    out = dict(first=ff["first"], then=ff["then"])
+    if isinstance(ff.get("order"), list) and ff["order"]:
+        out["order"] = list(ff["order"])
+    return out
 
 
 def presets(t: dict, cards: list, parts: dict, ram_gb: float, free: int | None, *, reserve: int,
@@ -487,7 +503,7 @@ def presets(t: dict, cards: list, parts: dict, ram_gb: float, free: int | None, 
 # with a "makes" key of the same shape, but it can only name rows the Studio offers.
 # Pictures (owner, 30 Nov 2026: "FLUX.2 should not be there; instead H3 Image and/or FLUX.3"): two
 # picture cards, FLUX.3 [klein] and MiniMax-H3-Image. FLUX.2 [klein] stays on the Models page.
-MAKES = (("video", ("ltx",)), ("pictures", ("flux3",)), ("h3_pictures", ("pictures",)),
+MAKES = (("video", ("ltx",)), ("pictures", ("flux3", "ideogram46")), ("h3_pictures", ("pictures",)),
          ("music", ("music",)), ("ace_music", ("ace_music",)), ("voice", ("voice",)), ("detailed", ("h3",)))
 
 

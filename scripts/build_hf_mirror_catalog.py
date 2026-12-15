@@ -49,9 +49,21 @@ def specs() -> list[tuple[str, str, "list[str] | None", str]]:
         by_repo.setdefault((repo, rev), []).append(path)
     for (repo, rev), paths in by_repo.items():
         out.append((repo, rev, sorted(paths), "Hailuo H3 video (the in-app download)"))
-    # The default picture model (FLUX.2 Klein 4B, Q4) and the FLUX 3 packs.
+    # The default picture model (FLUX.2 Klein 4B, Q4), Z-Image-Turbo (Q4), and the FLUX 3 packs.
     out.append(("Runpod/FLUX.2-klein-4B-mflux-4bit", "7ee1b3aa8178a1240050490072196a57da2bf2a9", None,
                 "Pictures: FLUX.2 Klein 4B (the default picture model)"))
+    out.append(("filipstrand/Z-Image-Turbo-mflux-4bit", "b3a8f31115a11f2f9e2fa0bfbc8d78dcc3e6568b",
+                ["README.md",
+                 "text_encoder/0.safetensors", "text_encoder/1.safetensors",
+                 "text_encoder/model.safetensors.index.json",
+                 "tokenizer/added_tokens.json", "tokenizer/chat_template.jinja",
+                 "tokenizer/merges.txt", "tokenizer/special_tokens_map.json",
+                 "tokenizer/tokenizer.json", "tokenizer/tokenizer_config.json",
+                 "tokenizer/vocab.json",
+                 "transformer/0.safetensors", "transformer/1.safetensors",
+                 "transformer/model.safetensors.index.json",
+                 "vae/0.safetensors", "vae/model.safetensors.index.json"],
+                "Pictures: Z-Image-Turbo 4-bit (compact picture model)"))
     for key, pack in json.loads((ROOT / "data" / "flux3_models.json").read_text()).items():
         out.append((pack["repo"], pack["revision"], sorted(f["path"] for f in pack["files"]),
                     f"Pictures: FLUX 3 {key}"))

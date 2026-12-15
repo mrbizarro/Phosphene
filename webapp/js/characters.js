@@ -4410,7 +4410,8 @@ function setQuality(q, opts) {
       && typeof globalThis.proSpeedRefreshSelection === 'function') {
     globalThis.proSpeedRefreshSelection();
   }
-  setUpscale(preset.upscale || 'off');
+  const _is8gb = !!(typeof BOOT !== 'undefined' && BOOT && BOOT.ltx && BOOT.ltx.eight_gb_cap);
+  setUpscale(_is8gb ? 'off' : (preset.upscale || 'off'));
   // Hide the Aspect row when Quick is active (only 4:3 supported); show
   // it for Balanced/Standard/High/1080p where 16:9 vs 9:16 is a real choice.
   const aspectRow = document.getElementById('aspectRow');

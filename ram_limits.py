@@ -1,10 +1,20 @@
 """Read the Studio's local RAM policy once per process. No model imports."""
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
 TABLE = Path(__file__).with_suffix(".json")
+
+
+def eight_gb_enabled() -> bool:
+    """8 GB unlocks (LTX 640x384 up to 3 s m8-43/m8-45, Ideogram 4.6 1024 m8-47).
+    On by default in 5.2.13 once full-step rig receipts landed; PHOS_8GB=0 disables."""
+    raw = (os.environ.get("PHOS_8GB") or "").strip().lower()
+    if raw in ("0", "false", "no", "off"):
+        return False
+    return True
 
 
 def read_limits(path=TABLE):

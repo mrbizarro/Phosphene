@@ -145,7 +145,9 @@ function wnShowcase(items) {
 // first: the current window draws it right under the header, tighter, so it shares the first screen with the Pro block.
 function wnFreeSec(r, first) {
   if (!(r.free && r.free.length)) return '';
-  return `<section class="wn-sec wn-sec-free${first ? ' is-first' : ''}">${wnSecHead(r.section || T('whatsnew.new_for_everyone', 'New for everyone'), 'is-free', (r.free || []).length)}`
+  const head = r.section
+    || (first && r.ram_gb ? T('whatsnew.new_on_your_mac', 'New on your {ram} GB Mac', {ram: r.ram_gb}) : T('whatsnew.new_for_everyone', 'New for everyone'));
+  return `<section class="wn-sec wn-sec-free${first ? ' is-first' : ''}">${wnSecHead(head, 'is-free', (r.free || []).length)}`
     + wnLines(r.free) + '</section>';
 }
 
@@ -219,19 +221,84 @@ function wnPlanPricingHref(url, plan) {
   }
 }
 
-function wnOffer(url, tag) {
+function wnPrices() {
+  if (typeof proCurrentPrices === 'function') return proCurrentPrices();
+  if (typeof BOOT !== 'undefined' && BOOT && BOOT.pro_prices && Number(BOOT.pro_prices.monthly) > 0) {
+    return BOOT.pro_prices;
+  }
+  if (Date.now() >= Date.parse('2026-12-29T00:00:00Z')) {
+    return {
+      phase: 'after', monthly: 19, yearly: 149, three_year: 299, three_year_kind: 'founding',
+      founding_cny: null, year_cny_wechat: null, cny_confirmed: false,
+    };
+  }
+  return {
+    phase: 'before', monthly: 15, yearly: 120, three_year: 199, three_year_kind: 'founding',
+    founding_cny: 1330, year_cny_wechat: 668, cny_confirmed: true,
+  };
+}
+
+function wnFmtMin(minutes) {
+  const m = Math.max(1, Math.round(Number(minutes) || 0));
+  if (m >= 60) {
+    const h = Math.floor(m / 60), rem = m % 60;
+    if (rem) return T('whatsnew.race_hr_min', '~{h}h {m}m', {h, m: String(rem).padStart(2, '0')});
+    return T('whatsnew.race_hr', '~{h}h', {h});
+  }
+  return T('whatsnew.race_about_min', '~{m} min', {m});
+}
+
+function wnRaceBar(bar) {
+  if (!bar) return '';
+  const freeMin = Number(bar.free_min), proMin = Number(bar.pro_min);
+  const hasMin = bar.measured !== false && Number.isFinite(freeMin) && Number.isFinite(proMin) && freeMin > 0 && proMin > 0 && proMin < freeMin;
+  const ratio = Number(bar.ratio) > 1 ? Number(bar.ratio) : 0;
+  if (!hasMin && !(ratio > 1)) return '';
+  const pct = hasMin
+    ? Math.max(12, Math.min(95, Math.round(100 * proMin / freeMin)))
+    : Math.max(12, Math.min(95, Math.round(100 / ratio)));
+  const estTag = hasMin
+    ? (bar.estimated_for_mac ? `<span class="wn-race-est">${wnEsc(T('whatsnew.race_estimated_for_mac', 'Estimated for your Mac'))}</span>` : '')
+    : `<span class="wn-race-est">${wnEsc(T('whatsnew.race_time_on_button', 'Your Mac shows its own time on the button'))}</span>`;
+  const head = (bar.title || estTag)
+    ? `<div class="wn-race-top">${bar.title ? `<p class="wn-race-h">${wnEsc(bar.title)}</p>` : ''}${estTag}</div>` : '';
+  const freeTime = hasMin ? `<span class="wn-race-t">${wnEsc(wnFmtMin(freeMin))}</span>` : '';
+  const proTime = hasMin ? `<span class="wn-race-t is-pro">${wnEsc(wnFmtMin(proMin))}</span>` : '';
+  return '<div class="wn-race">'
+    + head
+    + `<div class="wn-race-grid${hasMin ? '' : ' is-no-time'}">`
+    + `<span class="wn-race-who">${wnEsc(T('whatsnew.race_free', 'Free'))}</span>`
+    + '<span class="wn-race-track"><span class="wn-race-fill" style="width:100%"></span></span>'
+    + freeTime
+    + `<span class="wn-race-who">${wnEsc(T('whatsnew.race_pro', 'Pro'))}</span>`
+    + `<span class="wn-race-track"><span class="wn-race-fill is-pro" style="width:${pct}%"></span></span>`
+    + proTime
+    + '</div>'
+    + (bar.caption ? `<p class="wn-race-note">${wnEsc(bar.caption)}</p>` : '')
+    + '</div>';
+}
+
+function wnOffer(url, tag, deadline) {
   // Plan buttons open /pricing/?plan=... (the pricing page first, never straight to checkout).
   // /pricing/ highlights the chosen plan (?plan=), shows Monthly if monthly was clicked, keeps Mr. Bizarro's
   // note + proof + 14-day refund visible on desktop, and scrolls straight to the cards on narrow/short windows (#plans).
-  const foundingPlan = wnSiteLang() === 'zh' ? 'founding_cny' : 'founding';
+  const p = wnPrices();
+  const useCny = wnSiteLang() === 'zh' && !!(p.cny_confirmed && Number(p.founding_cny) > 0);
+  const foundingPlan = useCny ? 'founding_cny' : 'founding';
+  const foundingPrice = useCny
+    ? '¥' + Math.round(Number(p.founding_cny)).toLocaleString('en-US')
+    : '$' + Math.round(Number(p.three_year));
+  const monthlyPrice = '$' + Math.round(Number(p.monthly));
   const foundingHref = wnPlanPricingHref(url, foundingPlan);
   const monthlyHref = wnPlanPricingHref(url, 'monthly');
-  return `<div class="wn-np-foot wn-np-offer"><p>${wnEsc(WN_ASK)}</p><div class="wn-np-offer-act">`
+  const foundingLabel = T('whatsnew.offer_founding_short', 'Founding · {price} / 3 yrs', {price: foundingPrice});
+  const noteHtml = deadline ? `<p class="wn-deadline">${wnEsc(deadline)}</p>` : `<p>${wnEsc(WN_ASK)}</p>`;
+  return `<div class="wn-np-foot wn-np-offer">${noteHtml}<div class="wn-np-offer-act">`
     + `<a class="wn-np-founding" href="${wnEsc(foundingHref)}" data-plan="${wnEsc(foundingPlan)}" data-utm-campaign="get-pro"${tag}>`
-    + `<b>${wnEsc(T('whatsnew.offer_founding_short', 'Founding · $199 / 3 yrs'))}</b>`
+    + `<b>${wnEsc(foundingLabel)}</b>`
     + `<span>${wnEsc(T('whatsnew.offer_founding_sub', 'One-time'))} <span aria-hidden="true">↗</span></span></a>`
     + `<a class="wn-np-cta" href="${wnEsc(monthlyHref)}" data-plan="monthly" data-utm-campaign="get-pro"${tag}>`
-    + `${wnEsc(T('whatsnew.offer_try_pro_15', 'Try Pro · $15/mo'))} <span aria-hidden="true">→</span></a>`
+    + `${wnEsc(T('whatsnew.offer_try_pro', 'Try Pro · {price}/mo', {price: monthlyPrice}))} <span aria-hidden="true">→</span></a>`
     + '</div></div>';
 }
 
@@ -263,12 +330,15 @@ function wnNowPro(d) {
   const proUrl = (n.cta && n.cta.url) || n.pro_url || d.pricing_url;
   const proPage = wnEsc(wnPricingUrl(proUrl).replace(/#.*$/, '') + '#whats-in-pro');
   const tag = ` data-utm-medium="whats-new" data-utm-content="${wnEsc(d.version || '')}" data-pro-where="whats_new" target="_blank" rel="noopener"`;
-  const cta = !proUser && n.cta ? wnOffer(proUrl, tag) : '';
+  const cta = !proUser && n.cta ? wnOffer(proUrl, tag, n.pro_deadline || '') : '';
+  const race = !proUser && n.pro_bar ? wnRaceBar(n.pro_bar) : '';
+  const memberLead = proUser && n.pro_member_lead ? `<p class="wn-np-member-lead">${wnEsc(n.pro_member_lead)}</p>` : '';
   const memberLink = proUser
     ? `<p class="wn-np-member"><a class="dlg-link wn-np-what" href="${proPage}" data-utm-campaign="pricing" data-pro-member-info="1" data-pro-link-kind="info"${tag}>`
       + `${T('whatsnew.what_s_in_pro', "What's in Pro")} <span aria-hidden="true">↗</span></a></p>` : '';
   return `<section class="wn-np${proUser ? ' is-member' : ''}${teasing ? ' is-teasing' : ''}" aria-label="${wnEsc(title)}">`
     + `<div class="wn-np-h"><span class="pro-tag is-lead${proUser ? ' pro-on' : ''}">${proUser ? 'Pro ✓' : 'Pro'}</span><h3>${wnEsc(title)}</h3></div>`
+    + `${race}${memberLead}`
     + (lines ? `<div class="wn-np-row"><ul class="wn-np-lines">${lines}</ul>${wnNpClip(d)}</div>` : '') + `${comingBlock}${also}${cta}${memberLink}</section>`;
 }
 
@@ -358,7 +428,9 @@ function wnEarlier(d) {
 
 // The shell both windows share: head (kicker, title, date and headline, the x), body, foot.
 function wnShell(o) {
+  const ramChip = o.ramGb ? `<span class="wn-ram-chip">${wnEsc(T('whatsnew.your_ram_mac', 'Your {ram} GB Mac', {ram: o.ramGb}))}</span>` : '';
   const meta = [o.date ? `<time datetime="${wnEsc(o.date)}">${wnEsc(wnDate(o.date))}</time>` : '',
+    ramChip,
     o.proUser ? '<span class="pro-tag">Pro ✓</span>' : ''].filter(Boolean).join('');
   return `<header class="dlg-head wn-head"><div class="wn-head-main">`
     + `<div class="wn-meta"><span class="dlg-kicker">${wnEsc(o.kicker)}</span>${meta}</div>`
@@ -379,7 +451,7 @@ function wnRender(d) {
   return wnShell({
     kicker: now ? T('whatsnew.what_s_new', "What's new") : T('whatsnew.earlier_releases', 'Earlier releases'),
     title: now ? `Phosphene <span class="wn-ver">${wnEsc(d.version)}</span>` : T('whatsnew.every_past_release', 'Every past release'),
-    date: now ? d.date : '', headline: now ? d.headline : '', proUser: now && !!d.pro_active,
+    date: now ? d.date : '', headline: now ? d.headline : '', proUser: now && !!d.pro_active, ramGb: now ? d.ram_gb : null,
     body: now ? wnNow(d) : wnEarlier(d), footLeft: earlierBtn,
   });
 }

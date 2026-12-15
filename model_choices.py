@@ -16,7 +16,7 @@ models inside Pinokio's own folder, so there the drive is shown, not chosen.
 """
 from __future__ import annotations
 
-from ram_limits import measured, ram_limit
+from ram_limits import eight_gb_enabled, measured, ram_limit
 from collections import deque
 import ctypes
 import fcntl
@@ -34,7 +34,7 @@ import model_fit
 # on top of the 4-bit one, offered from the smallest Mac LTX High runs on
 # (_q8_floor: the streamed High floor, ram_limits "ltx.high_streamed", below the
 # 48 GB TIER_MIN_RAM_GB "standard" where Q8 runs resident).
-IDS = ("ltx", "flux2", "flux3", "h3", "pictures", "music", "ace_music", "voice", "ltx_q8")
+IDS = ("ltx", "flux2", "flux3", "ideogram46", "z_image", "h3", "pictures", "music", "ace_music", "voice", "ltx_q8")
 Q8_KEY = "q8_25"
 FILE = "model_choices.json"
 PENDING = "model_choice_pending.json"
@@ -225,6 +225,83 @@ def _flux3_start(p):
     return hub_start(p, _flux3_repo(p), pinned=True, label="flux3")
 
 
+def _z_image_repo_id(p) -> str:
+    return str(getattr(p, "Z_IMAGE_Q4_MODEL", "filipstrand/Z-Image-Turbo-mflux-4bit"))
+
+
+def _z_image_left(p) -> int:
+    try:
+        from scripts import hf_source                              # noqa: PLC0415
+        repo = _z_image_repo_id(p)
+        if hf_source.catalog_repo(repo):
+            return int(hf_source.hub_remaining_bytes(repo, _flux2_hub_root(p)))
+    except Exception:                                              # noqa: BLE001
+        pass
+    return 5_907_440_828
+
+
+def _z_image_installed(p) -> bool:
+    try:
+        from scripts import hf_source                              # noqa: PLC0415
+        repo = _z_image_repo_id(p)
+        if hf_source.catalog_repo(repo):
+            return bool(hf_source.hub_installed(repo, _flux2_hub_root(p)))
+    except Exception:                                              # noqa: BLE001
+        pass
+    return False
+
+
+def _ideogram46_left(p) -> int:
+    try:
+        st = p.ideogram46_status()
+        if st.get("downloaded"):
+            return 0
+        total = int(st.get("total_bytes") or getattr(p, "IDEOGRAM46_TOTAL_BYTES", 0) or 0)
+        done = int(st.get("done_bytes") or 0)
+        return max(0, total - done)
+    except Exception:                                              # noqa: BLE001
+        return int(getattr(p, "IDEOGRAM46_TOTAL_BYTES", 15_000_000_000) or 15_000_000_000)
+
+
+def _ideogram46_installed(p) -> bool:
+    try:
+        st = p.ideogram46_status()
+        return bool(st.get("available"))
+    except Exception:                                              # noqa: BLE001
+        return False
+
+
+def _ideogram46_fit(p) -> tuple[bool, int]:
+    """Ideogram 4.6 Dev Standard (1024x1024, Free non-commercial): 2.22 GiB tree peak at 8 GB
+    (m8-47, full low-memory path). Fits 8 GB+ when eight_gb_enabled(), else 16 GB+."""
+    ram = _ram_gb(p)
+    floor = int(ram_limit("ideogram.standard")) if eight_gb_enabled() else int(ram_limit("ltx.start"))
+    return bool(ram + 0.5 >= floor), floor
+
+
+def _ideogram46_start(p):
+    res = p._ideogram46_install(p.push)
+    return (202 if res.get("ok") else 400), res
+
+
+def _z_image_fit(p) -> tuple[bool, int]:
+    """Z-Image-Turbo Q4 (~4.0 GB estimated peak). Dormant under 12 GB in 5.2.13 (8 GB uses
+    Ideogram 4.6 at 1024x1024 per m8-47)."""
+    need = ram_limit("image.z_image_turbo_q4")
+    ram = _ram_gb(p)
+    floor = int(ram_limit("ltx.start"))
+    try:
+        fits_ok, mac_gb = p._image_engine_fit(need)
+        mac_gb = max(int(mac_gb or 16), floor)
+        return bool(fits_ok and ram + 0.5 >= floor), mac_gb
+    except Exception:                                              # noqa: BLE001
+        return ram + 0.5 >= floor, floor
+
+
+def _z_image_start(p):
+    return hub_start(p, _z_image_repo_id(p), pinned=True, label="z_image")
+
+
 def _h3_usable(p) -> bool:
     """True only when Hailuo H3 can actually render on this Mac: runner, venv,
     weights AND (on Macs needing the compact Q8 engine) the Q8 build finished."""
@@ -261,6 +338,10 @@ def _action_usable(p, action: str) -> bool:
             return _flux2_installed(p)
         if action == "flux3":
             return _flux3_installed(p)
+        if action == "ideogram46":
+            return _ideogram46_installed(p)
+        if action == "z_image":
+            return _z_image_installed(p)
         if action == "ltx_q8":
             repo = _q8_repo(p)
             return bool(repo) and not p._deferred_missing(repo)
@@ -399,7 +480,9 @@ def hub_start(p, repo, *, pinned=False, label="flux2"):
 
     def worker():
         try:
-            left = _flux3_left(p) if label == "flux3" else _flux2_left(p)
+            left = (_flux3_left(p) if label == "flux3"
+                    else _z_image_left(p) if label == "z_image"
+                    else _flux2_left(p))
         except Exception:                                          # noqa: BLE001
             left = 0
         _step("start", label, label, left)
@@ -454,7 +537,7 @@ def any_model_installed(p) -> bool:
         pass
     if callable(getattr(p, "hf_hub_cache_dir", None)) or os.environ.get("HF_HUB_CACHE"):
         try:
-            if _flux2_installed(p) or _flux3_installed(p):
+            if _flux2_installed(p) or _flux3_installed(p) or _ideogram46_installed(p) or _z_image_installed(p):
                 return True
         except Exception:                                          # noqa: BLE001
             pass
@@ -866,6 +949,8 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
     flux2_left = _flux2_left(p)
     flux3_variant = _flux3_pick(p)
     flux3_left = _flux3_left(p)
+    ideogram46_left = _ideogram46_left(p)
+    z_image_left = _z_image_left(p)
     h3 = _h3_compact_plan(p)
     voice = p.speech_status()
     picture = p.h3image_paths()
@@ -877,9 +962,10 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
         if p.h3image_lowmem_supported() or (not p._h3_engine_present() and p.h3_app_install_supported()):
             picture_need = p.H3IMAGE_LOWMEM_PEAK_GB["standard"]
     fits_picture, pic_mac_gb = p._image_engine_fit(picture_need)
-    # LTX's normal/Quick cells require at least 16 GB (15.5 GiB reported).
+    # LTX's normal/Quick cells require at least 16 GB (or 8 GB compact profile behind PHOS_8GB=1).
+    ltx_floor = 8 if eight_gb_enabled() else ram_limit("ltx.start")
     ltx_tier_ok = any(t.get("available", True) and t.get("pipeline") != "hq" for t in p.LTX_TIERS.values())
-    ltx_fits = ltx_tier_ok and ram >= ram_limit("ltx.start") - 0.5
+    ltx_fits = ltx_tier_ok and ram >= ltx_floor - 0.5
     allocations = [dict(bytes=p.install_plan.remaining_bytes(p.ROOT, p._plan_repo(r), p._MIN_FILE_BYTES),
                         disk=p.install_plan.remaining_bytes(p.ROOT, p._plan_repo(r), p._MIN_FILE_BYTES)
                              + p.install_plan.peak_overhead(r), path=p.repo_dir(r)) for r in repos]
@@ -896,6 +982,10 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
         # subtracted) plus the worker environment its first picture sets up.
         "flux3": dict(bytes=flux3_left, disk=(flux3_left + _flux3_worker_disk(p)) if flux3_left else 0,
                       path=_flux2_hub_root(p)),
+        "ideogram46": dict(bytes=ideogram46_left, disk=ideogram46_left + (1 * 10**9 if ideogram46_left else 0),
+                           path=p._ideogram46_dir() if hasattr(p, "_ideogram46_dir") else p.MODELS_DIR),
+        "z_image": dict(bytes=z_image_left, disk=z_image_left + (1 * 10**9 if z_image_left else 0),
+                        path=_flux2_hub_root(p)),
         "h3": dict(bytes=int(h3.get("remaining_bytes", 0)), disk=int(h3.get("need_bytes", 0)), path=p.H3_MODELS),
         "pictures": dict(bytes=0 if picture["files_ok"] else int(p.H3IMAGE_DOWNLOAD_GB * 1e9),
                          disk=0 if picture["files_ok"] else int(p.H3IMAGE_DISK_NEED_GB * 1e9), path=picture["dir"]),
@@ -920,10 +1010,14 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
     parts["runtime"] = dict(bytes=0, disk=3 * 10**9, path=p.ROOT)
     enabled_h3 = p.h3_app_install_supported() and not h3.get("error")
     fits_flux2, flux2_mac_gb = _flux2_fit(p)
+    fits_ideogram46, ideogram46_mac_gb = _ideogram46_fit(p)
+    fits_z_image, z_image_mac_gb = _z_image_fit(p)
     fits = {
         "ltx": ltx_fits,
         "flux2": fits_flux2,
         "flux3": ram + 0.5 >= FLUX3_FLOOR_GB,
+        "ideogram46": fits_ideogram46,
+        "z_image": fits_z_image,
         "h3": p.h3_app_install_ram_ok(),
         "pictures": fits_picture and p.h3_app_install_ram_ok(),
         "music": p.music_capable(),
@@ -932,9 +1026,11 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
         "ltx_q8": ltx_fits and _q8_fits(p),
     }
     min_ram = {
-        "ltx": ram_limit("ltx.start"),
+        "ltx": ltx_floor,
         "flux2": int(flux2_mac_gb or 16),
         "flux3": FLUX3_FLOOR_GB,
+        "ideogram46": int(ideogram46_mac_gb or 8),
+        "z_image": int(z_image_mac_gb or 16),
         "h3": int(ram_limit("h3.stream")),
         "pictures": int(pic_mac_gb or 36),
         "ace_music": 0,
@@ -942,7 +1038,12 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
         "voice": int(getattr(p, "SPEECH_MIN_RAM_GB", ram_limit("speech.start"))),
         "ltx_q8": _q8_floor(p),
     }
-    enabled_of = {"h3": enabled_h3, "pictures": enabled_h3, "ltx_q8": q8_repo is not None}
+    enabled_of = {
+        "h3": enabled_h3,
+        "pictures": enabled_h3,
+        "ltx_q8": q8_repo is not None,
+        "ideogram46": bool(getattr(p, "ideogram46_supported", lambda: True)()),
+    }
     # The 8-bit pack is loaded beside the 4-bit one's shared parts: choosing it
     # alone fetches Video with sound first, like Pictures fetches the shared encoder.
     graph = {"pictures": ["h3", "pictures"], "ltx_q8": ["ltx", "ltx_q8"]}
@@ -984,7 +1085,7 @@ def catalog(p, free_bytes: int | None = None, h3_option: str | None = None, sele
     # `selected` None or empty = the page's first quote, before any tick: the quick-first set is what it will tick.
     # Once ticks exist, only a selection that has LTX-2.5 counts it (unticked: Hailuo H3's own best pack again).
     beside = int(parts["ltx"]["disk"]) if _sized_beside_ltx(_fast_first_rule(p), bool(packs), ltx_fits, selected,
-                                                            _action_usable(p, "ltx")) else 0
+                                                            _action_usable(p, "ltx"), ram=ram) else 0
     h3_needs = _h3_needs(packs, over0, today_need, beside=beside, free=h3_free)
     pick = _h3_pick(p, h3_option, packs=packs, ram=ram, free=h3_free, over=over0, today_need=today_need,
                     needs=h3_needs)
@@ -1161,12 +1262,15 @@ def _h3_drive_free(p, fallback=None):
         return fallback
 
 
-def _sized_beside_ltx(rule, has_packs, ltx_fits, selected, ltx_installed) -> bool:
+def _sized_beside_ltx(rule, has_packs, ltx_fits, selected, ltx_installed, ram: float = 16.0) -> bool:
     """Is Hailuo H3's pack picked to fit beside LTX-2.5 (quick first)? Only on a quick-first Mac with ready-made
     packs, LTX-2.5 runnable and not yet here, and LTX-2.5 in the selection; no selection yet (the page's first
-    quote, before its ticks) counts as the quick-first set the page is about to tick."""
-    return bool(rule and rule.get("first") == "ltx" and has_packs and ltx_fits and not ltx_installed
-                and (not selected or "ltx" in selected))
+    quote, before its ticks) counts on 24-47 GB Macs where both LTX and H3 are pre-ticked together."""
+    if not (rule and rule.get("first") == "ltx" and has_packs and ltx_fits and not ltx_installed):
+        return False
+    if selected:
+        return "ltx" in selected
+    return 23.5 <= float(ram or 0) < 47.5
 
 
 def _h3_needs(packs, over, today_need, beside=0, free=None) -> dict:
@@ -1382,6 +1486,10 @@ def remaining(p, action):
             return _flux2_left(p)
         if action == "flux3":
             return _flux3_left(p)
+        if action == "ideogram46":
+            return _ideogram46_left(p)
+        if action == "z_image":
+            return _z_image_left(p)
         if action == "ltx_q8":
             return _q8_left(p)
         if action == "h3":
@@ -1506,11 +1614,21 @@ def _fast_first_rule(p):
 
 
 def fast_first_order(ids, rule):
-    """`ids` with the rule's quick model moved in front of the big one when both are chosen
-    (owner, 6 Dec 2026: on a Mac under 48 GB LTX-2.5 downloads first, so the first video can
-    start while Hailuo H3 keeps downloading). Any other order is kept as given."""
+    """Order downloads so a small picture model finishes first (z_image / flux3),
+    then LTX-2.5, then Hailuo H3, while preserving any other choices' order."""
     ids = list(ids)
-    if not rule or rule["first"] not in ids or rule["then"] not in ids:
+    if not rule:
+        return ids
+    order = rule.get("order")
+    if isinstance(order, list) and order:
+        rank = {k: i for i, k in enumerate(order)}
+        ranked = [i for i in ids if i in rank]
+        if len(ranked) > 1:
+            ranked_sorted = sorted(ranked, key=lambda k: rank[k])
+            it = iter(ranked_sorted)
+            return [next(it) if i in rank else i for i in ids]
+        return ids
+    if rule.get("first") not in ids or rule.get("then") not in ids:
         return ids
     if ids.index(rule["first"]) < ids.index(rule["then"]):
         return ids
@@ -1944,6 +2062,7 @@ def submit(p, ids, skip=False, append=False, h3_option=None):
             (["ltx"] if {"ltx", "ltx_q8"} & set(plan["actions"]) else [])
             + (["h3"] if "h3" in plan["actions"] else [])
             + ([p.H3IMAGE_LICENCE_KEY] if "pictures" in ids else [])
+            + ([p.IDEOGRAM46_LICENCE_KEY] if "ideogram46" in ids and hasattr(p, "IDEOGRAM46_LICENCE_KEY") else [])
             + (["flux3"] if "flux3" in ids else [])
             + (["yue2"] if "music" in ids else [])
         )
@@ -2016,7 +2135,7 @@ def _model_worker_active(p, target: str) -> bool:
                     return True
         except Exception:                                          # noqa: BLE001
             pass
-    if target in ("flux2", "flux3") and _flux2_status().get("active"):
+    if target in ("flux2", "flux3", "z_image") and _flux2_status().get("active"):
         return True
     try:
         _, status_fn = adapters(p)[target]
@@ -2298,10 +2417,12 @@ def _clean_corrupt_files(p, model: str) -> int:
     """Remove damaged or stuck partial files for one model while keeping intact
     verified files. Returns number of files removed."""
     removed = 0
-    if model in ("flux2", "flux3"):
+    if model in ("flux2", "flux3", "z_image"):
         try:
             from scripts import hf_source                          # noqa: PLC0415
-            repo = _flux2_repo_id(p) if model == "flux2" else _flux3_repo(p)
+            repo = (_flux2_repo_id(p) if model == "flux2"
+                    else _z_image_repo_id(p) if model == "z_image"
+                    else _flux3_repo(p))
             return int(hf_source.hub_repair_clean(repo, _flux2_hub_root(p)))
         except Exception:                                          # noqa: BLE001
             return 0
@@ -2549,7 +2670,10 @@ def stoppers(p):
                 p.DOWNLOAD["cancelled"] = True
         if active:
             p._kill_active_download()
-    return {"ltx": ltx, "flux2": _flux2_stop, "flux3": _flux2_stop, "h3": p.h3_app_install_stop,
+    return {"ltx": ltx, "flux2": _flux2_stop, "flux3": _flux2_stop,
+            "ideogram46": getattr(p, "_ideogram46_install_stop", lambda: None),
+            "z_image": _flux2_stop,
+            "h3": p.h3_app_install_stop,
             "pictures": p.h3image_install_stop, "music": p.music_install_stop,
             "ace_music": lambda: p.ace_install_stop(),
             "voice": p.speech_install_stop, "ltx_q8": ltx}
@@ -2583,6 +2707,9 @@ def adapters(p):
         "ltx": (p.request_video_models, ltx_state),
         "flux2": (lambda: _flux2_start(p), lambda: "done" if _flux2_installed(p) else install_state(_flux2_status)),
         "flux3": (lambda: _flux3_start(p), lambda: "done" if _flux3_installed(p) else install_state(_flux2_status)),
+        "ideogram46": (lambda: _ideogram46_start(p), lambda: "done" if _ideogram46_installed(p) else
+                       "running" if getattr(p, "_i46_dl_state", {}).get("status") == "downloading" else "failed"),
+        "z_image": (lambda: _z_image_start(p), lambda: "done" if _z_image_installed(p) else install_state(_flux2_status)),
         "h3": (h3_start, lambda: "done" if _h3_usable(p) else install_state(p.h3_app_install_status)),
         "pictures": (picture_start, lambda: "done" if _pictures_done(p) else
                      "running" if p._h3image_dl_state.get("status") in ("downloading", "building") else "failed"),

@@ -7362,12 +7362,1974 @@
       }
     }
   },
-  "5.2.5": {"free": ["Can't reach Hugging Face (for example in mainland China)? Make it vertical (AI fill) and Faster LTX clips now download from a server in China and finish installing."], "pro": [], "i18n": {"de": {"free": ["Kein Zugang zu Hugging Face (etwa in Festland-China)? Hochformat (KI-Füllung) und Schnellere LTX-Clips laden jetzt von einem Server in China und installieren sich fertig."], "pro": []}, "es": {"free": ["¿Sin acceso a Hugging Face (p. ej. en China continental)? Hacer vertical (relleno con IA) y Clips de LTX más rápidos ahora bajan de un servidor en China y se instalan."], "pro": []}, "fr": {"free": ["Pas d'accès à Hugging Face (en Chine continentale, par ex.) ? Passer en vertical (remplissage IA) et Clips LTX plus rapides viennent d'un serveur en Chine et s'installent."], "pro": []}, "it": {"free": ["Niente accesso a Hugging Face (es. Cina continentale)? Rendilo verticale (riempimento IA) e Clip LTX più veloci ora arrivano da un server in Cina e si installano."], "pro": []}, "ja": {"free": ["Hugging Face につながらない場合（中国本土など）も、縦にする（AI補完）と LTXクリップを高速化 が中国国内のサーバーからダウンロードされ、最後までインストールされます。"], "pro": []}, "ko": {"free": ["Hugging Face에 연결되지 않나요(예: 중국 본토)? 세로 영상 만들기 (AI 채우기)와 더 빠른 LTX 클립을 이제 중국 내 서버에서 내려받아 설치를 마칩니다."], "pro": []}, "pt": {"free": ["Sem acesso ao Hugging Face (ex.: China continental)? Converter em vertical (preenchimento com IA) e Clipes LTX mais rápidos agora vêm de um servidor na China e instalam."], "pro": []}, "ru": {"free": ["Нет доступа к Hugging Face (например, в Китае)? «Сделать вертикальным (ИИ-дорисовка)» и «Ускоренные клипы LTX» теперь качаются с сервера в Китае и ставятся до конца."], "pro": []}, "zh-Hans": {"free": ["连不上 Hugging Face（例如在中国大陆）？转为竖屏（AI 填充）和更快的 LTX 片段现在会从中国境内的服务器下载，并能顺利装好。"], "pro": []}, "zh-Hant": {"free": ["連不上 Hugging Face（例如在中國大陸）？轉為直式（AI 補全畫面）和更快的 LTX 片段現在會從中國境內的伺服器下載，並能順利裝好。"], "pro": []}, "tr": {"free": ["Hugging Face'e bağlanamıyor musun (ör. Çin anakarası)? Dikey yap (AI dolgusu) ve Daha hızlı LTX klipleri artık Çin'deki bir sunucudan iniyor ve kurulumu bitiyor."], "pro": []}, "ar": {"free": ["لا يمكنك الوصول إلى Hugging Face (مثلًا في البر الرئيسي للصين)؟ «اجعله عموديًا (تعبئة بالذكاء الاصطناعي)» و«مقاطع LTX أسرع» تُنزَّل الآن من خادم في الصين ويكتمل تثبيتها."], "pro": []}}, "date": "2026-12-11"},
-  "5.2.6": {"free": ["Ideogram 4.6 Dev: the first picture after a restart no longer stops with a timeout.", "Make captions no longer hangs when Hugging Face is blocked (for example in mainland China), once the caption model is on your Mac."], "pro": [], "i18n": {"de": {"free": ["Ideogram 4.6 Dev: Das erste Bild nach einem Neustart bricht nicht mehr mit Zeitüberschreitung ab.", "Untertitel erstellen hängt nicht mehr, wenn Hugging Face gesperrt ist (etwa in Festland-China), sobald das Untertitel-Modell auf deinem Mac ist."], "pro": []}, "es": {"free": ["Ideogram 4.6 Dev: la primera imagen tras reiniciar ya no se corta por tiempo de espera.", "Crear subtítulos ya no se queda colgado si Hugging Face está bloqueado (p. ej. en China continental), una vez que el modelo de subtítulos está en tu Mac."], "pro": []}, "fr": {"free": ["Ideogram 4.6 Dev : la première image après un redémarrage ne s'arrête plus sur un délai dépassé.", "Créer les sous-titres ne bloque plus quand Hugging Face est inaccessible (en Chine continentale, par ex.), dès que le modèle de sous-titres est sur ton Mac."], "pro": []}, "it": {"free": ["Ideogram 4.6 Dev: la prima immagine dopo un riavvio non si ferma più per tempo scaduto.", "Crea sottotitoli non si blocca più quando Hugging Face non è raggiungibile (es. Cina continentale), una volta che il modello dei sottotitoli è sul tuo Mac."], "pro": []}, "ja": {"free": ["Ideogram 4.6 Dev：再起動後の最初の画像がタイムアウトで止まらなくなりました。", "Hugging Face につながらない環境（中国本土など）でも、字幕モデルが Mac に入っていれば 字幕を作成 が止まらなくなりました。"], "pro": []}, "ko": {"free": ["Ideogram 4.6 Dev: 다시 시작한 뒤 첫 이미지가 더 이상 시간 초과로 멈추지 않습니다.", "Hugging Face가 막힌 곳(예: 중국 본토)에서도 자막 모델이 Mac에 있으면 자막 만들기가 더 이상 멈추지 않습니다."], "pro": []}, "pt": {"free": ["Ideogram 4.6 Dev: a primeira imagem após reiniciar não para mais por tempo esgotado.", "Criar legendas não trava mais quando o Hugging Face está bloqueado (ex.: China continental), assim que o modelo de legendas estiver no seu Mac."], "pro": []}, "ru": {"free": ["Ideogram 4.6 Dev: первая картинка после перезапуска больше не обрывается по тайм-ауту.", "«Создать субтитры» больше не зависает, когда Hugging Face недоступен (например, в Китае), если модель субтитров уже на вашем Mac."], "pro": []}, "zh-Hans": {"free": ["Ideogram 4.6 Dev：重启后的第一张图片不再因超时而中断。", "连不上 Hugging Face（例如在中国大陆）时，只要字幕模型已在你的 Mac 上，生成字幕 不再卡住。"], "pro": []}, "zh-Hant": {"free": ["Ideogram 4.6 Dev：重新啟動後的第一張圖片不再因逾時而中斷。", "連不上 Hugging Face（例如在中國大陸）時，只要字幕模型已在你的 Mac 上，製作字幕 不再卡住。"], "pro": []}, "tr": {"free": ["Ideogram 4.6 Dev: yeniden başlatmadan sonraki ilk resim artık zaman aşımıyla durmuyor.", "Hugging Face engelliyse (ör. Çin anakarası) altyazı modeli Mac'inde olduğu sürece Altyazı oluştur artık takılmıyor."], "pro": []}, "ar": {"free": ["Ideogram 4.6 Dev: لم تعد أول صورة بعد إعادة التشغيل تتوقف بسبب انتهاء المهلة.", "لم يعد «إنشاء الترجمة» يتوقف عندما يكون Hugging Face محجوبًا (مثلًا في البر الرئيسي للصين)، ما دام نموذج الترجمة على جهاز Mac."], "pro": []}}, "date": "2026-12-12"},
-  "5.2.7": {"free": ["Ideogram 4.6 Dev: small pictures and 2 to 4 photos at once now work as references instead of being refused, and pictures made from big photos get more time to finish."], "pro": [], "i18n": {"de": {"free": ["Ideogram 4.6 Dev: Kleine Bilder und 2 bis 4 Fotos auf einmal funktionieren jetzt als Vorlagen, statt abgelehnt zu werden, und Bilder aus großen Fotos bekommen mehr Zeit zum Fertigwerden."], "pro": []}, "es": {"free": ["Ideogram 4.6 Dev: las imágenes pequeñas y de 2 a 4 fotos a la vez ya sirven como referencia en lugar de rechazarse, y las imágenes hechas con fotos grandes tienen más tiempo para terminar."], "pro": []}, "fr": {"free": ["Ideogram 4.6 Dev : les petites images et 2 à 4 photos à la fois servent maintenant de références au lieu d'être refusées, et les images faites à partir de grandes photos ont plus de temps pour finir."], "pro": []}, "it": {"free": ["Ideogram 4.6 Dev: immagini piccole e da 2 a 4 foto insieme ora funzionano come riferimento invece di essere rifiutate, e le immagini da foto grandi hanno più tempo per finire."], "pro": []}, "ja": {"free": ["Ideogram 4.6 Dev：小さな画像や2〜4枚の写真をまとめて参照に使えるようになり、断られなくなりました。大きな写真から作る画像は、仕上がるまでの時間が長くなりました。"], "pro": []}, "ko": {"free": ["Ideogram 4.6 Dev: 작은 이미지와 사진 2~4장을 한 번에 참조로 쓸 수 있어 더 이상 거절되지 않으며, 큰 사진으로 만드는 이미지는 완성까지 더 많은 시간을 받습니다."], "pro": []}, "pt": {"free": ["Ideogram 4.6 Dev: imagens pequenas e de 2 a 4 fotos de uma vez agora funcionam como referência em vez de serem recusadas, e imagens feitas de fotos grandes têm mais tempo para terminar."], "pro": []}, "ru": {"free": ["Ideogram 4.6 Dev: маленькие картинки и от 2 до 4 фото сразу теперь работают как образцы и не отклоняются, а картинкам из больших фото даётся больше времени, чтобы закончить."], "pro": []}, "zh-Hans": {"free": ["Ideogram 4.6 Dev：小图片和一次 2 到 4 张照片现在都能用作参考图，不再被拒绝；用大照片生成的图片也有更多时间完成。"], "pro": []}, "zh-Hant": {"free": ["Ideogram 4.6 Dev：小圖片和一次 2 到 4 張照片現在都能當作參考圖，不再被拒絕；用大照片生成的圖片也有更多時間完成。"], "pro": []}, "tr": {"free": ["Ideogram 4.6 Dev: küçük resimler ve aynı anda 2 ila 4 fotoğraf artık reddedilmeden referans olarak çalışıyor; büyük fotoğraflardan yapılan resimlere bitmek için daha fazla süre veriliyor."], "pro": []}, "ar": {"free": ["Ideogram 4.6 Dev: أصبحت الصور الصغيرة ومن 2 إلى 4 صور معًا تعمل كمراجع بدل أن تُرفض، وتحصل الصور المصنوعة من صور كبيرة على وقت أطول لتكتمل."], "pro": []}}, "date": "2026-12-12"},
-  "5.2.8": {"headline": "Hailuo H3 drafts and 1024×576 LTX clips now run on Macs with 18 GB.", "free": ["Hailuo H3 drafts, Fast and Ultra-fast, now run on Macs with 18 GB or more (they needed 36 GB). Check the framing and hear the line before the full shot.", "LTX-2.5 Standard and Balanced now make 1024×576 clips (576×1024 tall) on Macs with 18 GB or more (they needed 24 GB). Up to 5 seconds, from text or a picture, without add-ons.", "Hailuo H3 no longer stops when a speed add-on is missing. It downloads the add-on the first time, or renders at normal speed and tells you."], "pro": [], "pro_perks": [], "date": "2026-12-12", "i18n": {"de": {"headline": "Hailuo H3-Entwürfe und LTX-Clips in 1024×576 laufen jetzt auf Macs mit 18 GB.", "free": ["Die Hailuo H3-Entwürfe, schnell und ultraschnell, laufen jetzt auf Macs ab 18 GB (vorher 36 GB). Prüfe Bildausschnitt und Dialog vor der fertigen Aufnahme.", "LTX-2.5 macht mit Standard und Ausgewogen jetzt Clips in 1024×576 (hochkant 576×1024) auf Macs ab 18 GB (vorher 24 GB). Bis zu 5 Sekunden, aus Text oder Bild, ohne Extras.", "Hailuo H3 bricht nicht mehr ab, wenn ein Tempo-Zusatz fehlt. Es lädt ihn beim ersten Mal herunter oder rendert in normalem Tempo und sagt dir Bescheid."], "pro": []}, "es": {"headline": "Los borradores de Hailuo H3 y los clips LTX de 1024×576 ya funcionan en Mac con 18 GB.", "free": ["Los borradores de Hailuo H3, rápido y ultrarrápido, ya funcionan en Mac con 18 GB o más (antes 36 GB). Revisa el encuadre y escucha el diálogo antes de la toma final.", "LTX-2.5 ya crea clips de 1024×576 (576×1024 en vertical) con Estándar y Equilibrada en Mac con 18 GB o más (antes 24 GB). Hasta 5 segundos, desde texto o una imagen, sin extras.", "Hailuo H3 ya no se detiene cuando falta un complemento de velocidad. Lo descarga la primera vez, o renderiza a velocidad normal y te lo indica."], "pro": []}, "fr": {"headline": "Les brouillons Hailuo H3 et les clips LTX en 1024×576 tournent désormais sur les Mac de 18 Go.", "free": ["Les brouillons Hailuo H3, rapide et ultra-rapide, tournent désormais sur les Mac de 18 Go ou plus (36 Go avant). Vérifie le cadrage et écoute la réplique avant la prise finale.", "LTX-2.5 fait des clips en 1024×576 (576×1024 en vertical) en Standard et Équilibré sur les Mac de 18 Go ou plus (24 Go avant). Jusqu’à 5 s, depuis un texte ou une image.", "Hailuo H3 ne s’arrête plus quand un module de vitesse manque. Il le télécharge la première fois, ou rend à vitesse normale et te prévient."], "pro": []}, "it": {"headline": "Le bozze di Hailuo H3 e le clip LTX 1024×576 ora funzionano sui Mac con 18 GB.", "free": ["Le bozze di Hailuo H3, rapida e ultrarapida, ora funzionano sui Mac con 18 GB o più (prima 36 GB). Controlla l’inquadratura e ascolta la battuta prima della ripresa finale.", "LTX-2.5 ora crea clip 1024×576 (576×1024 in verticale) con Standard e Bilanciata sui Mac con 18 GB o più (prima 24 GB). Fino a 5 secondi, da testo o da un’immagine, senza extra.", "Hailuo H3 non si ferma più quando manca un componente di velocità. Lo scarica la prima volta, oppure genera a velocità normale e te lo dice."], "pro": []}, "ja": {"headline": "Hailuo H3 のドラフトと 1024×576 の LTX クリップが 18 GB の Mac で使えるようになりました。", "free": ["Hailuo H3 のドラフト（高速・超高速）が 18 GB 以上の Mac で使えるようになりました（これまでは 36 GB）。本番の前に構図とセリフを確認できます。", "LTX-2.5 の「標準」と「バランス」で、18 GB 以上の Mac でも 1024×576（縦向きは 576×1024）のクリップを作れるようになりました（これまでは 24 GB）。テキストか画像から、追加機能なしで最長 5 秒です。", "スピード用の追加データがないとき、Hailuo H3 が止まらなくなりました。初回にダウンロードするか、通常の速度で生成してお知らせします。"], "pro": []}, "ko": {"headline": "Hailuo H3 초안과 1024×576 LTX 영상을 이제 18GB Mac에서 쓸 수 있습니다.", "free": ["Hailuo H3 초안(빠른 초안, 초고속 초안)을 이제 18GB 이상 Mac에서 쓸 수 있습니다(이전 36GB). 최종 영상 전에 구도와 대사를 확인하세요.", "LTX-2.5 표준과 균형으로 이제 18GB 이상 Mac에서 1024×576(세로 576×1024) 영상을 만들 수 있습니다(이전 24GB). 텍스트나 이미지로 추가 옵션 없이 최대 5초까지 가능합니다.", "속도 추가 파일이 없을 때 Hailuo H3가 더 이상 멈추지 않습니다. 처음 한 번 내려받거나, 보통 속도로 만들고 알려 드립니다."], "pro": []}, "pt": {"headline": "Os rascunhos do Hailuo H3 e os clipes LTX em 1024×576 agora rodam em Macs com 18 GB.", "free": ["Os rascunhos do Hailuo H3, rápido e ultrarrápido, agora rodam em Macs com 18 GB ou mais (antes 36 GB). Confira o enquadramento e ouça a fala antes da tomada final.", "O LTX-2.5 agora faz clipes em 1024×576 (576×1024 na vertical) com Padrão e Equilibrada em Macs com 18 GB ou mais (antes 24 GB). Até 5 segundos, a partir de texto ou imagem, sem extras.", "O Hailuo H3 não para mais quando falta um complemento de velocidade. Ele baixa na primeira vez, ou gera em velocidade normal e avisa você."], "pro": []}, "ru": {"headline": "Черновики Hailuo H3 и клипы LTX 1024×576 теперь работают на Mac с 18 ГБ.", "free": ["Черновики Hailuo H3, быстрый и сверхбыстрый, теперь работают на Mac с 18 ГБ и больше (раньше 36 ГБ). Проверьте композицию и реплику до финальной сцены.", "LTX-2.5 теперь делает клипы 1024×576 (вертикально 576×1024) в режимах «Стандартное» и «Сбалансированное» на Mac с 18 ГБ и больше (раньше 24 ГБ). До 5 секунд, из текста или фото, без дополнений.", "Hailuo H3 больше не останавливается, если нет дополнения для скорости. Он загрузит его при первом запуске или создаст видео на обычной скорости и сообщит об этом."], "pro": []}, "zh-Hans": {"headline": "Hailuo H3 草稿和 1024×576 的 LTX 视频现在可以在 18 GB 的 Mac 上运行。", "free": ["Hailuo H3 草稿（快速和极速）现在可以在 18 GB 及以上的 Mac 上运行（之前需要 36 GB）。先检查构图、试听台词，再制作正式镜头。", "LTX-2.5 的“标准”和“均衡”现在可以在 18 GB 及以上的 Mac 上生成 1024×576（竖屏 576×1024）的视频（之前需要 24 GB）。从文字或图片开始，不开启附加功能，最长 5 秒。", "缺少加速组件时，Hailuo H3 不会再停止。它会在第一次时下载该组件，或者以正常速度生成并告诉你。"], "pro": []}, "zh-Hant": {"headline": "Hailuo H3 草稿和 1024×576 的 LTX 影片現在可以在 18 GB 的 Mac 上執行。", "free": ["Hailuo H3 草稿（快速和極速）現在可以在 18 GB 以上的 Mac 上執行（之前需要 36 GB）。先檢查構圖、試聽台詞，再製作正式鏡頭。", "LTX-2.5 的「標準」和「平衡」現在可以在 18 GB 以上的 Mac 上產生 1024×576（直式 576×1024）的影片（之前需要 24 GB）。從文字或圖片開始，不開啟附加功能，最長 5 秒。", "缺少加速元件時，Hailuo H3 不會再停止。它會在第一次時下載該元件，或以正常速度產生並告訴你。"], "pro": []}, "tr": {"headline": "Hailuo H3 taslakları ve 1024×576 LTX klipleri artık 18 GB Mac’lerde çalışıyor.", "free": ["Hailuo H3 taslakları, hızlı ve ultra hızlı, artık 18 GB ve üzeri Mac’lerde çalışıyor (önce 36 GB). Son çekimden önce kadrajı kontrol et ve repliği dinle.", "LTX-2.5 artık Standart ve Dengeli ile 18 GB ve üzeri Mac’lerde 1024×576 (dikey 576×1024) klipler yapıyor (önce 24 GB). Metinden veya resimden, ek özellik olmadan en fazla 5 saniye.", "Hailuo H3 artık bir hız eklentisi eksik olduğunda durmuyor. Eklentiyi ilk seferde indirir ya da normal hızda oluşturup sana haber verir."], "pro": []}, "ar": {"headline": "تعمل مسودات Hailuo H3 ومقاطع LTX بدقة 1024×576 الآن على أجهزة Mac بذاكرة 18 GB.", "free": ["تعمل مسودات Hailuo H3، السريعة وفائقة السرعة، الآن على أجهزة Mac بذاكرة 18 GB أو أكثر (كانت تحتاج 36 GB). راجع التأطير واسمع الحوار قبل اللقطة النهائية.", "يصنع LTX-2.5 الآن بوضعي «قياسي» و«متوازن» مقاطع بدقة 1024×576 (أو 576×1024 عموديًا) على أجهزة Mac بذاكرة 18 GB أو أكثر (كانت تحتاج 24 GB). حتى 5 ثوانٍ، من نص أو صورة، من دون إضافات.", "لم يعد Hailuo H3 يتوقف عند غياب إضافة السرعة. ينزّلها في المرة الأولى، أو يُنشئ المقطع بالسرعة العادية ويخبرك بذلك."], "pro": []}}},
-  "5.2.9": {"headline": "ACE Music is here: full songs with vocals, made on your Mac.", "free": ["ACE Music makes full songs with vocals, or instrumentals, from a description and your lyrics. About a minute for a 90-second song on an M4 Max. Macs with 18 GB or more.", "Click the memory reading at the top to see which apps hold your Mac's memory. Before a render that needs more, Phosphene tells you what to close."], "pro": [], "pro_perks": ["h3-flex-turbo-high"], "date": "2026-12-12", "i18n": {"de": {"headline": "ACE Music ist da: ganze Songs mit Gesang, gemacht auf deinem Mac.", "free": ["ACE Music macht ganze Songs mit Gesang oder Instrumentals aus Beschreibung und Text. Ein 90-Sekunden-Song braucht auf einem M4 Max etwa eine Minute. Macs ab 18 GB.", "Klick oben auf die Speicheranzeige: Du siehst, welche Apps den Speicher belegen. Braucht ein Render mehr, sagt Phosphene, was du schließen kannst."], "pro": []}, "es": {"headline": "Llega ACE Music: canciones completas con voz, hechas en tu Mac.", "free": ["ACE Music crea canciones completas con voz, o instrumentales, con una descripción y tu letra. Una canción de 90 s tarda un minuto en un M4 Max. Macs con 18 GB o más.", "Haz clic en la memoria de arriba para ver qué apps la ocupan. Antes de un render que necesite más, Phosphene te dice qué cerrar."], "pro": []}, "fr": {"headline": "ACE Music arrive : des chansons complètes avec voix, faites sur ton Mac.", "free": ["ACE Music crée des chansons complètes avec voix, ou des instrumentaux, avec une description et tes paroles. 90 s de chanson en une minute sur M4 Max. Mac dès 18 Go.", "Clique sur l'indicateur de mémoire en haut pour voir quelles apps l'occupent. Avant un rendu qui demande plus, Phosphene te dit quoi fermer."], "pro": []}, "it": {"headline": "Arriva ACE Music: canzoni complete con voce, fatte sul tuo Mac.", "free": ["ACE Music crea canzoni complete con voce, o strumentali, da una descrizione e dal tuo testo. Una canzone di 90 s in circa un minuto su un M4 Max. Mac da 18 GB.", "Fai clic sull'indicatore di memoria in alto per vedere quali app la occupano. Prima di un render che chiede di più, Phosphene ti dice cosa chiudere."], "pro": []}, "ja": {"headline": "ACE Music 登場:ボーカル入りのフル楽曲を Mac で作成。", "free": ["ACE Music は説明と歌詞から、ボーカル入りのフル楽曲やインストを作ります。90 秒の曲は M4 Max で約 1 分。18 GB 以上の Mac。", "上部のメモリ表示をクリックすると、どのアプリが Mac のメモリを使っているか分かります。メモリが足りない生成の前に、閉じるとよいアプリを Phosphene が教えます。"], "pro": []}, "ko": {"headline": "ACE Music 출시: 보컬이 들어간 완전한 노래를 Mac에서 만드세요.", "free": ["ACE Music은 설명과 가사로 보컬이 들어간 완전한 노래나 연주곡을 만듭니다. 90초 노래는 M4 Max에서 약 1분. 18GB 이상 Mac.", "위쪽 메모리 표시를 클릭하면 어떤 앱이 Mac의 메모리를 쓰는지 볼 수 있습니다. 메모리가 더 필요한 렌더링 전에는 Phosphene이 무엇을 닫으면 되는지 알려 줍니다."], "pro": []}, "pt": {"headline": "Chegou o ACE Music: músicas completas com voz, feitas no seu Mac.", "free": ["O ACE Music cria músicas completas com voz, ou instrumentais, com uma descrição e sua letra. Uma música de 90 s leva um minuto em um M4 Max. Macs com 18 GB ou mais.", "Clique na leitura de memória no topo para ver quais apps a ocupam. Antes de uma renderização que precisa de mais, o Phosphene diz o que fechar."], "pro": []}, "ru": {"headline": "ACE Music уже здесь: полноценные песни с вокалом прямо на вашем Mac.", "free": ["ACE Music создаёт песни с вокалом или инструментал по описанию и вашему тексту. Песня на 90 секунд занимает около минуты на M4 Max. Mac от 18 ГБ.", "Нажмите на показатель памяти вверху, чтобы увидеть, какие приложения её занимают. Перед тяжёлым рендером Phosphene подскажет, что закрыть."], "pro": []}, "zh-Hans": {"headline": "ACE Music 来了:在你的 Mac 上制作带人声的完整歌曲。", "free": ["ACE Music 根据描述和你的歌词,制作带人声的完整歌曲或纯音乐。在 M4 Max 上一首 90 秒的歌约需一分钟。需要 18 GB 或以上的 Mac。", "点击顶部的内存读数,查看哪些应用占用了 Mac 的内存。在需要更多内存的渲染之前,Phosphene 会告诉你该关闭什么。"], "pro": []}, "zh-Hant": {"headline": "ACE Music 來了:在你的 Mac 上製作有人聲的完整歌曲。", "free": ["ACE Music 根據描述和你的歌詞,製作有人聲的完整歌曲或純音樂。在 M4 Max 上一首 90 秒的歌約需一分鐘。需要 18 GB 或以上的 Mac。", "點擊頂部的記憶體讀數,查看哪些 App 佔用了 Mac 的記憶體。在需要更多記憶體的算繪之前,Phosphene 會告訴你該關閉什麼。"], "pro": []}, "tr": {"headline": "ACE Music geldi: vokalli tam şarkılar, Mac'inde yapılır.", "free": ["ACE Music, açıklama ve sözlerinden vokalli tam şarkılar ya da enstrümantaller yapar. 90 saniyelik şarkı M4 Max'te yaklaşık bir dakika. 18 GB ve üzeri Mac'ler.", "Belleği hangi uygulamaların kullandığını görmek için üstteki bellek göstergesine tıkla. Daha fazlası gerekirse Phosphene neyi kapatacağını söyler."], "pro": []}, "ar": {"headline": "وصل ACE Music: أغانٍ كاملة بالغناء، تُصنع على جهاز Mac.", "free": ["يصنع ACE Music أغاني كاملة بالغناء أو مقطوعات موسيقية من وصف وكلماتك. أغنية مدتها 90 ثانية في نحو دقيقة على M4 Max. أجهزة Mac بذاكرة 18 GB أو أكثر.", "انقر على مؤشر الذاكرة في الأعلى لترى أي التطبيقات تشغل ذاكرة جهاز Mac. قبل عملية تحتاج إلى ذاكرة أكبر، يخبرك Phosphene بما يمكنك إغلاقه."], "pro": []}}},
-  "5.2.10": {"free": ["The memory reading at the top now adds up: Phosphene's own work shows as Phosphene, and apps like Firefox include their helpers.", "The memory reading shows free memory on its top line and tells you when app sizes include swap.", "Compose: songs on 16 to 32 GB Macs no longer stop early with a \"running low on memory\" message."], "pro": [], "i18n": {"de": {"free": ["Die Speicheranzeige oben stimmt jetzt: Phosphenes eigene Arbeit erscheint als Phosphene, und Apps wie Firefox zählen ihre Helfer mit.", "Die Speicheranzeige zeigt oben den freien Speicher und sagt, wenn App-Größen Swap enthalten.", "Compose: Songs auf Macs mit 16 bis 32 GB brechen nicht mehr früh mit der Meldung „wenig Speicher“ ab."], "pro": []}, "es": {"free": ["La lectura de memoria de arriba ahora cuadra: el trabajo de Phosphene aparece como Phosphene y apps como Firefox incluyen sus ayudantes.", "La lectura de memoria muestra la memoria libre arriba y avisa cuando el tamaño de las apps incluye swap.", "Compose: las canciones en Macs de 16 a 32 GB ya no se detienen antes de tiempo con el aviso de poca memoria."], "pro": []}, "fr": {"free": ["L'indicateur de mémoire en haut est maintenant juste : le travail de Phosphene s'affiche comme Phosphene et les apps comme Firefox incluent leurs assistants.", "L'indicateur de mémoire montre la mémoire libre en haut et signale quand la taille des apps inclut du swap.", "Compose : les chansons sur les Mac de 16 à 32 Go ne s'arrêtent plus trop tôt avec un message de mémoire insuffisante."], "pro": []}, "it": {"free": ["L'indicatore di memoria in alto ora torna: il lavoro di Phosphene appare come Phosphene e app come Firefox includono i loro aiutanti.", "L'indicatore di memoria mostra in alto la memoria libera e avvisa quando le dimensioni delle app includono lo swap.", "Compose: le canzoni sui Mac da 16 a 32 GB non si fermano più in anticipo con il messaggio di memoria quasi esaurita."], "pro": []}, "ja": {"free": ["上部のメモリ表示の数字が合うようになりました。Phosphene の処理は Phosphene として表示され、Firefox などのアプリは補助プロセスも含めて表示されます。", "メモリ表示の一番上の行に空きメモリが出て、アプリのサイズにスワップが含まれるときはそう表示されます。", "Compose：16〜32 GB の Mac で、曲が「メモリ不足」のメッセージで途中で止まらなくなりました。"], "pro": []}, "ko": {"free": ["위쪽 메모리 표시의 숫자가 이제 맞습니다. Phosphene 작업은 Phosphene으로 표시되고, Firefox 같은 앱은 보조 프로세스까지 함께 보입니다.", "메모리 표시 맨 위 줄에 남은 메모리가 나오고, 앱 크기에 스왑이 포함되면 알려 줍니다.", "Compose: 16~32 GB Mac에서 노래가 \"메모리 부족\" 메시지와 함께 일찍 멈추지 않습니다."], "pro": []}, "pt": {"free": ["A leitura de memória no topo agora fecha a conta: o trabalho do Phosphene aparece como Phosphene e apps como o Firefox incluem seus ajudantes.", "A leitura de memória mostra a memória livre no topo e avisa quando o tamanho dos apps inclui swap.", "Compose: músicas em Macs de 16 a 32 GB não param mais antes da hora com o aviso de pouca memória."], "pro": []}, "ru": {"free": ["Индикатор памяти вверху теперь сходится: работа Phosphene показана как Phosphene, а приложения вроде Firefox учитывают свои помощники.", "Индикатор памяти показывает свободную память в верхней строке и сообщает, когда размеры приложений включают своп.", "Compose: песни на Mac от 16 до 32 ГБ больше не останавливаются раньше времени с сообщением о нехватке памяти."], "pro": []}, "zh-Hans": {"free": ["顶部的内存显示现在能对上了：Phosphene 自己的工作显示为 Phosphene，Firefox 等应用会算上它们的辅助进程。", "内存显示的最上面一行显示可用内存，当应用大小包含交换空间时也会注明。", "Compose：16 到 32 GB 的 Mac 上，歌曲不会再因为“内存不足”提示而提前停止。"], "pro": []}, "zh-Hant": {"free": ["頂部的記憶體顯示現在對得上了：Phosphene 自己的工作顯示為 Phosphene，Firefox 等 App 會算上它們的輔助程序。", "記憶體顯示的最上面一行顯示可用記憶體，當 App 大小包含交換空間時也會註明。", "Compose：16 到 32 GB 的 Mac 上，歌曲不會再因為「記憶體不足」提示而提前停止。"], "pro": []}, "ar": {"free": ["أصبحت قراءة الذاكرة في الأعلى صحيحة الآن: يظهر عمل Phosphene باسم Phosphene، وتشمل تطبيقات مثل Firefox عملياتها المساعدة.", "تعرض قراءة الذاكرة الذاكرة المتاحة في السطر الأعلى وتخبرك عندما تشمل أحجام التطبيقات ذاكرة التبديل.", "Compose: لم تعد الأغاني على أجهزة Mac بذاكرة من 16 إلى 32 GB تتوقف مبكرًا برسالة نقص الذاكرة."], "pro": []}, "tr": {"free": ["Üstteki bellek göstergesi artık tutuyor: Phosphene'in kendi işi Phosphene olarak görünüyor, Firefox gibi uygulamalar yardımcılarını da sayıyor.", "Bellek göstergesi üst satırda boş belleği gösteriyor ve uygulama boyutları swap içerdiğinde bunu söylüyor.", "Compose: 16 ile 32 GB Mac'lerde şarkılar artık \"bellek azaldı\" mesajıyla erken durmuyor."], "pro": []}}, "date": "2026-12-13"},
-  "5.2.11": {"headline": "More of Phosphene now runs on smaller Macs: FLUX 3 from 16 GB and full-size Standard video from 24 GB.", "free": ["Standard video on Macs with 24 to 47 GB now comes out at the full 1280 x 704 (up to 5 seconds), from a picture or from words. It used to drop to 1024 x 576.", "On 16 GB Macs, most videos from a picture or from words now come out at 1024 x 576 instead of 768 x 448.", "FLUX 3 now runs on 16 GB Macs, up to 768 x 768 pixels with one reference picture (it needed 24 GB). From 24 GB: every size and up to ten references.", "Ideogram 4.6 takes up to 4 reference pictures on 16 GB Macs. It used to need 24 GB.", "Picture tools use less memory while they work on Macs with 24 GB or less.", "Pro on 16 and 18 GB Macs: videos no longer come out smaller when the speed-up switch is on. They are made at 1024 x 576, like Free."], "pro": [], "date": "2026-12-13", "i18n": {"de": {"headline": "Mehr von Phosphene läuft jetzt auf kleineren Macs: FLUX 3 ab 16 GB und Standard-Video in voller Größe ab 24 GB.", "free": ["Standard-Video kommt auf Macs mit 24 bis 47 GB jetzt in voller Größe von 1280 x 704 (bis 5 Sekunden), aus einem Bild oder aus Worten. Früher fiel es auf 1024 x 576.", "Auf Macs mit 16 GB kommen die meisten Videos aus einem Bild oder aus Worten jetzt in 1024 x 576 statt 768 x 448.", "FLUX 3 läuft jetzt auf Macs mit 16 GB, bis 768 x 768 Pixel mit einem Referenzbild (früher 24 GB). Ab 24 GB: jede Größe und bis zu zehn Referenzen.", "Ideogram 4.6 nimmt auf Macs mit 16 GB bis zu 4 Referenzbilder. Früher brauchte es 24 GB.", "Bildwerkzeuge brauchen auf Macs mit 24 GB oder weniger beim Arbeiten weniger Speicher.", "Pro auf Macs mit 16 und 18 GB: Videos werden mit eingeschaltetem Beschleuniger nicht mehr kleiner. Sie entstehen in 1024 x 576, wie bei Free."], "pro": []}, "es": {"headline": "Más de Phosphene funciona ahora en Macs más pequeños: FLUX 3 desde 16 GB y vídeo Standard a tamaño completo desde 24 GB.", "free": ["El vídeo Standard en Macs de 24 a 47 GB sale ahora al tamaño completo de 1280 x 704 (hasta 5 segundos), desde una imagen o desde palabras. Antes bajaba a 1024 x 576.", "En Macs de 16 GB, la mayoría de los vídeos desde una imagen o desde palabras salen ahora a 1024 x 576 en lugar de 768 x 448.", "FLUX 3 ya funciona en Macs de 16 GB, hasta 768 x 768 píxeles con una imagen de referencia (antes, 24 GB). Desde 24 GB: cualquier tamaño y hasta diez referencias.", "Ideogram 4.6 acepta hasta 4 imágenes de referencia en Macs de 16 GB. Antes necesitaba 24 GB.", "Las herramientas de imagen usan menos memoria mientras trabajan en Macs de 24 GB o menos.", "Pro en Macs de 16 y 18 GB: los vídeos ya no salen más pequeños con el acelerador activado. Se hacen a 1024 x 576, como en Free."], "pro": []}, "fr": {"headline": "Phosphene tourne davantage sur les petits Mac : FLUX 3 dès 16 Go et la vidéo Standard en taille réelle dès 24 Go.", "free": ["La vidéo Standard sur les Mac de 24 à 47 Go sort maintenant en taille réelle, 1280 x 704 (jusqu’à 5 secondes), depuis une image ou depuis des mots. Avant, elle passait à 1024 x 576.", "Sur les Mac de 16 Go, la plupart des vidéos depuis une image ou des mots sortent maintenant en 1024 x 576 au lieu de 768 x 448.", "FLUX 3 tourne maintenant sur les Mac de 16 Go, jusqu’à 768 x 768 pixels avec une image de référence (avant : 24 Go). Dès 24 Go : toutes les tailles et dix références.", "Ideogram 4.6 prend jusqu’à 4 images de référence sur les Mac de 16 Go. Avant, il fallait 24 Go.", "Les outils d’image utilisent moins de mémoire pendant le travail sur les Mac de 24 Go ou moins.", "Pro sur les Mac de 16 et 18 Go : les vidéos ne sortent plus plus petites quand l’accélération est activée. Elles sont faites en 1024 x 576, comme en Free."], "pro": []}, "it": {"headline": "Più Phosphene ora funziona sui Mac più piccoli: FLUX 3 da 16 GB e video Standard a grandezza piena da 24 GB.", "free": ["Il video Standard sui Mac da 24 a 47 GB ora esce alla grandezza piena di 1280 x 704 (fino a 5 secondi), da un’immagine o da parole. Prima scendeva a 1024 x 576.", "Sui Mac da 16 GB, la maggior parte dei video da un’immagine o da parole ora esce a 1024 x 576 invece di 768 x 448.", "FLUX 3 ora funziona sui Mac da 16 GB, fino a 768 x 768 pixel con un’immagine di riferimento (prima 24 GB). Da 24 GB: ogni dimensione e fino a dieci riferimenti.", "Ideogram 4.6 accetta fino a 4 immagini di riferimento sui Mac da 16 GB. Prima servivano 24 GB.", "Gli strumenti per le immagini usano meno memoria mentre lavorano sui Mac da 24 GB o meno.", "Pro sui Mac da 16 e 18 GB: i video non escono più più piccoli con l’accelerazione attiva. Sono fatti a 1024 x 576, come in Free."], "pro": []}, "ja": {"headline": "小さめの Mac で使える機能が増えました。FLUX 3 は 16 GB から、Standard 動画はフルサイズで 24 GB から。", "free": ["24〜47 GB の Mac で、Standard 動画がフルサイズの 1280 x 704（最長 5 秒）で作れるようになりました。画像からでも言葉からでも。以前は 1024 x 576 に下がっていました。", "16 GB の Mac で、画像や言葉から作るほとんどの動画が 768 x 448 ではなく 1024 x 576 で作れるようになりました。", "FLUX 3 が 16 GB の Mac で動くようになりました。参照画像 1 枚で最大 768 x 768 ピクセル（以前は 24 GB が必要）。24 GB からはすべてのサイズと最大 10 枚の参照画像。", "Ideogram 4.6 は 16 GB の Mac で参照画像を最大 4 枚使えます。以前は 24 GB が必要でした。", "24 GB 以下の Mac で、画像ツールの作業中のメモリ使用量が減りました。", "16 GB と 18 GB の Mac の Pro: 高速化をオンにしても動画が小さくならなくなりました。Free と同じ 1024 x 576 で作られます。"], "pro": []}, "ko": {"headline": "더 작은 Mac에서도 Phosphene을 더 많이 쓸 수 있습니다. FLUX 3는 16GB부터, Standard 영상은 24GB부터 원래 크기로.", "free": ["24~47GB Mac에서 Standard 영상이 이제 원래 크기인 1280 x 704(최대 5초)로 나옵니다. 그림에서도 글에서도 됩니다. 전에는 1024 x 576으로 줄었습니다.", "16GB Mac에서 그림이나 글로 만드는 대부분의 영상이 이제 768 x 448 대신 1024 x 576으로 나옵니다.", "FLUX 3가 이제 16GB Mac에서 돌아갑니다. 참조 그림 1장으로 최대 768 x 768 픽셀(전에는 24GB 필요). 24GB부터는 모든 크기와 최대 10장의 참조.", "Ideogram 4.6은 16GB Mac에서 참조 그림을 최대 4장까지 씁니다. 전에는 24GB가 필요했습니다.", "24GB 이하 Mac에서 그림 도구가 작업하는 동안 메모리를 덜 씁니다.", "16GB와 18GB Mac의 Pro: 가속을 켜도 영상이 더 이상 작게 나오지 않습니다. Free처럼 1024 x 576으로 만들어집니다."], "pro": []}, "pt": {"headline": "Mais do Phosphene agora roda em Macs menores: FLUX 3 a partir de 16 GB e vídeo Standard em tamanho cheio a partir de 24 GB.", "free": ["O vídeo Standard em Macs de 24 a 47 GB agora sai no tamanho cheio de 1280 x 704 (até 5 segundos), a partir de uma imagem ou de palavras. Antes caía para 1024 x 576.", "Em Macs de 16 GB, a maioria dos vídeos a partir de uma imagem ou de palavras agora sai em 1024 x 576 em vez de 768 x 448.", "O FLUX 3 agora roda em Macs de 16 GB, até 768 x 768 pixels com uma imagem de referência (antes, 24 GB). A partir de 24 GB: qualquer tamanho e até dez referências.", "O Ideogram 4.6 aceita até 4 imagens de referência em Macs de 16 GB. Antes precisava de 24 GB.", "As ferramentas de imagem usam menos memória enquanto trabalham em Macs de 24 GB ou menos.", "Pro em Macs de 16 e 18 GB: os vídeos não saem mais menores com o acelerador ligado. São feitos em 1024 x 576, como no Free."], "pro": []}, "ru": {"headline": "Больше возможностей Phosphene на небольших Mac: FLUX 3 от 16 ГБ и видео Standard в полном размере от 24 ГБ.", "free": ["Видео Standard на Mac с памятью от 24 до 47 ГБ теперь выходит в полном размере 1280 x 704 (до 5 секунд), из картинки или из слов. Раньше оно уменьшалось до 1024 x 576.", "На Mac с 16 ГБ большинство видео из картинки или из слов теперь выходят в 1024 x 576, а не 768 x 448.", "FLUX 3 теперь работает на Mac с 16 ГБ: до 768 x 768 пикселей с одной картинкой-образцом (раньше 24 ГБ). От 24 ГБ любой размер и до десяти образцов.", "Ideogram 4.6 принимает до 4 картинок-образцов на Mac с 16 ГБ. Раньше требовалось 24 ГБ.", "Инструменты для картинок занимают меньше памяти во время работы на Mac с 24 ГБ и меньше.", "Pro на Mac с 16 и 18 ГБ: видео больше не выходят меньше при включённом ускорении. Они делаются в 1024 x 576, как в Free."], "pro": []}, "zh-Hans": {"headline": "更多 Phosphene 功能可在小内存 Mac 上使用：FLUX 3 从 16 GB 起，全尺寸 Standard 视频从 24 GB 起。", "free": ["在 24 到 47 GB 的 Mac 上，Standard 视频现在以完整的 1280 x 704 输出（最长 5 秒），从图片或文字都可以。以前会降到 1024 x 576。", "在 16 GB 的 Mac 上，大多数从图片或文字生成的视频现在以 1024 x 576 输出，而不是 768 x 448。", "FLUX 3 现在可在 16 GB 的 Mac 上运行，最大 768 x 768 像素，可用一张参考图（以前需要 24 GB）。从 24 GB 起：所有尺寸，最多十张参考图。", "Ideogram 4.6 在 16 GB 的 Mac 上可使用最多 4 张参考图。以前需要 24 GB。", "在 24 GB 及以下的 Mac 上，图片工具工作时占用更少内存。", "16 GB 和 18 GB Mac 上的 Pro：打开加速后视频不再变小，会和 Free 一样以 1024 x 576 生成。"], "pro": []}, "zh-Hant": {"headline": "更多 Phosphene 功能可在小記憶體 Mac 上使用：FLUX 3 從 16 GB 起，全尺寸 Standard 影片從 24 GB 起。", "free": ["在 24 到 47 GB 的 Mac 上，Standard 影片現在以完整的 1280 x 704 輸出（最長 5 秒），從圖片或文字都可以。以前會降到 1024 x 576。", "在 16 GB 的 Mac 上，大多數從圖片或文字產生的影片現在以 1024 x 576 輸出，而不是 768 x 448。", "FLUX 3 現在可在 16 GB 的 Mac 上執行，最大 768 x 768 像素，可用一張參考圖（以前需要 24 GB）。從 24 GB 起：所有尺寸，最多十張參考圖。", "Ideogram 4.6 在 16 GB 的 Mac 上可使用最多 4 張參考圖。以前需要 24 GB。", "在 24 GB 以下的 Mac 上，圖片工具工作時佔用更少記憶體。", "16 GB 和 18 GB Mac 上的 Pro：開啟加速後影片不再變小，會和 Free 一樣以 1024 x 576 產生。"], "pro": []}, "ar": {"headline": "المزيد من Phosphene يعمل الآن على أجهزة Mac الأصغر: FLUX 3 من 16 غيغابايت والفيديو Standard بالحجم الكامل من 24 غيغابايت.", "free": ["فيديو Standard على أجهزة Mac من 24 إلى 47 غيغابايت يخرج الآن بالحجم الكامل 1280 x 704 (حتى 5 ثوانٍ)، من صورة أو من كلمات. كان ينخفض سابقًا إلى 1024 x 576.", "على أجهزة Mac بسعة 16 غيغابايت، تخرج معظم الفيديوهات من صورة أو من كلمات الآن بحجم 1024 x 576 بدل 768 x 448.", "يعمل FLUX 3 الآن على أجهزة Mac بسعة 16 غيغابايت، حتى 768 x 768 بكسل مع صورة مرجعية واحدة (كان يحتاج 24 غيغابايت). من 24 غيغابايت: كل الأحجام وحتى عشر صور مرجعية.", "يقبل Ideogram 4.6 حتى 4 صور مرجعية على أجهزة Mac بسعة 16 غيغابايت. كان يحتاج سابقًا إلى 24 غيغابايت.", "أدوات الصور تستخدم ذاكرة أقل أثناء العمل على أجهزة Mac بسعة 24 غيغابايت أو أقل.", "Pro على أجهزة Mac بسعة 16 و18 غيغابايت: لم تعد الفيديوهات تخرج أصغر عند تشغيل التسريع. تُصنع بحجم 1024 x 576، مثل Free."], "pro": []}, "tr": {"headline": "Phosphene'in daha fazlası artık küçük Mac'lerde çalışıyor: FLUX 3 16 GB'tan, tam boy Standard video 24 GB'tan itibaren.", "free": ["24-47 GB Mac'lerde Standard video artık tam boy 1280 x 704 olarak çıkıyor (5 saniyeye kadar), resimden de sözlerden de. Önceden 1024 x 576'ya düşüyordu.", "16 GB Mac'lerde resimden ya da sözlerden yapılan videoların çoğu artık 768 x 448 yerine 1024 x 576 çıkıyor.", "FLUX 3 artık 16 GB Mac'lerde çalışıyor, tek referans resimle 768 x 768 piksele kadar (önceden 24 GB). 24 GB'tan itibaren her boyut ve en fazla on referans.", "Ideogram 4.6, 16 GB Mac'lerde en fazla 4 referans resim alıyor. Önceden 24 GB gerekiyordu.", "Resim araçları 24 GB ve altı Mac'lerde çalışırken daha az bellek kullanıyor.", "16 ve 18 GB Mac'lerde Pro: hızlandırma açıkken videolar artık küçülmüyor. Free'deki gibi 1024 x 576 yapılıyor."], "pro": []}}},
-  "5.2.12": {"headline": "LTX High on 16 GB Macs, and Pro speed-ups now reach smaller Macs.", "free": ["LTX High now runs on 16 GB Macs: 1024 x 576 up to 5 s, peak 8.7 GB (was 16.1 GB, it needed 48 GB). Bigger and longer from 18, 24 and 32 GB. Measured on a Mac held to 16 GB.", "Captions for Agent mode and Train Character use less memory while they load, so they fit on smaller Macs.", "Pro, Macs with 18 to 47 GB: Hailuo H3 High with Faster Flex Turbo now runs about twice as fast (5 s picture to video, Mac held to 24 GB). It ran at Free speed before."], "pro": [], "date": "2026-12-14", "i18n": {"de": {"headline": "LTX High, Pro-Beschleunigungen und Untertitel laufen jetzt auf kleineren Macs.", "free": ["LTX High läuft jetzt auf 16-GB-Macs: 1024 x 576 bis 5 s, Spitze 8,7 GB (vorher 16,1 GB, nötig waren 48 GB). Größer und länger ab 18, 24 und 32 GB. Gemessen auf einem auf 16 GB begrenzten Mac.", "Untertitel für den Agent-Modus und Train Character brauchen beim Laden weniger Speicher und passen so auf kleinere Macs.", "Pro, Macs mit 18 bis 47 GB: Hailuo H3 High mit schnellerem Flex Turbo läuft jetzt etwa doppelt so schnell (5 s aus Bild, auf 24 GB begrenzter Mac). Vorher lief es mit Free-Tempo."], "pro": []}, "es": {"headline": "LTX High, las aceleraciones de Pro y los subtítulos llegan ahora a Macs más pequeños.", "free": ["LTX High ya funciona en Macs de 16 GB: 1024 x 576 hasta 5 s, pico de 8,7 GB (antes 16,1 GB; pedía 48 GB). Más grande y largo desde 18, 24 y 32 GB. Medido en un Mac limitado a 16 GB.", "Los subtítulos del modo Agent y de Train Character usan menos memoria al cargarse, así que caben en Macs más pequeños.", "Pro, Macs de 18 a 47 GB: Hailuo H3 High con Flex Turbo más rápido va ahora casi el doble de rápido (5 s desde imagen, Mac limitado a 24 GB). Antes iba a la velocidad de Free."], "pro": []}, "fr": {"headline": "LTX High, les accélérations Pro et les sous-titres arrivent sur les Mac plus petits.", "free": ["LTX High tourne sur les Mac de 16 Go : 1024 x 576 jusqu'à 5 s, pic de 8,7 Go (avant 16,1 Go, il fallait 48 Go). Plus grand et plus long dès 18, 24 et 32 Go. Mesuré sur un Mac limité à 16 Go.", "Les sous-titres du mode Agent et de Train Character demandent moins de mémoire au chargement et tiennent donc sur des Mac plus petits.", "Pro, Mac de 18 à 47 Go : Hailuo H3 High avec Flex Turbo plus rapide va environ deux fois plus vite (5 s depuis une image, Mac limité à 24 Go). Il tournait avant à la vitesse de Free."], "pro": []}, "it": {"headline": "LTX High, le accelerazioni Pro e le didascalie arrivano sui Mac più piccoli.", "free": ["LTX High ora gira sui Mac da 16 GB: 1024 x 576 fino a 5 s, picco 8,7 GB (prima 16,1 GB, servivano 48 GB). Più grande e lungo da 18, 24 e 32 GB. Misurato su un Mac limitato a 16 GB.", "Le didascalie per la modalità Agent e per Train Character usano meno memoria durante il caricamento, così stanno sui Mac più piccoli.", "Pro, Mac da 18 a 47 GB: Hailuo H3 High con Flex Turbo più veloce ora va circa il doppio più veloce (5 s da immagine, Mac limitato a 24 GB). Prima andava alla velocità di Free."], "pro": []}, "pt": {"headline": "LTX High, as acelerações do Pro e as legendas chegam agora a Macs menores.", "free": ["O LTX High agora roda em Macs de 16 GB: 1024 x 576 até 5 s, pico de 8,7 GB (antes 16,1 GB; exigia 48 GB). Maior e mais longo a partir de 18, 24 e 32 GB. Medido num Mac limitado a 16 GB.", "As legendas do modo Agent e do Train Character usam menos memória ao carregar, então cabem em Macs menores.", "Pro, Macs de 18 a 47 GB: o Hailuo H3 High com Flex Turbo mais rápido agora roda cerca de duas vezes mais rápido (5 s a partir de imagem, Mac limitado a 24 GB). Antes ia à velocidade do Free."], "pro": []}, "ru": {"headline": "LTX High, ускорения Pro и подписи теперь работают на Mac поменьше.", "free": ["LTX High теперь работает на Mac с 16 ГБ: 1024 x 576 до 5 с, пик 8,7 ГБ (было 16,1 ГБ, нужно было 48 ГБ). Больше и длиннее с 18, 24 и 32 ГБ. Измерено на Mac, ограниченном 16 ГБ.", "Подписи для режима Agent и для Train Character при загрузке занимают меньше памяти, поэтому помещаются на Mac поменьше.", "Pro, Mac с 18 до 47 ГБ: Hailuo H3 High с ускоренным Flex Turbo теперь работает примерно вдвое быстрее (5 с из картинки, Mac ограничен 24 ГБ). Раньше шел со скоростью Free."], "pro": []}, "ja": {"headline": "LTX High、Pro の高速化、キャプションが、より小さな Mac でも使えます。", "free": ["LTX High が 16 GB の Mac で動きます:1024 x 576 で最大 5 秒、ピーク 8.7 GB(以前は 16.1 GB、48 GB が必要でした)。大きく長いものは 18、24、32 GB から。16 GB に制限した Mac で計測。", "Agent モードと Train Character のキャプションは、読み込み時のメモリが少なくなり、小さな Mac に収まります。", "Pro、18 ~ 47 GB の Mac:高速 Flex Turbo の Hailuo H3 High がおよそ 2 倍速くなりました(画像から 5 秒、24 GB に制限した Mac)。以前は Free の速度でした。"], "pro": []}, "ko": {"headline": "LTX High, Pro 가속, 캡션이 이제 더 작은 Mac에서도 됩니다.", "free": ["LTX High가 이제 16 GB Mac에서 실행됩니다: 1024 x 576 최대 5초, 최대 8.7 GB(이전 16.1 GB, 48 GB 필요). 더 크고 긴 클립은 18, 24, 32 GB부터. 16 GB로 제한한 Mac에서 측정.", "Agent 모드와 Train Character의 캡션은 불러올 때 메모리를 덜 써서 더 작은 Mac에 들어갑니다.", "Pro, 18~47 GB Mac: 더 빠른 Flex Turbo의 Hailuo H3 High가 이제 약 2배 빠릅니다(이미지에서 5초, 24 GB로 제한한 Mac). 이전에는 Free 속도였습니다."], "pro": []}, "zh-Hans": {"headline": "LTX High、Pro 加速和字幕现在也能在较小的 Mac 上使用。", "free": ["LTX High 现在可在 16 GB 的 Mac 上运行:1024 x 576、最长 5 秒,峰值 8.7 GB(以前 16.1 GB,需要 48 GB)。更大更长的从 18、24 和 32 GB 起。在限制为 16 GB 的 Mac 上测得。", "Agent 模式和 Train Character 的字幕在加载时占用更少内存,因此能在较小的 Mac 上运行。", "Pro,18 至 47 GB 的 Mac:使用更快 Flex Turbo 的 Hailuo H3 High 现在快约一倍(图片生成 5 秒,限制为 24 GB 的 Mac)。以前只按 Free 的速度运行。"], "pro": []}, "zh-Hant": {"headline": "LTX High、Pro 加速和字幕現在也能在較小的 Mac 上使用。", "free": ["LTX High 現在可在 16 GB 的 Mac 上執行:1024 x 576、最長 5 秒,峰值 8.7 GB(以前 16.1 GB,需要 48 GB)。更大更長的從 18、24 和 32 GB 起。在限制為 16 GB 的 Mac 上測得。", "Agent 模式和 Train Character 的字幕在載入時佔用較少記憶體,因此能在較小的 Mac 上執行。", "Pro,18 至 47 GB 的 Mac:使用更快 Flex Turbo 的 Hailuo H3 High 現在快約一倍(圖片產生 5 秒,限制為 24 GB 的 Mac)。以前只按 Free 的速度執行。"], "pro": []}, "ar": {"headline": "LTX High وتسريعات Pro والتعليقات النصية صارت متاحة على أجهزة Mac الأصغر.", "free": ["يعمل LTX High الآن على أجهزة Mac بذاكرة 16 GB: دقة 1024 x 576 حتى 5 ثوانٍ، والذروة 8.7 GB (كانت 16.1، وكان يحتاج 48 GB). الأكبر والأطول من 18 و24 و32 GB. مقيس على Mac محدود بـ 16 GB.", "التعليقات النصية لوضع Agent ولـ Train Character تستخدم ذاكرة أقل أثناء التحميل، فتناسب أجهزة Mac الأصغر.", "Pro على أجهزة Mac من 18 إلى 47 GB: صار Hailuo H3 High مع Flex Turbo الأسرع أسرع بنحو الضعف (5 ثوانٍ من صورة، Mac محدود بـ 24 GB). كان يعمل بسرعة Free من قبل."], "pro": []}, "tr": {"headline": "LTX High, Pro hızlandırmaları ve altyazılar artık daha küçük Mac'lerde.", "free": ["LTX High artık 16 GB Mac'lerde çalışıyor: 5 sn'ye kadar 1024 x 576, tepe 8,7 GB (önce 16,1 GB; 48 GB gerekiyordu). Daha büyük ve uzunlar 18, 24 ve 32 GB'tan. 16 GB ile sınırlı bir Mac'te ölçüldü.", "Agent modu ve Train Character için altyazılar yüklenirken daha az bellek kullanır, böylece daha küçük Mac'lere sığar.", "Pro, 18-47 GB Mac'ler: Daha hızlı Flex Turbo ile Hailuo H3 High artık yaklaşık iki kat hızlı (görselden 5 sn, 24 GB ile sınırlı Mac). Daha önce Free hızında çalışıyordu."], "pro": []}}, "pro_perks": ["ltx-pro-small-macs"]}
+  "5.2.5": {
+    "free": [
+      "Can't reach Hugging Face (for example in mainland China)? Make it vertical (AI fill) and Faster LTX clips now download from a server in China and finish installing."
+    ],
+    "pro": [],
+    "i18n": {
+      "de": {
+        "free": [
+          "Kein Zugang zu Hugging Face (etwa in Festland-China)? Hochformat (KI-Füllung) und Schnellere LTX-Clips laden jetzt von einem Server in China und installieren sich fertig."
+        ],
+        "pro": []
+      },
+      "es": {
+        "free": [
+          "¿Sin acceso a Hugging Face (p. ej. en China continental)? Hacer vertical (relleno con IA) y Clips de LTX más rápidos ahora bajan de un servidor en China y se instalan."
+        ],
+        "pro": []
+      },
+      "fr": {
+        "free": [
+          "Pas d'accès à Hugging Face (en Chine continentale, par ex.) ? Passer en vertical (remplissage IA) et Clips LTX plus rapides viennent d'un serveur en Chine et s'installent."
+        ],
+        "pro": []
+      },
+      "it": {
+        "free": [
+          "Niente accesso a Hugging Face (es. Cina continentale)? Rendilo verticale (riempimento IA) e Clip LTX più veloci ora arrivano da un server in Cina e si installano."
+        ],
+        "pro": []
+      },
+      "ja": {
+        "free": [
+          "Hugging Face につながらない場合（中国本土など）も、縦にする（AI補完）と LTXクリップを高速化 が中国国内のサーバーからダウンロードされ、最後までインストールされます。"
+        ],
+        "pro": []
+      },
+      "ko": {
+        "free": [
+          "Hugging Face에 연결되지 않나요(예: 중국 본토)? 세로 영상 만들기 (AI 채우기)와 더 빠른 LTX 클립을 이제 중국 내 서버에서 내려받아 설치를 마칩니다."
+        ],
+        "pro": []
+      },
+      "pt": {
+        "free": [
+          "Sem acesso ao Hugging Face (ex.: China continental)? Converter em vertical (preenchimento com IA) e Clipes LTX mais rápidos agora vêm de um servidor na China e instalam."
+        ],
+        "pro": []
+      },
+      "ru": {
+        "free": [
+          "Нет доступа к Hugging Face (например, в Китае)? «Сделать вертикальным (ИИ-дорисовка)» и «Ускоренные клипы LTX» теперь качаются с сервера в Китае и ставятся до конца."
+        ],
+        "pro": []
+      },
+      "zh-Hans": {
+        "free": [
+          "连不上 Hugging Face（例如在中国大陆）？转为竖屏（AI 填充）和更快的 LTX 片段现在会从中国境内的服务器下载，并能顺利装好。"
+        ],
+        "pro": []
+      },
+      "zh-Hant": {
+        "free": [
+          "連不上 Hugging Face（例如在中國大陸）？轉為直式（AI 補全畫面）和更快的 LTX 片段現在會從中國境內的伺服器下載，並能順利裝好。"
+        ],
+        "pro": []
+      },
+      "tr": {
+        "free": [
+          "Hugging Face'e bağlanamıyor musun (ör. Çin anakarası)? Dikey yap (AI dolgusu) ve Daha hızlı LTX klipleri artık Çin'deki bir sunucudan iniyor ve kurulumu bitiyor."
+        ],
+        "pro": []
+      },
+      "ar": {
+        "free": [
+          "لا يمكنك الوصول إلى Hugging Face (مثلًا في البر الرئيسي للصين)؟ «اجعله عموديًا (تعبئة بالذكاء الاصطناعي)» و«مقاطع LTX أسرع» تُنزَّل الآن من خادم في الصين ويكتمل تثبيتها."
+        ],
+        "pro": []
+      }
+    },
+    "date": "2026-12-11"
+  },
+  "5.2.6": {
+    "free": [
+      "Ideogram 4.6 Dev: the first picture after a restart no longer stops with a timeout.",
+      "Make captions no longer hangs when Hugging Face is blocked (for example in mainland China), once the caption model is on your Mac."
+    ],
+    "pro": [],
+    "i18n": {
+      "de": {
+        "free": [
+          "Ideogram 4.6 Dev: Das erste Bild nach einem Neustart bricht nicht mehr mit Zeitüberschreitung ab.",
+          "Untertitel erstellen hängt nicht mehr, wenn Hugging Face gesperrt ist (etwa in Festland-China), sobald das Untertitel-Modell auf deinem Mac ist."
+        ],
+        "pro": []
+      },
+      "es": {
+        "free": [
+          "Ideogram 4.6 Dev: la primera imagen tras reiniciar ya no se corta por tiempo de espera.",
+          "Crear subtítulos ya no se queda colgado si Hugging Face está bloqueado (p. ej. en China continental), una vez que el modelo de subtítulos está en tu Mac."
+        ],
+        "pro": []
+      },
+      "fr": {
+        "free": [
+          "Ideogram 4.6 Dev : la première image après un redémarrage ne s'arrête plus sur un délai dépassé.",
+          "Créer les sous-titres ne bloque plus quand Hugging Face est inaccessible (en Chine continentale, par ex.), dès que le modèle de sous-titres est sur ton Mac."
+        ],
+        "pro": []
+      },
+      "it": {
+        "free": [
+          "Ideogram 4.6 Dev: la prima immagine dopo un riavvio non si ferma più per tempo scaduto.",
+          "Crea sottotitoli non si blocca più quando Hugging Face non è raggiungibile (es. Cina continentale), una volta che il modello dei sottotitoli è sul tuo Mac."
+        ],
+        "pro": []
+      },
+      "ja": {
+        "free": [
+          "Ideogram 4.6 Dev：再起動後の最初の画像がタイムアウトで止まらなくなりました。",
+          "Hugging Face につながらない環境（中国本土など）でも、字幕モデルが Mac に入っていれば 字幕を作成 が止まらなくなりました。"
+        ],
+        "pro": []
+      },
+      "ko": {
+        "free": [
+          "Ideogram 4.6 Dev: 다시 시작한 뒤 첫 이미지가 더 이상 시간 초과로 멈추지 않습니다.",
+          "Hugging Face가 막힌 곳(예: 중국 본토)에서도 자막 모델이 Mac에 있으면 자막 만들기가 더 이상 멈추지 않습니다."
+        ],
+        "pro": []
+      },
+      "pt": {
+        "free": [
+          "Ideogram 4.6 Dev: a primeira imagem após reiniciar não para mais por tempo esgotado.",
+          "Criar legendas não trava mais quando o Hugging Face está bloqueado (ex.: China continental), assim que o modelo de legendas estiver no seu Mac."
+        ],
+        "pro": []
+      },
+      "ru": {
+        "free": [
+          "Ideogram 4.6 Dev: первая картинка после перезапуска больше не обрывается по тайм-ауту.",
+          "«Создать субтитры» больше не зависает, когда Hugging Face недоступен (например, в Китае), если модель субтитров уже на вашем Mac."
+        ],
+        "pro": []
+      },
+      "zh-Hans": {
+        "free": [
+          "Ideogram 4.6 Dev：重启后的第一张图片不再因超时而中断。",
+          "连不上 Hugging Face（例如在中国大陆）时，只要字幕模型已在你的 Mac 上，生成字幕 不再卡住。"
+        ],
+        "pro": []
+      },
+      "zh-Hant": {
+        "free": [
+          "Ideogram 4.6 Dev：重新啟動後的第一張圖片不再因逾時而中斷。",
+          "連不上 Hugging Face（例如在中國大陸）時，只要字幕模型已在你的 Mac 上，製作字幕 不再卡住。"
+        ],
+        "pro": []
+      },
+      "tr": {
+        "free": [
+          "Ideogram 4.6 Dev: yeniden başlatmadan sonraki ilk resim artık zaman aşımıyla durmuyor.",
+          "Hugging Face engelliyse (ör. Çin anakarası) altyazı modeli Mac'inde olduğu sürece Altyazı oluştur artık takılmıyor."
+        ],
+        "pro": []
+      },
+      "ar": {
+        "free": [
+          "Ideogram 4.6 Dev: لم تعد أول صورة بعد إعادة التشغيل تتوقف بسبب انتهاء المهلة.",
+          "لم يعد «إنشاء الترجمة» يتوقف عندما يكون Hugging Face محجوبًا (مثلًا في البر الرئيسي للصين)، ما دام نموذج الترجمة على جهاز Mac."
+        ],
+        "pro": []
+      }
+    },
+    "date": "2026-12-12"
+  },
+  "5.2.7": {
+    "free": [
+      "Ideogram 4.6 Dev: small pictures and 2 to 4 photos at once now work as references instead of being refused, and pictures made from big photos get more time to finish."
+    ],
+    "pro": [],
+    "i18n": {
+      "de": {
+        "free": [
+          "Ideogram 4.6 Dev: Kleine Bilder und 2 bis 4 Fotos auf einmal funktionieren jetzt als Vorlagen, statt abgelehnt zu werden, und Bilder aus großen Fotos bekommen mehr Zeit zum Fertigwerden."
+        ],
+        "pro": []
+      },
+      "es": {
+        "free": [
+          "Ideogram 4.6 Dev: las imágenes pequeñas y de 2 a 4 fotos a la vez ya sirven como referencia en lugar de rechazarse, y las imágenes hechas con fotos grandes tienen más tiempo para terminar."
+        ],
+        "pro": []
+      },
+      "fr": {
+        "free": [
+          "Ideogram 4.6 Dev : les petites images et 2 à 4 photos à la fois servent maintenant de références au lieu d'être refusées, et les images faites à partir de grandes photos ont plus de temps pour finir."
+        ],
+        "pro": []
+      },
+      "it": {
+        "free": [
+          "Ideogram 4.6 Dev: immagini piccole e da 2 a 4 foto insieme ora funzionano come riferimento invece di essere rifiutate, e le immagini da foto grandi hanno più tempo per finire."
+        ],
+        "pro": []
+      },
+      "ja": {
+        "free": [
+          "Ideogram 4.6 Dev：小さな画像や2〜4枚の写真をまとめて参照に使えるようになり、断られなくなりました。大きな写真から作る画像は、仕上がるまでの時間が長くなりました。"
+        ],
+        "pro": []
+      },
+      "ko": {
+        "free": [
+          "Ideogram 4.6 Dev: 작은 이미지와 사진 2~4장을 한 번에 참조로 쓸 수 있어 더 이상 거절되지 않으며, 큰 사진으로 만드는 이미지는 완성까지 더 많은 시간을 받습니다."
+        ],
+        "pro": []
+      },
+      "pt": {
+        "free": [
+          "Ideogram 4.6 Dev: imagens pequenas e de 2 a 4 fotos de uma vez agora funcionam como referência em vez de serem recusadas, e imagens feitas de fotos grandes têm mais tempo para terminar."
+        ],
+        "pro": []
+      },
+      "ru": {
+        "free": [
+          "Ideogram 4.6 Dev: маленькие картинки и от 2 до 4 фото сразу теперь работают как образцы и не отклоняются, а картинкам из больших фото даётся больше времени, чтобы закончить."
+        ],
+        "pro": []
+      },
+      "zh-Hans": {
+        "free": [
+          "Ideogram 4.6 Dev：小图片和一次 2 到 4 张照片现在都能用作参考图，不再被拒绝；用大照片生成的图片也有更多时间完成。"
+        ],
+        "pro": []
+      },
+      "zh-Hant": {
+        "free": [
+          "Ideogram 4.6 Dev：小圖片和一次 2 到 4 張照片現在都能當作參考圖，不再被拒絕；用大照片生成的圖片也有更多時間完成。"
+        ],
+        "pro": []
+      },
+      "tr": {
+        "free": [
+          "Ideogram 4.6 Dev: küçük resimler ve aynı anda 2 ila 4 fotoğraf artık reddedilmeden referans olarak çalışıyor; büyük fotoğraflardan yapılan resimlere bitmek için daha fazla süre veriliyor."
+        ],
+        "pro": []
+      },
+      "ar": {
+        "free": [
+          "Ideogram 4.6 Dev: أصبحت الصور الصغيرة ومن 2 إلى 4 صور معًا تعمل كمراجع بدل أن تُرفض، وتحصل الصور المصنوعة من صور كبيرة على وقت أطول لتكتمل."
+        ],
+        "pro": []
+      }
+    },
+    "date": "2026-12-12"
+  },
+  "5.2.8": {
+    "headline": "Hailuo H3 drafts and 1024×576 LTX clips now run on Macs with 18 GB.",
+    "free": [
+      "Hailuo H3 drafts, Fast and Ultra-fast, now run on Macs with 18 GB or more (they needed 36 GB). Check the framing and hear the line before the full shot.",
+      "LTX-2.5 Standard and Balanced now make 1024×576 clips (576×1024 tall) on Macs with 18 GB or more (they needed 24 GB). Up to 5 seconds, from text or a picture, without add-ons.",
+      "Hailuo H3 no longer stops when a speed add-on is missing. It downloads the add-on the first time, or renders at normal speed and tells you."
+    ],
+    "pro": [],
+    "pro_perks": [],
+    "date": "2026-12-12",
+    "i18n": {
+      "de": {
+        "headline": "Hailuo H3-Entwürfe und LTX-Clips in 1024×576 laufen jetzt auf Macs mit 18 GB.",
+        "free": [
+          "Die Hailuo H3-Entwürfe, schnell und ultraschnell, laufen jetzt auf Macs ab 18 GB (vorher 36 GB). Prüfe Bildausschnitt und Dialog vor der fertigen Aufnahme.",
+          "LTX-2.5 macht mit Standard und Ausgewogen jetzt Clips in 1024×576 (hochkant 576×1024) auf Macs ab 18 GB (vorher 24 GB). Bis zu 5 Sekunden, aus Text oder Bild, ohne Extras.",
+          "Hailuo H3 bricht nicht mehr ab, wenn ein Tempo-Zusatz fehlt. Es lädt ihn beim ersten Mal herunter oder rendert in normalem Tempo und sagt dir Bescheid."
+        ],
+        "pro": []
+      },
+      "es": {
+        "headline": "Los borradores de Hailuo H3 y los clips LTX de 1024×576 ya funcionan en Mac con 18 GB.",
+        "free": [
+          "Los borradores de Hailuo H3, rápido y ultrarrápido, ya funcionan en Mac con 18 GB o más (antes 36 GB). Revisa el encuadre y escucha el diálogo antes de la toma final.",
+          "LTX-2.5 ya crea clips de 1024×576 (576×1024 en vertical) con Estándar y Equilibrada en Mac con 18 GB o más (antes 24 GB). Hasta 5 segundos, desde texto o una imagen, sin extras.",
+          "Hailuo H3 ya no se detiene cuando falta un complemento de velocidad. Lo descarga la primera vez, o renderiza a velocidad normal y te lo indica."
+        ],
+        "pro": []
+      },
+      "fr": {
+        "headline": "Les brouillons Hailuo H3 et les clips LTX en 1024×576 tournent désormais sur les Mac de 18 Go.",
+        "free": [
+          "Les brouillons Hailuo H3, rapide et ultra-rapide, tournent désormais sur les Mac de 18 Go ou plus (36 Go avant). Vérifie le cadrage et écoute la réplique avant la prise finale.",
+          "LTX-2.5 fait des clips en 1024×576 (576×1024 en vertical) en Standard et Équilibré sur les Mac de 18 Go ou plus (24 Go avant). Jusqu’à 5 s, depuis un texte ou une image.",
+          "Hailuo H3 ne s’arrête plus quand un module de vitesse manque. Il le télécharge la première fois, ou rend à vitesse normale et te prévient."
+        ],
+        "pro": []
+      },
+      "it": {
+        "headline": "Le bozze di Hailuo H3 e le clip LTX 1024×576 ora funzionano sui Mac con 18 GB.",
+        "free": [
+          "Le bozze di Hailuo H3, rapida e ultrarapida, ora funzionano sui Mac con 18 GB o più (prima 36 GB). Controlla l’inquadratura e ascolta la battuta prima della ripresa finale.",
+          "LTX-2.5 ora crea clip 1024×576 (576×1024 in verticale) con Standard e Bilanciata sui Mac con 18 GB o più (prima 24 GB). Fino a 5 secondi, da testo o da un’immagine, senza extra.",
+          "Hailuo H3 non si ferma più quando manca un componente di velocità. Lo scarica la prima volta, oppure genera a velocità normale e te lo dice."
+        ],
+        "pro": []
+      },
+      "ja": {
+        "headline": "Hailuo H3 のドラフトと 1024×576 の LTX クリップが 18 GB の Mac で使えるようになりました。",
+        "free": [
+          "Hailuo H3 のドラフト（高速・超高速）が 18 GB 以上の Mac で使えるようになりました（これまでは 36 GB）。本番の前に構図とセリフを確認できます。",
+          "LTX-2.5 の「標準」と「バランス」で、18 GB 以上の Mac でも 1024×576（縦向きは 576×1024）のクリップを作れるようになりました（これまでは 24 GB）。テキストか画像から、追加機能なしで最長 5 秒です。",
+          "スピード用の追加データがないとき、Hailuo H3 が止まらなくなりました。初回にダウンロードするか、通常の速度で生成してお知らせします。"
+        ],
+        "pro": []
+      },
+      "ko": {
+        "headline": "Hailuo H3 초안과 1024×576 LTX 영상을 이제 18GB Mac에서 쓸 수 있습니다.",
+        "free": [
+          "Hailuo H3 초안(빠른 초안, 초고속 초안)을 이제 18GB 이상 Mac에서 쓸 수 있습니다(이전 36GB). 최종 영상 전에 구도와 대사를 확인하세요.",
+          "LTX-2.5 표준과 균형으로 이제 18GB 이상 Mac에서 1024×576(세로 576×1024) 영상을 만들 수 있습니다(이전 24GB). 텍스트나 이미지로 추가 옵션 없이 최대 5초까지 가능합니다.",
+          "속도 추가 파일이 없을 때 Hailuo H3가 더 이상 멈추지 않습니다. 처음 한 번 내려받거나, 보통 속도로 만들고 알려 드립니다."
+        ],
+        "pro": []
+      },
+      "pt": {
+        "headline": "Os rascunhos do Hailuo H3 e os clipes LTX em 1024×576 agora rodam em Macs com 18 GB.",
+        "free": [
+          "Os rascunhos do Hailuo H3, rápido e ultrarrápido, agora rodam em Macs com 18 GB ou mais (antes 36 GB). Confira o enquadramento e ouça a fala antes da tomada final.",
+          "O LTX-2.5 agora faz clipes em 1024×576 (576×1024 na vertical) com Padrão e Equilibrada em Macs com 18 GB ou mais (antes 24 GB). Até 5 segundos, a partir de texto ou imagem, sem extras.",
+          "O Hailuo H3 não para mais quando falta um complemento de velocidade. Ele baixa na primeira vez, ou gera em velocidade normal e avisa você."
+        ],
+        "pro": []
+      },
+      "ru": {
+        "headline": "Черновики Hailuo H3 и клипы LTX 1024×576 теперь работают на Mac с 18 ГБ.",
+        "free": [
+          "Черновики Hailuo H3, быстрый и сверхбыстрый, теперь работают на Mac с 18 ГБ и больше (раньше 36 ГБ). Проверьте композицию и реплику до финальной сцены.",
+          "LTX-2.5 теперь делает клипы 1024×576 (вертикально 576×1024) в режимах «Стандартное» и «Сбалансированное» на Mac с 18 ГБ и больше (раньше 24 ГБ). До 5 секунд, из текста или фото, без дополнений.",
+          "Hailuo H3 больше не останавливается, если нет дополнения для скорости. Он загрузит его при первом запуске или создаст видео на обычной скорости и сообщит об этом."
+        ],
+        "pro": []
+      },
+      "zh-Hans": {
+        "headline": "Hailuo H3 草稿和 1024×576 的 LTX 视频现在可以在 18 GB 的 Mac 上运行。",
+        "free": [
+          "Hailuo H3 草稿（快速和极速）现在可以在 18 GB 及以上的 Mac 上运行（之前需要 36 GB）。先检查构图、试听台词，再制作正式镜头。",
+          "LTX-2.5 的“标准”和“均衡”现在可以在 18 GB 及以上的 Mac 上生成 1024×576（竖屏 576×1024）的视频（之前需要 24 GB）。从文字或图片开始，不开启附加功能，最长 5 秒。",
+          "缺少加速组件时，Hailuo H3 不会再停止。它会在第一次时下载该组件，或者以正常速度生成并告诉你。"
+        ],
+        "pro": []
+      },
+      "zh-Hant": {
+        "headline": "Hailuo H3 草稿和 1024×576 的 LTX 影片現在可以在 18 GB 的 Mac 上執行。",
+        "free": [
+          "Hailuo H3 草稿（快速和極速）現在可以在 18 GB 以上的 Mac 上執行（之前需要 36 GB）。先檢查構圖、試聽台詞，再製作正式鏡頭。",
+          "LTX-2.5 的「標準」和「平衡」現在可以在 18 GB 以上的 Mac 上產生 1024×576（直式 576×1024）的影片（之前需要 24 GB）。從文字或圖片開始，不開啟附加功能，最長 5 秒。",
+          "缺少加速元件時，Hailuo H3 不會再停止。它會在第一次時下載該元件，或以正常速度產生並告訴你。"
+        ],
+        "pro": []
+      },
+      "tr": {
+        "headline": "Hailuo H3 taslakları ve 1024×576 LTX klipleri artık 18 GB Mac’lerde çalışıyor.",
+        "free": [
+          "Hailuo H3 taslakları, hızlı ve ultra hızlı, artık 18 GB ve üzeri Mac’lerde çalışıyor (önce 36 GB). Son çekimden önce kadrajı kontrol et ve repliği dinle.",
+          "LTX-2.5 artık Standart ve Dengeli ile 18 GB ve üzeri Mac’lerde 1024×576 (dikey 576×1024) klipler yapıyor (önce 24 GB). Metinden veya resimden, ek özellik olmadan en fazla 5 saniye.",
+          "Hailuo H3 artık bir hız eklentisi eksik olduğunda durmuyor. Eklentiyi ilk seferde indirir ya da normal hızda oluşturup sana haber verir."
+        ],
+        "pro": []
+      },
+      "ar": {
+        "headline": "تعمل مسودات Hailuo H3 ومقاطع LTX بدقة 1024×576 الآن على أجهزة Mac بذاكرة 18 GB.",
+        "free": [
+          "تعمل مسودات Hailuo H3، السريعة وفائقة السرعة، الآن على أجهزة Mac بذاكرة 18 GB أو أكثر (كانت تحتاج 36 GB). راجع التأطير واسمع الحوار قبل اللقطة النهائية.",
+          "يصنع LTX-2.5 الآن بوضعي «قياسي» و«متوازن» مقاطع بدقة 1024×576 (أو 576×1024 عموديًا) على أجهزة Mac بذاكرة 18 GB أو أكثر (كانت تحتاج 24 GB). حتى 5 ثوانٍ، من نص أو صورة، من دون إضافات.",
+          "لم يعد Hailuo H3 يتوقف عند غياب إضافة السرعة. ينزّلها في المرة الأولى، أو يُنشئ المقطع بالسرعة العادية ويخبرك بذلك."
+        ],
+        "pro": []
+      }
+    }
+  },
+  "5.2.9": {
+    "headline": "ACE Music is here: full songs with vocals, made on your Mac.",
+    "free": [
+      "ACE Music makes full songs with vocals, or instrumentals, from a description and your lyrics. About a minute for a 90-second song on an M4 Max. Macs with 18 GB or more.",
+      "Click the memory reading at the top to see which apps hold your Mac's memory. Before a render that needs more, Phosphene tells you what to close."
+    ],
+    "pro": [],
+    "pro_perks": [
+      "h3-flex-turbo-high"
+    ],
+    "date": "2026-12-12",
+    "i18n": {
+      "de": {
+        "headline": "ACE Music ist da: ganze Songs mit Gesang, gemacht auf deinem Mac.",
+        "free": [
+          "ACE Music macht ganze Songs mit Gesang oder Instrumentals aus Beschreibung und Text. Ein 90-Sekunden-Song braucht auf einem M4 Max etwa eine Minute. Macs ab 18 GB.",
+          "Klick oben auf die Speicheranzeige: Du siehst, welche Apps den Speicher belegen. Braucht ein Render mehr, sagt Phosphene, was du schließen kannst."
+        ],
+        "pro": []
+      },
+      "es": {
+        "headline": "Llega ACE Music: canciones completas con voz, hechas en tu Mac.",
+        "free": [
+          "ACE Music crea canciones completas con voz, o instrumentales, con una descripción y tu letra. Una canción de 90 s tarda un minuto en un M4 Max. Macs con 18 GB o más.",
+          "Haz clic en la memoria de arriba para ver qué apps la ocupan. Antes de un render que necesite más, Phosphene te dice qué cerrar."
+        ],
+        "pro": []
+      },
+      "fr": {
+        "headline": "ACE Music arrive : des chansons complètes avec voix, faites sur ton Mac.",
+        "free": [
+          "ACE Music crée des chansons complètes avec voix, ou des instrumentaux, avec une description et tes paroles. 90 s de chanson en une minute sur M4 Max. Mac dès 18 Go.",
+          "Clique sur l'indicateur de mémoire en haut pour voir quelles apps l'occupent. Avant un rendu qui demande plus, Phosphene te dit quoi fermer."
+        ],
+        "pro": []
+      },
+      "it": {
+        "headline": "Arriva ACE Music: canzoni complete con voce, fatte sul tuo Mac.",
+        "free": [
+          "ACE Music crea canzoni complete con voce, o strumentali, da una descrizione e dal tuo testo. Una canzone di 90 s in circa un minuto su un M4 Max. Mac da 18 GB.",
+          "Fai clic sull'indicatore di memoria in alto per vedere quali app la occupano. Prima di un render che chiede di più, Phosphene ti dice cosa chiudere."
+        ],
+        "pro": []
+      },
+      "ja": {
+        "headline": "ACE Music 登場:ボーカル入りのフル楽曲を Mac で作成。",
+        "free": [
+          "ACE Music は説明と歌詞から、ボーカル入りのフル楽曲やインストを作ります。90 秒の曲は M4 Max で約 1 分。18 GB 以上の Mac。",
+          "上部のメモリ表示をクリックすると、どのアプリが Mac のメモリを使っているか分かります。メモリが足りない生成の前に、閉じるとよいアプリを Phosphene が教えます。"
+        ],
+        "pro": []
+      },
+      "ko": {
+        "headline": "ACE Music 출시: 보컬이 들어간 완전한 노래를 Mac에서 만드세요.",
+        "free": [
+          "ACE Music은 설명과 가사로 보컬이 들어간 완전한 노래나 연주곡을 만듭니다. 90초 노래는 M4 Max에서 약 1분. 18GB 이상 Mac.",
+          "위쪽 메모리 표시를 클릭하면 어떤 앱이 Mac의 메모리를 쓰는지 볼 수 있습니다. 메모리가 더 필요한 렌더링 전에는 Phosphene이 무엇을 닫으면 되는지 알려 줍니다."
+        ],
+        "pro": []
+      },
+      "pt": {
+        "headline": "Chegou o ACE Music: músicas completas com voz, feitas no seu Mac.",
+        "free": [
+          "O ACE Music cria músicas completas com voz, ou instrumentais, com uma descrição e sua letra. Uma música de 90 s leva um minuto em um M4 Max. Macs com 18 GB ou mais.",
+          "Clique na leitura de memória no topo para ver quais apps a ocupam. Antes de uma renderização que precisa de mais, o Phosphene diz o que fechar."
+        ],
+        "pro": []
+      },
+      "ru": {
+        "headline": "ACE Music уже здесь: полноценные песни с вокалом прямо на вашем Mac.",
+        "free": [
+          "ACE Music создаёт песни с вокалом или инструментал по описанию и вашему тексту. Песня на 90 секунд занимает около минуты на M4 Max. Mac от 18 ГБ.",
+          "Нажмите на показатель памяти вверху, чтобы увидеть, какие приложения её занимают. Перед тяжёлым рендером Phosphene подскажет, что закрыть."
+        ],
+        "pro": []
+      },
+      "zh-Hans": {
+        "headline": "ACE Music 来了:在你的 Mac 上制作带人声的完整歌曲。",
+        "free": [
+          "ACE Music 根据描述和你的歌词,制作带人声的完整歌曲或纯音乐。在 M4 Max 上一首 90 秒的歌约需一分钟。需要 18 GB 或以上的 Mac。",
+          "点击顶部的内存读数,查看哪些应用占用了 Mac 的内存。在需要更多内存的渲染之前,Phosphene 会告诉你该关闭什么。"
+        ],
+        "pro": []
+      },
+      "zh-Hant": {
+        "headline": "ACE Music 來了:在你的 Mac 上製作有人聲的完整歌曲。",
+        "free": [
+          "ACE Music 根據描述和你的歌詞,製作有人聲的完整歌曲或純音樂。在 M4 Max 上一首 90 秒的歌約需一分鐘。需要 18 GB 或以上的 Mac。",
+          "點擊頂部的記憶體讀數,查看哪些 App 佔用了 Mac 的記憶體。在需要更多記憶體的算繪之前,Phosphene 會告訴你該關閉什麼。"
+        ],
+        "pro": []
+      },
+      "tr": {
+        "headline": "ACE Music geldi: vokalli tam şarkılar, Mac'inde yapılır.",
+        "free": [
+          "ACE Music, açıklama ve sözlerinden vokalli tam şarkılar ya da enstrümantaller yapar. 90 saniyelik şarkı M4 Max'te yaklaşık bir dakika. 18 GB ve üzeri Mac'ler.",
+          "Belleği hangi uygulamaların kullandığını görmek için üstteki bellek göstergesine tıkla. Daha fazlası gerekirse Phosphene neyi kapatacağını söyler."
+        ],
+        "pro": []
+      },
+      "ar": {
+        "headline": "وصل ACE Music: أغانٍ كاملة بالغناء، تُصنع على جهاز Mac.",
+        "free": [
+          "يصنع ACE Music أغاني كاملة بالغناء أو مقطوعات موسيقية من وصف وكلماتك. أغنية مدتها 90 ثانية في نحو دقيقة على M4 Max. أجهزة Mac بذاكرة 18 GB أو أكثر.",
+          "انقر على مؤشر الذاكرة في الأعلى لترى أي التطبيقات تشغل ذاكرة جهاز Mac. قبل عملية تحتاج إلى ذاكرة أكبر، يخبرك Phosphene بما يمكنك إغلاقه."
+        ],
+        "pro": []
+      }
+    }
+  },
+  "5.2.10": {
+    "free": [
+      "The memory reading at the top now adds up: Phosphene's own work shows as Phosphene, and apps like Firefox include their helpers.",
+      "The memory reading shows free memory on its top line and tells you when app sizes include swap.",
+      "Compose: songs on 16 to 32 GB Macs no longer stop early with a \"running low on memory\" message."
+    ],
+    "pro": [],
+    "i18n": {
+      "de": {
+        "free": [
+          "Die Speicheranzeige oben stimmt jetzt: Phosphenes eigene Arbeit erscheint als Phosphene, und Apps wie Firefox zählen ihre Helfer mit.",
+          "Die Speicheranzeige zeigt oben den freien Speicher und sagt, wenn App-Größen Swap enthalten.",
+          "Compose: Songs auf Macs mit 16 bis 32 GB brechen nicht mehr früh mit der Meldung „wenig Speicher“ ab."
+        ],
+        "pro": []
+      },
+      "es": {
+        "free": [
+          "La lectura de memoria de arriba ahora cuadra: el trabajo de Phosphene aparece como Phosphene y apps como Firefox incluyen sus ayudantes.",
+          "La lectura de memoria muestra la memoria libre arriba y avisa cuando el tamaño de las apps incluye swap.",
+          "Compose: las canciones en Macs de 16 a 32 GB ya no se detienen antes de tiempo con el aviso de poca memoria."
+        ],
+        "pro": []
+      },
+      "fr": {
+        "free": [
+          "L'indicateur de mémoire en haut est maintenant juste : le travail de Phosphene s'affiche comme Phosphene et les apps comme Firefox incluent leurs assistants.",
+          "L'indicateur de mémoire montre la mémoire libre en haut et signale quand la taille des apps inclut du swap.",
+          "Compose : les chansons sur les Mac de 16 à 32 Go ne s'arrêtent plus trop tôt avec un message de mémoire insuffisante."
+        ],
+        "pro": []
+      },
+      "it": {
+        "free": [
+          "L'indicatore di memoria in alto ora torna: il lavoro di Phosphene appare come Phosphene e app come Firefox includono i loro aiutanti.",
+          "L'indicatore di memoria mostra in alto la memoria libera e avvisa quando le dimensioni delle app includono lo swap.",
+          "Compose: le canzoni sui Mac da 16 a 32 GB non si fermano più in anticipo con il messaggio di memoria quasi esaurita."
+        ],
+        "pro": []
+      },
+      "ja": {
+        "free": [
+          "上部のメモリ表示の数字が合うようになりました。Phosphene の処理は Phosphene として表示され、Firefox などのアプリは補助プロセスも含めて表示されます。",
+          "メモリ表示の一番上の行に空きメモリが出て、アプリのサイズにスワップが含まれるときはそう表示されます。",
+          "Compose：16〜32 GB の Mac で、曲が「メモリ不足」のメッセージで途中で止まらなくなりました。"
+        ],
+        "pro": []
+      },
+      "ko": {
+        "free": [
+          "위쪽 메모리 표시의 숫자가 이제 맞습니다. Phosphene 작업은 Phosphene으로 표시되고, Firefox 같은 앱은 보조 프로세스까지 함께 보입니다.",
+          "메모리 표시 맨 위 줄에 남은 메모리가 나오고, 앱 크기에 스왑이 포함되면 알려 줍니다.",
+          "Compose: 16~32 GB Mac에서 노래가 \"메모리 부족\" 메시지와 함께 일찍 멈추지 않습니다."
+        ],
+        "pro": []
+      },
+      "pt": {
+        "free": [
+          "A leitura de memória no topo agora fecha a conta: o trabalho do Phosphene aparece como Phosphene e apps como o Firefox incluem seus ajudantes.",
+          "A leitura de memória mostra a memória livre no topo e avisa quando o tamanho dos apps inclui swap.",
+          "Compose: músicas em Macs de 16 a 32 GB não param mais antes da hora com o aviso de pouca memória."
+        ],
+        "pro": []
+      },
+      "ru": {
+        "free": [
+          "Индикатор памяти вверху теперь сходится: работа Phosphene показана как Phosphene, а приложения вроде Firefox учитывают свои помощники.",
+          "Индикатор памяти показывает свободную память в верхней строке и сообщает, когда размеры приложений включают своп.",
+          "Compose: песни на Mac от 16 до 32 ГБ больше не останавливаются раньше времени с сообщением о нехватке памяти."
+        ],
+        "pro": []
+      },
+      "zh-Hans": {
+        "free": [
+          "顶部的内存显示现在能对上了：Phosphene 自己的工作显示为 Phosphene，Firefox 等应用会算上它们的辅助进程。",
+          "内存显示的最上面一行显示可用内存，当应用大小包含交换空间时也会注明。",
+          "Compose：16 到 32 GB 的 Mac 上，歌曲不会再因为“内存不足”提示而提前停止。"
+        ],
+        "pro": []
+      },
+      "zh-Hant": {
+        "free": [
+          "頂部的記憶體顯示現在對得上了：Phosphene 自己的工作顯示為 Phosphene，Firefox 等 App 會算上它們的輔助程序。",
+          "記憶體顯示的最上面一行顯示可用記憶體，當 App 大小包含交換空間時也會註明。",
+          "Compose：16 到 32 GB 的 Mac 上，歌曲不會再因為「記憶體不足」提示而提前停止。"
+        ],
+        "pro": []
+      },
+      "ar": {
+        "free": [
+          "أصبحت قراءة الذاكرة في الأعلى صحيحة الآن: يظهر عمل Phosphene باسم Phosphene، وتشمل تطبيقات مثل Firefox عملياتها المساعدة.",
+          "تعرض قراءة الذاكرة الذاكرة المتاحة في السطر الأعلى وتخبرك عندما تشمل أحجام التطبيقات ذاكرة التبديل.",
+          "Compose: لم تعد الأغاني على أجهزة Mac بذاكرة من 16 إلى 32 GB تتوقف مبكرًا برسالة نقص الذاكرة."
+        ],
+        "pro": []
+      },
+      "tr": {
+        "free": [
+          "Üstteki bellek göstergesi artık tutuyor: Phosphene'in kendi işi Phosphene olarak görünüyor, Firefox gibi uygulamalar yardımcılarını da sayıyor.",
+          "Bellek göstergesi üst satırda boş belleği gösteriyor ve uygulama boyutları swap içerdiğinde bunu söylüyor.",
+          "Compose: 16 ile 32 GB Mac'lerde şarkılar artık \"bellek azaldı\" mesajıyla erken durmuyor."
+        ],
+        "pro": []
+      }
+    },
+    "date": "2026-12-13"
+  },
+  "5.2.11": {
+    "headline": "More of Phosphene now runs on smaller Macs: FLUX 3 from 16 GB and full-size Standard video from 24 GB.",
+    "free": [
+      "Standard video on Macs with 24 to 47 GB now comes out at the full 1280 x 704 (up to 5 seconds), from a picture or from words. It used to drop to 1024 x 576.",
+      "On 16 GB Macs, most videos from a picture or from words now come out at 1024 x 576 instead of 768 x 448.",
+      "FLUX 3 now runs on 16 GB Macs, up to 768 x 768 pixels with one reference picture (it needed 24 GB). From 24 GB: every size and up to ten references.",
+      "Ideogram 4.6 takes up to 4 reference pictures on 16 GB Macs. It used to need 24 GB.",
+      "Picture tools use less memory while they work on Macs with 24 GB or less.",
+      "Pro on 16 and 18 GB Macs: videos no longer come out smaller when the speed-up switch is on. They are made at 1024 x 576, like Free."
+    ],
+    "pro": [],
+    "date": "2026-12-13",
+    "i18n": {
+      "de": {
+        "headline": "Mehr von Phosphene läuft jetzt auf kleineren Macs: FLUX 3 ab 16 GB und Standard-Video in voller Größe ab 24 GB.",
+        "free": [
+          "Standard-Video kommt auf Macs mit 24 bis 47 GB jetzt in voller Größe von 1280 x 704 (bis 5 Sekunden), aus einem Bild oder aus Worten. Früher fiel es auf 1024 x 576.",
+          "Auf Macs mit 16 GB kommen die meisten Videos aus einem Bild oder aus Worten jetzt in 1024 x 576 statt 768 x 448.",
+          "FLUX 3 läuft jetzt auf Macs mit 16 GB, bis 768 x 768 Pixel mit einem Referenzbild (früher 24 GB). Ab 24 GB: jede Größe und bis zu zehn Referenzen.",
+          "Ideogram 4.6 nimmt auf Macs mit 16 GB bis zu 4 Referenzbilder. Früher brauchte es 24 GB.",
+          "Bildwerkzeuge brauchen auf Macs mit 24 GB oder weniger beim Arbeiten weniger Speicher.",
+          "Pro auf Macs mit 16 und 18 GB: Videos werden mit eingeschaltetem Beschleuniger nicht mehr kleiner. Sie entstehen in 1024 x 576, wie bei Free."
+        ],
+        "pro": []
+      },
+      "es": {
+        "headline": "Más de Phosphene funciona ahora en Macs más pequeños: FLUX 3 desde 16 GB y vídeo Standard a tamaño completo desde 24 GB.",
+        "free": [
+          "El vídeo Standard en Macs de 24 a 47 GB sale ahora al tamaño completo de 1280 x 704 (hasta 5 segundos), desde una imagen o desde palabras. Antes bajaba a 1024 x 576.",
+          "En Macs de 16 GB, la mayoría de los vídeos desde una imagen o desde palabras salen ahora a 1024 x 576 en lugar de 768 x 448.",
+          "FLUX 3 ya funciona en Macs de 16 GB, hasta 768 x 768 píxeles con una imagen de referencia (antes, 24 GB). Desde 24 GB: cualquier tamaño y hasta diez referencias.",
+          "Ideogram 4.6 acepta hasta 4 imágenes de referencia en Macs de 16 GB. Antes necesitaba 24 GB.",
+          "Las herramientas de imagen usan menos memoria mientras trabajan en Macs de 24 GB o menos.",
+          "Pro en Macs de 16 y 18 GB: los vídeos ya no salen más pequeños con el acelerador activado. Se hacen a 1024 x 576, como en Free."
+        ],
+        "pro": []
+      },
+      "fr": {
+        "headline": "Phosphene tourne davantage sur les petits Mac : FLUX 3 dès 16 Go et la vidéo Standard en taille réelle dès 24 Go.",
+        "free": [
+          "La vidéo Standard sur les Mac de 24 à 47 Go sort maintenant en taille réelle, 1280 x 704 (jusqu’à 5 secondes), depuis une image ou depuis des mots. Avant, elle passait à 1024 x 576.",
+          "Sur les Mac de 16 Go, la plupart des vidéos depuis une image ou des mots sortent maintenant en 1024 x 576 au lieu de 768 x 448.",
+          "FLUX 3 tourne maintenant sur les Mac de 16 Go, jusqu’à 768 x 768 pixels avec une image de référence (avant : 24 Go). Dès 24 Go : toutes les tailles et dix références.",
+          "Ideogram 4.6 prend jusqu’à 4 images de référence sur les Mac de 16 Go. Avant, il fallait 24 Go.",
+          "Les outils d’image utilisent moins de mémoire pendant le travail sur les Mac de 24 Go ou moins.",
+          "Pro sur les Mac de 16 et 18 Go : les vidéos ne sortent plus plus petites quand l’accélération est activée. Elles sont faites en 1024 x 576, comme en Free."
+        ],
+        "pro": []
+      },
+      "it": {
+        "headline": "Più Phosphene ora funziona sui Mac più piccoli: FLUX 3 da 16 GB e video Standard a grandezza piena da 24 GB.",
+        "free": [
+          "Il video Standard sui Mac da 24 a 47 GB ora esce alla grandezza piena di 1280 x 704 (fino a 5 secondi), da un’immagine o da parole. Prima scendeva a 1024 x 576.",
+          "Sui Mac da 16 GB, la maggior parte dei video da un’immagine o da parole ora esce a 1024 x 576 invece di 768 x 448.",
+          "FLUX 3 ora funziona sui Mac da 16 GB, fino a 768 x 768 pixel con un’immagine di riferimento (prima 24 GB). Da 24 GB: ogni dimensione e fino a dieci riferimenti.",
+          "Ideogram 4.6 accetta fino a 4 immagini di riferimento sui Mac da 16 GB. Prima servivano 24 GB.",
+          "Gli strumenti per le immagini usano meno memoria mentre lavorano sui Mac da 24 GB o meno.",
+          "Pro sui Mac da 16 e 18 GB: i video non escono più più piccoli con l’accelerazione attiva. Sono fatti a 1024 x 576, come in Free."
+        ],
+        "pro": []
+      },
+      "ja": {
+        "headline": "小さめの Mac で使える機能が増えました。FLUX 3 は 16 GB から、Standard 動画はフルサイズで 24 GB から。",
+        "free": [
+          "24〜47 GB の Mac で、Standard 動画がフルサイズの 1280 x 704（最長 5 秒）で作れるようになりました。画像からでも言葉からでも。以前は 1024 x 576 に下がっていました。",
+          "16 GB の Mac で、画像や言葉から作るほとんどの動画が 768 x 448 ではなく 1024 x 576 で作れるようになりました。",
+          "FLUX 3 が 16 GB の Mac で動くようになりました。参照画像 1 枚で最大 768 x 768 ピクセル（以前は 24 GB が必要）。24 GB からはすべてのサイズと最大 10 枚の参照画像。",
+          "Ideogram 4.6 は 16 GB の Mac で参照画像を最大 4 枚使えます。以前は 24 GB が必要でした。",
+          "24 GB 以下の Mac で、画像ツールの作業中のメモリ使用量が減りました。",
+          "16 GB と 18 GB の Mac の Pro: 高速化をオンにしても動画が小さくならなくなりました。Free と同じ 1024 x 576 で作られます。"
+        ],
+        "pro": []
+      },
+      "ko": {
+        "headline": "더 작은 Mac에서도 Phosphene을 더 많이 쓸 수 있습니다. FLUX 3는 16GB부터, Standard 영상은 24GB부터 원래 크기로.",
+        "free": [
+          "24~47GB Mac에서 Standard 영상이 이제 원래 크기인 1280 x 704(최대 5초)로 나옵니다. 그림에서도 글에서도 됩니다. 전에는 1024 x 576으로 줄었습니다.",
+          "16GB Mac에서 그림이나 글로 만드는 대부분의 영상이 이제 768 x 448 대신 1024 x 576으로 나옵니다.",
+          "FLUX 3가 이제 16GB Mac에서 돌아갑니다. 참조 그림 1장으로 최대 768 x 768 픽셀(전에는 24GB 필요). 24GB부터는 모든 크기와 최대 10장의 참조.",
+          "Ideogram 4.6은 16GB Mac에서 참조 그림을 최대 4장까지 씁니다. 전에는 24GB가 필요했습니다.",
+          "24GB 이하 Mac에서 그림 도구가 작업하는 동안 메모리를 덜 씁니다.",
+          "16GB와 18GB Mac의 Pro: 가속을 켜도 영상이 더 이상 작게 나오지 않습니다. Free처럼 1024 x 576으로 만들어집니다."
+        ],
+        "pro": []
+      },
+      "pt": {
+        "headline": "Mais do Phosphene agora roda em Macs menores: FLUX 3 a partir de 16 GB e vídeo Standard em tamanho cheio a partir de 24 GB.",
+        "free": [
+          "O vídeo Standard em Macs de 24 a 47 GB agora sai no tamanho cheio de 1280 x 704 (até 5 segundos), a partir de uma imagem ou de palavras. Antes caía para 1024 x 576.",
+          "Em Macs de 16 GB, a maioria dos vídeos a partir de uma imagem ou de palavras agora sai em 1024 x 576 em vez de 768 x 448.",
+          "O FLUX 3 agora roda em Macs de 16 GB, até 768 x 768 pixels com uma imagem de referência (antes, 24 GB). A partir de 24 GB: qualquer tamanho e até dez referências.",
+          "O Ideogram 4.6 aceita até 4 imagens de referência em Macs de 16 GB. Antes precisava de 24 GB.",
+          "As ferramentas de imagem usam menos memória enquanto trabalham em Macs de 24 GB ou menos.",
+          "Pro em Macs de 16 e 18 GB: os vídeos não saem mais menores com o acelerador ligado. São feitos em 1024 x 576, como no Free."
+        ],
+        "pro": []
+      },
+      "ru": {
+        "headline": "Больше возможностей Phosphene на небольших Mac: FLUX 3 от 16 ГБ и видео Standard в полном размере от 24 ГБ.",
+        "free": [
+          "Видео Standard на Mac с памятью от 24 до 47 ГБ теперь выходит в полном размере 1280 x 704 (до 5 секунд), из картинки или из слов. Раньше оно уменьшалось до 1024 x 576.",
+          "На Mac с 16 ГБ большинство видео из картинки или из слов теперь выходят в 1024 x 576, а не 768 x 448.",
+          "FLUX 3 теперь работает на Mac с 16 ГБ: до 768 x 768 пикселей с одной картинкой-образцом (раньше 24 ГБ). От 24 ГБ любой размер и до десяти образцов.",
+          "Ideogram 4.6 принимает до 4 картинок-образцов на Mac с 16 ГБ. Раньше требовалось 24 ГБ.",
+          "Инструменты для картинок занимают меньше памяти во время работы на Mac с 24 ГБ и меньше.",
+          "Pro на Mac с 16 и 18 ГБ: видео больше не выходят меньше при включённом ускорении. Они делаются в 1024 x 576, как в Free."
+        ],
+        "pro": []
+      },
+      "zh-Hans": {
+        "headline": "更多 Phosphene 功能可在小内存 Mac 上使用：FLUX 3 从 16 GB 起，全尺寸 Standard 视频从 24 GB 起。",
+        "free": [
+          "在 24 到 47 GB 的 Mac 上，Standard 视频现在以完整的 1280 x 704 输出（最长 5 秒），从图片或文字都可以。以前会降到 1024 x 576。",
+          "在 16 GB 的 Mac 上，大多数从图片或文字生成的视频现在以 1024 x 576 输出，而不是 768 x 448。",
+          "FLUX 3 现在可在 16 GB 的 Mac 上运行，最大 768 x 768 像素，可用一张参考图（以前需要 24 GB）。从 24 GB 起：所有尺寸，最多十张参考图。",
+          "Ideogram 4.6 在 16 GB 的 Mac 上可使用最多 4 张参考图。以前需要 24 GB。",
+          "在 24 GB 及以下的 Mac 上，图片工具工作时占用更少内存。",
+          "16 GB 和 18 GB Mac 上的 Pro：打开加速后视频不再变小，会和 Free 一样以 1024 x 576 生成。"
+        ],
+        "pro": []
+      },
+      "zh-Hant": {
+        "headline": "更多 Phosphene 功能可在小記憶體 Mac 上使用：FLUX 3 從 16 GB 起，全尺寸 Standard 影片從 24 GB 起。",
+        "free": [
+          "在 24 到 47 GB 的 Mac 上，Standard 影片現在以完整的 1280 x 704 輸出（最長 5 秒），從圖片或文字都可以。以前會降到 1024 x 576。",
+          "在 16 GB 的 Mac 上，大多數從圖片或文字產生的影片現在以 1024 x 576 輸出，而不是 768 x 448。",
+          "FLUX 3 現在可在 16 GB 的 Mac 上執行，最大 768 x 768 像素，可用一張參考圖（以前需要 24 GB）。從 24 GB 起：所有尺寸，最多十張參考圖。",
+          "Ideogram 4.6 在 16 GB 的 Mac 上可使用最多 4 張參考圖。以前需要 24 GB。",
+          "在 24 GB 以下的 Mac 上，圖片工具工作時佔用更少記憶體。",
+          "16 GB 和 18 GB Mac 上的 Pro：開啟加速後影片不再變小，會和 Free 一樣以 1024 x 576 產生。"
+        ],
+        "pro": []
+      },
+      "ar": {
+        "headline": "المزيد من Phosphene يعمل الآن على أجهزة Mac الأصغر: FLUX 3 من 16 غيغابايت والفيديو Standard بالحجم الكامل من 24 غيغابايت.",
+        "free": [
+          "فيديو Standard على أجهزة Mac من 24 إلى 47 غيغابايت يخرج الآن بالحجم الكامل 1280 x 704 (حتى 5 ثوانٍ)، من صورة أو من كلمات. كان ينخفض سابقًا إلى 1024 x 576.",
+          "على أجهزة Mac بسعة 16 غيغابايت، تخرج معظم الفيديوهات من صورة أو من كلمات الآن بحجم 1024 x 576 بدل 768 x 448.",
+          "يعمل FLUX 3 الآن على أجهزة Mac بسعة 16 غيغابايت، حتى 768 x 768 بكسل مع صورة مرجعية واحدة (كان يحتاج 24 غيغابايت). من 24 غيغابايت: كل الأحجام وحتى عشر صور مرجعية.",
+          "يقبل Ideogram 4.6 حتى 4 صور مرجعية على أجهزة Mac بسعة 16 غيغابايت. كان يحتاج سابقًا إلى 24 غيغابايت.",
+          "أدوات الصور تستخدم ذاكرة أقل أثناء العمل على أجهزة Mac بسعة 24 غيغابايت أو أقل.",
+          "Pro على أجهزة Mac بسعة 16 و18 غيغابايت: لم تعد الفيديوهات تخرج أصغر عند تشغيل التسريع. تُصنع بحجم 1024 x 576، مثل Free."
+        ],
+        "pro": []
+      },
+      "tr": {
+        "headline": "Phosphene'in daha fazlası artık küçük Mac'lerde çalışıyor: FLUX 3 16 GB'tan, tam boy Standard video 24 GB'tan itibaren.",
+        "free": [
+          "24-47 GB Mac'lerde Standard video artık tam boy 1280 x 704 olarak çıkıyor (5 saniyeye kadar), resimden de sözlerden de. Önceden 1024 x 576'ya düşüyordu.",
+          "16 GB Mac'lerde resimden ya da sözlerden yapılan videoların çoğu artık 768 x 448 yerine 1024 x 576 çıkıyor.",
+          "FLUX 3 artık 16 GB Mac'lerde çalışıyor, tek referans resimle 768 x 768 piksele kadar (önceden 24 GB). 24 GB'tan itibaren her boyut ve en fazla on referans.",
+          "Ideogram 4.6, 16 GB Mac'lerde en fazla 4 referans resim alıyor. Önceden 24 GB gerekiyordu.",
+          "Resim araçları 24 GB ve altı Mac'lerde çalışırken daha az bellek kullanıyor.",
+          "16 ve 18 GB Mac'lerde Pro: hızlandırma açıkken videolar artık küçülmüyor. Free'deki gibi 1024 x 576 yapılıyor."
+        ],
+        "pro": []
+      }
+    }
+  },
+  "5.2.12": {
+    "headline": "LTX High on 16 GB Macs, and Pro speed-ups now reach smaller Macs.",
+    "free": [
+      "LTX High now runs on 16 GB Macs: 1024 x 576 up to 5 s, peak 8.7 GB (was 16.1 GB, it needed 48 GB). Bigger and longer from 18, 24 and 32 GB. Measured on a Mac held to 16 GB.",
+      "Captions for Agent mode and Train Character use less memory while they load, so they fit on smaller Macs.",
+      "Pro, Macs with 18 to 47 GB: Hailuo H3 High with Faster Flex Turbo now runs about twice as fast (5 s picture to video, Mac held to 24 GB). It ran at Free speed before."
+    ],
+    "pro": [],
+    "date": "2026-12-14",
+    "i18n": {
+      "de": {
+        "headline": "LTX High, Pro-Beschleunigungen und Untertitel laufen jetzt auf kleineren Macs.",
+        "free": [
+          "LTX High läuft jetzt auf 16-GB-Macs: 1024 x 576 bis 5 s, Spitze 8,7 GB (vorher 16,1 GB, nötig waren 48 GB). Größer und länger ab 18, 24 und 32 GB. Gemessen auf einem auf 16 GB begrenzten Mac.",
+          "Untertitel für den Agent-Modus und Train Character brauchen beim Laden weniger Speicher und passen so auf kleinere Macs.",
+          "Pro, Macs mit 18 bis 47 GB: Hailuo H3 High mit schnellerem Flex Turbo läuft jetzt etwa doppelt so schnell (5 s aus Bild, auf 24 GB begrenzter Mac). Vorher lief es mit Free-Tempo."
+        ],
+        "pro": []
+      },
+      "es": {
+        "headline": "LTX High, las aceleraciones de Pro y los subtítulos llegan ahora a Macs más pequeños.",
+        "free": [
+          "LTX High ya funciona en Macs de 16 GB: 1024 x 576 hasta 5 s, pico de 8,7 GB (antes 16,1 GB; pedía 48 GB). Más grande y largo desde 18, 24 y 32 GB. Medido en un Mac limitado a 16 GB.",
+          "Los subtítulos del modo Agent y de Train Character usan menos memoria al cargarse, así que caben en Macs más pequeños.",
+          "Pro, Macs de 18 a 47 GB: Hailuo H3 High con Flex Turbo más rápido va ahora casi el doble de rápido (5 s desde imagen, Mac limitado a 24 GB). Antes iba a la velocidad de Free."
+        ],
+        "pro": []
+      },
+      "fr": {
+        "headline": "LTX High, les accélérations Pro et les sous-titres arrivent sur les Mac plus petits.",
+        "free": [
+          "LTX High tourne sur les Mac de 16 Go : 1024 x 576 jusqu'à 5 s, pic de 8,7 Go (avant 16,1 Go, il fallait 48 Go). Plus grand et plus long dès 18, 24 et 32 Go. Mesuré sur un Mac limité à 16 Go.",
+          "Les sous-titres du mode Agent et de Train Character demandent moins de mémoire au chargement et tiennent donc sur des Mac plus petits.",
+          "Pro, Mac de 18 à 47 Go : Hailuo H3 High avec Flex Turbo plus rapide va environ deux fois plus vite (5 s depuis une image, Mac limité à 24 Go). Il tournait avant à la vitesse de Free."
+        ],
+        "pro": []
+      },
+      "it": {
+        "headline": "LTX High, le accelerazioni Pro e le didascalie arrivano sui Mac più piccoli.",
+        "free": [
+          "LTX High ora gira sui Mac da 16 GB: 1024 x 576 fino a 5 s, picco 8,7 GB (prima 16,1 GB, servivano 48 GB). Più grande e lungo da 18, 24 e 32 GB. Misurato su un Mac limitato a 16 GB.",
+          "Le didascalie per la modalità Agent e per Train Character usano meno memoria durante il caricamento, così stanno sui Mac più piccoli.",
+          "Pro, Mac da 18 a 47 GB: Hailuo H3 High con Flex Turbo più veloce ora va circa il doppio più veloce (5 s da immagine, Mac limitato a 24 GB). Prima andava alla velocità di Free."
+        ],
+        "pro": []
+      },
+      "pt": {
+        "headline": "LTX High, as acelerações do Pro e as legendas chegam agora a Macs menores.",
+        "free": [
+          "O LTX High agora roda em Macs de 16 GB: 1024 x 576 até 5 s, pico de 8,7 GB (antes 16,1 GB; exigia 48 GB). Maior e mais longo a partir de 18, 24 e 32 GB. Medido num Mac limitado a 16 GB.",
+          "As legendas do modo Agent e do Train Character usam menos memória ao carregar, então cabem em Macs menores.",
+          "Pro, Macs de 18 a 47 GB: o Hailuo H3 High com Flex Turbo mais rápido agora roda cerca de duas vezes mais rápido (5 s a partir de imagem, Mac limitado a 24 GB). Antes ia à velocidade do Free."
+        ],
+        "pro": []
+      },
+      "ru": {
+        "headline": "LTX High, ускорения Pro и подписи теперь работают на Mac поменьше.",
+        "free": [
+          "LTX High теперь работает на Mac с 16 ГБ: 1024 x 576 до 5 с, пик 8,7 ГБ (было 16,1 ГБ, нужно было 48 ГБ). Больше и длиннее с 18, 24 и 32 ГБ. Измерено на Mac, ограниченном 16 ГБ.",
+          "Подписи для режима Agent и для Train Character при загрузке занимают меньше памяти, поэтому помещаются на Mac поменьше.",
+          "Pro, Mac с 18 до 47 ГБ: Hailuo H3 High с ускоренным Flex Turbo теперь работает примерно вдвое быстрее (5 с из картинки, Mac ограничен 24 ГБ). Раньше шел со скоростью Free."
+        ],
+        "pro": []
+      },
+      "ja": {
+        "headline": "LTX High、Pro の高速化、キャプションが、より小さな Mac でも使えます。",
+        "free": [
+          "LTX High が 16 GB の Mac で動きます:1024 x 576 で最大 5 秒、ピーク 8.7 GB(以前は 16.1 GB、48 GB が必要でした)。大きく長いものは 18、24、32 GB から。16 GB に制限した Mac で計測。",
+          "Agent モードと Train Character のキャプションは、読み込み時のメモリが少なくなり、小さな Mac に収まります。",
+          "Pro、18 ~ 47 GB の Mac:高速 Flex Turbo の Hailuo H3 High がおよそ 2 倍速くなりました(画像から 5 秒、24 GB に制限した Mac)。以前は Free の速度でした。"
+        ],
+        "pro": []
+      },
+      "ko": {
+        "headline": "LTX High, Pro 가속, 캡션이 이제 더 작은 Mac에서도 됩니다.",
+        "free": [
+          "LTX High가 이제 16 GB Mac에서 실행됩니다: 1024 x 576 최대 5초, 최대 8.7 GB(이전 16.1 GB, 48 GB 필요). 더 크고 긴 클립은 18, 24, 32 GB부터. 16 GB로 제한한 Mac에서 측정.",
+          "Agent 모드와 Train Character의 캡션은 불러올 때 메모리를 덜 써서 더 작은 Mac에 들어갑니다.",
+          "Pro, 18~47 GB Mac: 더 빠른 Flex Turbo의 Hailuo H3 High가 이제 약 2배 빠릅니다(이미지에서 5초, 24 GB로 제한한 Mac). 이전에는 Free 속도였습니다."
+        ],
+        "pro": []
+      },
+      "zh-Hans": {
+        "headline": "LTX High、Pro 加速和字幕现在也能在较小的 Mac 上使用。",
+        "free": [
+          "LTX High 现在可在 16 GB 的 Mac 上运行:1024 x 576、最长 5 秒,峰值 8.7 GB(以前 16.1 GB,需要 48 GB)。更大更长的从 18、24 和 32 GB 起。在限制为 16 GB 的 Mac 上测得。",
+          "Agent 模式和 Train Character 的字幕在加载时占用更少内存,因此能在较小的 Mac 上运行。",
+          "Pro,18 至 47 GB 的 Mac:使用更快 Flex Turbo 的 Hailuo H3 High 现在快约一倍(图片生成 5 秒,限制为 24 GB 的 Mac)。以前只按 Free 的速度运行。"
+        ],
+        "pro": []
+      },
+      "zh-Hant": {
+        "headline": "LTX High、Pro 加速和字幕現在也能在較小的 Mac 上使用。",
+        "free": [
+          "LTX High 現在可在 16 GB 的 Mac 上執行:1024 x 576、最長 5 秒,峰值 8.7 GB(以前 16.1 GB,需要 48 GB)。更大更長的從 18、24 和 32 GB 起。在限制為 16 GB 的 Mac 上測得。",
+          "Agent 模式和 Train Character 的字幕在載入時佔用較少記憶體,因此能在較小的 Mac 上執行。",
+          "Pro,18 至 47 GB 的 Mac:使用更快 Flex Turbo 的 Hailuo H3 High 現在快約一倍(圖片產生 5 秒,限制為 24 GB 的 Mac)。以前只按 Free 的速度執行。"
+        ],
+        "pro": []
+      },
+      "ar": {
+        "headline": "LTX High وتسريعات Pro والتعليقات النصية صارت متاحة على أجهزة Mac الأصغر.",
+        "free": [
+          "يعمل LTX High الآن على أجهزة Mac بذاكرة 16 GB: دقة 1024 x 576 حتى 5 ثوانٍ، والذروة 8.7 GB (كانت 16.1، وكان يحتاج 48 GB). الأكبر والأطول من 18 و24 و32 GB. مقيس على Mac محدود بـ 16 GB.",
+          "التعليقات النصية لوضع Agent ولـ Train Character تستخدم ذاكرة أقل أثناء التحميل، فتناسب أجهزة Mac الأصغر.",
+          "Pro على أجهزة Mac من 18 إلى 47 GB: صار Hailuo H3 High مع Flex Turbo الأسرع أسرع بنحو الضعف (5 ثوانٍ من صورة، Mac محدود بـ 24 GB). كان يعمل بسرعة Free من قبل."
+        ],
+        "pro": []
+      },
+      "tr": {
+        "headline": "LTX High, Pro hızlandırmaları ve altyazılar artık daha küçük Mac'lerde.",
+        "free": [
+          "LTX High artık 16 GB Mac'lerde çalışıyor: 5 sn'ye kadar 1024 x 576, tepe 8,7 GB (önce 16,1 GB; 48 GB gerekiyordu). Daha büyük ve uzunlar 18, 24 ve 32 GB'tan. 16 GB ile sınırlı bir Mac'te ölçüldü.",
+          "Agent modu ve Train Character için altyazılar yüklenirken daha az bellek kullanır, böylece daha küçük Mac'lere sığar.",
+          "Pro, 18-47 GB Mac'ler: Daha hızlı Flex Turbo ile Hailuo H3 High artık yaklaşık iki kat hızlı (görselden 5 sn, 24 GB ile sınırlı Mac). Daha önce Free hızında çalışıyordu."
+        ],
+        "pro": []
+      }
+    },
+    "pro_perks": [
+      "ltx-pro-small-macs"
+    ]
+  },
+  "5.2.13": {
+    "date": "2026-12-15",
+    "headline": "Longer HD LTX video on 16 GB Macs, plus Faster Flex Turbo, Faster H3 High and Faster LTX in Pro.",
+    "free": [
+      "LTX now runs up to 15 s at 768 x 448, 10 s at 1024 x 576, 5 s at 1280 x 704, and 15 s lip-sync, measured on an M4 Max held to 16 GB.",
+      "After a Free clip finishes, the stage now shows the measured Free vs Pro time for that clip on your Mac."
+    ],
+    "pro": [],
+    "pro_perks": [
+      "h3-p1-small-macs",
+      "ltx-pro-small-macs"
+    ],
+    "pro_deadline": {
+      "until": "2026-12-29",
+      "line": "Prices rise on 29 December. Members keep their price."
+    },
+    "by_ram": {
+      "8": {
+        "headline": "Your 8 GB Mac can now make short videos and pictures.",
+        "free": [
+          "LTX video now runs on 8 GB Macs: 640 x 384 clips up to 3 seconds from a picture or words, measured on an M4 Max held to 8 GB.",
+          "Ideogram 4.6 now makes 1024 x 1024 pictures on 8 GB Macs (Free, non-commercial), measured on an M4 Max held to 8 GB."
+        ],
+        "pro_perks": [
+          "remote",
+          "smart-captions"
+        ],
+        "pro_member_lead": "Your Pro lets you queue renders from iPhone Remote and add Smart captions in the Editor on this Mac.",
+        "pro_bar": null
+      },
+      "16": {
+        "headline": "Longer HD LTX video on 16 GB Macs, plus Faster Flex Turbo, Faster H3 High and Faster LTX in Pro.",
+        "free": [
+          "LTX now runs up to 15 s at 768 x 448, 10 s at 1024 x 576, 5 s at 1280 x 704, and 15 s lip-sync, measured on an M4 Max held to 16 GB.",
+          "After a Free clip finishes, the stage now shows the measured Free vs Pro time for that clip on your Mac."
+        ],
+        "pro_perks": [
+          "h3-p1-small-macs",
+          "ltx-pro-small-macs"
+        ],
+        "pro_member_lead": "Your Pro now turns on Faster Flex Turbo (about 2x faster with Pro), Faster H3 High (about 2x faster), and Faster LTX (about 1.3x faster) on your 16 GB Mac.",
+        "pro_bar": {
+          "engine": "h3",
+          "cell": "high_5s",
+          "speed": "flex_turbo",
+          "ratio": 2.0,
+          "title": "Faster Flex Turbo: about 2x faster with Pro.",
+          "caption": "Hailuo H3 High, 1024 x 576, 5 s from a picture. Measured on an M4 Max held to 16 GB; smaller chips take longer."
+        }
+      },
+      "18": {
+        "headline": "Longer HD LTX video on 18 GB Macs, plus Faster Flex Turbo from words and portrait with the full H3 download in Pro.",
+        "free": [
+          "LTX now runs up to 15 s at 768 x 448, 10 s at 1024 x 576, 5 s at 1280 x 704, and 15 s lip-sync, measured on an M4 Max held to 16 GB.",
+          "After a Free clip finishes, the stage now shows the measured Free vs Pro time for that clip on your Mac."
+        ],
+        "pro_perks": [
+          "h3-p1-small-macs",
+          "ltx-pro-small-macs"
+        ],
+        "pro_member_lead": "Your Pro now adds Faster Flex Turbo (about 2x faster with Pro) from words, portrait and 3 s with the full H3 download, plus Faster H3 High (about 2x faster) and Faster LTX (about 1.3x faster).",
+        "pro_bar": {
+          "engine": "h3",
+          "cell": "high_5s",
+          "speed": "flex_turbo",
+          "ratio": 2.0,
+          "title": "Faster Flex Turbo: about 2x faster with Pro.",
+          "caption": "From words, picture, portrait and 3 s with the full H3 download. Measured on an M4 Max held to 18 GB; smaller chips take longer."
+        }
+      },
+      "24": {
+        "headline": "Hailuo H3 High at 720p, 15-second Faster Flex Turbo clips and faster 720p LTX now run in Pro on 24 GB Macs.",
+        "free": [
+          "LTX on 24 GB Macs now runs 15 s clips at 768 x 448 at full 24 fps, Balanced 10 s clips at 1024 x 576, and 15 s lip-sync.",
+          "After a Free clip finishes, the stage now shows the measured Free vs Pro time for that clip on your Mac."
+        ],
+        "pro_perks": [
+          "h3-720p-small-macs",
+          "ltx-pro-24gb"
+        ],
+        "pro_member_lead": "Your Pro now runs Faster H3 High at 720p (5 s), 15-second Faster Flex Turbo clips (about 2x faster with Pro), and Faster LTX 720p 5 s (about 1.4x faster).",
+        "pro_bar": {
+          "engine": "h3",
+          "cell": "high_5s",
+          "speed": "flex_turbo",
+          "ratio": 2.0,
+          "title": "Faster Flex Turbo: about 2x faster with Pro.",
+          "caption": "Hailuo H3 High, 1024 x 576, 5 s; plus Faster H3 High at 720p (5 s) and 15-second Faster Flex Turbo clips. Measured on an M4 Max held to 24 GB; smaller chips take longer."
+        }
+      },
+      "32_47": {
+        "headline": "Hailuo H3 High 720p landscape and portrait, plus 15-second Faster Flex Turbo clips now run in Pro on your Mac.",
+        "free": [
+          "After a Free clip finishes, the stage now shows the measured Free vs Pro time for that clip on your Mac."
+        ],
+        "pro_perks": [
+          "h3-720p-small-macs",
+          "ltx-faster"
+        ],
+        "pro_member_lead": "Your Pro now runs Faster H3 High at 720p in landscape and portrait (including the smallest download) and 15-second Faster Flex Turbo clips on your Mac.",
+        "pro_bar": {
+          "engine": "h3",
+          "cell": "high_5s",
+          "speed": "flex_turbo",
+          "ratio": 2.0,
+          "title": "Faster Flex Turbo: about 2x faster with Pro.",
+          "caption": "Hailuo H3 High, 1024 x 576, 5 s. Plus H3 High 720p landscape and portrait. Measured on a 64 GB M4 Max; smaller chips take longer."
+        }
+      },
+      "48_plus": {
+        "headline": "Clearer Free vs Pro timings on the stage and updated Pro pricing details.",
+        "free": [
+          "After a Free clip finishes, the stage now shows the measured Free vs Pro time for that clip.",
+          "Pro now shows clear before-and-after pricing ahead of the 29 December changeover."
+        ],
+        "pro_perks": [
+          "h3-flex-turbo-high",
+          "h3-720p",
+          "ltx-standard"
+        ],
+        "pro_member_lead": "Your Pro includes every speed-up and tool on your Mac, and members keep their current price when new-member prices rise on 29 December.",
+        "pro_bar": {
+          "engine": "h3",
+          "cell": "high_5s",
+          "speed": "flex_turbo",
+          "ratio": 2.0,
+          "title": "Faster Flex Turbo: about 2x faster with Pro.",
+          "caption": "Hailuo H3 High, 1024 x 576, 5 s. Measured on a 64 GB M4 Max; smaller chips take longer."
+        }
+      }
+    },
+    "i18n": {
+      "ar": {
+        "headline": "فيديو LTX أطول بدقة HD على Mac بذاكرة 16 GB، مع Faster Flex Turbo وFaster H3 High وFaster LTX في Pro.",
+        "free": [
+          "يعمل LTX الآن حتى 15 ثانية بدقة 768 x 448 و10 ثوانٍ بدقة 1024 x 576 و5 ثوانٍ بدقة 1280 x 704، ومزامنة الشفاه 15 ثانية (مقاس على M4 Max مقيد بـ 16 GB).",
+          "بعد انتهاء مقطع Free، يعرض المسرح الآن الوقت المقاس بين Free وPro لهذا المقطع على جهاز Mac."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "ترتفع الأسعار في 29 ديسمبر. يحتفظ الأعضاء بسعرهم."
+        },
+        "by_ram": {
+          "8": {
+            "headline": "يمكن لجهاز Mac بذاكرة 8 GB الآن إنشاء فيديوهات قصيرة وصور.",
+            "free": [
+              "يعمل فيديو LTX الآن على أجهزة Mac بذاكرة 8 GB: مقاطع 640 x 384 حتى 3 ثوانٍ من صورة أو نص، مقاس على M4 Max مقيد بـ 8 GB.",
+              "ينشئ Ideogram 4.6 الآن صور 1024 x 1024 على Mac بذاكرة 8 GB (مجاني، غير تجاري)، مقاس على M4 Max مقيد بـ 8 GB."
+            ],
+            "pro_member_lead": "يتيح لك Pro بدء التصيير من iPhone Remote وإضافة ترجمة ذكية في المحرر على هذا الجهاز."
+          },
+          "16": {
+            "headline": "فيديو LTX أطول بدقة HD على Mac بذاكرة 16 GB، مع Faster Flex Turbo وFaster H3 High وFaster LTX في Pro.",
+            "free": [
+              "يعمل LTX الآن حتى 15 ثانية بدقة 768 x 448 و10 ثوانٍ بدقة 1024 x 576 و5 ثوانٍ بدقة 1280 x 704، ومزامنة الشفاه 15 ثانية (مقاس على M4 Max مقيد بـ 16 GB).",
+              "بعد انتهاء مقطع Free، يعرض المسرح الآن الوقت المقاس بين Free وPro لهذا المقطع على جهاز Mac."
+            ],
+            "pro_member_lead": "يفعّل Pro الآن Faster Flex Turbo (أسرع بنحو 2× مع Pro) وFaster H3 High (أسرع بنحو 2×) وFaster LTX (أسرع بنحو 1.3×) على جهاز Mac بذاكرة 16 GB.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: أسرع بنحو 2× مع Pro.",
+              "caption": "Hailuo H3 High بدقة 1024 x 576، 5 ثوانٍ من صورة. مقاس على M4 Max مقيد بـ 16 GB؛ الشرائح الأصغر تستغرق وقتاً أطول."
+            }
+          },
+          "18": {
+            "headline": "فيديو LTX أطول بدقة HD على Mac بذاكرة 18 GB، مع Faster Flex Turbo من النص والوضع العمودي مع تنزيل H3 الكامل في Pro.",
+            "free": [
+              "يعمل LTX الآن حتى 15 ثانية بدقة 768 x 448 و10 ثوانٍ بدقة 1024 x 576 و5 ثوانٍ بدقة 1280 x 704، ومزامنة الشفاه 15 ثانية (مقاس على M4 Max مقيد بـ 16 GB).",
+              "بعد انتهاء مقطع Free، يعرض المسرح الآن الوقت المقاس بين Free وPro لهذا المقطع على جهاز Mac."
+            ],
+            "pro_member_lead": "يضيف Pro الآن Faster Flex Turbo (أسرع بنحو 2× مع Pro) من النص والعمودي و3 ثوانٍ مع تنزيل H3 الكامل، مع Faster H3 High (أسرع بنحو 2×) وFaster LTX (أسرع بنحو 1.3×).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: أسرع بنحو 2× مع Pro.",
+              "caption": "من النص والصورة والعمودي و3 ثوانٍ مع تنزيل H3 الكامل. مقاس على M4 Max مقيد بـ 18 GB؛ الشرائح الأصغر تستغرق وقتاً أطول."
+            }
+          },
+          "24": {
+            "headline": "Hailuo H3 High بدقة 720p ومقاطع Faster Flex Turbo لمدة 15 ثانية وFaster LTX 720p في Pro على 24 GB.",
+            "free": [
+              "يعمل LTX على أجهزة Mac بذاكرة 24 GB الآن بمقاطع 15 ثانية بدقة 768 x 448 بمعدل 24 إطاراً في الثانية، ومقاطع Balanced لمدة 10 ثوانٍ بدقة 1024 x 576، ومزامنة شفاه 15 ثانية.",
+              "بعد انتهاء مقطع Free، يعرض المسرح الآن الوقت المقاس بين Free وPro لهذا المقطع على جهاز Mac."
+            ],
+            "pro_member_lead": "يشغّل Pro الآن Faster H3 High بدقة 720p (5 ثوانٍ) ومقاطع Faster Flex Turbo لمدة 15 ثانية (أسرع بنحو 2× مع Pro) وFaster LTX 720p لمدة 5 ثوانٍ (أسرع بنحو 1.4×).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: أسرع بنحو 2× مع Pro.",
+              "caption": "Hailuo H3 High بدقة 1024 x 576، 5 ثوانٍ؛ مع Faster H3 High بدقة 720p (5 ثوانٍ) ومقاطع Faster Flex Turbo لمدة 15 ثانية. مقاس على M4 Max مقيد بـ 24 GB؛ الشرائح الأصغر أطول."
+            }
+          },
+          "32_47": {
+            "headline": "Hailuo H3 High 720p أفقي وعمودي ومقاطع Faster Flex Turbo لمدة 15 ثانية في Pro على جهازك.",
+            "free": [
+              "بعد انتهاء مقطع Free، يعرض المسرح الآن الوقت المقاس بين Free وPro لهذا المقطع على جهاز Mac."
+            ],
+            "pro_member_lead": "يشغّل Pro الآن Faster H3 High بدقة 720p أفقياً وعمودياً (حتى مع أصغر تنزيل) ومقاطع Faster Flex Turbo لمدة 15 ثانية على جهازك.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: أسرع بنحو 2× مع Pro.",
+              "caption": "Hailuo H3 High بدقة 1024 x 576، 5 ثوانٍ. مع H3 High 720p أفقي وعمودي. مقاس على M4 Max بذاكرة 64 GB؛ الشرائح الأصغر تستغرق وقتاً أطول."
+            }
+          },
+          "48_plus": {
+            "headline": "أوقات أوضح بين Free وPro على المسرح وتفاصيل أسعار Pro المحدثة.",
+            "free": [
+              "بعد انتهاء مقطع Free، يعرض المسرح الآن الوقت المقاس بين Free وPro لهذا المقطع.",
+              "يعرض Pro الآن الأسعار الواضحة قبل وبعد تغيير 29 ديسمبر."
+            ],
+            "pro_member_lead": "يشمل Pro كل تسريع وأداة على جهاز Mac، ويحتفظ الأعضاء بسعرهم الحالي عند ارتفاع أسعار الأعضاء الجدد في 29 ديسمبر.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: أسرع بنحو 2× مع Pro.",
+              "caption": "Hailuo H3 High بدقة 1024 x 576، 5 ثوانٍ. مقاس على M4 Max بذاكرة 64 GB؛ الشرائح الأصغر تستغرق وقتاً أطول."
+            }
+          }
+        }
+      },
+      "de": {
+        "headline": "Längeres HD-LTX auf 16-GB-Macs, plus Faster Flex Turbo, Faster H3 High und Faster LTX in Pro.",
+        "free": [
+          "LTX läuft bis 15 s bei 768 x 448, 10 s bei 1024 x 576, 5 s bei 1280 x 704 und 15 s Lip-Sync (gemessen auf einem M4 Max mit 16-GB-Limit).",
+          "Nach einem Free-Clip zeigt die Bühne jetzt die gemessene Free- vs. Pro-Zeit für diesen Clip."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "Ab 29. Dezember steigen die Preise. Mitglieder behalten ihren Preis."
+        },
+        "by_ram": {
+          "8": {
+            "headline": "Dein 8-GB-Mac kann jetzt kurze Videos und Bilder erstellen.",
+            "free": [
+              "LTX-Video läuft auf 8-GB-Macs: 640 x 384 bis 3 Sekunden aus Bild oder Text, gemessen auf einem M4 Max mit 8-GB-Limit.",
+              "Ideogram 4.6 erstellt 1024 x 1024 Bilder auf 8-GB-Macs (Free, nicht-kommerziell), gemessen auf einem M4 Max mit 8-GB-Limit."
+            ],
+            "pro_member_lead": "Mit Pro startest du Renders per iPhone Remote und nutzt Smart Captions im Editor auf diesem Mac."
+          },
+          "16": {
+            "headline": "Längeres HD-LTX auf 16-GB-Macs, plus Faster Flex Turbo, Faster H3 High und Faster LTX in Pro.",
+            "free": [
+              "LTX läuft bis 15 s bei 768 x 448, 10 s bei 1024 x 576, 5 s bei 1280 x 704 und 15 s Lip-Sync (gemessen auf einem M4 Max mit 16-GB-Limit).",
+              "Nach einem Free-Clip zeigt die Bühne jetzt die gemessene Free- vs. Pro-Zeit für diesen Clip."
+            ],
+            "pro_member_lead": "Pro aktiviert Faster Flex Turbo (etwa 2x schneller mit Pro), Faster H3 High (etwa 2x schneller) und Faster LTX (etwa 1,3x schneller) auf deinem 16-GB-Mac.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: etwa 2x schneller mit Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s aus einem Bild. Gemessen auf einem M4 Max mit 16-GB-Limit; kleinere Chips dauern länger."
+            }
+          },
+          "18": {
+            "headline": "Längeres HD-LTX auf 18-GB-Macs, plus Faster Flex Turbo aus Text und Hochformat mit dem vollständigen H3-Download in Pro.",
+            "free": [
+              "LTX läuft bis 15 s bei 768 x 448, 10 s bei 1024 x 576, 5 s bei 1280 x 704 und 15 s Lip-Sync (gemessen auf einem M4 Max mit 16-GB-Limit).",
+              "Nach einem Free-Clip zeigt die Bühne jetzt die gemessene Free- vs. Pro-Zeit für diesen Clip."
+            ],
+            "pro_member_lead": "Pro bringt Faster Flex Turbo (etwa 2x schneller mit Pro) aus Text, Hochformat und 3 s mit dem vollständigen H3-Download, plus Faster H3 High (etwa 2x) und Faster LTX (etwa 1,3x).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: etwa 2x schneller mit Pro.",
+              "caption": "Aus Text, Bild, Hochformat und 3 s mit dem vollständigen H3-Download. Gemessen auf einem M4 Max mit 18-GB-Limit; kleinere Chips dauern länger."
+            }
+          },
+          "24": {
+            "headline": "Hailuo H3 High 720p, 15-Sekunden-Clips mit Faster Flex Turbo und schnelleres 720p-LTX in Pro auf 24 GB.",
+            "free": [
+              "LTX auf 24-GB-Macs erstellt jetzt 15-s-Clips in 768 x 448 mit vollen 24 fps, Ausgewogen-Clips mit 10 s in 1024 x 576 und 15 s Lip-Sync.",
+              "Nach einem Free-Clip zeigt die Bühne jetzt die gemessene Free- vs. Pro-Zeit für diesen Clip."
+            ],
+            "pro_member_lead": "Pro bietet Faster H3 High in 720p (5 s), 15-Sekunden-Clips mit Faster Flex Turbo (etwa 2x schneller mit Pro) und Faster LTX 720p 5 s (etwa 1,4x schneller).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: etwa 2x schneller mit Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s; plus Faster H3 High in 720p (5 s) und 15-Sekunden-Clips mit Faster Flex Turbo. Gemessen auf M4 Max mit 24-GB-Limit; kleinere Chips dauern länger."
+            }
+          },
+          "32_47": {
+            "headline": "Hailuo H3 High 720p im Quer- und Hochformat plus 15-Sekunden-Clips mit Faster Flex Turbo jetzt in Pro.",
+            "free": [
+              "Nach einem Free-Clip zeigt die Bühne jetzt die gemessene Free- vs. Pro-Zeit für diesen Clip."
+            ],
+            "pro_member_lead": "Pro bietet Faster H3 High in 720p im Quer- und Hochformat (auch im kleinsten Download) sowie 15-Sekunden-Clips mit Faster Flex Turbo auf deinem Mac.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: etwa 2x schneller mit Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Plus H3 High 720p quer und hoch. Gemessen auf einem 64 GB M4 Max; kleinere Chips dauern länger."
+            }
+          },
+          "48_plus": {
+            "headline": "Klarere Free- vs. Pro-Zeiten auf der Bühne und aktuelle Pro-Preise.",
+            "free": [
+              "Nach einem Free-Clip zeigt die Bühne jetzt die gemessene Free- vs. Pro-Zeit für diesen Clip.",
+              "Pro zeigt jetzt klare Vorher- und Nachher-Preise vor dem 29. Dezember."
+            ],
+            "pro_member_lead": "Dein Pro enthält jede Beschleunigung auf diesem Mac, und Mitglieder behalten ihren Preis ab dem 29. Dezember.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: etwa 2x schneller mit Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Gemessen auf einem 64 GB M4 Max; kleinere Chips dauern länger."
+            }
+          }
+        }
+      },
+      "es": {
+        "headline": "Video LTX HD más largo en Mac de 16 GB, más Faster Flex Turbo, Faster H3 High y Faster LTX en Pro.",
+        "free": [
+          "LTX ahora llega a 15 s en 768 x 448, 10 s en 1024 x 576, 5 s en 1280 x 704 y 15 s de lip-sync, medido en un M4 Max limitado a 16 GB.",
+          "Al terminar un clip Free, el escenario muestra el tiempo medido Free vs Pro para ese clip en tu Mac."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "Los precios suben el 29 de diciembre. Los miembros mantienen su precio."
+        },
+        "by_ram": {
+          "8": {
+            "headline": "Tu Mac de 8 GB ya puede crear videos cortos e imágenes.",
+            "free": [
+              "LTX ya funciona en Mac de 8 GB: clips de 640 x 384 hasta 3 segundos desde imagen o texto, medido en un M4 Max limitado a 8 GB.",
+              "Ideogram 4.6 crea imágenes de 1024 x 1024 en Mac de 8 GB (Free, no comercial), medido en un M4 Max limitado a 8 GB."
+            ],
+            "pro_member_lead": "Tu Pro te permite lanzar renders desde iPhone Remote y añadir subtítulos inteligentes en el Editor."
+          },
+          "16": {
+            "headline": "Video LTX HD más largo en Mac de 16 GB, más Faster Flex Turbo, Faster H3 High y Faster LTX en Pro.",
+            "free": [
+              "LTX ahora llega a 15 s en 768 x 448, 10 s en 1024 x 576, 5 s en 1280 x 704 y 15 s de lip-sync, medido en un M4 Max limitado a 16 GB.",
+              "Al terminar un clip Free, el escenario muestra el tiempo medido Free vs Pro para ese clip en tu Mac."
+            ],
+            "pro_member_lead": "Tu Pro activa Faster Flex Turbo (cerca de 2x más rápido con Pro), Faster H3 High (cerca de 2x más rápido) y Faster LTX (cerca de 1.3x más rápido) en tu Mac de 16 GB.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x más rápido con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s desde imagen. Medido en un M4 Max limitado a 16 GB; chips menores tardan más."
+            }
+          },
+          "18": {
+            "headline": "Video LTX HD más largo en Mac de 18 GB, más Faster Flex Turbo desde texto y vertical con la descarga completa de H3 en Pro.",
+            "free": [
+              "LTX ahora llega a 15 s en 768 x 448, 10 s en 1024 x 576, 5 s en 1280 x 704 y 15 s de lip-sync, medido en un M4 Max limitado a 16 GB.",
+              "Al terminar un clip Free, el escenario muestra el tiempo medido Free vs Pro para ese clip en tu Mac."
+            ],
+            "pro_member_lead": "Tu Pro añade Faster Flex Turbo (cerca de 2x más rápido con Pro) desde texto, vertical y 3 s con la descarga completa de H3, más Faster H3 High (cerca de 2x) y Faster LTX (cerca de 1.3x).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x más rápido con Pro.",
+              "caption": "Desde texto, imagen, vertical y 3 s con la descarga completa de H3. Medido en un M4 Max limitado a 18 GB; chips menores tardan más."
+            }
+          },
+          "24": {
+            "headline": "Hailuo H3 High 720p, clips de 15 segundos con Faster Flex Turbo y LTX 720p más rápido en Pro en Mac de 24 GB.",
+            "free": [
+              "LTX en Mac de 24 GB ahora genera clips de 15 s en 768 x 448 a 24 fps reales, clips de 10 s en 1024 x 576 en Equilibrada y 15 s de lip-sync.",
+              "Al terminar un clip Free, el escenario muestra el tiempo medido Free vs Pro para ese clip en tu Mac."
+            ],
+            "pro_member_lead": "Tu Pro ejecuta Faster H3 High en 720p (5 s), clips de 15 segundos con Faster Flex Turbo (cerca de 2x más rápido con Pro) y Faster LTX 720p 5 s (cerca de 1.4x más rápido).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x más rápido con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s; más Faster H3 High en 720p (5 s) y clips de 15 segundos con Faster Flex Turbo. Medido en un M4 Max limitado a 24 GB; chips menores tardan más."
+            }
+          },
+          "32_47": {
+            "headline": "Hailuo H3 High 720p horizontal y vertical, más clips de 15 segundos con Faster Flex Turbo en Pro en tu Mac.",
+            "free": [
+              "Al terminar un clip Free, el escenario muestra el tiempo medido Free vs Pro para ese clip en tu Mac."
+            ],
+            "pro_member_lead": "Tu Pro ejecuta Faster H3 High 720p horizontal y vertical (incluso en la descarga más pequeña) y clips de 15 segundos con Faster Flex Turbo.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x más rápido con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Más H3 High 720p horizontal y vertical. Medido en un M4 Max de 64 GB; chips menores tardan más."
+            }
+          },
+          "48_plus": {
+            "headline": "Tiempos Free vs Pro más claros en el escenario y detalles de precios Pro actualizados.",
+            "free": [
+              "Al terminar un clip Free, el escenario muestra el tiempo medido Free vs Pro para ese clip.",
+              "Pro muestra ahora precios claros antes y después del cambio del 29 de diciembre."
+            ],
+            "pro_member_lead": "Tu Pro incluye todas las mejoras de velocidad en tu Mac, y los miembros mantienen su precio el 29 de diciembre.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x más rápido con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Medido en un M4 Max de 64 GB; chips menores tardan más."
+            }
+          }
+        }
+      },
+      "fr": {
+        "headline": "Vidéo LTX HD plus longue sur Mac 16 Go, plus Faster Flex Turbo, Faster H3 High et Faster LTX en Pro.",
+        "free": [
+          "LTX tourne jusqu'à 15 s en 768 x 448, 10 s en 1024 x 576, 5 s en 1280 x 704 et 15 s lip-sync, mesuré sur un M4 Max limité à 16 Go.",
+          "Après un clip Free, la scène affiche le temps mesuré Free vs Pro pour ce clip sur votre Mac."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "Les prix augmentent le 29 décembre. Les membres gardent leur tarif."
+        },
+        "by_ram": {
+          "8": {
+            "headline": "Votre Mac 8 Go peut maintenant créer de courtes vidéos et des images.",
+            "free": [
+              "La vidéo LTX tourne sur Mac 8 Go : clips 640 x 384 jusqu'à 3 s depuis une image ou un texte, mesuré sur un M4 Max limité à 8 Go.",
+              "Ideogram 4.6 crée des images 1024 x 1024 sur Mac 8 Go (Free, non commercial), mesuré sur un M4 Max limité à 8 Go."
+            ],
+            "pro_member_lead": "Votre Pro vous permet de lancer des rendus depuis iPhone Remote et d'ajouter des sous-titres dans l'Éditeur."
+          },
+          "16": {
+            "headline": "Vidéo LTX HD plus longue sur Mac 16 Go, plus Faster Flex Turbo, Faster H3 High et Faster LTX en Pro.",
+            "free": [
+              "LTX tourne jusqu'à 15 s en 768 x 448, 10 s en 1024 x 576, 5 s en 1280 x 704 et 15 s lip-sync, mesuré sur un M4 Max limité à 16 Go.",
+              "Après un clip Free, la scène affiche le temps mesuré Free vs Pro pour ce clip sur votre Mac."
+            ],
+            "pro_member_lead": "Votre Pro active Faster Flex Turbo (environ 2x plus rapide avec Pro), Faster H3 High (environ 2x plus rapide) et Faster LTX (environ 1,3x plus rapide) sur Mac 16 Go.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo : environ 2x plus rapide avec Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s depuis une image. Mesuré sur un M4 Max limité à 16 Go ; les puces plus petites prennent plus de temps."
+            }
+          },
+          "18": {
+            "headline": "Vidéo LTX HD plus longue sur Mac 18 Go, plus Faster Flex Turbo texte et portrait avec le téléchargement complet H3 en Pro.",
+            "free": [
+              "LTX tourne jusqu'à 15 s en 768 x 448, 10 s en 1024 x 576, 5 s en 1280 x 704 et 15 s lip-sync, mesuré sur un M4 Max limité à 16 Go.",
+              "Après un clip Free, la scène affiche le temps mesuré Free vs Pro pour ce clip sur votre Mac."
+            ],
+            "pro_member_lead": "Votre Pro ajoute Faster Flex Turbo (environ 2x plus rapide avec Pro) texte, portrait et 3 s avec téléchargement complet H3, plus Faster H3 High (environ 2x) et Faster LTX (environ 1,3x).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo : environ 2x plus rapide avec Pro.",
+              "caption": "Texte, image, portrait et 3 s avec le téléchargement complet H3. Mesuré sur un M4 Max limité à 18 Go ; les puces plus petites prennent plus de temps."
+            }
+          },
+          "24": {
+            "headline": "Hailuo H3 High 720p, clips Faster Flex Turbo de 15 secondes et Faster LTX 720p en Pro sur Mac 24 Go.",
+            "free": [
+              "LTX sur Mac 24 Go génère désormais des clips de 15 s en 768 x 448 à 24 ips natifs, des clips Équilibré de 10 s en 1024 x 576 et 15 s de lip-sync.",
+              "Après un clip Free, la scène affiche le temps mesuré Free vs Pro pour ce clip sur votre Mac."
+            ],
+            "pro_member_lead": "Votre Pro active Faster H3 High 720p (5 s), des clips Faster Flex Turbo de 15 secondes (environ 2x plus rapide avec Pro) et Faster LTX 720p 5 s (environ 1,4x plus rapide).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo : environ 2x plus rapide avec Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s ; plus Faster H3 High 720p (5 s) et clips Faster Flex Turbo de 15 secondes. Mesuré sur un M4 Max limité à 24 Go ; les puces plus petites sont plus lentes."
+            }
+          },
+          "32_47": {
+            "headline": "Hailuo H3 High 720p paysage et portrait, plus clips Faster Flex Turbo de 15 secondes en Pro sur votre Mac.",
+            "free": [
+              "Après un clip Free, la scène affiche le temps mesuré Free vs Pro pour ce clip sur votre Mac."
+            ],
+            "pro_member_lead": "Votre Pro active Faster H3 High 720p paysage et portrait (même sur le plus petit téléchargement) et des clips Faster Flex Turbo de 15 secondes.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo : environ 2x plus rapide avec Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Plus H3 High 720p paysage et portrait. Mesuré sur un M4 Max 64 Go ; les puces plus petites prennent plus de temps."
+            }
+          },
+          "48_plus": {
+            "headline": "Temps Free vs Pro plus clairs sur la scène et tarifs Pro mis à jour.",
+            "free": [
+              "Après un clip Free, la scène affiche le temps mesuré Free vs Pro pour ce clip.",
+              "Pro affiche clairement les tarifs avant et après le changement du 29 décembre."
+            ],
+            "pro_member_lead": "Votre Pro inclut toutes les accélérations sur votre Mac, et les membres gardent leur tarif actuel le 29 décembre.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo : environ 2x plus rapide avec Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Mesuré sur un M4 Max 64 Go ; les puces plus petites prennent plus de temps."
+            }
+          }
+        }
+      },
+      "it": {
+        "headline": "Video LTX HD più lunghi su Mac 16 GB, più Faster Flex Turbo, Faster H3 High e Faster LTX in Pro.",
+        "free": [
+          "LTX arriva a 15 s a 768 x 448, 10 s a 1024 x 576, 5 s a 1280 x 704 e 15 s lip-sync, misurato su un M4 Max limitato a 16 GB.",
+          "Dopo una clip Free, la scena mostra ora il tempo misurato Free vs Pro per quella clip sul tuo Mac."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "I prezzi salgono il 29 dicembre. I membri mantengono il loro prezzo."
+        },
+        "by_ram": {
+          "8": {
+            "headline": "Il tuo Mac da 8 GB ora può creare brevi video e immagini.",
+            "free": [
+              "Video LTX su Mac da 8 GB: clip 640 x 384 fino a 3 secondi da immagine o testo, misurato su un M4 Max limitato a 8 GB.",
+              "Ideogram 4.6 crea immagini 1024 x 1024 su Mac da 8 GB (Free, non commerciale), misurato su un M4 Max limitato a 8 GB."
+            ],
+            "pro_member_lead": "Il tuo Pro ti permette di avviare render da iPhone Remote e aggiungere sottotitoli nell'Editor su questo Mac."
+          },
+          "16": {
+            "headline": "Video LTX HD più lunghi su Mac 16 GB, più Faster Flex Turbo, Faster H3 High e Faster LTX in Pro.",
+            "free": [
+              "LTX arriva a 15 s a 768 x 448, 10 s a 1024 x 576, 5 s a 1280 x 704 e 15 s lip-sync, misurato su un M4 Max limitato a 16 GB.",
+              "Dopo una clip Free, la scena mostra ora il tempo misurato Free vs Pro per quella clip sul tuo Mac."
+            ],
+            "pro_member_lead": "Il tuo Pro attiva Faster Flex Turbo (circa 2x più veloce con Pro), Faster H3 High (circa 2x più veloce) e Faster LTX (circa 1,3x più veloce) sul tuo Mac 16 GB.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: circa 2x più veloce con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s da immagine. Misurato su un M4 Max limitato a 16 GB; i chip più piccoli impiegano di più."
+            }
+          },
+          "18": {
+            "headline": "Video LTX HD più lunghi su Mac 18 GB, più Faster Flex Turbo da testo e verticale con il download completo di H3 in Pro.",
+            "free": [
+              "LTX arriva a 15 s a 768 x 448, 10 s a 1024 x 576, 5 s a 1280 x 704 e 15 s lip-sync, misurato su un M4 Max limitato a 16 GB.",
+              "Dopo una clip Free, la scena mostra ora il tempo misurato Free vs Pro per quella clip sul tuo Mac."
+            ],
+            "pro_member_lead": "Il tuo Pro aggiunge Faster Flex Turbo (circa 2x più veloce con Pro) da testo, verticale e 3 s col download completo di H3, più Faster H3 High (circa 2x) e Faster LTX (circa 1,3x).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: circa 2x più veloce con Pro.",
+              "caption": "Da testo, immagine, verticale e 3 s con il download completo di H3. Misurato su un M4 Max limitato a 18 GB; i chip più piccoli impiegano di più."
+            }
+          },
+          "24": {
+            "headline": "Hailuo H3 High 720p, clip Faster Flex Turbo da 15 secondi e Faster LTX 720p in Pro su Mac 24 GB.",
+            "free": [
+              "LTX sui Mac da 24 GB ora crea clip da 15 s a 768 x 448 a 24 fps pieni, clip Bilanciata da 10 s a 1024 x 576 e 15 s di lip-sync.",
+              "Dopo una clip Free, la scena mostra ora il tempo misurato Free vs Pro per quella clip sul tuo Mac."
+            ],
+            "pro_member_lead": "Il tuo Pro esegue Faster H3 High 720p (5 s), clip Faster Flex Turbo da 15 secondi (circa 2x più veloce con Pro) e Faster LTX 720p 5 s (circa 1,4x più veloce).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: circa 2x più veloce con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s; più Faster H3 High 720p (5 s) e clip Faster Flex Turbo da 15 secondi. Misurato su M4 Max limitato a 24 GB; i chip più piccoli impiegano di più."
+            }
+          },
+          "32_47": {
+            "headline": "Hailuo H3 High 720p orizzontale e verticale, più clip Faster Flex Turbo da 15 secondi in Pro sul tuo Mac.",
+            "free": [
+              "Dopo una clip Free, la scena mostra ora il tempo misurato Free vs Pro per quella clip sul tuo Mac."
+            ],
+            "pro_member_lead": "Il tuo Pro esegue Faster H3 High 720p orizzontale e verticale (anche col download più piccolo) e clip Faster Flex Turbo da 15 secondi.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: circa 2x più veloce con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Più H3 High 720p orizzontale e verticale. Misurato su 64 GB M4 Max; i chip più piccoli impiegano di più."
+            }
+          },
+          "48_plus": {
+            "headline": "Tempi Free vs Pro più chiari in scena e dettagli prezzi Pro aggiornati.",
+            "free": [
+              "Dopo una clip Free, la scena mostra ora il tempo misurato Free vs Pro per quella clip.",
+              "Pro mostra prezzi chiari prima e dopo il cambio del 29 dicembre."
+            ],
+            "pro_member_lead": "Il tuo Pro include ogni accelerazione sul tuo Mac e i membri mantengono il prezzo attuale dal 29 dicembre.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: circa 2x più veloce con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Misurato su 64 GB M4 Max; i chip più piccoli impiegano di più."
+            }
+          }
+        }
+      },
+      "ja": {
+        "headline": "16 GB Macで長尺HD LTX動画、さらにProでFaster Flex Turbo・Faster H3 High・Faster LTXに対応。",
+        "free": [
+          "LTXは768 x 448で15秒、1024 x 576で10秒、1280 x 704で5秒、リップシンク15秒に対応（16 GBに制限したM4 Maxで計測）。",
+          "Freeクリップ完了後、そのクリップのFreeとProの計測時間をステージに表示します。"
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "12月29日に価格が上がります。既存メンバーは現在の価格を維持します。"
+        },
+        "by_ram": {
+          "8": {
+            "headline": "8 GB Macでも短い動画と画像が作れるようになりました。",
+            "free": [
+              "8 GB MacでLTX動画に対応：画像やテキストから640 x 384で最大3秒（8 GBに制限したM4 Maxで計測）。",
+              "8 GB MacでIdeogram 4.6の1024 x 1024画像を作成できます（Free・非商用、8 GBに制限したM4 Maxで計測）。"
+            ],
+            "pro_member_lead": "ProならiPhone Remoteからレンダーを開始し、エディタでスマート字幕を追加できます。"
+          },
+          "16": {
+            "headline": "16 GB Macで長尺HD LTX動画、さらにProでFaster Flex Turbo・Faster H3 High・Faster LTXに対応。",
+            "free": [
+              "LTXは768 x 448で15秒、1024 x 576で10秒、1280 x 704で5秒、リップシンク15秒に対応（16 GBに制限したM4 Maxで計測）。",
+              "Freeクリップ完了後、そのクリップのFreeとProの計測時間をステージに表示します。"
+            ],
+            "pro_member_lead": "16 GB MacでProのFaster Flex Turbo（約2倍高速）、Faster H3 High（約2倍高速）、Faster LTX（約1.3倍高速）が使えます。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：Proで約2倍高速。",
+              "caption": "Hailuo H3 High、1024 x 576、画像から5秒。16 GBに制限したM4 Maxで計測。下位チップではより時間がかかります。"
+            }
+          },
+          "18": {
+            "headline": "18 GB Macで長尺HD LTX動画、さらにProでH3フルダウンロード利用時にテキスト・縦向きのFaster Flex Turboに対応。",
+            "free": [
+              "LTXは768 x 448で15秒、1024 x 576で10秒、1280 x 704で5秒、リップシンク15秒に対応（16 GBに制限したM4 Maxで計測）。",
+              "Freeクリップ完了後、そのクリップのFreeとProの計測時間をステージに表示します。"
+            ],
+            "pro_member_lead": "18 GB MacでProがH3フルダウンロード利用時のテキスト・縦向き・3秒のFaster Flex Turbo（約2倍高速）、Faster H3 High（約2倍高速）、Faster LTX（約1.3倍高速）に対応。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：Proで約2倍高速。",
+              "caption": "テキスト・画像・縦向き・3秒（H3フルダウンロード）。18 GBに制限したM4 Maxで計測。下位チップではより時間がかかります。"
+            }
+          },
+          "24": {
+            "headline": "24 GB MacのProでHailuo H3 High 720p、15秒のFaster Flex Turboクリップ、高速720p LTXに対応。",
+            "free": [
+              "24 GBのMacのLTXは、768 x 448のフル24 fpsでの15秒クリップ、Balancedでの1024 x 576の10秒クリップ、15秒のリップシンクに対応しました。",
+              "Freeクリップ完了後、そのクリップのFreeとProの計測時間をステージに表示します。"
+            ],
+            "pro_member_lead": "24 GB MacでProがFaster H3 High 720p（5秒）、15秒のFaster Flex Turboクリップ（Proで約2倍高速）、Faster LTX 720p 5秒（約1.4倍高速）に対応。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：Proで約2倍高速。",
+              "caption": "Hailuo H3 High、1024 x 576、5秒。さらにFaster H3 High 720p（5秒）と15秒のFaster Flex Turboクリップ。24 GBに制限したM4 Maxで計測。下位チップではより時間がかかります。"
+            }
+          },
+          "32_47": {
+            "headline": "お使いのMacのProでHailuo H3 High 720p横・縦と15秒のFaster Flex Turboクリップに対応。",
+            "free": [
+              "Freeクリップ完了後、そのクリップのFreeとProの計測時間をステージに表示します。"
+            ],
+            "pro_member_lead": "お使いのMacでProのFaster H3 High 720p横・縦（最小ダウンロード含む）と15秒のFaster Flex Turboクリップが使えます。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：Proで約2倍高速。",
+              "caption": "Hailuo H3 High、1024 x 576、5秒。H3 High 720p横・縦も対応。64 GB M4 Maxで計測。下位チップではより時間がかかります。"
+            }
+          },
+          "48_plus": {
+            "headline": "ステージでのFree対Pro時間表示と最新のPro価格案内。",
+            "free": [
+              "Freeクリップ完了後、そのクリップのFreeとProの計測時間をステージに表示します。",
+              "12月29日の改定に向けたProの改定前後の価格を明確に表示します。"
+            ],
+            "pro_member_lead": "お使いのMacですべてのPro高速化と機能が使えます。12月29日以降も既存メンバーは現在の価格を維持します。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：Proで約2倍高速。",
+              "caption": "Hailuo H3 High、1024 x 576、5秒。64 GB M4 Maxで計測。下位チップではより時間がかかります。"
+            }
+          }
+        }
+      },
+      "ko": {
+        "headline": "16 GB Mac에서 더 긴 HD LTX 영상, Pro에서는 Faster Flex Turbo, Faster H3 High, Faster LTX 지원.",
+        "free": [
+          "LTX가 이제 768 x 448 15초, 1024 x 576 10초, 1280 x 704 5초, 립싱크 15초를 지원합니다(16 GB로 제한된 M4 Max에서 측정).",
+          "Free 클립이 끝나면 이제 스테이지에서 해당 클립의 Free 대 Pro 측정 시간을 보여줍니다."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "12월 29일에 가격이 오릅니다. 기존 회원은 현재 가격을 유지합니다."
+        },
+        "by_ram": {
+          "8": {
+            "headline": "이제 8 GB Mac에서도 짧은 동영상과 이미지를 만들 수 있습니다.",
+            "free": [
+              "8 GB Mac에서 LTX 영상 지원: 사진이나 텍스트로 640 x 384 최대 3초 클립(8 GB로 제한된 M4 Max에서 측정).",
+              "8 GB Mac에서 Ideogram 4.6 1024 x 1024 이미지 생성(Free, 비상업적 용도, 8 GB로 제한된 M4 Max에서 측정)."
+            ],
+            "pro_member_lead": "Pro를 통해 iPhone Remote에서 렌더를 시작하고 편집기에서 스마트 자막을 추가할 수 있습니다."
+          },
+          "16": {
+            "headline": "16 GB Mac에서 더 긴 HD LTX 영상, Pro에서는 Faster Flex Turbo, Faster H3 High, Faster LTX 지원.",
+            "free": [
+              "LTX가 이제 768 x 448 15초, 1024 x 576 10초, 1280 x 704 5초, 립싱크 15초를 지원합니다(16 GB로 제한된 M4 Max에서 측정).",
+              "Free 클립이 끝나면 이제 스테이지에서 해당 클립의 Free 대 Pro 측정 시간을 보여줍니다."
+            ],
+            "pro_member_lead": "16 GB Mac에서 Pro의 Faster Flex Turbo(Pro로 약 2배 빠름), Faster H3 High(약 2배 빠름), Faster LTX(약 1.3배 빠름)가 켜집니다.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro로 약 2배 빠름.",
+              "caption": "Hailuo H3 High, 1024 x 576, 이미지에서 5초. 16 GB로 제한된 M4 Max에서 측정; 하위 칩은 더 오래 걸립니다."
+            }
+          },
+          "18": {
+            "headline": "18 GB Mac에서 더 긴 HD LTX 영상, Pro에서 H3 전체 다운로드로 텍스트 및 세로 Faster Flex Turbo 추가.",
+            "free": [
+              "LTX가 이제 768 x 448 15초, 1024 x 576 10초, 1280 x 704 5초, 립싱크 15초를 지원합니다(16 GB로 제한된 M4 Max에서 측정).",
+              "Free 클립이 끝나면 이제 스테이지에서 해당 클립의 Free 대 Pro 측정 시간을 보여줍니다."
+            ],
+            "pro_member_lead": "18 GB Mac에서 Pro가 H3 전체 다운로드 기준 텍스트, 세로, 3초 Faster Flex Turbo(Pro로 약 2배 빠름)와 Faster H3 High(약 2배), Faster LTX(약 1.3배)를 지원합니다.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro로 약 2배 빠름.",
+              "caption": "텍스트, 이미지, 세로, 3초(H3 전체 다운로드). 18 GB로 제한된 M4 Max에서 측정; 하위 칩은 더 오래 걸립니다."
+            }
+          },
+          "24": {
+            "headline": "24 GB Mac Pro에서 Hailuo H3 High 720p, 15초 Faster Flex Turbo 클립, 더 빠른 720p LTX 지원.",
+            "free": [
+              "24 GB Mac의 LTX가 이제 768 x 448 24 fps 15초 클립, Balanced 1024 x 576 10초 클립, 15초 립싱크를 지원합니다.",
+              "Free 클립이 끝나면 이제 스테이지에서 해당 클립의 Free 대 Pro 측정 시간을 보여줍니다."
+            ],
+            "pro_member_lead": "24 GB Mac에서 Pro가 Faster H3 High 720p(5초), 15초 Faster Flex Turbo 클립(Pro로 약 2배 빠름), Faster LTX 720p 5초(약 1.4배 빠름)를 실행합니다.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro로 약 2배 빠름.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5초; Faster H3 High 720p(5초) 및 15초 Faster Flex Turbo 클립 포함. 24 GB로 제한된 M4 Max에서 측정; 하위 칩은 더 오래 걸립니다."
+            }
+          },
+          "32_47": {
+            "headline": "이 Mac의 Pro에서 Hailuo H3 High 720p 가로 및 세로와 15초 Faster Flex Turbo 클립 지원.",
+            "free": [
+              "Free 클립이 끝나면 이제 스테이지에서 해당 클립의 Free 대 Pro 측정 시간을 보여줍니다."
+            ],
+            "pro_member_lead": "이 Mac의 Pro에서 가로 및 세로 Faster H3 High 720p(최소 다운로드 포함)와 15초 Faster Flex Turbo 클립을 사용할 수 있습니다.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro로 약 2배 빠름.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5초. H3 High 720p 가로 및 세로 포함. 64 GB M4 Max에서 측정; 하위 칩은 더 오래 걸립니다."
+            }
+          },
+          "48_plus": {
+            "headline": "스테이지의 더 명확한 Free 대 Pro 시간 비교와 업데이트된 Pro 가격 안내.",
+            "free": [
+              "Free 클립이 끝나면 이제 스테이지에서 해당 클립의 Free 대 Pro 측정 시간을 보여줍니다.",
+              "12월 29일 변경을 앞두고 Pro 변경 전후 가격을 명확히 안내합니다."
+            ],
+            "pro_member_lead": "이 Mac의 Pro에는 모든 속도 향상 기능이 포함되며, 기존 회원은 12월 29일 이후에도 현재 가격을 유지합니다.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro로 약 2배 빠름.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5초. 64 GB M4 Max에서 측정; 하위 칩은 더 오래 걸립니다."
+            }
+          }
+        }
+      },
+      "pt": {
+        "headline": "Vídeo LTX HD mais longo em Mac de 16 GB, mais Faster Flex Turbo, Faster H3 High e Faster LTX no Pro.",
+        "free": [
+          "LTX agora chega a 15 s em 768 x 448, 10 s em 1024 x 576, 5 s em 1280 x 704 e 15 s lip-sync, medido em um M4 Max limitado a 16 GB.",
+          "Após um clipe Free terminar, o palco mostra o tempo medido Free vs Pro para esse clipe no seu Mac."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "Os preços sobem em 29 de dezembro. Membros mantêm seu preço."
+        },
+        "by_ram": {
+          "8": {
+            "headline": "Seu Mac de 8 GB agora pode criar vídeos curtos e imagens.",
+            "free": [
+              "Vídeo LTX agora roda em Mac de 8 GB: clipes 640 x 384 de até 3 segundos de imagem ou texto, medido em um M4 Max limitado a 8 GB.",
+              "Ideogram 4.6 gera imagens 1024 x 1024 em Mac de 8 GB (Free, não comercial), medido em um M4 Max limitado a 8 GB."
+            ],
+            "pro_member_lead": "Seu Pro permite iniciar renders pelo iPhone Remote e adicionar legendas inteligentes no Editor neste Mac."
+          },
+          "16": {
+            "headline": "Vídeo LTX HD mais longo em Mac de 16 GB, mais Faster Flex Turbo, Faster H3 High e Faster LTX no Pro.",
+            "free": [
+              "LTX agora chega a 15 s em 768 x 448, 10 s em 1024 x 576, 5 s em 1280 x 704 e 15 s lip-sync, medido em um M4 Max limitado a 16 GB.",
+              "Após um clipe Free terminar, o palco mostra o tempo medido Free vs Pro para esse clipe no seu Mac."
+            ],
+            "pro_member_lead": "Seu Pro ativa Faster Flex Turbo (cerca de 2x mais rápido com Pro), Faster H3 High (cerca de 2x mais rápido) e Faster LTX (cerca de 1,3x mais rápido) no Mac de 16 GB.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x mais rápido com Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s de imagem. Medido em um M4 Max limitado a 16 GB; chips menores demoram mais."
+            }
+          },
+          "18": {
+            "headline": "Vídeo LTX HD mais longo em Mac de 18 GB, mais Faster Flex Turbo de texto e retrato com o download completo do H3 no Pro.",
+            "free": [
+              "LTX agora chega a 15 s em 768 x 448, 10 s em 1024 x 576, 5 s em 1280 x 704 e 15 s lip-sync, medido em um M4 Max limitado a 16 GB.",
+              "Após um clipe Free terminar, o palco mostra o tempo medido Free vs Pro para esse clipe no seu Mac."
+            ],
+            "pro_member_lead": "Seu Pro adiciona Faster Flex Turbo (cerca de 2x mais rápido com Pro) de texto, retrato e 3 s com o download completo do H3, mais Faster H3 High (cerca de 2x) e Faster LTX (cerca de 1,3x).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x mais rápido com Pro.",
+              "caption": "De texto, imagem, retrato e 3 s com o download completo do H3. Medido em um M4 Max limitado a 18 GB; chips menores demoram mais."
+            }
+          },
+          "24": {
+            "headline": "Hailuo H3 High 720p, clipes Faster Flex Turbo de 15 segundos e LTX 720p mais rápido no Pro em 24 GB.",
+            "free": [
+              "O LTX em Macs de 24 GB agora gera clipes de 15 s em 768 x 448 a 24 fps completos, clipes Equilibrada de 10 s em 1024 x 576 e 15 s de lip-sync.",
+              "Após um clipe Free terminar, o palco mostra o tempo medido Free vs Pro para esse clipe no seu Mac."
+            ],
+            "pro_member_lead": "Seu Pro roda Faster H3 High 720p (5 s), clipes Faster Flex Turbo de 15 segundos (cerca de 2x mais rápido com Pro) e Faster LTX 720p 5 s (cerca de 1,4x mais rápido).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x mais rápido com Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s; mais Faster H3 High 720p (5 s) e clipes Faster Flex Turbo de 15 segundos. Medido em um M4 Max limitado a 24 GB; chips menores demoram mais."
+            }
+          },
+          "32_47": {
+            "headline": "Hailuo H3 High 720p paisagem e retrato, mais clipes Faster Flex Turbo de 15 segundos no Pro no seu Mac.",
+            "free": [
+              "Após um clipe Free terminar, o palco mostra o tempo medido Free vs Pro para esse clipe no seu Mac."
+            ],
+            "pro_member_lead": "Seu Pro roda Faster H3 High 720p em paisagem e retrato (mesmo no menor download) e clipes Faster Flex Turbo de 15 segundos.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x mais rápido com Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Mais H3 High 720p paisagem e retrato. Medido em um M4 Max de 64 GB; chips menores demoram mais."
+            }
+          },
+          "48_plus": {
+            "headline": "Tempos Free vs Pro mais claros no palco e detalhes de preços Pro atualizados.",
+            "free": [
+              "Após um clipe Free terminar, o palco mostra o tempo medido Free vs Pro para esse clipe.",
+              "Pro agora mostra preços claros antes e depois da mudança de 29 de dezembro."
+            ],
+            "pro_member_lead": "Seu Pro inclui todas as acelerações no seu Mac, e membros mantêm seu preço atual em 29 de dezembro.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x mais rápido com Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Medido em um M4 Max de 64 GB; chips menores demoram mais."
+            }
+          }
+        }
+      },
+      "ru": {
+        "headline": "Более длинное HD-видео LTX на Mac 16 ГБ, плюс Faster Flex Turbo, Faster H3 High и Faster LTX в Pro.",
+        "free": [
+          "LTX теперь делает до 15 с в 768 x 448, 10 с в 1024 x 576, 5 с в 1280 x 704 и 15 с lip-sync (измерено на M4 Max с лимитом 16 ГБ).",
+          "После завершения ролика Free на сцене показывается измеренное время Free и Pro для этого ролика."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "Цены вырастут 29 декабря. Действующие участники сохраняют свою цену."
+        },
+        "by_ram": {
+          "8": {
+            "headline": "Ваш Mac с 8 ГБ теперь умеет создавать короткие видео и изображения.",
+            "free": [
+              "Видео LTX на Mac 8 ГБ: ролики 640 x 384 до 3 с из картинки или текста, измерено на M4 Max с лимитом 8 ГБ.",
+              "Ideogram 4.6 создаёт изображения 1024 x 1024 на Mac 8 ГБ (Free, некоммерчески), измерено на M4 Max с лимитом 8 ГБ."
+            ],
+            "pro_member_lead": "С Pro можно запускать рендеры с iPhone Remote и добавлять умные субтитры в Редакторе на этом Mac."
+          },
+          "16": {
+            "headline": "Более длинное HD-видео LTX на Mac 16 ГБ, плюс Faster Flex Turbo, Faster H3 High и Faster LTX в Pro.",
+            "free": [
+              "LTX теперь делает до 15 с в 768 x 448, 10 с в 1024 x 576, 5 с в 1280 x 704 и 15 с lip-sync (измерено на M4 Max с лимитом 16 ГБ).",
+              "После завершения ролика Free на сцене показывается измеренное время Free и Pro для этого ролика."
+            ],
+            "pro_member_lead": "Pro включает Faster Flex Turbo (примерно в 2 раза быстрее с Pro), Faster H3 High (примерно в 2 раза быстрее) и Faster LTX (примерно в 1,3 раза быстрее) на Mac 16 ГБ.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: примерно в 2 раза быстрее с Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 с из изображения. Измерено на M4 Max с лимитом 16 ГБ; младшие чипы работают дольше."
+            }
+          },
+          "18": {
+            "headline": "Более длинное HD-видео LTX на Mac 18 ГБ, плюс Faster Flex Turbo из текста и портрет с полной загрузкой H3 в Pro.",
+            "free": [
+              "LTX теперь делает до 15 с в 768 x 448, 10 с в 1024 x 576, 5 с в 1280 x 704 и 15 с lip-sync (измерено на M4 Max с лимитом 16 ГБ).",
+              "После завершения ролика Free на сцене показывается измеренное время Free и Pro для этого ролика."
+            ],
+            "pro_member_lead": "Pro добавляет Faster Flex Turbo (примерно в 2 раза быстрее с Pro) из текста, портрет и 3 с с полной загрузкой H3, плюс Faster H3 High (в 2 раза) и Faster LTX (в 1,3 раза).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: примерно в 2 раза быстрее с Pro.",
+              "caption": "Из текста, фото, портрет и 3 с с полной загрузкой H3. Измерено на M4 Max с лимитом 18 ГБ; младшие чипы работают дольше."
+            }
+          },
+          "24": {
+            "headline": "Hailuo H3 High 720p, 15-секундные ролики Faster Flex Turbo и более быстрый 720p LTX в Pro на Mac 24 ГБ.",
+            "free": [
+              "На Mac с 24 ГБ LTX теперь делает ролики 15 с в 768 x 448 при полных 24 fps, ролики 10 с в 1024 x 576 в режиме «Сбалансированное» и 15 с lip-sync.",
+              "После завершения ролика Free на сцене показывается измеренное время Free и Pro для этого ролика."
+            ],
+            "pro_member_lead": "Pro включает Faster H3 High 720p (5 с), 15-секундные ролики Faster Flex Turbo (примерно в 2 раза быстрее с Pro) и Faster LTX 720p 5 с (примерно в 1,4 раза быстрее).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: примерно в 2 раза быстрее с Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 с; плюс Faster H3 High 720p (5 с) и 15-секундные ролики Faster Flex Turbo. Измерено на M4 Max с лимитом 24 ГБ; младшие чипы работают дольше."
+            }
+          },
+          "32_47": {
+            "headline": "Hailuo H3 High 720p альбом и портрет, плюс 15-секундные ролики Faster Flex Turbo в Pro на вашем Mac.",
+            "free": [
+              "После завершения ролика Free на сцене показывается измеренное время Free и Pro для этого ролика."
+            ],
+            "pro_member_lead": "Pro включает Faster H3 High 720p в альбомной и портретной ориентации (включая минимальную загрузку) и 15-секундные ролики Faster Flex Turbo.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: примерно в 2 раза быстрее с Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 с. Плюс H3 High 720p альбом и портрет. Измерено на 64 ГБ M4 Max; младшие чипы работают дольше."
+            }
+          },
+          "48_plus": {
+            "headline": "Более понятное сравнение времени Free и Pro на сцене и обновлённые цены Pro.",
+            "free": [
+              "После завершения ролика Free на сцене показывается измеренное время Free и Pro для этого ролика.",
+              "В Pro теперь ясно показаны цены до и после изменения 29 декабря."
+            ],
+            "pro_member_lead": "Ваш Pro включает все ускорения на этом Mac, а действующие участники сохраняют свою цену после 29 декабря.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: примерно в 2 раза быстрее с Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 с. Измерено на 64 ГБ M4 Max; младшие чипы работают дольше."
+            }
+          }
+        }
+      },
+      "tr": {
+        "headline": "16 GB Mac'te daha uzun HD LTX video, Pro'da Faster Flex Turbo, Faster H3 High ve Faster LTX.",
+        "free": [
+          "LTX artık 768 x 448'de 15 sn, 1024 x 576'da 10 sn, 1280 x 704'te 5 sn ve 15 sn dudak senkronu yapar (16 GB ile sınırlı M4 Max'te ölçüldü).",
+          "Bir Free klip bittikten sonra sahnede o klip için ölçülen Free ve Pro süreleri gösterilir."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "Fiyatlar 29 Aralık'ta artar. Mevcut üyeler fiyatını korur."
+        },
+        "by_ram": {
+          "8": {
+            "headline": "8 GB Mac'iniz artık kısa videolar ve görseller oluşturabilir.",
+            "free": [
+              "LTX video 8 GB Mac'te çalışır: görsel veya metinden 640 x 384 en fazla 3 sn klip (8 GB ile sınırlı M4 Max'te ölçüldü).",
+              "Ideogram 4.6, 8 GB Mac'te 1024 x 1024 görseller üretir (Free, ticari olmayan, 8 GB ile sınırlı M4 Max'te ölçüldü)."
+            ],
+            "pro_member_lead": "Pro ile iPhone Remote üzerinden render başlatabilir ve Düzenleyici'de akıllı altyazı ekleyebilirsiniz."
+          },
+          "16": {
+            "headline": "16 GB Mac'te daha uzun HD LTX video, Pro'da Faster Flex Turbo, Faster H3 High ve Faster LTX.",
+            "free": [
+              "LTX artık 768 x 448'de 15 sn, 1024 x 576'da 10 sn, 1280 x 704'te 5 sn ve 15 sn dudak senkronu yapar (16 GB ile sınırlı M4 Max'te ölçüldü).",
+              "Bir Free klip bittikten sonra sahnede o klip için ölçülen Free ve Pro süreleri gösterilir."
+            ],
+            "pro_member_lead": "Pro, 16 GB Mac'inizde Faster Flex Turbo (Pro ile yaklaşık 2x daha hızlı), Faster H3 High (yaklaşık 2x) ve Faster LTX (yaklaşık 1,3x) açar.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro ile yaklaşık 2x daha hızlı.",
+              "caption": "Hailuo H3 High, 1024 x 576, görselden 5 sn. 16 GB ile sınırlı M4 Max'te ölçüldü; daha küçük çipler daha uzun sürer."
+            }
+          },
+          "18": {
+            "headline": "18 GB Mac'te daha uzun HD LTX video, Pro'da tam H3 indirmesiyle metinden ve dikey Faster Flex Turbo.",
+            "free": [
+              "LTX artık 768 x 448'de 15 sn, 1024 x 576'da 10 sn, 1280 x 704'te 5 sn ve 15 sn dudak senkronu yapar (16 GB ile sınırlı M4 Max'te ölçüldü).",
+              "Bir Free klip bittikten sonra sahnede o klip için ölçülen Free ve Pro süreleri gösterilir."
+            ],
+            "pro_member_lead": "Pro, 18 GB Mac'te tam H3 indirmesiyle metin, dikey ve 3 sn Faster Flex Turbo (Pro ile yaklaşık 2x daha hızlı), Faster H3 High (yaklaşık 2x) ve Faster LTX (yaklaşık 1,3x) ekler.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro ile yaklaşık 2x daha hızlı.",
+              "caption": "Tam H3 indirmesiyle metin, görsel, dikey ve 3 sn. 18 GB ile sınırlı M4 Max'te ölçüldü; daha küçük çipler daha uzun sürer."
+            }
+          },
+          "24": {
+            "headline": "24 GB Mac Pro'da Hailuo H3 High 720p, 15 saniyelik Faster Flex Turbo klipleri ve daha hızlı 720p LTX.",
+            "free": [
+              "24 GB Mac'lerde LTX artık 768 x 448'de tam 24 fps ile 15 sn klip, Dengeli modda 1024 x 576'da 10 sn klip ve 15 sn dudak senkronu yapar.",
+              "Bir Free klip bittikten sonra sahnede o klip için ölçülen Free ve Pro süreleri gösterilir."
+            ],
+            "pro_member_lead": "Pro, 24 GB Mac'te Faster H3 High 720p (5 sn), 15 saniyelik Faster Flex Turbo klipleri (Pro ile yaklaşık 2x daha hızlı) ve Faster LTX 720p 5 sn (yaklaşık 1,4x daha hızlı) sunar.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro ile yaklaşık 2x daha hızlı.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 sn; artı Faster H3 High 720p (5 sn) ve 15 saniyelik Faster Flex Turbo klipleri. 24 GB ile sınırlı M4 Max'te ölçüldü; daha küçük çipler daha uzun sürer."
+            }
+          },
+          "32_47": {
+            "headline": "Mac'inizde Pro ile yatay ve dikey Hailuo H3 High 720p ve 15 saniyelik Faster Flex Turbo klipleri.",
+            "free": [
+              "Bir Free klip bittikten sonra sahnede o klip için ölçülen Free ve Pro süreleri gösterilir."
+            ],
+            "pro_member_lead": "Pro artık yatay ve dikey Faster H3 High 720p (en küçük indirme dahil) ve 15 saniyelik Faster Flex Turbo klipleri çalıştırır.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro ile yaklaşık 2x daha hızlı.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 sn. Yatay ve dikey H3 High 720p dahil. 64 GB M4 Max'te ölçüldü; daha küçük çipler daha uzun sürer."
+            }
+          },
+          "48_plus": {
+            "headline": "Sahnede daha net Free ve Pro süreleri ve güncel Pro fiyat bilgileri.",
+            "free": [
+              "Bir Free klip bittikten sonra sahnede o klip için ölçülen Free ve Pro süreleri gösterilir.",
+              "Pro artık 29 Aralık değişikliği öncesi ve sonrası fiyatları net gösterir."
+            ],
+            "pro_member_lead": "Pro, Mac'inizdeki tüm hızlandırmaları içerir ve mevcut üyeler 29 Aralık'ta fiyatlarını korur.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro ile yaklaşık 2x daha hızlı.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 sn. 64 GB M4 Max'te ölçüldü; daha küçük çipler daha uzun sürer."
+            }
+          }
+        }
+      },
+      "zh-Hans": {
+        "headline": "16 GB Mac 支持更长高清 LTX 视频，Pro 新增 Faster Flex Turbo、Faster H3 High 和 Faster LTX。",
+        "free": [
+          "LTX 现支持 768 x 448 最长 15 秒、1024 x 576 最长 10 秒、1280 x 704 5 秒及 15 秒对口型（在限制为 16 GB 的 M4 Max 上实测）。",
+          "免费视频完成后，舞台现会显示该片段在您 Mac 上的实测 Free 与 Pro 耗时对比。"
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "价格将于 12 月 29 日上调。现有会员保持原价。"
+        },
+        "by_ram": {
+          "8": {
+            "headline": "您的 8 GB Mac 现在可以生成短视频和图片了。",
+            "free": [
+              "8 GB Mac 现支持 LTX 视频：图生或文生 640 x 384 最长 3 秒（在限制为 8 GB 的 M4 Max 上实测）。",
+              "Ideogram 4.6 现可在 8 GB Mac 上生成 1024 x 1024 图片（免费、非商用，在限制为 8 GB 的 M4 Max 上实测）。"
+            ],
+            "pro_member_lead": "您的 Pro 支持通过 iPhone Remote 发起渲染，并在编辑器中使用智能字幕。"
+          },
+          "16": {
+            "headline": "16 GB Mac 支持更长高清 LTX 视频，Pro 新增 Faster Flex Turbo、Faster H3 High 和 Faster LTX。",
+            "free": [
+              "LTX 现支持 768 x 448 最长 15 秒、1024 x 576 最长 10 秒、1280 x 704 5 秒及 15 秒对口型（在限制为 16 GB 的 M4 Max 上实测）。",
+              "免费视频完成后，舞台现会显示该片段在您 Mac 上的实测 Free 与 Pro 耗时对比。"
+            ],
+            "pro_member_lead": "您的 Pro 现已在 16 GB Mac 上开启 Faster Flex Turbo（使用 Pro 约快 2 倍）、Faster H3 High（约快 2 倍）和 Faster LTX（约快 1.3 倍）。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 约快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，图生 5 秒。在限制为 16 GB 的 M4 Max 上实测；较小芯片耗时更长。"
+            }
+          },
+          "18": {
+            "headline": "18 GB Mac 支持更长高清 LTX 视频，Pro 使用完整 H3 下载时新增文生与竖屏 Faster Flex Turbo。",
+            "free": [
+              "LTX 现支持 768 x 448 最长 15 秒、1024 x 576 最长 10 秒、1280 x 704 5 秒及 15 秒对口型（在限制为 16 GB 的 M4 Max 上实测）。",
+              "免费视频完成后，舞台现会显示该片段在您 Mac 上的实测 Free 与 Pro 耗时对比。"
+            ],
+            "pro_member_lead": "您的 Pro 在使用完整 H3 下载时新增文生、竖屏和 3 秒 Faster Flex Turbo（使用 Pro 约快 2 倍），以及 Faster H3 High（约快 2 倍）和 Faster LTX（约快 1.3 倍）。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 约快 2 倍。",
+              "caption": "文生、图生、竖屏及 3 秒（完整 H3 下载）。在限制为 18 GB 的 M4 Max 上实测；较小芯片耗时更长。"
+            }
+          },
+          "24": {
+            "headline": "24 GB Mac Pro 现支持 Hailuo H3 High 720p、15 秒 Faster Flex Turbo 片段和更快 720p LTX。",
+            "free": [
+              "24 GB Mac 上的 LTX 现支持 768 x 448 全帧率 24 fps 的 15 秒视频、均衡模式 1024 x 576 的 10 秒视频及 15 秒对口型。",
+              "免费视频完成后，舞台现会显示该片段在您 Mac 上的实测 Free 与 Pro 耗时对比。"
+            ],
+            "pro_member_lead": "您的 Pro 现支持 Faster H3 High 720p（5 秒）、15 秒 Faster Flex Turbo 片段（使用 Pro 约快 2 倍）及 Faster LTX 720p 5 秒（约快 1.4 倍）。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 约快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，5 秒；另含 Faster H3 High 720p（5 秒）及 15 秒 Faster Flex Turbo 片段。在限制为 24 GB 的 M4 Max 上实测；较小芯片耗时更长。"
+            }
+          },
+          "32_47": {
+            "headline": "您的 Mac Pro 现支持横竖屏 Hailuo H3 High 720p 以及 15 秒 Faster Flex Turbo 片段。",
+            "free": [
+              "免费视频完成后，舞台现会显示该片段在您 Mac 上的实测 Free 与 Pro 耗时对比。"
+            ],
+            "pro_member_lead": "您的 Pro 现支持横屏和竖屏 Faster H3 High 720p（含最小下载）及 15 秒 Faster Flex Turbo 片段。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 约快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，5 秒。另含横竖屏 H3 High 720p。在 64 GB M4 Max 上实测；较小芯片耗时更长。"
+            }
+          },
+          "48_plus": {
+            "headline": "舞台上更清晰的 Free 与 Pro 耗时对比，以及更新后的 Pro 价格说明。",
+            "free": [
+              "免费视频完成后，舞台现会显示该片段的实测 Free 与 Pro 耗时对比。",
+              "Pro 现清晰展示 12 月 29 日调价前后的价格。"
+            ],
+            "pro_member_lead": "您的 Pro 包含本机全部加速与工具；12 月 29 日新会员调价时，现有会员保持原价。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 约快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，5 秒。在 64 GB M4 Max 上实测；较小芯片耗时更长。"
+            }
+          }
+        }
+      },
+      "zh-Hant": {
+        "headline": "16 GB Mac 支援更長高畫質 LTX 影片，Pro 新增 Faster Flex Turbo、Faster H3 High 與 Faster LTX。",
+        "free": [
+          "LTX 現支援 768 x 448 最長 15 秒、1024 x 576 最長 10 秒、1280 x 704 5 秒及 15 秒對嘴（在限制為 16 GB 的 M4 Max 上實測）。",
+          "免費影片完成後，舞台現會顯示該片段在您 Mac 上的實測 Free 與 Pro 耗時對比。"
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "價格將於 12 月 29 日調漲。現有會員保留原價。"
+        },
+        "by_ram": {
+          "8": {
+            "headline": "您的 8 GB Mac 現在可以生成短影片和圖片了。",
+            "free": [
+              "8 GB Mac 現支援 LTX 影片：圖生或文生 640 x 384 最長 3 秒（在限制為 8 GB 的 M4 Max 上實測）。",
+              "Ideogram 4.6 現可在 8 GB Mac 上生成 1024 x 1024 圖片（免費、非商用，在限制為 8 GB 的 M4 Max 上實測）。"
+            ],
+            "pro_member_lead": "您的 Pro 支援透過 iPhone Remote 發起算圖，並在編輯器中使用智慧字幕。"
+          },
+          "16": {
+            "headline": "16 GB Mac 支援更長高畫質 LTX 影片，Pro 新增 Faster Flex Turbo、Faster H3 High 與 Faster LTX。",
+            "free": [
+              "LTX 現支援 768 x 448 最長 15 秒、1024 x 576 最長 10 秒、1280 x 704 5 秒及 15 秒對嘴（在限制為 16 GB 的 M4 Max 上實測）。",
+              "免費影片完成後，舞台現會顯示該片段在您 Mac 上的實測 Free 與 Pro 耗時對比。"
+            ],
+            "pro_member_lead": "您的 Pro 現已在 16 GB Mac 上開啟 Faster Flex Turbo（使用 Pro 約快 2 倍）、Faster H3 High（約快 2 倍）與 Faster LTX（約快 1.3 倍）。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 約快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，圖生 5 秒。在限制為 16 GB 的 M4 Max 上實測；較小晶片耗時更長。"
+            }
+          },
+          "18": {
+            "headline": "18 GB Mac 支援更長高畫質 LTX 影片，Pro 使用完整 H3 下載時新增文生與直向 Faster Flex Turbo。",
+            "free": [
+              "LTX 現支援 768 x 448 最長 15 秒、1024 x 576 最長 10 秒、1280 x 704 5 秒及 15 秒對嘴（在限制為 16 GB 的 M4 Max 上實測）。",
+              "免費影片完成後，舞台現會顯示該片段在您 Mac 上的實測 Free 與 Pro 耗時對比。"
+            ],
+            "pro_member_lead": "您的 Pro 在使用完整 H3 下載時新增文生、直向與 3 秒 Faster Flex Turbo（使用 Pro 約快 2 倍），以及 Faster H3 High（約快 2 倍）與 Faster LTX（約快 1.3 倍）。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 約快 2 倍。",
+              "caption": "文生、圖生、直向及 3 秒（完整 H3 下載）。在限制為 18 GB 的 M4 Max 上實測；較小晶片耗時更長。"
+            }
+          },
+          "24": {
+            "headline": "24 GB Mac Pro 現支援 Hailuo H3 High 720p、15 秒 Faster Flex Turbo 片段與更快 720p LTX。",
+            "free": [
+              "24 GB Mac 上的 LTX 現支援 768 x 448 全影格率 24 fps 的 15 秒影片、平衡模式 1024 x 576 的 10 秒影片及 15 秒對嘴。",
+              "免費影片完成後，舞台現會顯示該片段在您 Mac 上的實測 Free 與 Pro 耗時對比。"
+            ],
+            "pro_member_lead": "您的 Pro 現支援 Faster H3 High 720p（5 秒）、15 秒 Faster Flex Turbo 片段（使用 Pro 約快 2 倍）與 Faster LTX 720p 5 秒（約快 1.4 倍）。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 約快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，5 秒；另含 Faster H3 High 720p（5 秒）及 15 秒 Faster Flex Turbo 片段。在限制為 24 GB 的 M4 Max 上實測；較小晶片耗時更長。"
+            }
+          },
+          "32_47": {
+            "headline": "您的 Mac Pro 現支援橫直向 Hailuo H3 High 720p 以及 15 秒 Faster Flex Turbo 片段。",
+            "free": [
+              "免費影片完成後，舞台現會顯示該片段在您 Mac 上的實測 Free 與 Pro 耗時對比。"
+            ],
+            "pro_member_lead": "您的 Pro 現支援橫向與直向 Faster H3 High 720p（含最小下載）及 15 秒 Faster Flex Turbo 片段。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 約快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，5 秒。另含橫直向 H3 High 720p。在 64 GB M4 Max 上實測；較小晶片耗時更長。"
+            }
+          },
+          "48_plus": {
+            "headline": "舞台上更清晰的 Free 與 Pro 耗時對比，以及更新後的 Pro 價格說明。",
+            "free": [
+              "免費影片完成後，舞台現會顯示該片段的實測 Free 與 Pro 耗時對比。",
+              "Pro 現清晰展示 12 月 29 日調價前後的價格。"
+            ],
+            "pro_member_lead": "您的 Pro 包含本機全部加速與工具；12 月 29 日新會員調價時，現有會員保留原價。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 約快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，5 秒。在 64 GB M4 Max 上實測；較小晶片耗時更長。"
+            }
+          }
+        }
+      }
+    }
+  }
 }

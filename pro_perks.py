@@ -22,7 +22,7 @@ PERK_LIMITS = {
     "h3-fast-draft": "h3.fast_draft",
     "h3-quick-draft": "h3.ultra_draft",
     "ltx-fast-draft": "ltx.fast_draft",
-    "ltx-standard": "ltx.standard",
+    "ltx-standard": "ltx.streamed_standard_pro",
     "ltx-faster": "install.ltx_speedup",
     "ltx-pro-small-macs": "ltx.streamed_plain_pro",
     "h3-faster": "h3.high_i2v",
@@ -35,7 +35,7 @@ PERK_LIMITS = {
     "revoice": "h3.revoice",
     "ming-design-faster": "ming.pro",
     "ming-design-faster-high": "ming.pro",
-    "h3-p1": "h3.fast_hd",
+    "h3-p1": "install.hp1",
     "h3-720p": "h3.fast_hd_720",
     "ltx-1080p": "ltx.standard",
     "h3-second-take": "h3.second_take",
@@ -43,11 +43,14 @@ PERK_LIMITS = {
     "pro-more-macs": "pro.more_macs",
 }
 PERK_RESIDENT_LIMITS = {
+    "ltx-standard": "ltx.standard",
+    "h3-p1": "h3.fast_hd",
     "h3-flex-turbo-high": "h3.hp3_stream_max",
 }
 PATH = Path(__file__).resolve().with_name("pro_perks.json")
 KINDS = ("speed-up", "feature")
 PRO_URL = "https://phosphene.video/pricing/"
+DEFAULT_MIN_RAM_GB = 48
 _CACHE: dict[str, dict] = {}
 
 
@@ -166,6 +169,121 @@ def rows(pid: str, path: Path | None = None) -> dict:
     return r if isinstance(r, dict) else {}
 
 
+def ram_bounds(pid: str, path: Path | None = None) -> tuple[int, int | None] | None:
+    """Tested memory bounds (min_ram_gb, max_ram_gb) derived from the perk's own receipt row
+    when it carries ram_range, falling back to min_ram_gb when set."""
+    p = perk(pid, path)
+    if not p:
+        return None
+    r = rows(pid, path)
+    rr = r.get("ram_range") if isinstance(r, dict) else None
+    if isinstance(rr, list) and len(rr) == 2 and isinstance(rr[0], (int, float)) and not isinstance(rr[0], bool):
+        lo = int(rr[0])
+        hi = int(rr[1]) if (isinstance(rr[1], (int, float)) and not isinstance(rr[1], bool)) else None
+        return (lo, hi)
+    if isinstance(p.get("min_ram_gb"), (int, float)) and not isinstance(p.get("min_ram_gb"), bool):
+        return (int(p["min_ram_gb"]), None)
+    return None
+
+
+def _parse_ram_range(raw) -> tuple[int, int | None] | None:
+    if not isinstance(raw, (list, tuple)) or len(raw) != 2:
+        return None
+    lo, hi = raw[0], raw[1]
+    if not isinstance(lo, (int, float)) or isinstance(lo, bool):
+        return None
+    if hi is not None and (not isinstance(hi, (int, float)) or isinstance(hi, bool)):
+        return None
+    return (int(lo), None if hi is None else int(hi))
+
+
+def _parse_ram_ranges(obj) -> list[tuple[int, int | None]]:
+    if not isinstance(obj, dict):
+        return []
+    out: list[tuple[int, int | None]] = []
+    rrs = obj.get("ram_ranges")
+    if isinstance(rrs, (list, tuple)):
+        for item in rrs:
+            parsed = _parse_ram_range(item)
+            if parsed is not None:
+                out.append(parsed)
+    rr = _parse_ram_range(obj.get("ram_range"))
+    if rr is not None and rr not in out:
+        out.append(rr)
+    return out
+
+
+def _str_tokens(obj, keys: tuple[str, ...]) -> set[str]:
+    if not isinstance(obj, dict):
+        return set()
+    out: set[str] = set()
+    for k in keys:
+        v = obj.get(k)
+        if isinstance(v, str) and v.strip():
+            out.add(v.strip().lower())
+        elif isinstance(v, (list, tuple)):
+            for item in v:
+                if isinstance(item, str) and item.strip():
+                    out.add(item.strip().lower())
+    return out
+
+
+def ram_ranges_for(p: dict | None) -> list[tuple[int, int | None]]:
+    """Allowed (min_ram_gb, max_ram_gb) intervals for displaying a perk in What's New.
+
+    Top-level ram_range / ram_ranges on the perk row take precedence; otherwise every
+    ram_range / ram_ranges in measured.rows (top-level and sub-rows) is collected.
+    A perk with no ram_range anywhere defaults to 48 GB+ only."""
+    if not isinstance(p, dict):
+        return []
+    top = _parse_ram_ranges(p)
+    if top:
+        return top
+    m = p.get("measured")
+    r = m.get("rows") if isinstance(m, dict) else None
+    found: list[tuple[int, int | None]] = []
+    if isinstance(r, dict):
+        for pair in _parse_ram_ranges(r):
+            if pair not in found:
+                found.append(pair)
+        for v in r.values():
+            if isinstance(v, dict):
+                for pair in _parse_ram_ranges(v):
+                    if pair not in found:
+                        found.append(pair)
+    return found if found else [(DEFAULT_MIN_RAM_GB, None)]
+
+
+def fits_ram(p: dict | None, ram_gb: float | None, *,
+             download: str | None = None, mode: str | None = None) -> bool:
+    """True when perk `p` applies on a Mac with `ram_gb` GB of unified memory
+    (and optional download / mode constraints when declared on the perk or its row)."""
+    if not isinstance(p, dict):
+        return False
+    try:
+        r = float(ram_gb or 0)
+    except (TypeError, ValueError):
+        return False
+    if r <= 0:
+        return False
+    ranges = ram_ranges_for(p)
+    if not any(lo <= r and (hi is None or r <= hi) for lo, hi in ranges):
+        return False
+    m = p.get("measured")
+    row = m.get("rows") if isinstance(m, dict) and isinstance(m.get("rows"), dict) else {}
+    if download is not None:
+        dl = str(download).strip().lower()
+        allowed_dl = _str_tokens(p, ("downloads", "download", "pack")) or _str_tokens(row, ("downloads", "download", "pack"))
+        if allowed_dl and dl not in allowed_dl:
+            return False
+    if mode is not None:
+        md = str(mode).strip().lower()
+        allowed_mode = _str_tokens(p, ("modes", "mode")) or _str_tokens(row, ("modes", "mode"))
+        if allowed_mode and md not in allowed_mode:
+            return False
+    return True
+
+
 def ratio(pid: str, default: float = 1.0, path: Path | None = None) -> float:
     """How many times faster Pro is, for the saved-time figure: the perk's own "ratio" when it states one,
     else free_s / pro_s of its single measured row."""
@@ -181,10 +299,12 @@ def ratio(pid: str, default: float = 1.0, path: Path | None = None) -> float:
     return default
 
 
-def moment(pid: str, path: Path | None = None) -> str:
-    """The perk's gentle in-app line ('' when it has none)."""
-    t = (perk(pid, path) or {}).get("moment")
-    return t.strip() if isinstance(t, str) else ""
+def moment(pid: str, path: Path | None = None, *, lang: str | None = None) -> str:
+    """The perk's gentle in-app line in the user's language ('' when it has none)."""
+    p = perk(pid, path)
+    if not p or not (isinstance(p.get("moment"), str) and p["moment"].strip()):
+        return ""
+    return _word(p, "moment", lang)
 
 
 def pro_url(path: Path | None = None) -> str:
@@ -220,6 +340,19 @@ def problems(path: Path | None = None) -> list[str]:
         mo = p.get("moment")
         if mo is not None and not isinstance(mo, str):
             out.append(f"{pid}: moment must be text")
+        if isinstance(mo, str) and mo.strip():
+            if "{saved}" not in mo:
+                out.append(f"{pid}: moment must include {{saved}}")
+            if "—" in mo or "keeps phosphene free" in mo.lower():
+                out.append(f"{pid}: moment contains disallowed phrasing or em dash")
+            if isinstance(p.get("i18n"), dict):
+                for lc, tr_row in p["i18n"].items():
+                    if isinstance(tr_row, dict) and "moment" in tr_row:
+                        tmo = tr_row.get("moment")
+                        if not isinstance(tmo, str) or "{saved}" not in tmo:
+                            out.append(f"{pid}: i18n.{lc}.moment must be text with {{saved}}")
+                        elif "—" in tmo:
+                            out.append(f"{pid}: i18n.{lc}.moment must not contain an em dash")
         nx = p.get("next")
         if nx is not None and not isinstance(nx, str):
             out.append(f"{pid}: next must be text")

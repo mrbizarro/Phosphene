@@ -326,7 +326,7 @@ including image and training jobs.
 | `pro_speedup` | bool | `true` | Pro edition `render_completed` for engines with a runtime execution receipt (`ltx` video and Re-voice, `h3` text/image/remake renders, `ming` image renders, and `ph3image` image renders; absent on Free renders, on failed or refused renders, and on engines without a runtime speed-up receipt): whether a Pro speed-up actually ran (`true`) or it rendered at Free speed / feature-only (`false`). For a multi-image Ming-Image batch, `true` if any successful candidate in the batch used Faster Ming-Image. Used to spot silent fallbacks to Free speed quickly |
 | `pro_fast_draft` | bool | `false` | Pro edition `render_completed` for receipt-backed engines: whether a Pro Fast draft actually ran (`true` or `false`; reports actual execution, never the form switch alone) |
 | `pro_profile` | string | `"pro"` | Pro edition `render_completed` for receipt-backed engines: coarse label for the Pro profile that ran. **Closed allowlist**: `pro` (LTX Pro speed-up), `pro_fast_draft` (LTX Pro Fast draft), `ming_faster` (Faster Ming-Image — including a mixed batch where at least one successful candidate used it), `h3_high_i2v` (Pro Hailuo H3 High picture-to-video), `h3_pro_d1` (Pro H3 fast blocks), `h3_pro_stacked` (Pro H3 stacked acceleration), `hp1` (Hailuo H3 Pro profile hp1), `h3_references` (Pro H3 References), `ph3image_fast` (Pro P-H3-Image Fast), `revoice` (Pro Re-voice), or `none` (rendered at Free speed). Anything outside this list is dropped — never free text, prompts, paths, or IDs (the 5.0 slugs `h3_flex_turbo`, `h3_fast_draft`, `h3_ultra_draft`, `h3_remake_exact`, `h3_remake_fast` moved to Free in 5.1 and report `pro_speedup: false, pro_profile: "none"`) |
-| `h3_profile_reason` | string | `"not_installed"` | 8 Dec 2026 — Pro edition `render_completed` for Hailuo H3 renders that ran the ordinary path (absent when `hp1`, `hp2`, `hp3` or another Pro speed-up ran, absent on Free renders, absent on failed or refused renders, and silenced by analytics opt-out): the existing admission reason code explaining why the ordinary path ran. **Closed allowlist** (`m5_receipts.H3_PROFILE_REASONS`): `not_installed`, `not_available_yet`, `engine_outdated`, `pro_setup`, `ram`, `memory_avail`, `pressure_level`, `memory_unknown`, `low_memory`, `opted_out`, `speed_best`, `speed_turbo`, `speed_flex`, `speed_flex_turbo`, `speed_not_flex_turbo`, `speed_conflict`, `steps_pin`, `user_lora`, `references`, `reference_image`, `mode`, `cell`, `length`, `geometry`, `pack_incompatible`, `size_mismatch`, `notice_missing`, `missing_notice`, `notice_mismatch`, `not_file`, `sha256_mismatch`, `stale_cache`, `verify_failed`, `launch_failed`, `fallback`, `out_of_memory`, `other`. Server-stamped only (never read from request parameters); anything outside this list is dropped — never free text, prompts, paths, or IDs |
+| `h3_profile_reason` | string | `"not_installed"` | 8 Dec 2026 — Pro edition `render_completed` for Hailuo H3 renders that ran the ordinary path (absent when `hp1`, `hp2`, `hp3`, `hp4` or another Pro speed-up ran, absent on Free renders, absent on failed or refused renders, and silenced by analytics opt-out): the existing admission reason code explaining why the ordinary path ran. **Closed allowlist** (`m5_receipts.H3_PROFILE_REASONS`): `not_installed`, `not_available_yet`, `engine_outdated`, `pro_setup`, `ram`, `memory_avail`, `pressure_level`, `memory_unknown`, `low_memory`, `opted_out`, `speed_best`, `speed_turbo`, `speed_flex`, `speed_flex_turbo`, `speed_not_flex_turbo`, `speed_conflict`, `steps_pin`, `user_lora`, `references`, `reference_image`, `mode`, `cell`, `length`, `geometry`, `pack_incompatible`, `size_mismatch`, `notice_missing`, `missing_notice`, `notice_mismatch`, `not_file`, `sha256_mismatch`, `stale_cache`, `verify_failed`, `launch_failed`, `fallback`, `out_of_memory`, `other`. Server-stamped only (never read from request parameters); anything outside this list is dropped — never free text, prompts, paths, or IDs |
 | `pro_speedup_skip_reason` | string | `"memory"` | 9 Dec 2026 — Pro edition `render_completed` for LTX video renders where the Pro speed-up did not run (absent / null on Free renders, absent when `pro_speedup` ran, absent on non-LTX engines, absent on failed or refused renders, and silenced by analytics opt-out): why the Pro speed-up did not run on this clip. **Closed allowlist** (`pro_speedup.SKIP_REASONS`): `switched_off`, `shape`, `quality`, `character_or_styles`, `not_ready`, `engine_contract`, `memory`, `other`. Server-stamped only (never read from request parameters); anything outside this list is dropped — never free text, prompts, paths, or IDs |
 | `pro_install_state` | object | `{"hp1":"installed","ltx_speedup":"installed"}` | 9 Dec 2026 — Pro edition `render_completed` (absent on Free renders, absent on failed or refused renders, and silenced by analytics opt-out): closed-vocabulary install state per Pro speed-up lane (`installed`, `installing`, `waiting_disk`, `not_installed`, `not_applicable`, `contract_mismatch`, `contract_unknown`, `error`). Server-stamped only; no paths or personal data |
 
@@ -1051,8 +1051,9 @@ inside the Pro window. Closed fields only:
 
 | prop | type | values | why |
 |---|---|---|---|
-| `where` | string | `topbar`, `remote_hint`, `remote_panel`, `pro_modal`, `star_card`, `speedup_line`, `fast_draft_line`, `vertical_hint`, `feature_gate`, `settings`, `whats_new`, `whats_new_speed`, `how_take`, `your_pro`, `china_renew`, `models_tag`, `models_row` | The surface. On `action: open` it is the door the window was opened from: `topbar` (the header Pro button), `remote_hint` (Remote Control's "Open Pro settings"), `your_pro` (Your Pro's "Your licence" button), `feature_gate` (a locked Pro feature, e.g. AI fill or a Pro engine answering 402), `models_tag` (30 Nov 2026: a Pro add-on's "Pro" tag on the Models page; the window opens at that feature), `models_row` (the same row's "See what Pro adds", where it used to say Pro is not switched on). Inside the window it is `pro_modal`. Every `/pricing/` entrance reports `action: get`: `remote_panel`, `star_card`, `fast_draft_line` (finished-clip Fast draft line), `vertical_hint` (Make it vertical), `whats_new`, `whats_new_speed`, `how_take`, `your_pro` and `china_renew` |
+| `where` | string | `topbar`, `remote_hint`, `remote_panel`, `pro_modal`, `star_card`, `speedup_line`, `fast_draft_line`, `pro_hint`, `vertical_hint`, `feature_gate`, `settings`, `whats_new`, `whats_new_speed`, `how_take`, `your_pro`, `china_renew`, `ming_speed`, `models_tag`, `models_row` | The surface. On `action: open` it is the door the window was opened from: `topbar` (the header Pro button), `remote_hint` (Remote Control's "Open Pro settings"), `your_pro` (Your Pro's "Your licence" button), `feature_gate` (a locked Pro feature, e.g. AI fill or a Pro engine answering 402), `models_tag` (30 Nov 2026: a Pro add-on's "Pro" tag on the Models page; the window opens at that feature), `models_row` (the same row's "See what Pro adds", where it used to say Pro is not switched on). Inside the window it is `pro_modal`. Every `/pricing/` entrance reports `action: get`: `remote_panel`, `star_card`, `pro_hint` (post-render Pro speed-up line; also carries `lane`; legacy `fast_draft_line` kept accepted), `vertical_hint` (Make it vertical), `whats_new`, `whats_new_speed`, `how_take`, `your_pro` and `china_renew` |
 | `action` | string | `open`, `get`, `restore`, `key`, `close`, `expand`, `licence`, `activated` | `open`: the Pro window opened (once per opening). `get`: a Get Pro / See Pro / plan link was pressed. 5.0.24, Pro window only: `restore` (the Restore Pro link), `key` (a licence key was submitted; the key itself never leaves the Mac, and nothing says whether it worked), `close` (the window closed by its X, Close, Escape or a click outside). Short window (29 Nov 2026), `where: pro_modal`: `expand` (See everything Pro does was pressed; the long part opened), `licence` (the top bar's "I have a licence" link), `activated` (a submitted key turned Pro on; carries `from`) |
+| `lane` | string | closed `pro_moment.LANE_IDS` (see `pro_hint` below) | Only on `where: pro_hint` with `action: get`: which measured post-render speed-up lane led to the click |
 | `from` | string | `row`, `topbar`, `entry`, `paste` | 29 Nov 2026. Only on `action: activated`: how the key reached the field. `row` typed into the licence row under the plans, `topbar` after the "I have a licence" link, `entry` the window opened straight on the licence row (a licence door or a stopped key), `paste` a key pasted anywhere in the window. Together with `open` (its `where` is the door, `settings` = Settings → Pro) and `expand` these answer "does anyone read the long part" |
 | `plan` | string | `monthly`, `yearly`, `founding`, `founding_cny`, `year_cny_wechat` | 5.0.24. Only on `action: get`: on `where: pro_modal` from the window's plan buttons (the footer See all plans link carries none), and (18 Nov 2026) on `where: whats_new` from What's new's two offer links (`monthly`, `founding`). `founding_cny` and `year_cny_wechat` (28 Nov 2026): the yuan plans the window sells when the Studio is in Chinese. Since 28 Nov 2026 a plan button's press is counted by the Studio's `POST /pro/checkout`, which opens that plan's Whop checkout directly |
 | `where` (Studio top bar) | string | `topbar`, `topbar_member` | Selected One line layout (Panel #1218): the Studio Pro control keeps `topbar` (its door id is `topbar` too, staging/pro-attribution/NAMES.md); in the Mac app it opens the app's own Pro window, which also counts `mac_pro` with `where: studio_topbar`. `topbar_member` is the same control pressed by someone who has Pro (opens Your Pro) |
@@ -1116,15 +1117,20 @@ same random install ID, so Support can look the Mac up in the fleet.
 
 ### `pro_hint`
 
-(5.0.7; rebuilt around Fast draft in 5.0.20.) The one quiet "Pro would have made this clip in
-about 50 s instead of 98 s, with Fast draft" line under a finished Free LTX-2.5 clip.
-`action` is `shown`, `dismissed` or `opened` (once each per line). `lane` names the measured
-setting it was for (`ltx_fast_draft_5s`). `mac_class` is `streamed` (24 GB or less, the model
-streams from disk) or `resident` (32 GB and more): the Mac class whose measured ratio the number
-came from. No times, no prompt, no file. The line appears only where Fast draft would have served
-the clip and a measured ratio exists for this Mac class; never twice in one run of the app, at
-least two days apart, never on the render the star card asks about, and it ends after three
-dismissals. Read it as views (`shown`) against clicks (`opened`) and against Pro sales.
+(5.0.7; rebuilt around Fast draft in 5.0.20; generalized across every measured Pro speed-up in 5.2.13.)
+The one quiet "Pro would have made this clip in about 50 s instead of 98 s..." line on the bottom strip
+and finished row after an eligible Free render. `action` is `shown` (fired only once the line is genuinely
+visible on screen), `dismissed` or `opened` (once each per line). `lane` names the measured speed-up lane
+from `pro_moment.LANE_IDS`: `ltx_small_mac_720_5s`, `ltx_small_mac_5s`, `ltx_faster_768_10s`, `ltx_standard_720_5s`,
+`ltx_fast_draft_5s`, `ltx_faster_5s`, `h3_flex_turbo_high_5s`, `h3_high_fast_5s`, `h3_high_i2v_5s`,
+`ming_design_4mp`, `ming_design_1mp`, `h3_image_repeat`, or `ph3_image_fast`. `mac_class` is `streamed`
+(24 GB or less, the model streams from disk) or `resident` (32 GB and more). No times, no prompt, no file.
+The line appears only where Pro would really have run that render faster on this Mac using measured numbers
+(and saving at least 20 s); never twice in one run of the app, at least two days apart, never on the render
+the star card asks about, and it ends after three dismissals. Clicking **See Pro** opens the localized
+pricing page (`/pricing/?plan=monthly&utm_source=app&utm_campaign=get-pro&utm_content=pro-hint-<lane>&pro_door=pro_hint.<lane>#plans`)
+and also reports `pro_click` with `where: "pro_hint"`, `action: "get"`, and `lane`. Read it as views
+(`shown`) against clicks (`opened` / `pro_click`) and against Pro sales.
 
 
 ### Image partial results and training causes
@@ -1209,13 +1215,31 @@ Closed event-specific vocabulary:
 | `choice_ltx` | boolean |
 | `choice_flux2` | boolean |
 | `choice_flux3` | boolean (5.0.98: FLUX.3 [klein] on the first download page) |
+| `choice_z_image` | boolean (14 Dec 2026: Z-Image-Turbo 4-bit on the first download page for 8 GB Macs) |
 | `choice_h3` | boolean |
 | `choice_pictures` | boolean |
 | `choice_music` | boolean |
 | `choice_voice` | boolean |
 | `h3_offered` | boolean (29 Nov 2026: the H3 card could be ticked) |
 | `h3_recommended` | boolean (29 Nov 2026: the chooser pre-ticked H3) |
-| `choice_fast_first` | boolean (6 Dec 2026: LTX-2.5 and Hailuo H3 both chosen on a Mac under 48 GB; LTX-2.5 downloads first) |
+| `choice_fast_first` | boolean (6 Dec 2026: LTX-2.5 and Hailuo H3 both chosen; LTX-2.5 downloads before H3, after any small picture model) |
+
+### First-start cards and refusal choices (14 December 2026)
+
+Two closed-vocabulary events track the picture-first onboarding cards and one-click refusal recovery choices across Mac memory classes. Both respect the same analytics opt-out and carry standard Studio super properties. No prompt, filename, path, or free text is accepted. The page may only send `shown` and `pressed`; `done` is emitted by the server only when a matching render completes.
+
+- `first_start_card`: tracks picture-first and starter cards.
+  - `card`: `dl_first_picture`, `first_picture`, `first_clip`, `chooser_add_h3`
+  - `action`: `shown`, `pressed`, `done` (`done` is server-only)
+  - `model`: optional closed slug (`flux3`, `z_image`, `flux2`, `ltx`, `h3`)
+  - `ram_class`: closed Mac memory bucket (`8`, `16`, `18`, `24`, `32`, `36`, `48`, `64+`, `unknown`)
+- `refusal_choice`: tracks turning memory refusals into one-click choices.
+  - `kind`: `image_ram_auto`, `image_ram_switch`, `h3_memory_low_ltx`, `h3_memory_low_draft3s`
+  - `action`: `shown`, `pressed`, `done` (`done` is server-only)
+  - `model`: optional closed slug (`z_image`, `flux3`, `flux2`, `ltx`, `h3`)
+  - `ram_class`: closed Mac memory bucket (`8`, `16`, `18`, `24`, `32`, `36`, `48`, `64+`, `unknown`)
+
+Renders started from the picture-ready download card or the picture starter card also tag `render_completed.source` as `dl_first_picture` or `first_picture` (closed values alongside `first_clip`).
 
 These are checked cards, not successful downloads. Picture dependencies do not
 turn `choice_h3` on unless that card was also checked. Skip records all false.

@@ -51,6 +51,7 @@ pro_perks.json carries the same per perk ("i18n": {lang: {"name", "now", "next",
 """
 from __future__ import annotations
 
+import datetime
 import json
 import re
 from pathlib import Path
@@ -76,6 +77,30 @@ PRICING_URL = "https://phosphene.video/pricing/"
 PLANS_URL = "https://phosphene.video/pricing/#plans"
 CHANGELOG_URL = "https://phosphene.video/changelog/"
 SITE = "https://phosphene.video/"
+
+
+RAM_CLASSES = ("8", "16", "18", "24", "32_47", "48_plus")
+
+
+def ram_class(ram_gb: float | None) -> str:
+    """Bucket a Mac's installed memory into one of the six What's New RAM classes."""
+    try:
+        r = float(ram_gb or 0)
+    except (TypeError, ValueError):
+        return "16"
+    if r <= 0:
+        return "16"
+    if r < 12.0:
+        return "8"
+    if r < 18.0:
+        return "16"
+    if r < 22.0:
+        return "18"
+    if r < 28.0:
+        return "24"
+    if r < 48.0:
+        return "32_47"
+    return "48_plus"
 
 
 def vkey(v: str) -> tuple:
@@ -299,6 +324,35 @@ def localise(ent: dict, lang: str | None) -> dict:
             out[k] = tr[k]
     for k in ("free", "pro"):
         out[k] = _tr_lines(ent.get(k), tr.get(k))
+    if isinstance(ent.get("pro_deadline"), dict) and isinstance(tr.get("pro_deadline"), dict):
+        dl = dict(ent["pro_deadline"])
+        if isinstance(tr["pro_deadline"].get("line"), str) and tr["pro_deadline"]["line"].strip():
+            dl["line"] = tr["pro_deadline"]["line"]
+        out["pro_deadline"] = dl
+    if isinstance(ent.get("by_ram"), dict) and isinstance(tr.get("by_ram"), dict):
+        by_ram = {}
+        for rk, rv in ent["by_ram"].items():
+            if not isinstance(rv, dict):
+                by_ram[rk] = rv
+                continue
+            rt = tr["by_ram"].get(rk)
+            if not isinstance(rt, dict):
+                by_ram[rk] = rv
+                continue
+            b = dict(rv)
+            for fk in ("headline", "pro_member_lead"):
+                if isinstance(rt.get(fk), str) and rt[fk].strip():
+                    b[fk] = rt[fk]
+            if isinstance(rv.get("free"), list) and isinstance(rt.get("free"), list):
+                b["free"] = _tr_lines(rv.get("free"), rt.get("free"))
+            if isinstance(rv.get("pro_bar"), dict) and isinstance(rt.get("pro_bar"), dict):
+                pb = dict(rv["pro_bar"])
+                for bk in ("title", "caption"):
+                    if isinstance(rt["pro_bar"].get(bk), str) and rt["pro_bar"][bk].strip():
+                        pb[bk] = rt["pro_bar"][bk]
+                b["pro_bar"] = pb
+            by_ram[rk] = b
+        out["by_ram"] = by_ram
     if isinstance(ent.get("hero"), dict) and isinstance(tr.get("hero"), dict):
         hero = dict(ent["hero"])
         for k in ("title", "caption"):
@@ -401,16 +455,20 @@ def _perk_mac_app_only(p: dict | None) -> bool:
 
 
 def _perk_lines(ent: dict, perks_path: Path | None = None, lang: str | None = None,
-                version: str | None = None, *, mac_app: bool = True) -> list[dict]:
+                version: str | None = None, *, mac_app: bool = True,
+                ram_gb: float | None = None) -> list[dict]:
     """The released perks one version names, as What's new lines (text + gain).
 
     Current summaries pass version=None and never include perks with free_since set,
-    nor Mac-app-only perks on Pinokio installs (mac_app=False).
+    Mac-app-only perks on Pinokio installs (mac_app=False), nor perks whose ram_range
+    does not include this Mac's RAM (ram_gb).
     Dated earlier release entries pass their own version so moved perks stay as history."""
     out = []
     for pid in _perk_ids(ent):
         p = pro_perks.perk(pid, perks_path)
         if version is None and not mac_app and _perk_mac_app_only(p):
+            continue
+        if version is None and ram_gb is not None and not pro_perks.fits_ram(p, ram_gb):
             continue
         if pro_perks.released(p) or (version is not None and pro_perks.historical_pro(p, version)):
             out.append(pro_perks.line(p, lang))
@@ -419,44 +477,127 @@ def _perk_lines(ent: dict, perks_path: Path | None = None, lang: str | None = No
 
 def now_in_pro(picked: list[tuple[str, dict]], pro_lines: list[dict], pro_active: bool,
                perks_path: Path | None = None, lang: str | None = None, *,
-               mac_app: bool | None = None) -> dict | None:
+               mac_app: bool | None = None, ram_gb: float | None = None) -> dict | None:
     """The Now in Pro block for the top of the window, or None when this release adds nothing to Pro AND nothing
     is being teased (no heading over an empty box). items: the named perks first (newest release first), then the
     plain pro[] lines that are not already a perk's line. coming: the unreleased perks with a 'next' line, teased
     under the items; with no items the block is titled "Coming next in Pro" and the tease is the whole block.
     also: the other released perks' names, for Free users. Perks with free_since set are never included here.
-    On Pinokio installs (mac_app=False), Mac-app-only perks are omitted from items, coming and also."""
+    On Pinokio installs (mac_app=False), Mac-app-only perks are omitted from items, coming and also.
+    When ram_gb is set, every row in items, coming and also is filtered by pro_perks.fits_ram(p, ram_gb)."""
     is_mac = distribution.is_mac_app() if mac_app is None else bool(mac_app)
     items, seen = [], set()
     for _, ent in sorted(picked, key=lambda e: vkey(e[0]), reverse=True):
-        for ln in _perk_lines(ent, perks_path, lang, mac_app=is_mac):
+        for ln in _perk_lines(ent, perks_path, lang, mac_app=is_mac, ram_gb=ram_gb):
             if ln["id"] not in seen:
                 seen.add(ln["id"])
                 items.append(ln)
     items = dedupe(items + [dict(ln) for ln in pro_lines])
-    coming = [
-        c for c in pro_perks.coming(perks_path, lang)
-        if c["id"] not in seen and (is_mac or not _perk_mac_app_only(pro_perks.perk(c["id"], perks_path)))
-    ][:MAX_COMING]
+    coming = []
+    for c in pro_perks.coming(perks_path, lang):
+        if c["id"] in seen:
+            continue
+        cp = pro_perks.perk(c["id"], perks_path)
+        if not is_mac and _perk_mac_app_only(cp):
+            continue
+        if ram_gb is not None and not pro_perks.fits_ram(cp, ram_gb):
+            continue
+        coming.append(c)
+    coming = coming[:MAX_COMING]
     if not items and not coming:
         return None
     teasing = not items                      # nothing new for Pro this time: the tease carries the block
     coming_title = COMING_TITLE_MEMBER if pro_active else COMING_TITLE
     title = coming_title if teasing else (NOW_PRO_TITLE_MEMBER if pro_active else NOW_PRO_TITLE)
-    also = [] if pro_active else [pro_perks.line(p, lang)["name"] for p in pro_perks.perks(perks_path)
-                                  if pro_perks.released(p) and (is_mac or not _perk_mac_app_only(p)) and p["id"] not in seen and p.get("name")][:MAX_ALSO]
+    also_perks = [] if pro_active else [
+        p for p in pro_perks.perks(perks_path)
+        if pro_perks.released(p)
+        and (is_mac or not _perk_mac_app_only(p))
+        and (ram_gb is None or pro_perks.fits_ram(p, ram_gb))
+        and p["id"] not in seen
+        and p.get("name")
+    ][:MAX_ALSO]
+    also = [pro_perks.line(p, lang)["name"] for p in also_perks]
+    also_ids = [p["id"] for p in also_perks]
     return {"title": title, "teasing": teasing,
-            "items": items[:MAX_LINES], "also": also, "also_title": NOW_PRO_ALSO,
+            "items": items[:MAX_LINES], "also": also, "also_ids": also_ids, "also_title": NOW_PRO_ALSO,
             "coming": coming, "coming_title": coming_title, "coming_tag": COMING_TAG,
             "cta": None if pro_active else {"label": NOW_PRO_CTA, "url": pro_perks.pro_url(perks_path)}}
 
 
+def _apply_ram_bucket(ent: dict, rc: str) -> tuple[dict, dict | None, str | None]:
+    """Overlay by_ram[rc] onto an entry when present; return (entry, pro_bar, pro_member_lead)."""
+    by_ram = ent.get("by_ram") if isinstance(ent, dict) else None
+    if not isinstance(by_ram, dict):
+        return ent, None, None
+    bucket = by_ram.get(rc)
+    if not isinstance(bucket, dict):
+        return ent, None, None
+    out = dict(ent)
+    for k in ("headline", "free", "pro_perks"):
+        if k in bucket and bucket[k] is not None:
+            out[k] = bucket[k]
+    pb = bucket.get("pro_bar") if isinstance(bucket.get("pro_bar"), dict) else None
+    lead = bucket.get("pro_member_lead")
+    lead = lead.strip() if isinstance(lead, str) and lead.strip() else None
+    return out, pb, lead
+
+
+def _active_deadline(ent: dict) -> str | None:
+    dl = ent.get("pro_deadline") if isinstance(ent, dict) else None
+    if not isinstance(dl, dict):
+        return None
+    until = str(dl.get("until") or "").strip()
+    line = str(dl.get("line") or "").strip()
+    if not line:
+        return None
+    if until:
+        try:
+            if datetime.date.today().isoformat() >= until:
+                return None
+        except Exception:                                           # noqa: BLE001
+            pass
+    return line
+
+
+def _resolve_pro_bar(bar: dict | None, mac_estimates: dict | None) -> dict | None:
+    """Attach THIS Mac's own button estimates to pro_bar ONLY when measured for this
+    chip family and RAM class (fleet_timings cell with n >= min_n_to_ship, or a
+    real-Mac receipt). Never ship hardcoded rig minutes or unmeasured model guesses."""
+    if not isinstance(bar, dict):
+        return None
+    out = dict(bar)
+    for k in ("free_s", "pro_s", "free_min", "pro_min", "estimated_for_mac", "measured"):
+        out.pop(k, None)
+    eng = str(out.get("engine") or "").strip().lower()
+    cell = str(out.get("cell") or "").strip().lower()
+    speed = str(out.get("speed") or "").strip().lower()
+    est = None
+    if isinstance(mac_estimates, dict) and eng and cell and speed:
+        est = ((mac_estimates.get(eng) or {}).get(cell) or {}).get(speed)
+    if isinstance(est, dict) and est.get("measured") is True:
+        fm, pm = est.get("free_min"), est.get("pro_min")
+        if (isinstance(fm, (int, float)) and isinstance(pm, (int, float))
+                and not isinstance(fm, bool) and not isinstance(pm, bool)
+                and fm > 0 and pm > 0 and pm < fm):
+            out["free_min"] = round(float(fm), 2)
+            out["pro_min"] = round(float(pm), 2)
+            out["estimated_for_mac"] = True
+            out["measured"] = True
+            return out
+    out["measured"] = False
+    return out
+
+
 def card(root: Path, state_dir: Path, version: str, pro_active: bool, force: bool = False,
          pack_json: Path | None = None, perks_path: Path | None = None, lang: str | None = None, *,
-         mac_app: bool | None = None) -> dict:
+         mac_app: bool | None = None, ram_gb: float | None = None,
+         mac_estimates: dict | None = None) -> dict:
     """The card for this Studio, in the user's language (lang, e.g. "es"). show=False when there is nothing new,
     the release is silent, or it was already closed."""
     is_mac = distribution.is_mac_app() if mac_app is None else bool(mac_app)
+    rc = ram_class(ram_gb)
+    ram_int = int(round(float(ram_gb))) if ram_gb and float(ram_gb) > 0 else None
     pub = {v: localise(e, lang) for v, e in _load(root / "whats_new.json").items()}
     extra = {v: localise(e, lang) for v, e in _load(pack_json).items()} if (pack_json and pro_active) else {}
     last = read_seen(state_dir)
@@ -467,21 +608,41 @@ def card(root: Path, state_dir: Path, version: str, pro_active: bool, force: boo
         picked = [(v, e) for v, e in pub.items() if vkey(last) < vkey(v) <= cur]
     if force or not last:
         picked += [(v, {}) for v in extra if vkey(v) == cur and v not in pub]
+    picked_sorted = sorted(picked, key=lambda e: vkey(e[0]), reverse=True)
+    pro_bar = None
+    pro_member_lead = None
+    pro_deadline = None
+    has_by_ram = False
+    if picked_sorted:
+        v0, e0 = picked_sorted[0]
+        has_by_ram = isinstance(e0.get("by_ram"), dict)
+        e0_ram, pro_bar, pro_member_lead = _apply_ram_bucket(e0, rc)
+        pro_bar = _resolve_pro_bar(pro_bar, mac_estimates)
+        pro_deadline = _active_deadline(e0_ram)
+        picked = [(v0, e0_ram)] + picked_sorted[1:]
+    effective_ram = float(ram_gb) if (ram_gb is not None and float(ram_gb) > 0) else (16.0 if has_by_ram else None)
     free = _merge(picked, "free", extra, pro_active)
     pro = _merge(picked, "pro", extra, pro_active)
     # A tease alone never opens the window: it rides along with a release that has something to say.
-    has_nip_trigger = bool(free or pro or any(_perk_lines(e, perks_path, lang, mac_app=is_mac) for _, e in picked))
+    has_nip_trigger = bool(free or pro or any(_perk_lines(e, perks_path, lang, mac_app=is_mac, ram_gb=effective_ram) for _, e in picked))
     # Owner, 12 Dec 2026: a small release keeps the last big release's Pro news and its buy buttons in the window
     # ("the big release stays on until we have a new big release, and the small stuff keeps changing"). When the
     # versions shown name no Pro perk, the Pro box carries the newest earlier release that did. Pro users get the
     # same block (CONVERSION_RULES.md: both windows lead with it; theirs carries the small "What's in Pro" link).
     nip_picked = picked
-    if has_nip_trigger and not pro and not any(_perk_lines(e, perks_path, lang, mac_app=is_mac) for _, e in picked):
+    if has_nip_trigger and not pro and not any(_perk_lines(e, perks_path, lang, mac_app=is_mac, ram_gb=effective_ram) for _, e in picked):
         for v, e in sorted(pub.items(), key=lambda kv: vkey(kv[0]), reverse=True):
-            if vkey(v) <= cur and _perk_lines(e, perks_path, lang, mac_app=is_mac):
+            if vkey(v) <= cur and _perk_lines(e, perks_path, lang, mac_app=is_mac, ram_gb=effective_ram):
                 nip_picked = picked + [(v, {"pro_perks": e.get("pro_perks")})]
                 break
-    nip = now_in_pro(nip_picked, pro, pro_active, perks_path, lang, mac_app=is_mac) if has_nip_trigger else None
+    nip = now_in_pro(nip_picked, pro, pro_active, perks_path, lang, mac_app=is_mac, ram_gb=effective_ram) if has_nip_trigger else None
+    if nip is not None:
+        if pro_bar is not None:
+            nip["pro_bar"] = pro_bar
+        if pro_member_lead is not None:
+            nip["pro_member_lead"] = pro_member_lead
+        if pro_deadline is not None:
+            nip["pro_deadline"] = pro_deadline
     seen_now = bool(last) and vkey(last) >= cur
     newest = sorted(picked, key=lambda e: vkey(e[0]), reverse=True)
     hero = next((h for h in (_hero(e.get("hero")) for _, e in newest) if h), None)
@@ -532,4 +693,6 @@ def card(root: Path, state_dir: Path, version: str, pro_active: bool, force: boo
         "showcase": [] if pro_active else _showcase(root / "whats_new.json"),
         "earlier": earlier,
         "now_in_pro": nip,
+        "ram_gb": ram_int,
+        "ram_class": rc,
     }

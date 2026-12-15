@@ -626,15 +626,144 @@ def draft_ratio(cls: str, frames: int | None = None) -> float | None:
     return float(draft_s) / float(free_s)
 
 
+def _round_half_up(x: float) -> int:
+    """Round non-negative float half-up (matches JavaScript Math.round)."""
+    return int(math.floor(float(x) + 0.5))
+
+
+def fmt_duration_short(sec: float) -> str:
+    """Compact duration for bars and notes: '45 s', '3 min 2 s', '11 min' — never '182 s'.
+    Twin of proHintFmtTime() in webapp/js/queue.js."""
+    s = max(1, _round_half_up(max(0.0, float(sec))))
+    if s < 60:
+        return f"{s} s"
+    m, r = divmod(s, 60)
+    return f"{m} min" if r == 0 else f"{m} min {r} s"
+
+
+def _norm_lang(lang: str | None) -> str:
+    if not lang:
+        return "en"
+    norm = str(lang).replace("_", "-").strip()
+    parts = [x.lower() for x in norm.split("-") if x]
+    if not parts or parts[0] == "en":
+        return "en"
+    if parts[0] == "zh":
+        return "zh-Hant" if ({"hant", "tw", "hk", "mo"} & set(parts[1:])) else "zh-Hans"
+    return parts[0]
+
+
+def _ru_unit(n: int, one: str, few: str, many: str) -> str:
+    n100 = abs(n) % 100
+    n10 = n100 % 10
+    if 11 <= n100 <= 19:
+        return many
+    if n10 == 1:
+        return one
+    if 2 <= n10 <= 4:
+        return few
+    return many
+
+
+def fmt_saved_words(sec: float, lang: str | None = None) -> str:
+    """Written-out time saving for the bold Pro headline ('44 seconds', '1 minute', '5 minutes',
+    '2 minutes 30 seconds'). Twin of proHintFmtSaved() in webapp/js/queue.js.
+
+    Rounding:
+    - under 60 s: whole seconds;
+    - 1 to 10 min: whole minutes, or minutes plus 30 s;
+    - 10 min and up: whole minutes.
+    """
+    raw = max(1.0, float(sec))
+    whole_s = max(1, _round_half_up(raw))
+    if whole_s < 60:
+        mins, rem_s = 0, whole_s
+    elif whole_s < 600:
+        snapped = _round_half_up(raw / 30.0) * 30
+        mins, rem_s = divmod(snapped, 60)
+        if mins >= 10:
+            rem_s = 0
+    else:
+        mins, rem_s = max(10, _round_half_up(raw / 60.0)), 0
+
+    lc = _norm_lang(lang)
+    if lc == "de":
+        if mins == 0:
+            return f"{rem_s} Sekunde" if rem_s == 1 else f"{rem_s} Sekunden"
+        m_part = f"{mins} Minute" if mins == 1 else f"{mins} Minuten"
+        return f"{m_part} {rem_s} Sekunden" if rem_s else m_part
+    if lc == "es":
+        if mins == 0:
+            return f"{rem_s} segundo" if rem_s == 1 else f"{rem_s} segundos"
+        m_part = f"{mins} minuto" if mins == 1 else f"{mins} minutos"
+        return f"{m_part} {rem_s} segundos" if rem_s else m_part
+    if lc == "fr":
+        if mins == 0:
+            return f"{rem_s} seconde" if rem_s == 1 else f"{rem_s} secondes"
+        m_part = f"{mins} minute" if mins == 1 else f"{mins} minutes"
+        return f"{m_part} {rem_s} secondes" if rem_s else m_part
+    if lc == "it":
+        if mins == 0:
+            return f"{rem_s} secondo" if rem_s == 1 else f"{rem_s} secondi"
+        m_part = f"{mins} minuto" if mins == 1 else f"{mins} minuti"
+        return f"{m_part} e {rem_s} secondi" if rem_s else m_part
+    if lc == "pt":
+        if mins == 0:
+            return f"{rem_s} segundo" if rem_s == 1 else f"{rem_s} segundos"
+        m_part = f"{mins} minuto" if mins == 1 else f"{mins} minutos"
+        return f"{m_part} e {rem_s} segundos" if rem_s else m_part
+    if lc == "ja":
+        if mins == 0:
+            return f"{rem_s}秒"
+        return f"{mins}分{rem_s}秒" if rem_s else f"{mins}分"
+    if lc == "ko":
+        if mins == 0:
+            return f"{rem_s}초"
+        return f"{mins}분 {rem_s}초" if rem_s else f"{mins}분"
+    if lc == "zh-Hans":
+        if mins == 0:
+            return f"{rem_s} 秒"
+        return f"{mins} 分 {rem_s} 秒" if rem_s else f"{mins} 分钟"
+    if lc == "zh-Hant":
+        if mins == 0:
+            return f"{rem_s} 秒"
+        return f"{mins} 分 {rem_s} 秒" if rem_s else f"{mins} 分鐘"
+    if lc == "tr":
+        if mins == 0:
+            return f"{rem_s} saniye"
+        return f"{mins} dakika {rem_s} saniye" if rem_s else f"{mins} dakika"
+    if lc == "ru":
+        if mins == 0:
+            return f"{rem_s} {_ru_unit(rem_s, 'секунду', 'секунды', 'секунд')}"
+        m_part = f"{mins} {_ru_unit(mins, 'минуту', 'минуты', 'минут')}"
+        return f"{m_part} {rem_s} {_ru_unit(rem_s, 'секунду', 'секунды', 'секунд')}" if rem_s else m_part
+    if lc == "ar":
+        if mins == 0:
+            return "ثانية واحدة" if rem_s == 1 else f"{rem_s} ثانية"
+        if mins == 1:
+            m_part = "دقيقة واحدة"
+        elif mins == 2:
+            m_part = "دقيقتين"
+        elif 3 <= mins <= 10:
+            m_part = f"{mins} دقائق"
+        else:
+            m_part = f"{mins} دقيقة"
+        return f"{m_part} و{rem_s} ثانية" if rem_s else m_part
+
+    # English (default)
+    if mins == 0:
+        return f"{rem_s} second" if rem_s == 1 else f"{rem_s} seconds"
+    m_part = f"{mins} minute" if mins == 1 else f"{mins} minutes"
+    return f"{m_part} {rem_s} seconds" if rem_s else m_part
+
+
 def fmt_secs(sec: float, unit_of: float | None = None) -> str:
-    """'50 s', or '4 min' when the larger time of the pair (`unit_of`) is 10 minutes or more, so a pair
-    always reads in one unit: '79 s instead of 155 s', never '79 s instead of 3 min'."""
-    sec = max(1.0, float(sec))
-    big = max(sec, float(unit_of or 0))
-    return f"{int(round(sec))} s" if big < 600 else f"{max(1, int(round(sec / 60.0)))} min"
+    """Compact human duration ('45 s', '3 min 2 s', '11 min'), never '182 s'."""
+    return fmt_duration_short(sec)
 
 
-def moment(*, took: float, cls: str, frames: int, fits: bool, ram_gb: float) -> dict | None:
+def moment(*, took: float, cls: str, frames: int, fits: bool, ram_gb: float,
+           lang: str | None = None) -> dict | None:
     """The Pro moment's numbers for one finished Free clip, or None: {"pro_sec", "saved_sec", "text"}.
     `took` is this clip's own time on this Mac; `fits` is whether Fast draft would have served it."""
     if not fits or float(ram_gb or 0) < FAST_DRAFT_MIN_RAM_GB:
@@ -647,23 +776,26 @@ def moment(*, took: float, cls: str, frames: int, fits: bool, ram_gb: float) -> 
     if ratio is None or took <= 0:
         return None
     pro_sec = took * ratio
-    if took - pro_sec < MOMENT_MIN_SAVED_SEC:
+    saved_sec = took - pro_sec
+    if saved_sec < MOMENT_MIN_SAVED_SEC:
         return None
-    return {"pro_sec": round(pro_sec, 1), "saved_sec": round(took - pro_sec, 1),
+    return {"pro_sec": round(pro_sec, 1), "saved_sec": round(saved_sec, 1),
+            "free_sec": round(took, 1),
             "text": moment_text("ltx-fast-draft",
-                                pro=fmt_secs(pro_sec, took), free=fmt_secs(took))}
+                                saved=fmt_saved_words(saved_sec, lang=lang), lang=lang)}
 
 
-MOMENT_FALLBACK = "Pro would have made this clip in about {pro} instead of {free}, with Fast draft. Pro keeps Phosphene free."
+MOMENT_FALLBACK = "With Pro, this clip is ready {saved} sooner."
 
 
-def moment_text(perk_id: str, *, pro: str, free: str) -> str:
-    """The perk's own moment line from pro_perks.json, with this clip's two times filled in."""
-    t = pro_perks.moment(perk_id) or MOMENT_FALLBACK
+def moment_text(perk_id: str, *, saved: str = "", pro: str = "", free: str = "",
+                lang: str | None = None) -> str:
+    """The perk's own moment line from pro_perks.json, with this clip's time saving filled in."""
+    t = pro_perks.moment(perk_id, lang=lang) or MOMENT_FALLBACK
     try:
-        return t.format(pro=pro, free=free)
+        return t.format(saved=saved, pro=pro, free=free)
     except (KeyError, IndexError, ValueError):
-        return MOMENT_FALLBACK.format(pro=pro, free=free)
+        return MOMENT_FALLBACK.format(saved=saved or pro)
 
 
 def toggle_on(value) -> bool:
