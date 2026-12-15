@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: "Phosphene: Offline AI Video, Image, Speech and Music Studio for Apple Silicon"
+message: "If you use Phosphene or its Apple Silicon MLX benchmark dataset in your work, please cite it using this metadata."
+type: software
+authors:
+  - alias: "Mr Bizarro"
+license: MIT
+url: "https://phosphene.video"
+repository-code: "https://github.com/mrbizarro/Phosphene"
+keywords:
+  - apple-silicon
+  - mlx
+  - macos
+  - ai-video
+  - text-to-video
+  - speech-synthesis
+  - music-generation
+  - offline-ai
