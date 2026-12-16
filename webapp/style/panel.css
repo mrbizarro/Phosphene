@@ -18022,6 +18022,14 @@ html[data-theme="light"] .tool-rail .rail-foot .models-rail-btn.active { backgro
 .mdl-fact { margin: 0 0 22px; padding-inline-start: 14px; border-inline-start: 2px solid var(--warning);
   font-size: 15.5px; line-height: 1.45; color: var(--text); max-width: 70ch; }
 .mdl-room { margin: 22px 0 0; font-size: 15px; color: var(--muted); }
+/* Low disk (16 Dec 2026): what to free, and the ways out, above the cards. */
+.mdl-space { margin: 0 0 22px; padding: 14px 16px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+  background: color-mix(in srgb, var(--warning) 8%, transparent); }
+.mdl-space-title { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.mdl-space-line { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+.mdl-space-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.mdl-space-meanwhile { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+.mdl-space-meanwhile .mdl-link { margin-inline-start: 2px; }
 .mdl-room .mdl-link { margin-inline-start: 4px; }
 .mdl-more { display: block; margin: 26px 0 0; font-size: 14.5px; color: var(--muted); }
 .mdl-more > span { margin-inline-start: 12px; }

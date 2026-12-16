@@ -688,6 +688,7 @@ different way it offered Hailuo H3, never per tick. It answers "was H3 offered" 
 | `h3_why` | string | when tight or too big: `memory` or `disk`; else empty |
 | `h3_recommended` | bool | the chooser pre-ticked H3 |
 | `h3_installed` | bool | H3 is already usable |
+| `video_no_space` | bool | 16 Dec 2026: no video model fitted the free space on the drive the models are on now, so the chooser showed how much to free instead of a pre-ticked model (a second event with `false` follows when they free space and check again; a Mac app user may still pick another drive). `h3_recommended` is `false` while this is `true` (nothing is pre-ticked) |
 
 `model_choices` (below) also carries `h3_offered` and `h3_recommended` from 29 Nov 2026, and `choice_fast_first` from 6 Dec 2026 (true when LTX-2.5 and Hailuo H3 were both chosen on a Mac under 48 GB and LTX-2.5 downloads first).
 

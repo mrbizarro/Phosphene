@@ -142,7 +142,7 @@
   "ace.space": {
    "text": "Allow {size} free.",
    "note": "Studio · in the Studio · written by the code that handles models tile · placeholders {size} are filled in by the app",
-   "where": "models.js:1228"
+   "where": "models.js:1241"
   },
   "ace.standard": {
    "text": "Standard",
@@ -1556,37 +1556,37 @@
   "center.confirm_frees": {
    "text": "Frees about {size}.",
    "note": "Studio · in the Studio · written by the code that handles model center remove · placeholders {size} are filled in by the app",
-   "where": "models.js:2713"
+   "where": "models.js:2785"
   },
   "center.confirm_ok": {
    "text": "Remove",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch remove",
-   "where": "models.js:2848"
+   "where": "models.js:2920"
   },
   "center.confirm_partly_named": {
    "text": "It takes {disk} here, but {others} uses part of the same files, so this frees about {size}.",
    "note": "Studio · in the Studio · written by the code that handles model center remove · placeholders {disk} {others} {size} are filled in by the app",
-   "where": "models.js:2711"
+   "where": "models.js:2783"
   },
   "center.confirm_partly_unnamed": {
    "text": "It takes {disk} here, but another copy on this Mac uses part of the same files, so this frees about {size}.",
    "note": "Studio · in the Studio · written by the code that handles model center remove · placeholders {disk} {size} are filled in by the app",
-   "where": "models.js:2712"
+   "where": "models.js:2784"
   },
   "center.confirm_remove": {
    "text": "Remove {name}? Anything that needs it will offer the download again. Your videos and pictures stay.",
    "note": "Studio · in the Studio · written by the code that handles model center remove · placeholders {name} are filled in by the app",
-   "where": "models.js:2704"
+   "where": "models.js:2776"
   },
   "center.confirm_shared_named": {
    "text": "{others} uses the same files, so this frees almost no space until you remove it there too.",
    "note": "Studio · in the Studio · written by the code that handles model center remove · placeholders {others} are filled in by the app",
-   "where": "models.js:2707"
+   "where": "models.js:2779"
   },
   "center.confirm_shared_unnamed": {
    "text": "Another copy on this Mac uses the same files, so this frees almost no space until that copy is gone too.",
    "note": "Studio · in the Studio · written by the code that handles model center remove",
-   "where": "models.js:2708"
+   "where": "models.js:2780"
   },
   "center.copies_pinokio": {
    "text": {
@@ -1594,12 +1594,12 @@
     "other": "{count} copies of Phosphene in Pinokio"
    },
    "note": "Studio · in the Studio · written by the code that handles models copy names · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "models.js:2668"
+   "where": "models.js:2740"
   },
   "center.copy_mac_app": {
    "text": "the Phosphene Mac app",
    "note": "Studio · in the Studio · written by the code that handles models copy names",
-   "where": "models.js:2669"
+   "where": "models.js:2741"
   },
   "center.damaged": {
    "text": "Damaged",
@@ -1624,12 +1624,12 @@
   "center.mac_free": {
    "text": "{size} free on this Mac's own disk",
    "note": "Studio · in the Studio · written by the code that handles models render storage · placeholders {size} are filled in by the app",
-   "where": "models.js:2400"
+   "where": "models.js:2472"
   },
   "center.measuring": {
    "text": "Measuring what Phosphene uses…",
    "note": "Studio · in the Studio · written by the code that handles models render storage",
-   "where": "models.js:2403"
+   "where": "models.js:2475"
   },
   "center.models": {
    "text": "Models",
@@ -1639,7 +1639,7 @@
   "center.more_note": {
    "text": "Small extras for single features. Each feature offers its own download when you use it.",
    "note": "Studio · in the Studio · written by the code that handles models addons",
-   "where": "models.js:2295"
+   "where": "models.js:2367"
   },
   "center.not_installed": {
    "text": "Not installed",
@@ -1649,27 +1649,27 @@
   "center.part_app": {
    "text": "The app and its tools",
    "note": "Studio · in the Studio · written by the code that handles models render storage",
-   "where": "models.js:2414"
+   "where": "models.js:2486"
   },
   "center.part_cache": {
    "text": "Downloads cache",
    "note": "Studio · in the Studio · written by the code that handles models render storage",
-   "where": "models.js:2413"
+   "where": "models.js:2485"
   },
   "center.part_models": {
    "text": "Models",
    "note": "Studio · in the Studio · written by the code that handles models render storage",
-   "where": "models.js:2411"
+   "where": "models.js:2483"
   },
   "center.part_outputs": {
    "text": "Your videos and pictures",
    "note": "Studio · in the Studio · written by the code that handles models render storage",
-   "where": "models.js:2412"
+   "where": "models.js:2484"
   },
   "center.partly_named": {
    "text": "Part of it is also used by {others}.",
    "note": "Studio · in the Studio · written by the code that handles model center shared note · placeholders {others} are filled in by the app",
-   "where": "models.js:2691"
+   "where": "models.js:2763"
   },
   "center.paused": {
    "text": "Paused",
@@ -1679,52 +1679,52 @@
   "center.remove": {
    "text": "Remove",
    "note": "Studio · in the Studio · written by the code that handles model center remove label",
-   "where": "models.js:2678"
+   "where": "models.js:2750"
   },
   "center.remove_frees_of": {
    "text": "Remove · frees {size} of {disk}",
    "note": "Studio · in the Studio · written by the code that handles model center remove label · placeholders {disk} {size} are filled in by the app",
-   "where": "models.js:2679"
+   "where": "models.js:2751"
   },
   "center.remove_frees_size": {
    "text": "Remove · frees {size}",
    "note": "Studio · in the Studio · written by the code that handles model center remove label · placeholders {size} are filled in by the app",
-   "where": "models.js:2680"
+   "where": "models.js:2752"
   },
   "center.removed": {
    "text": "Removed {name}. About {size} freed.",
    "note": "Studio · in the Studio · written by the code that handles model center remove · placeholders {name} {size} are filled in by the app",
-   "where": "models.js:2721"
+   "where": "models.js:2793"
   },
   "center.removed_shared": {
    "text": "Removed {name}. Its space comes back once no other copy uses the same files.",
    "note": "Studio · in the Studio · written by the code that handles model center remove · placeholders {name} are filled in by the app",
-   "where": "models.js:2720"
+   "where": "models.js:2792"
   },
   "center.shared_elsewhere": {
    "text": "Stored in a folder another app uses. Remove it there.",
    "note": "Studio · in the Studio · written by the code that handles model center stored at",
-   "where": "models.js:2699"
+   "where": "models.js:2771"
   },
   "center.shared_named": {
    "text": "Same files as {others}: remove it there too to get the space back.",
    "note": "Studio · in the Studio · written by the code that handles model center shared note · placeholders {others} are filled in by the app",
-   "where": "models.js:2688"
+   "where": "models.js:2760"
   },
   "center.shared_note_named": {
    "text": "{size} of these models is the same files as in {others}, stored once. That space comes back only when both copies are removed.",
    "note": "Studio · in the Studio · written by the code that handles models render storage · placeholders {others} {size} are filled in by the app",
-   "where": "models.js:2438"
+   "where": "models.js:2510"
   },
   "center.shared_note_plain": {
    "text": "{size} of these models is the same files as another copy on this Mac, stored once. That space comes back only when both copies are removed.",
    "note": "Studio · in the Studio · written by the code that handles models render storage · placeholders {size} are filled in by the app",
-   "where": "models.js:2439"
+   "where": "models.js:2511"
   },
   "center.shared_unnamed": {
    "text": "Same files as another copy on this Mac: frees space only once that copy is gone too.",
    "note": "Studio · in the Studio · written by the code that handles model center shared note",
-   "where": "models.js:2689"
+   "where": "models.js:2761"
   },
   "center.stopped": {
    "text": "Stopped",
@@ -1734,17 +1734,17 @@
   "center.stored_in_folder": {
    "text": "Kept in {folder}, outside Phosphene. Delete it there to free {size}.",
    "note": "Studio · in the Studio · written by the code that handles model center stored at · placeholders {folder} {size} are filled in by the app",
-   "where": "models.js:2698"
+   "where": "models.js:2770"
   },
   "center.stored_on_drive": {
    "text": "Kept on {drive} in the folder {folder}. Delete it there to free {size}.",
    "note": "Studio · in the Studio · written by the code that handles model center stored at · placeholders {drive} {folder} {size} are filled in by the app",
-   "where": "models.js:2697"
+   "where": "models.js:2769"
   },
   "center.uses": {
    "text": "Phosphene uses {size}",
    "note": "Studio · in the Studio · written by the code that handles models render storage · placeholders {size} are filled in by the app",
-   "where": "models.js:2421"
+   "where": "models.js:2493"
   },
   "center.waiting": {
    "text": "Waiting",
@@ -3532,117 +3532,117 @@
   "choose.advice_missing": {
    "text": "{drive} isn’t connected. Plug it in, or pick another place below.",
    "note": "Studio · in the Studio · written by the code that handles models advice · placeholders {drive} are filled in by the app",
-   "where": "models.js:2999"
+   "where": "models.js:3071"
   },
   "choose.advice_move": {
    "text": "This Mac has {free} free. Put the models on {drive} ({dfree} free).",
    "note": "Studio · in the Studio · written by the code that handles models advice · placeholders {dfree} {drive} {free} are filled in by the app",
-   "where": "models.js:3002"
+   "where": "models.js:3074"
   },
   "choose.advice_move_from": {
    "text": "{from} is getting full. Put the models on {drive} ({dfree} free).",
    "note": "Studio · in the Studio · written by the code that handles models advice · placeholders {dfree} {drive} {from} are filled in by the app",
-   "where": "models.js:3003"
+   "where": "models.js:3075"
   },
   "choose.advice_none": {
    "text": "No drive has room for all of these. Choose fewer models, or free some space.",
    "note": "Studio · in the Studio · written by the code that handles models advice",
-   "where": "models.js:3007"
+   "where": "models.js:3079"
   },
   "choose.advice_roomy": {
    "text": "{drive} has room for these and plenty more.",
    "note": "Studio · in the Studio · written by the code that handles models advice · placeholders {drive} are filled in by the app",
-   "where": "models.js:3005"
+   "where": "models.js:3077"
   },
   "choose.advice_tight": {
    "text": "They fit on {drive}, with little room left for what you make.",
    "note": "Studio · in the Studio · written by the code that handles models advice · placeholders {drive} are filled in by the app",
-   "where": "models.js:3006"
+   "where": "models.js:3078"
   },
   "choose.bits": {
    "text": "{n}-bit",
    "note": "Studio · in the Studio · written by the code that handles models rows · placeholders {n} are filled in by the app",
-   "where": "models.js:1610"
+   "where": "models.js:1682"
   },
   "choose.busy": {
    "text": "Your earlier choices are still downloading. Wait for them to finish.",
    "note": "Studio · in the Studio · written by the code that handles models submit error",
-   "where": "models.js:2632"
+   "where": "models.js:2704"
   },
   "choose.chip": {
    "text": "Downloading models · {pct}%",
    "note": "Studio · in the Studio · written by the code that handles models render notice · placeholders {pct} are filled in by the app",
-   "where": "models.js:2458"
+   "where": "models.js:2530"
   },
   "choose.chip_failed": {
    "text": "A download stopped",
    "note": "Studio · in the Studio · written by the code that handles models render notice",
-   "where": "models.js:2457"
+   "where": "models.js:2529"
   },
   "choose.chip_paused": {
    "text": "Downloads paused",
    "note": "Studio · in the Studio · written by the code that handles models render notice",
-   "where": "models.js:2456"
+   "where": "models.js:2528"
   },
   "choose.dl_title": {
    "text": "Downloading your models",
    "note": "Studio · in the Studio · written by the code that handles models render progress",
-   "where": "models.js:1433"
+   "where": "models.js:1505"
   },
   "choose.drive_exfat": {
    "text": "Formatted for Windows (exFAT). It works; APFS is faster and safer.",
    "note": "Studio · in the Studio · written by the code that handles models drive tile",
-   "where": "models.js:3038"
+   "where": "models.js:3110"
   },
   "choose.drive_fat32": {
    "text": "Can’t hold files over 4 GB. Reformat it as APFS to use it.",
    "note": "Studio · in the Studio · written by the code that handles models drive tile",
-   "where": "models.js:3028"
+   "where": "models.js:3100"
   },
   "choose.drive_full": {
    "text": "Not enough room for this choice",
    "note": "Studio · in the Studio · written by the code that handles models drive tile",
-   "where": "models.js:3037"
+   "where": "models.js:3109"
   },
   "choose.drive_here": {
    "text": "Models go here",
    "note": "Studio · in the Studio · written by the code that handles models drive tile",
-   "where": "models.js:3033"
+   "where": "models.js:3105"
   },
   "choose.drive_missing": {
    "text": "Not connected",
    "note": "Studio · in the Studio · written by the code that handles models drive tile",
-   "where": "models.js:3026"
+   "where": "models.js:3098"
   },
   "choose.drive_network": {
    "text": "Network drives are too slow for models",
    "note": "Studio · in the Studio · written by the code that handles models drive tile",
-   "where": "models.js:3029"
+   "where": "models.js:3101"
   },
   "choose.drive_readonly": {
    "text": "macOS can only read this drive",
    "note": "Studio · in the Studio · written by the code that handles models drive tile",
-   "where": "models.js:3027"
+   "where": "models.js:3099"
   },
   "choose.drive_recommended": {
    "text": "Recommended",
    "note": "Studio · in the Studio · written by the code that handles models drive tile",
-   "where": "models.js:3034"
+   "where": "models.js:3106"
   },
   "choose.drive_stuck": {
    "text": "{drive} isn’t answering. Unplug it, plug it back in, and try again.",
    "note": "Studio · in the Studio · written by the code that handles models pick drive · placeholders {drive} are filled in by the app",
-   "where": "models.js:3061"
+   "where": "models.js:3138"
   },
   "choose.drive_switching": {
    "text": "Switching…",
    "note": "Studio · in the Studio · written by the code that handles models drive tile",
-   "where": "models.js:3032"
+   "where": "models.js:3104"
   },
   "choose.error": {
    "text": "Could not finish the download. Your files are kept. Try again.",
    "note": "Studio · in the Studio · written by the code that handles models row actions",
-   "where": "models.js:2561"
+   "where": "models.js:2633"
   },
   "choose.eta_hours": {
    "text": "about {h} h {m} min left",
@@ -3665,17 +3665,17 @@
   "choose.failed_lead": {
    "text": "A download stopped. Your files are kept. Try again to carry on.",
    "note": "Studio · in the Studio · written by the code that handles models render progress",
-   "where": "models.js:1446"
+   "where": "models.js:1518"
   },
   "choose.free_only": {
    "text": "{free} free",
    "note": "Studio · in the Studio · written by the code that handles models where · placeholders {free} are filled in by the app",
-   "where": "models.js:1321"
+   "where": "models.js:1393"
   },
   "choose.free_total": {
    "text": "{free} free · {total}",
    "note": "Studio · in the Studio · written by the code that handles models drive tile · placeholders {free} {total} are filled in by the app",
-   "where": "models.js:3023"
+   "where": "models.js:3095"
   },
   "choose.gb": {
    "text": "{n} GB",
@@ -3695,47 +3695,47 @@
   "choose.item_done": {
    "text": "Ready · on {drive}",
    "note": "Studio · in the Studio · written by the code that handles models item line · placeholders {drive} are filled in by the app",
-   "where": "models.js:1558"
+   "where": "models.js:1630"
   },
   "choose.item_failed": {
    "text": "Stopped at {done} of {total}. Files kept.",
    "note": "Studio · in the Studio · written by the code that handles models item line · placeholders {done} {total} are filled in by the app",
-   "where": "models.js:1566"
+   "where": "models.js:1638"
   },
   "choose.item_paused": {
    "text": "Paused at {done} of {total}",
    "note": "Studio · in the Studio · written by the code that handles models item line · placeholders {done} {total} are filled in by the app",
-   "where": "models.js:1565"
+   "where": "models.js:1637"
   },
   "choose.item_waiting": {
    "text": "Waiting its turn · {total}",
    "note": "Studio · in the Studio · written by the code that handles models item line · placeholders {total} are filled in by the app",
-   "where": "models.js:1567"
+   "where": "models.js:1639"
   },
   "choose.keep_working": {
    "text": "Keep working",
    "note": "Studio · in the Studio · written by the code that handles models render progress",
-   "where": "models.js:1506"
+   "where": "models.js:1578"
   },
   "choose.kept_free": {
    "text": "Kept free for your work",
    "note": "Studio · in the Studio · written by the code that handles models disk bar",
-   "where": "models.js:1423"
+   "where": "models.js:1495"
   },
   "choose.load_error": {
    "text": "Could not load the model list. Try again.",
    "note": "Studio · in the Studio · written by the code that handles models refresh",
-   "where": "models.js:752"
+   "where": "models.js:760"
   },
   "choose.mac_free": {
    "text": "{size} free on {drive}",
    "note": "Studio · in the Studio · written by the code that handles models mac line · placeholders {drive} {size} are filled in by the app",
-   "where": "models.js:838"
+   "where": "models.js:846"
   },
   "choose.mac_memory": {
    "text": "{gb} GB memory",
    "note": "Studio · in the Studio · written by the code that handles models mac line · placeholders {gb} are filled in by the app",
-   "where": "models.js:837"
+   "where": "models.js:845"
   },
   "choose.mb": {
    "text": "{n} MB",
@@ -3745,102 +3745,102 @@
   "choose.measuring": {
    "text": "working out the time",
    "note": "Studio · in the Studio · written by the code that handles models item line",
-   "where": "models.js:1562"
+   "where": "models.js:1634"
   },
   "choose.of": {
    "text": "{done} of {total}",
    "note": "Studio · in the Studio · written by the code that handles models item line · placeholders {done} {total} are filled in by the app",
-   "where": "models.js:1560"
+   "where": "models.js:1632"
   },
   "choose.overall": {
    "text": "{pct}% of {total}",
    "note": "Studio · in the Studio · written by the code that handles models render progress · placeholders {pct} {total} are filled in by the app",
-   "where": "models.js:1490"
+   "where": "models.js:1562"
   },
   "choose.pause": {
    "text": "Pause",
    "note": "Studio · in the Studio · written by the code that handles models render progress",
-   "where": "models.js:1501"
+   "where": "models.js:1573"
   },
   "choose.paused_lead": {
    "text": "Paused. Finished files are kept; Resume carries on from them.",
    "note": "Studio · in the Studio · written by the code that handles models render progress",
-   "where": "models.js:1445"
+   "where": "models.js:1517"
   },
   "choose.pick_title": {
    "text": "What do you want to make?",
    "note": "Studio · in the Studio · written by the code that handles models render guided",
-   "where": "models.js:981"
+   "where": "models.js:989"
   },
   "choose.play_sample": {
    "text": "Play a sample made with {model}",
    "note": "Studio · in the Studio · written by the code that handles models thumb · placeholders {model} are filled in by the app",
-   "where": "models.js:1246"
+   "where": "models.js:1259"
   },
   "choose.ready_lead": {
    "text": "Everything you chose is downloaded. Start making.",
    "note": "Studio · in the Studio · written by the code that handles models render progress",
-   "where": "models.js:1444"
+   "where": "models.js:1516"
   },
   "choose.ready_title": {
    "text": "Your models are ready",
    "note": "Studio · in the Studio · written by the code that handles models render progress",
-   "where": "models.js:1433"
+   "where": "models.js:1505"
   },
   "choose.repair": {
    "text": "Repair",
    "note": "Studio · in the Studio · written by the code that handles models item actions",
-   "where": "models.js:1584"
+   "where": "models.js:1656"
   },
   "choose.repair_hint": {
    "text": "Checks saved files, removes damaged parts, and downloads again.",
    "note": "Studio · in the Studio · written by the code that handles models item actions",
-   "where": "models.js:1584"
+   "where": "models.js:1656"
   },
   "choose.resume": {
    "text": "Resume",
    "note": "Studio · in the Studio · written by the code that handles models render progress",
-   "where": "models.js:1501"
+   "where": "models.js:1573"
   },
   "choose.retry": {
    "text": "Retry",
    "note": "Studio · in the Studio · written by the code that handles models item actions",
-   "where": "models.js:1583"
+   "where": "models.js:1655"
   },
   "choose.size_more": {
    "text": "{size} more",
    "note": "Studio · in the Studio · written by the code that handles models tile · placeholders {size} are filled in by the app",
-   "where": "models.js:1171"
+   "where": "models.js:1184"
   },
   "choose.space2": {
    "text": "Not enough free space. Choose fewer models or another drive.",
    "note": "Studio · in the Studio · written by the code that handles models render bar guided",
-   "where": "models.js:1402"
+   "where": "models.js:1474"
   },
   "choose.speed": {
    "text": "{n} MB/s",
    "note": "Studio · in the Studio · written by the code that handles models item line · placeholders {n} are filled in by the app",
-   "where": "models.js:1561"
+   "where": "models.js:1633"
   },
   "choose.speed_ok": {
    "text": "Reads {n} MB/s. Fast enough for models.",
    "note": "Studio · in the Studio · written by the code that handles models drive tile · placeholders {n} are filled in by the app",
-   "where": "models.js:3041"
+   "where": "models.js:3113"
   },
   "choose.speed_slow": {
    "text": "Reads {n} MB/s. Renders take longer to start from this drive.",
    "note": "Studio · in the Studio · written by the code that handles models drive tile · placeholders {n} are filled in by the app",
-   "where": "models.js:3040"
+   "where": "models.js:3112"
   },
   "choose.st_cannot_plain": {
    "text": "Cannot run on this Mac",
    "note": "Studio · in the Studio · written by the code that handles models status text",
-   "where": "models.js:898"
+   "where": "models.js:906"
   },
   "choose.start_making": {
    "text": "Start making",
    "note": "Studio · in the Studio · written by the code that handles models render progress",
-   "where": "models.js:1506"
+   "where": "models.js:1578"
   },
   "choose.tb": {
    "text": "{n} TB",
@@ -3855,22 +3855,22 @@
   "choose.total_short": {
    "text": "{size} to download",
    "note": "Studio · in the Studio · written by the code that handles models render bar guided · placeholders {size} are filled in by the app",
-   "where": "models.js:1380"
+   "where": "models.js:1452"
   },
   "choose.try_again": {
    "text": "Try again",
    "note": "Studio · in the Studio · written by the code that handles models render progress",
-   "where": "models.js:1501"
+   "where": "models.js:1573"
   },
   "choose.unavailable": {
    "text": "Installer unavailable in this setup",
    "note": "Studio · in the Studio · written by the code that handles models status text",
-   "where": "models.js:908"
+   "where": "models.js:916"
   },
   "choose.your_drive": {
    "text": "Your models drive",
    "note": "Studio · in the Studio · written by the code that handles models advice",
-   "where": "models.js:2999"
+   "where": "models.js:3071"
   },
   "civitaiFamilyRow.aria-label.engine": {
    "text": "Engine",
@@ -4059,27 +4059,27 @@
   "community.ack": {
    "text": "{name} was made by {author}, not by us. It runs on an engine Phosphene already has, but we have not ported or tested it. If it does not work, we cannot help with it. Licence: {licence}. Download it anyway?",
    "note": "Studio · in the Studio · written by the code that handles models community action · placeholders {author} {licence} {name} are filled in by the app",
-   "where": "models.js:2639"
+   "where": "models.js:2711"
   },
   "community.ack_button": {
    "text": "Download anyway",
    "note": "Studio · in the Studio · written by the code that handles models community action",
-   "where": "models.js:2639"
+   "where": "models.js:2711"
   },
   "community.busy": {
    "text": "Another community download is running. Try again when it finishes.",
    "note": "Studio · in the Studio · written by the code that handles models community action",
-   "where": "models.js:2643"
+   "where": "models.js:2715"
   },
   "community.line": {
    "text": "Not ported or tested by us. If it does not work, we cannot help with it.",
    "note": "Studio · in the Studio · written by the code that handles models community",
-   "where": "models.js:2371"
+   "where": "models.js:2443"
   },
   "community.source": {
    "text": "Source",
    "note": "Studio · in the Studio · written by the code that handles models addon row",
-   "where": "models.js:2329"
+   "where": "models.js:2401"
   },
   "continueSongBtn.continue_the_song": {
    "text": "Continue the song",
@@ -13007,27 +13007,27 @@
   "models.all_versions_run": {
    "text": "All {n} run on this Mac",
    "note": "Studio · in the Studio · written by the code that handles models family row · placeholders {n} are filled in by the app",
-   "where": "models.js:2134"
+   "where": "models.js:2206"
   },
   "models.back_short": {
    "text": "Back to the short list",
    "note": "Studio · in the Studio · written by the code that handles models render all",
-   "where": "models.js:1819"
+   "where": "models.js:1891"
   },
   "models.badge_preview": {
    "text": "Preview",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1683"
+   "where": "models.js:1755"
   },
   "models.below_lead": {
    "text": "This Mac has {gb} GB of memory. Phosphene’s models need {floor} GB or more, so there is nothing this Mac can download.",
    "note": "Studio · in the Studio · written by the code that handles models render guided · placeholders {floor} {gb} are filled in by the app",
-   "where": "models.js:985"
+   "where": "models.js:993"
   },
   "models.beside_h3": {
    "text": "beside {model}",
    "note": "Studio · in the Studio · written by the code that handles models tile · placeholders {model} are filled in by the app",
-   "where": "models.js:1168"
+   "where": "models.js:1181"
   },
   "models.best_for_mac": {
    "text": "Best for this Mac",
@@ -13037,17 +13037,17 @@
   "models.browse_all": {
    "text": "Browse all models",
    "note": "Studio · in the Studio · written by the code that handles models render installed tab",
-   "where": "models.js:2013"
+   "where": "models.js:2085"
   },
   "models.clear_filters": {
    "text": "Show everything",
    "note": "Studio · in the Studio · written by the code that handles models render catalog",
-   "where": "models.js:1983"
+   "where": "models.js:2055"
   },
   "models.close": {
    "text": "Close",
    "note": "Studio · in the Studio · written by the code that handles models render bar guided",
-   "where": "models.js:1369"
+   "where": "models.js:1441"
   },
   "models.col_dl_time": {
    "text": "Download time",
@@ -13062,12 +13062,12 @@
   "models.col_memory": {
    "text": "Memory",
    "note": "Studio · in the Studio · written by the code that handles models tile",
-   "where": "models.js:1192"
+   "where": "models.js:1205"
   },
   "models.col_model": {
    "text": "Model",
    "note": "Studio · in the Studio · written by the code that handles models ctrl columns",
-   "where": "models.js:2031"
+   "where": "models.js:2103"
   },
   "models.col_need_free": {
    "text": "Free space needed",
@@ -13082,42 +13082,42 @@
   "models.col_size_hdr": {
    "text": "Size",
    "note": "Studio · in the Studio · written by the code that handles models ctrl columns",
-   "where": "models.js:2034"
+   "where": "models.js:2106"
   },
   "models.col_status": {
    "text": "Status & actions",
    "note": "Studio · in the Studio · written by the code that handles models ctrl columns",
-   "where": "models.js:2036"
+   "where": "models.js:2108"
   },
   "models.col_time": {
    "text": "5-second clip",
    "note": "Studio · in the Studio · written by the code that handles models tile",
-   "where": "models.js:1198"
+   "where": "models.js:1211"
   },
   "models.col_version": {
    "text": "Version",
    "note": "Studio · in the Studio · written by the code that handles models ctrl columns",
-   "where": "models.js:2032"
+   "where": "models.js:2104"
   },
   "models.community_about": {
    "text": "Other people’s ports and versions of models, for engines Phosphene already runs. Weights only, never their code; each shows its author, source and licence, and passes our check that it runs on this Mac.",
    "note": "Studio · in the Studio · written by the code that handles models community",
-   "where": "models.js:2370"
+   "where": "models.js:2442"
   },
   "models.community_credit": {
    "text": "by {author} · {licence}",
    "note": "Studio · in the Studio · written by the code that handles models addon row · placeholders {author} {licence} are filled in by the app",
-   "where": "models.js:2328"
+   "where": "models.js:2400"
   },
   "models.community_empty": {
    "text": "No community models yet. LoRAs, which change the style of a model you have, are in the LoRA browser of each tool.",
    "note": "Studio · in the Studio · written by the code that handles models community",
-   "where": "models.js:2373"
+   "where": "models.js:2445"
   },
   "models.ctrl_lead": {
    "text": "Manage every model, version and add-on on this Mac. Download, switch versions or remove models anytime — your videos, pictures and settings are never touched.",
    "note": "Studio · in the Studio · written by the code that handles models render all",
-   "where": "models.js:1815"
+   "where": "models.js:1887"
   },
   "models.dl_at": {
    "text": "{time} at {mbps} Mbps",
@@ -13137,12 +13137,12 @@
   "models.download": {
    "text": "Download",
    "note": "Studio · in the Studio · written by the code that handles models render bar guided",
-   "where": "models.js:1401"
+   "where": "models.js:1473"
   },
   "models.download_h3_full": {
    "text": "Download Full quality (~{dl} GB)",
    "note": "Studio · in the Studio · written by the code that handles models h3 full button · placeholders {dl} are filled in by the app",
-   "where": "models.js:2746"
+   "where": "models.js:2818"
   },
   "models.download_label": {
    "text": "Download",
@@ -13153,17 +13153,17 @@
   "models.download_n": {
    "text": "Download {n} models · {size}",
    "note": "Studio · in the Studio · written by the code that handles models render bar guided · placeholders {n} {size} are filled in by the app",
-   "where": "models.js:1399"
+   "where": "models.js:1471"
   },
   "models.download_one": {
    "text": "Download · {size}",
    "note": "Studio · in the Studio · written by the code that handles models render bar guided · placeholders {size} are filled in by the app",
-   "where": "models.js:1400"
+   "where": "models.js:1472"
   },
   "models.eight_gb_video_note": {
    "text": "Short clips (640x384, up to 3 s). Quit other apps before making video on 8 GB.",
    "note": "Studio · in the Studio · written by the code that handles models tile",
-   "where": "models.js:1220"
+   "where": "models.js:1233"
   },
   "models.estimate": {
    "text": "estimate",
@@ -13178,12 +13178,12 @@
   "models.every": {
    "text": "Every model and version",
    "note": "Studio · in the Studio · written by the code that handles models render guided",
-   "where": "models.js:1059"
+   "where": "models.js:1069"
   },
   "models.every_line": {
    "text": "Other versions, add-ons and community models.",
    "note": "Studio · in the Studio · written by the code that handles models render guided",
-   "where": "models.js:1062"
+   "where": "models.js:1072"
   },
   "models.ff_add_h3": {
    "text": "Hailuo H3 runs on this Mac too. Tick it and it downloads after LTX-2.5, while you make your first video.",
@@ -13208,7 +13208,7 @@
   "models.ff_badge": {
    "text": "Downloads first",
    "note": "Studio · in the Studio · written by the code that handles models tile",
-   "where": "models.js:1136"
+   "where": "models.js:1149"
   },
   "models.ff_both_disk": {
    "text": "Hailuo H3 runs on this Mac too, but both together need {need} free and this disk has {free}. Start with LTX-2.5 now; add Hailuo H3 from Models when there is room.",
@@ -13238,12 +13238,12 @@
   "models.ff_lead": {
    "text": "Both video models run on this Mac. LTX-2.5 downloads first, so your first video can start while Hailuo H3 keeps downloading.",
    "note": "Studio · in the Studio · written by the code that handles models render guided",
-   "where": "models.js:989"
+   "where": "models.js:997"
   },
   "models.ff_ready_lead": {
    "text": "LTX-2.5 is ready: make your first video now. Hailuo H3 keeps downloading, and the Video tab tells you when it is ready.",
    "note": "Studio · in the Studio · written by the code that handles models render progress",
-   "where": "models.js:1448"
+   "where": "models.js:1520"
   },
   "models.ff_then": {
    "text": "Then: Hailuo H3 {pack}",
@@ -13263,17 +13263,17 @@
   "models.filter_category": {
    "text": "Filter by category",
    "note": "Studio · in the Studio · written by the code that handles models build control bar",
-   "where": "models.js:1863"
+   "where": "models.js:1935"
   },
   "models.first_lead": {
    "text": "You can start making as soon as {what} is ready. Look around meanwhile; the downloads carry on.",
    "note": "Studio · in the Studio · written by the code that handles models render progress · placeholders {what} are filled in by the app",
-   "where": "models.js:1449"
+   "where": "models.js:1521"
   },
   "models.fits_this_mac": {
    "text": "Fits this Mac",
    "note": "Studio · in the Studio · written by the code that handles models build control bar",
-   "where": "models.js:1897"
+   "where": "models.js:1969"
   },
   "models.flux2_line": {
    "text": "Pictures from a prompt. The smallest download.",
@@ -13283,17 +13283,17 @@
   "models.flux2_note": {
    "text": "Runs on 16 GB Macs",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1716"
+   "where": "models.js:1788"
   },
   "models.flux3_base": {
    "text": "Base quality",
    "note": "Studio · in the Studio · written by the code that handles models rows",
-   "where": "models.js:1610"
+   "where": "models.js:1682"
   },
   "models.flux3_base_note": {
    "text": "50 steps for fine detail",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1713"
+   "where": "models.js:1785"
   },
   "models.flux3_line": {
    "text": "Sharp pictures from a prompt or from your own pictures. A quick download.",
@@ -13303,32 +13303,32 @@
   "models.flux3_standard": {
    "text": "Standard",
    "note": "Studio · in the Studio · written by the code that handles models rows",
-   "where": "models.js:1610"
+   "where": "models.js:1682"
   },
   "models.flux3_std_note": {
    "text": "16 steps, fast",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1713"
+   "where": "models.js:1785"
   },
   "models.flux_family_line": {
    "text": "Fast pictures from text or references. Pick {flux3} on 24 GB+ Macs, or {flux2} for the smallest download.",
    "note": "Studio · in the Studio · written by the code that handles models catalog · placeholders {flux2} {flux3} are filled in by the app",
-   "where": "models.js:1720"
+   "where": "models.js:1792"
   },
   "models.for_h3_model": {
    "text": "For Hailuo H3",
    "note": "Studio · in the Studio · written by the code that handles models addons",
-   "where": "models.js:2296"
+   "where": "models.js:2368"
   },
   "models.for_ltx_model": {
    "text": "For LTX-2.5",
    "note": "Studio · in the Studio · written by the code that handles models addons",
-   "where": "models.js:2296"
+   "where": "models.js:2368"
   },
   "models.free_on": {
    "text": "free on {drive}",
    "note": "Studio · in the Studio · written by the code that handles models render storage · placeholders {drive} are filled in by the app",
-   "where": "models.js:2397"
+   "where": "models.js:2469"
   },
   "models.from_few": {
    "text": "from a few Macs like this",
@@ -13338,7 +13338,7 @@
   "models.guided_lead": {
    "text": "Tick what you want. Each one is already set to the version that runs best on this Mac.",
    "note": "Studio · in the Studio · written by the code that handles models render guided",
-   "where": "models.js:990"
+   "where": "models.js:998"
   },
   "models.h3_best_line": {
    "text": "Our most capable video model: natural motion, full scenes, and lip-synced speech.",
@@ -13348,72 +13348,72 @@
   "models.h3_ctrl_line": {
    "text": "Finer motion, and spoken dialogue with matching lips.",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1656"
+   "where": "models.js:1728"
   },
   "models.h3_full_confirm": {
    "text": "Download Full quality Hailuo H3? This downloads about {dl} GB more (needs {disk} GB free disk). Your existing videos stay untouched.",
    "note": "Studio · in the Studio · written by the code that handles models h3 full button · placeholders {disk} {dl} are filled in by the app",
-   "where": "models.js:2756"
+   "where": "models.js:2828"
   },
   "models.h3_full_downloading": {
    "text": "Downloading Full quality…",
    "note": "Studio · in the Studio · written by the code that handles models h3 full button",
-   "where": "models.js:2742"
+   "where": "models.js:2814"
   },
   "models.h3_full_licence": {
    "text": "Accept the Hailuo H3 licence to download Full quality.",
    "note": "Studio · in the Studio · written by the code that handles models h3 full button",
-   "where": "models.js:2766"
+   "where": "models.js:2838"
   },
   "models.h3_full_needs_disk": {
    "text": "Needs {disk} GB free disk to download Full quality Hailuo H3.",
    "note": "Studio · in the Studio · written by the code that handles models h3 full button · placeholders {disk} are filled in by the app",
-   "where": "models.js:2750"
+   "where": "models.js:2822"
   },
   "models.h3_full_started": {
    "text": "Downloading Full quality Hailuo H3. Hailuo H3 keeps working until it is ready.",
    "note": "Studio · in the Studio · written by the code that handles models h3 full button",
-   "where": "models.js:2768"
+   "where": "models.js:2840"
   },
   "models.h3_full_tip": {
    "text": "Downloads {dl} GB more ({disk} GB free disk needed). Your existing videos stay untouched.",
    "note": "Studio · in the Studio · written by the code that handles models h3 full button · placeholders {disk} {dl} are filled in by the app",
-   "where": "models.js:2752"
+   "where": "models.js:2824"
   },
   "models.h3_item_adapter": {
    "text": "Smallest's text adapter",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch remove",
-   "where": "models.js:2843"
+   "where": "models.js:2915"
   },
   "models.h3_item_compact": {
    "text": "The big video model copy",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch remove",
-   "where": "models.js:2841"
+   "where": "models.js:2913"
   },
   "models.h3_item_frees": {
    "text": "{name}: frees {size}",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch remove · placeholders {name} {size} are filled in by the app",
-   "where": "models.js:2845"
+   "where": "models.js:2917"
   },
   "models.h3_item_q4": {
    "text": "Compact's text reader",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch remove",
-   "where": "models.js:2844"
+   "where": "models.js:2916"
   },
   "models.h3_item_source": {
    "text": "The full-precision copy",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch remove",
-   "where": "models.js:2842"
+   "where": "models.js:2914"
   },
   "models.h3_item_stays": {
    "text": "{name} stays: {why}",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch remove · placeholders {name} {why} are filled in by the app",
-   "where": "models.js:2846"
+   "where": "models.js:2918"
   },
   "models.h3_item_text": {
    "text": "The big text reader",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch remove",
-   "where": "models.js:2840"
+   "where": "models.js:2912"
   },
   "models.h3_line": {
    "text": "Finer motion, and spoken dialogue with matching lips. The biggest download.",
@@ -13538,77 +13538,77 @@
   "models.h3_switch_failed": {
    "text": "Could not start the download. Nothing was removed.",
    "note": "Studio · in the Studio · written by the code that handles models h3 full button",
-   "where": "models.js:2767"
+   "where": "models.js:2839"
   },
   "models.h3_switch_ok": {
    "text": "Download",
    "note": "Studio · in the Studio · written by the code that handles models h3 full button",
-   "where": "models.js:2757"
+   "where": "models.js:2829"
   },
   "models.h3_switch_remove_failed": {
    "text": "Could not remove the big files. Refresh to see what remains.",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch remove",
-   "where": "models.js:2854"
+   "where": "models.js:2926"
   },
   "models.h3_switch_to": {
    "text": "Switch to {name} · about {size} more free space",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch one · placeholders {name} {size} are filled in by the app",
-   "where": "models.js:2805"
+   "where": "models.js:2877"
   },
   "models.h3_switch_to_confirm": {
    "text": "Switch Hailuo H3 to {name}? This downloads {dl} and verifies it while Hailuo H3 keeps working. Once ready, you choose which old files to remove (freeing about {size}).",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch one · placeholders {dl} {name} {size} are filled in by the app",
-   "where": "models.js:2820"
+   "where": "models.js:2892"
   },
   "models.h3_switch_to_disk": {
    "text": "Needs {size} free to download {name} first.",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch one · placeholders {name} {size} are filled in by the app",
-   "where": "models.js:2811"
+   "where": "models.js:2883"
   },
   "models.h3_switch_to_dl": {
    "text": "Switch to {name} · {size} download",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch one · placeholders {name} {size} are filled in by the app",
-   "where": "models.js:2806"
+   "where": "models.js:2878"
   },
   "models.h3_switch_to_licence": {
    "text": "Accept the Hailuo H3 licence to download {name}.",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch one · placeholders {name} are filled in by the app",
-   "where": "models.js:2828"
+   "where": "models.js:2900"
   },
   "models.h3_switch_to_progress": {
    "text": "Downloading {name} · {n}%",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch one · placeholders {name} {n} are filled in by the app",
-   "where": "models.js:2786"
+   "where": "models.js:2858"
   },
   "models.h3_switch_to_progress_plain": {
    "text": "Downloading {name}",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch one · placeholders {name} are filled in by the app",
-   "where": "models.js:2787"
+   "where": "models.js:2859"
   },
   "models.h3_switch_to_remove": {
    "text": "Finish moving to {name} · frees {size}",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch one · placeholders {name} {size} are filled in by the app",
-   "where": "models.js:2793"
+   "where": "models.js:2865"
   },
   "models.h3_switch_to_remove_confirm": {
    "text": "{name} is ready. Remove the old Hailuo H3 files to free about {size}? Your videos stay untouched.",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch remove · placeholders {name} {size} are filled in by the app",
-   "where": "models.js:2847"
+   "where": "models.js:2919"
   },
   "models.h3_switch_to_removed": {
    "text": "Hailuo H3 now uses {name}. About {size} freed.",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch remove · placeholders {name} {size} are filled in by the app",
-   "where": "models.js:2855"
+   "where": "models.js:2927"
   },
   "models.h3_switch_to_started": {
    "text": "Downloading {name}. Hailuo H3 keeps working until it is ready.",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch one · placeholders {name} are filled in by the app",
-   "where": "models.js:2830"
+   "where": "models.js:2902"
   },
   "models.h3_switch_to_what": {
    "text": "Downloads {dl} first. Old files stay until the new pack is verified and you confirm removing them.",
    "note": "Studio · in the Studio · written by the code that handles models h3 switch one · placeholders {dl} are filled in by the app",
-   "where": "models.js:2816"
+   "where": "models.js:2888"
   },
   "models.ideogram46_line": {
    "text": "Sharp pictures and text at 1024 x 1024 (Free, non-commercial).",
@@ -13618,17 +13618,17 @@
   "models.ideogram46_line2": {
    "text": "Edits a photo step by step and keeps the rest exact. Sharp text in pictures, up to 4K.",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1701"
+   "where": "models.js:1773"
   },
   "models.ideogram46_name": {
    "text": "Ideogram 4.6 Dev",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1700"
+   "where": "models.js:1772"
   },
   "models.installed_empty": {
    "text": "No models installed yet. Browse Video, Image or Audio models to download your first one.",
    "note": "Studio · in the Studio · written by the code that handles models render installed tab",
-   "where": "models.js:2012"
+   "where": "models.js:2084"
   },
   "models.installed_summary": {
    "text": {
@@ -13636,12 +13636,12 @@
     "other": "{count} items · {size} on disk"
    },
    "note": "Studio · in the Studio · written by the code that handles models render installed tab · placeholders {count} {size} are filled in by the app · plural: {count} is the number",
-   "where": "models.js:2003"
+   "where": "models.js:2075"
   },
   "models.installed_title": {
    "text": "Installed on this Mac",
    "note": "Studio · in the Studio · written by the code that handles models render installed tab",
-   "where": "models.js:1999"
+   "where": "models.js:2071"
   },
   "models.kind_audio": {
    "text": "Audio models",
@@ -13661,7 +13661,7 @@
   "models.later": {
    "text": "Not now",
    "note": "Studio · in the Studio · written by the code that handles models render bar guided",
-   "where": "models.js:1369"
+   "where": "models.js:1441"
   },
   "models.later_label": {
    "text": "Not now",
@@ -13672,12 +13672,12 @@
   "models.left_after_line": {
    "text": "{left} stays free on {drive} once set up",
    "note": "Studio · in the Studio · written by the code that handles models render bar guided · placeholders {drive} {left} are filled in by the app",
-   "where": "models.js:1385"
+   "where": "models.js:1457"
   },
   "models.licence": {
    "text": "One of your choices needs its licence accepted first. Press Download again to read it, or untick that model.",
    "note": "Studio · in the Studio · written by the code that handles models submit error",
-   "where": "models.js:2631"
+   "where": "models.js:2703"
   },
   "models.ltx_beside_h3_line": {
    "text": "Also great, and faster. Best for dialogue and close-ups; less suited to complex motion.",
@@ -13712,7 +13712,7 @@
   "models.ming_line": {
    "text": "Posters, layouts, sharp text, transparent PNG cutouts, and single-picture editing.",
    "note": "Studio · in the Studio · written by the code that handles models rows",
-   "where": "models.js:1612"
+   "where": "models.js:1684"
   },
   "models.music_line": {
    "text": "Songs with vocals from your lyrics, or instrumentals.",
@@ -13725,7 +13725,7 @@
     "other": "{count} add-ons"
    },
    "note": "Studio · in the Studio · written by the code that handles models addons · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "models.js:2292"
+   "where": "models.js:2364"
   },
   "models.n_installed": {
    "text": {
@@ -13733,7 +13733,7 @@
     "other": "{count} installed"
    },
    "note": "Studio · in the Studio · written by the code that handles models family section · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "models.js:2052"
+   "where": "models.js:2124"
   },
   "models.n_models": {
    "text": {
@@ -13741,7 +13741,7 @@
     "other": "{count} models"
    },
    "note": "Studio · in the Studio · written by the code that handles models family section · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "models.js:2051"
+   "where": "models.js:2123"
   },
   "models.need_kept": {
    "text": "needs {need} free, keeps {kept}",
@@ -13751,107 +13751,107 @@
   "models.needs_first": {
    "text": "Download {model} first",
    "note": "Studio · in the Studio · written by the code that handles models off reason · placeholders {model} are filled in by the app",
-   "where": "models.js:954"
+   "where": "models.js:962"
   },
   "models.needs_gb": {
    "text": "needs {n} GB",
    "note": "Studio · in the Studio · written by the code that handles models family row · placeholders {n} are filled in by the app",
-   "where": "models.js:2118"
+   "where": "models.js:2190"
   },
   "models.needs_h3": {
    "text": "Download {model} first",
    "note": "Studio · in the Studio · written by the code that handles models status text · placeholders {model} are filled in by the app",
-   "where": "models.js:903"
+   "where": "models.js:911"
   },
   "models.needs_h3_full": {
    "text": "Needs the full {model} ({dl} GB more download, {disk} GB free disk). Your {version} install cannot run it.",
    "note": "Studio · in the Studio · written by the code that handles models off reason · placeholders {disk} {dl} {model} {version} are filled in by the app",
-   "where": "models.js:959"
+   "where": "models.js:967"
   },
   "models.needs_memory": {
    "text": "Needs {gb} GB of memory",
    "note": "Studio · in the Studio · written by the code that handles models status text · placeholders {gb} are filled in by the app",
-   "where": "models.js:898"
+   "where": "models.js:906"
   },
   "models.needs_space_free_up": {
    "text": "Free up {size} to download",
    "note": "Studio · in the Studio · written by the code that handles models status text · placeholders {size} are filled in by the app",
-   "where": "models.js:900"
+   "where": "models.js:908"
   },
   "models.needs_space_why": {
    "text": "{size} download, plus {reserve} kept free for your videos.",
    "note": "Studio · in the Studio · written by the code that handles models disk why · placeholders {reserve} {size} are filled in by the app",
-   "where": "models.js:974"
+   "where": "models.js:982"
   },
   "models.no_fits": {
    "text": "No models in this view can run on this Mac.",
    "note": "Studio · in the Studio · written by the code that handles models render catalog",
-   "where": "models.js:1982"
+   "where": "models.js:2054"
   },
   "models.no_matches": {
    "text": "No models match “{query}”.",
    "note": "Studio · in the Studio · written by the code that handles models render catalog · placeholders {query} are filled in by the app",
-   "where": "models.js:1981"
+   "where": "models.js:2053"
   },
   "models.no_room": {
    "text": "No room beside what you ticked",
    "note": "Studio · in the Studio · written by the code that handles models tile",
-   "where": "models.js:1212"
+   "where": "models.js:1225"
   },
   "models.none_versions_run": {
    "text": "None of {n} run on this Mac",
    "note": "Studio · in the Studio · written by the code that handles models family row · placeholders {n} are filled in by the app",
-   "where": "models.js:2136"
+   "where": "models.js:2208"
   },
   "models.not_here": {
    "text": "Not on this Mac",
    "note": "Studio · in the Studio · written by the code that handles models state line",
-   "where": "models.js:2493"
+   "where": "models.js:2565"
   },
   "models.not_measured": {
    "text": "not measured yet",
    "note": "Studio · in the Studio · written by the code that handles models tile",
-   "where": "models.js:1205"
+   "where": "models.js:1218"
   },
   "models.note_adds_4bit_high_addon": {
    "text": "Adds to 4-bit · High also needs the 29.5 GB High add-on (about 50 GB in all)",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1673"
+   "where": "models.js:1745"
   },
   "models.note_adds_8bit": {
    "text": "Needs 8-bit first",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1675"
+   "where": "models.js:1747"
   },
   "models.note_legacy": {
    "text": "For older LTX-2.3 projects",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1676"
+   "where": "models.js:1748"
   },
   "models.off_not_here": {
    "text": "Not part of this version of Phosphene.",
    "note": "Studio · in the Studio · written by the code that handles models off reason",
-   "where": "models.js:964"
+   "where": "models.js:972"
   },
   "models.off_pro_setup": {
    "text": "Pro is still setting up. Quit and reopen Phosphene if this stays.",
    "note": "Studio · in the Studio · written by the code that handles models off reason",
-   "where": "models.js:953"
+   "where": "models.js:961"
   },
   "models.off_pro_short": {
    "text": "Part of Pro",
    "note": "Studio · in the Studio · written by the code that handles models off reason",
-   "where": "models.js:952"
+   "where": "models.js:960"
   },
   "models.off_update": {
    "text": "Needs a newer {model}. Update Phosphene.",
    "note": "Studio · in the Studio · written by the code that handles models off reason · placeholders {model} are filled in by the app",
-   "where": "models.js:963"
+   "where": "models.js:971"
   },
   "models.on_disk": {
    "text": "On disk",
    "note": "Studio · in the Studio · written by the code that handles models tile",
-   "where": "models.js:1165"
+   "where": "models.js:1178"
   },
   "models.on_disk_versions": {
    "text": {
@@ -13859,7 +13859,7 @@
     "other": "On disk · {count} versions"
    },
    "note": "Studio · in the Studio · written by the code that handles models family row · placeholders {count} are filled in by the app · plural: {count} is the number",
-   "where": "models.js:2175"
+   "where": "models.js:2247"
   },
   "models.page_title": {
    "text": "Models",
@@ -13875,42 +13875,42 @@
   "models.pic_first_lead": {
    "text": "Your picture model downloads first so you can make your first picture while video keeps downloading.",
    "note": "Studio · in the Studio · written by the code that handles models render guided",
-   "where": "models.js:987"
+   "where": "models.js:995"
   },
   "models.pic_ready_btn": {
    "text": "Make this picture",
    "note": "Studio · in the Studio · written by the code that handles models build pic ready card",
-   "where": "models.js:1537"
+   "where": "models.js:1609"
   },
   "models.pic_ready_lead": {
    "text": "Your picture model is ready: make your first picture now while video keeps downloading.",
    "note": "Studio · in the Studio · written by the code that handles models render progress",
-   "where": "models.js:1447"
+   "where": "models.js:1519"
   },
   "models.pic_ready_prompt": {
    "text": "A warm sunlit pottery studio overlooking a quiet misty bay at morning, handcrafted ceramic bowls on a weathered oak table, soft natural window light",
    "note": "Studio · in the Studio · written by the code that handles models build pic ready card",
-   "where": "models.js:1530"
+   "where": "models.js:1602"
   },
   "models.pic_ready_prompt_label": {
    "text": "Starter picture prompt",
    "note": "Studio · in the Studio · written by the code that handles models build pic ready card",
-   "where": "models.js:1536"
+   "where": "models.js:1608"
   },
   "models.pic_ready_sub": {
    "text": "Edit the prompt or press the button to start.",
    "note": "Studio · in the Studio · written by the code that handles models build pic ready card",
-   "where": "models.js:1527"
+   "where": "models.js:1599"
   },
   "models.pic_ready_title": {
    "text": "Make your first picture now while video keeps downloading",
    "note": "Studio · in the Studio · written by the code that handles models build pic ready card",
-   "where": "models.js:1526"
+   "where": "models.js:1598"
   },
   "models.pictures_edit_once": {
    "text": "Editing your own pictures requires a one-time {size} download.",
    "note": "Studio · in the Studio · written by the code that handles models tile · placeholders {size} are filled in by the app",
-   "where": "models.js:1169"
+   "where": "models.js:1182"
   },
   "models.pictures_line": {
    "text": "Large, high-resolution pictures and photo edits. Shares files with {model}.",
@@ -13925,22 +13925,22 @@
   "models.pro_speedups": {
    "text": "Pro speed-ups",
    "note": "Studio · in the Studio · written by the code that handles models pro speedups",
-   "where": "models.js:3157"
+   "where": "models.js:3234"
   },
   "models.pro_speedups_note": {
    "text": "Installed in the background while no render is running.",
    "note": "Studio · in the Studio · written by the code that handles models pro speedups",
-   "where": "models.js:3163"
+   "where": "models.js:3240"
   },
   "models.pro_tag_aria": {
    "text": "{name} is part of Pro. See what Pro adds",
    "note": "Studio · in the Studio · written by the code that handles models pro tag · placeholders {name} are filled in by the app",
-   "where": "models.js:937"
+   "where": "models.js:945"
   },
   "models.pro_tag_title": {
    "text": "Part of Pro. See what Pro adds",
    "note": "Studio · in the Studio · written by the code that handles models pro tag",
-   "where": "models.js:936"
+   "where": "models.js:944"
   },
   "models.quick_btn": {
    "text": "Quick test with LTX-2.5",
@@ -13970,117 +13970,157 @@
   "models.ram_measured": {
    "text": "Needs a {gb} GB Mac, measured",
    "note": "Studio · in the Studio · written by the code that handles models status text · placeholders {gb} are filled in by the app",
-   "where": "models.js:896"
+   "where": "models.js:904"
   },
   "models.room_all": {
    "text": "There is room for all {n} of them ({size}).",
    "note": "Studio · in the Studio · written by the code that handles models render guided · placeholders {n} {size} are filled in by the app",
-   "where": "models.js:1049"
+   "where": "models.js:1059"
   },
   "models.room_none": {
    "text": "The disk is too full for any of them: {name} needs {size} more free space.",
    "note": "Studio · in the Studio · written by the code that handles models disk fact · placeholders {name} {size} are filled in by the app",
-   "where": "models.js:1306"
+   "where": "models.js:1378"
   },
   "models.room_some": {
    "text": "The disk has room for {names}.",
    "note": "Studio · in the Studio · written by the code that handles models disk fact · placeholders {names} are filled in by the app",
-   "where": "models.js:1308"
+   "where": "models.js:1380"
   },
   "models.room_these": {
    "text": "There is room for {names} ({size}).",
    "note": "Studio · in the Studio · written by the code that handles models render guided · placeholders {names} {size} are filled in by the app",
-   "where": "models.js:1050"
+   "where": "models.js:1060"
   },
   "models.runs_all": {
    "text": "Your Mac can run all {n} of these.",
    "note": "Studio · in the Studio · written by the code that handles models disk fact · placeholders {n} are filled in by the app",
-   "where": "models.js:1302"
+   "where": "models.js:1374"
   },
   "models.runs_some": {
    "text": "Your Mac can run {n} of these {total}.",
    "note": "Studio · in the Studio · written by the code that handles models disk fact · placeholders {n} {total} are filled in by the app",
-   "where": "models.js:1303"
+   "where": "models.js:1375"
   },
   "models.sample_by": {
    "text": "Sample made with {model}",
    "note": "Studio · in the Studio · written by the code that handles models thumb · placeholders {model} are filled in by the app",
-   "where": "models.js:1247"
+   "where": "models.js:1260"
   },
   "models.search_label": {
    "text": "Search models",
    "note": "Studio · in the Studio · written by the code that handles models build control bar",
-   "where": "models.js:1884"
+   "where": "models.js:1956"
   },
   "models.search_placeholder": {
    "text": "Search models…",
    "note": "Studio · in the Studio · written by the code that handles models build control bar",
-   "where": "models.js:1883"
+   "where": "models.js:1955"
   },
   "models.see_pro": {
    "text": "See what Pro adds",
    "note": "Studio · in the Studio · written by the code that handles models pro action",
-   "where": "models.js:943"
+   "where": "models.js:951"
   },
   "models.select_installed_version": {
    "text": "Show {name}",
    "note": "Studio · in the Studio · written by the code that handles models family row · placeholders {name} are filled in by the app",
-   "where": "models.js:2147"
+   "where": "models.js:2219"
   },
   "models.short_line": {
    "text": "{short} more than {drive} has free",
    "note": "Studio · in the Studio · written by the code that handles models render bar guided · placeholders {drive} {short} are filled in by the app",
-   "where": "models.js:1384"
+   "where": "models.js:1456"
   },
   "models.some_versions_run": {
    "text": "{run} of {total} run on this Mac",
    "note": "Studio · in the Studio · written by the code that handles models family row · placeholders {run} {total} are filled in by the app",
-   "where": "models.js:2137"
+   "where": "models.js:2209"
+  },
+  "models.space_check": {
+   "text": "Check again",
+   "note": "Studio · in the Studio · written by the code that handles models space panel",
+   "where": "models.js:1328"
+  },
+  "models.space_drive": {
+   "text": "Use another drive",
+   "note": "Studio · in the Studio · written by the code that handles models space panel",
+   "where": "models.js:1331"
+  },
+  "models.space_line": {
+   "text": "Your Mac can run it. {drive} has {free} free; {name} needs {need} free while it downloads and sets up, including room for what you make.",
+   "note": "Studio · in the Studio · written by the code that handles models space panel · placeholders {drive} {free} {name} {need} are filled in by the app",
+   "where": "models.js:1324"
+  },
+  "models.space_meanwhile": {
+   "text": "Or start with what fits today:",
+   "note": "Studio · in the Studio · written by the code that handles models space panel",
+   "where": "models.js:1341"
+  },
+  "models.space_meanwhile_pick": {
+   "text": "{names} ({size})",
+   "note": "Studio · in the Studio · written by the code that handles models space panel · placeholders {names} {size} are filled in by the app",
+   "where": "models.js:1345"
+  },
+  "models.space_storage": {
+   "text": "Open Storage settings",
+   "note": "Studio · in the Studio · written by the code that handles models space panel",
+   "where": "models.js:1327"
+  },
+  "models.space_storage_manual": {
+   "text": "Open System Settings, then General > Storage.",
+   "note": "Studio · in the Studio · written by the code that handles models open storage",
+   "where": "models.js:1358"
+  },
+  "models.space_title": {
+   "text": "Free up {size} to download {name}",
+   "note": "Studio · in the Studio · written by the code that handles models space panel · placeholders {name} {size} are filled in by the app",
+   "where": "models.js:1323"
   },
   "models.tab_addons": {
    "text": "Add-ons",
    "note": "Studio · in the Studio · written by the code that handles models tab specs",
-   "where": "models.js:1849"
+   "where": "models.js:1921"
   },
   "models.tab_all": {
    "text": "All",
    "note": "Studio · in the Studio · written by the code that handles models tab specs",
-   "where": "models.js:1844"
+   "where": "models.js:1916"
   },
   "models.tab_audio": {
    "text": "Audio",
    "note": "Studio · in the Studio · written by the code that handles models tab specs",
-   "where": "models.js:1848"
+   "where": "models.js:1920"
   },
   "models.tab_community": {
    "text": "Community",
    "note": "Studio · in the Studio · written by the code that handles models tab specs",
-   "where": "models.js:1850"
+   "where": "models.js:1922"
   },
   "models.tab_image": {
    "text": "Image",
    "note": "Studio · in the Studio · written by the code that handles models tab specs",
-   "where": "models.js:1847"
+   "where": "models.js:1919"
   },
   "models.tab_installed": {
    "text": "Installed",
    "note": "Studio · in the Studio · written by the code that handles models tab specs",
-   "where": "models.js:1845"
+   "where": "models.js:1917"
   },
   "models.tab_video": {
    "text": "Video",
    "note": "Studio · in the Studio · written by the code that handles models tab specs · this label is the term “Video”: a video the user makes",
-   "where": "models.js:1846"
+   "where": "models.js:1918"
   },
   "models.tick_all": {
    "text": "Tick all {n}",
    "note": "Studio · in the Studio · written by the code that handles models render guided · placeholders {n} are filled in by the app",
-   "where": "models.js:1051"
+   "where": "models.js:1061"
   },
   "models.tight": {
    "text": "Works best with other apps closed",
    "note": "Studio · in the Studio · written by the code that handles models status text",
-   "where": "models.js:910"
+   "where": "models.js:918"
   },
   "models.time_estimate": {
    "text": "Your Mac is not measured yet. This is a 5-second clip on an {chip} with {gb} GB, model loading included.",
@@ -14100,97 +14140,97 @@
   "models.title": {
    "text": "Models",
    "note": "Studio · in the Studio · written by the code that handles models render all",
-   "where": "models.js:1812"
+   "where": "models.js:1884"
   },
   "models.too_small": {
    "text": "Too small",
    "note": "Studio · in the Studio · written by the code that handles models family row",
-   "where": "models.js:2210"
+   "where": "models.js:2282"
   },
   "models.total_none": {
    "text": "Nothing ticked",
    "note": "Studio · in the Studio · written by the code that handles models render bar guided",
-   "where": "models.js:1381"
+   "where": "models.js:1453"
   },
   "models.uses": {
    "text": "Phosphene uses",
    "note": "Studio · in the Studio · written by the code that handles models render storage",
-   "where": "models.js:2424"
+   "where": "models.js:2496"
   },
   "models.ver_flux2_small": {
    "text": "4B, 4-bit (smallest)",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1716"
+   "where": "models.js:1788"
   },
   "models.ver_ideogram46": {
    "text": "Text & Multi-Turn Edit · Free (<$1M licence)",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1703"
+   "where": "models.js:1775"
   },
   "models.ver_ltx23_q8": {
    "text": "LTX-2.3 · 8-bit (legacy)",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1676"
+   "where": "models.js:1748"
   },
   "models.ver_ltx_4bit": {
    "text": "4-bit · Standard",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1667"
+   "where": "models.js:1739"
   },
   "models.ver_ltx_8bit": {
    "text": "8-bit · Characters & voices",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1672"
+   "where": "models.js:1744"
   },
   "models.ver_ltx_8bit_high": {
    "text": "8-bit · High quality",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1671"
+   "where": "models.js:1743"
   },
   "models.ver_ltx_hq": {
    "text": "High quality · Extend & Keyframes",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1675"
+   "where": "models.js:1747"
   },
   "models.ver_ming_design": {
    "text": "1 MP & 4 MP · MIT",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1695"
+   "where": "models.js:1767"
   },
   "models.ver_ming_design_1mp": {
    "text": "1 MP · MIT",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1696"
+   "where": "models.js:1768"
   },
   "models.ver_minimax_preview": {
    "text": "4–16 MP · Text & Edit",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1686"
+   "where": "models.js:1758"
   },
   "models.ver_ph3_fast": {
    "text": "8-step · Fast posters",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1735"
+   "where": "models.js:1807"
   },
   "models.ver_qwen_tts": {
    "text": "Preset & cloned voices",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1756"
+   "where": "models.js:1828"
   },
   "models.ver_yue2": {
    "text": "Songs & vocals",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1744"
+   "where": "models.js:1816"
   },
   "models.ver_z_image": {
    "text": "4-bit · Compact",
    "note": "Studio · in the Studio · written by the code that handles models catalog",
-   "where": "models.js:1728"
+   "where": "models.js:1800"
   },
   "models.version_of": {
    "text": "Version of {model}",
    "note": "Studio · in the Studio · written by the code that handles models family row · placeholders {model} are filled in by the app",
-   "where": "models.js:2103"
+   "where": "models.js:2175"
   },
   "models.voice_line": {
    "text": "Narration and spoken lines from text.",
@@ -14200,27 +14240,27 @@
   "models.where_change": {
    "text": "Change",
    "note": "Studio · in the Studio · written by the code that handles models where",
-   "where": "models.js:1326"
+   "where": "models.js:1398"
   },
   "models.where_done": {
    "text": "Done",
    "note": "Studio · in the Studio · written by the code that handles models where",
-   "where": "models.js:1326"
+   "where": "models.js:1398"
   },
   "models.where_label": {
    "text": "Where models are saved",
    "note": "Studio · in the Studio · written by the code that handles models where",
-   "where": "models.js:1337"
+   "where": "models.js:1409"
   },
   "models.where_mac": {
    "text": "Saving to {drive}",
    "note": "Studio · in the Studio · written by the code that handles models where · placeholders {drive} are filled in by the app",
-   "where": "models.js:1321"
+   "where": "models.js:1393"
   },
   "models.where_pinokio": {
    "text": "Models are saved inside Pinokio’s folder on {drive}.",
    "note": "Studio · in the Studio · written by the code that handles models where · placeholders {drive} are filled in by the app",
-   "where": "models.js:1317"
+   "where": "models.js:1389"
   },
   "models.z_image_line": {
    "text": "Compact pictures from a prompt. A small download.",
@@ -26722,7 +26762,7 @@
   "settings.to_keep_models_on_an": {
    "text": "To keep models on an external drive: in the menu bar, choose Phosphene > Settings… (⌘,). ",
    "note": "Studio · in the Studio · written by the code that handles models where · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «To keep models on an external drive: in the menu bar, choose Phosphene > Settings… (⌘,). … Under Models, choose Move to another drive…»",
-   "where": "models.js:1342"
+   "where": "models.js:1414"
   },
   "settings.to_keep_models_on_an_2": {
    "text": "To keep models on an external drive, update the Phosphene app first. ",

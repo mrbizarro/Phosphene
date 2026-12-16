@@ -358,7 +358,7 @@ def recommend(t: dict, cards: list, parts: dict, ram_gb: float, free: int | None
     runtime = int((parts.get("runtime") or {}).get("disk", 0))
     floor = float(t.get("lowest_floor_gb", 16))
     base = dict(kind="none", ids=[], total_bytes=0, need_disk=0, free_after=None, time=None,
-                large=False, lines={}, short_bytes=0)
+                large=False, lines={}, short_bytes=0, meanwhile=None)
     if ram_gb + 0.5 < floor:
         return dict(base, kind="below", floor_gb=int(floor))
     # Quick first (owner, 6 Dec 2026): its own sets for the Macs it covers. They live inside "fast_first" so a
@@ -404,21 +404,54 @@ def recommend(t: dict, cards: list, parts: dict, ram_gb: float, free: int | None
         plain = next((s.get("options") or [] for s in (t.get("sets") or [])
                       if s["min_ram_gb"] <= ram_gb + 0.5 < s["max_ram_gb"]), [])
         options = [o for o in ([i for i in opt if i != ff["first"]] for opt in (plain or options)) if o]
+    def has_video(ids):
+        return any((t["rows"].get(i) or {}).get("group") == "video" for i in ids)
+
     fallback = None
+    # Low disk (owner, 16 Dec 2026, fleet: 63% of 16 GB Macs left the chooser when it quietly
+    # pre-ticked a picture model because no video model fitted): a video set ranked above the
+    # first set that fits stays the recommendation, as no_space with how much to free; the set
+    # that fits rides along as `meanwhile`, something the person can choose, never pre-ticked.
+    video_miss = None          # the closest video set ranked above the first picture-only set
+    pictures_seen = False
+    leads_video = None
     for option in options:
         if not all(usable(i) for i in option):
             continue
+        if leads_video is None:
+            leads_video = has_video(option)
         todo, dl, need = cost(option)
         if fallback is None or need < fallback[2]:
             fallback = (option, dl, need)
         if free is None or need <= free:
+            if video_miss and todo and not has_video(option):
+                # A video set further down that fits (16 GB: Hailuo H3 Smallest when LTX-2.5 does
+                # not) is still video for this Mac: recommend it as it is (review, 16 Dec 2026).
+                later = next(((o, *cost(o)[1:]) for o in options[options.index(option) + 1:]
+                              if has_video(o) and all(usable(i) for i in o) and cost(o)[2] <= free), None)
+                if later:
+                    l_option, l_dl, l_need = later
+                    out = dict(base, kind="set" if cost(l_option)[0] else "installed", ids=list(l_option),
+                               total_bytes=l_dl, need_disk=l_need, free_after=int(free - (l_need - reserve)))
+                    break
+                v_option, v_dl, v_need = video_miss
+                out = dict(base, kind="no_space", ids=list(v_option), total_bytes=v_dl, need_disk=v_need,
+                           short_bytes=int(v_need - (free or 0)),
+                           meanwhile=dict(ids=list(option), total_bytes=dl, need_disk=need))
+                break
             out = dict(base, kind="set" if todo else "installed", ids=list(option), total_bytes=dl,
                        need_disk=need, free_after=None if free is None else int(free - (need - reserve)))
             break
+        if not has_video(option):
+            pictures_seen = True
+        elif not pictures_seen and (video_miss is None or need < video_miss[2]):
+            video_miss = (option, dl, need)
     else:
         if fallback is None:
             return base
-        option, dl, need = fallback
+        # Nothing fits: on a Mac whose table leads with video, the closest video set, not a
+        # smaller picture set (16 Dec 2026). 8 GB leads with pictures and keeps the smallest.
+        option, dl, need = video_miss if (video_miss and leads_video) else fallback
         out = dict(base, kind="no_space", ids=list(option), total_bytes=dl, need_disk=need,
                    short_bytes=int(need - (free or 0)))
     video = next((i for i in out["ids"] if (t["rows"].get(i) or {}).get("time")), None)

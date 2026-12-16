@@ -1066,6 +1066,18 @@ def post_external_open(h, path, qs, ctype) -> None:
     # The one non-https link: Phosphene Remote's write-a-review sheet in the
     # App Store app, exactly this URL. If nothing handles itms-apps, the same
     # sheet on the web (review nudge, owner 12 Nov 2026).
+    # The other fixed non-https link: macOS Storage settings, from the first-run chooser when the
+    # recommended model does not fit the free space (16 Dec 2026). Exactly this URL, nothing else.
+    if url == "x-apple.systempreferences:com.apple.settings.Storage":
+        try:
+            r = P.subprocess.run(["open", url], check=False, timeout=5)
+            if getattr(r, "returncode", 0) != 0:
+                h._json({"error": "could not open Storage settings"}, 500)
+                return
+            h._json({"ok": True, "opened": url})
+        except Exception as e:
+            h._json({"error": f"open failed: {e}"}, 500)
+        return
     if url == P.REMOTE_REVIEW_APP_URL:
         try:
             r = P.subprocess.run(["open", url], check=False, timeout=5)

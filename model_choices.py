@@ -1741,7 +1741,9 @@ def h3_offer_event(plan) -> dict:
     return {"h3_offered": bool(card.get("enabled")) and fit != "too_big" and not card.get("installed"),
             "h3_fit": fit if fit in ("ok", "tight", "too_big") else "ok",
             "h3_why": str(card.get("fit_why") or "") if card.get("fit_why") in ("memory", "disk") else "",
-            "h3_recommended": "h3" in ((plan or {}).get("recommended_ids") or []),
+            # Short of space nothing is pre-ticked (16 Dec 2026), so the closest set is not "recommended".
+            "h3_recommended": "h3" in ((plan or {}).get("recommended_ids") or [])
+                              and ((plan or {}).get("recommendation") or {}).get("kind") != "no_space",
             "h3_installed": bool(card.get("installed"))}
 
 
@@ -1751,6 +1753,13 @@ def shown_event(p, plan) -> bool:
     later and sees H3 become offerable sends a second one), never per tick. Returns
     True when an event was handed to analytics."""
     offer = h3_offer_event(plan)
+    # 16 Dec 2026: no video model fits the free space on the drive the models are on now (the
+    # chooser shows how much to free instead; a Mac app user may still pick another drive), so
+    # the fleet shows how often that happens and whether people come back after freeing space
+    # (a second event with False).
+    rec = (plan or {}).get("recommendation") or {}
+    offer["video_no_space"] = rec.get("kind") == "no_space" and bool(
+        {"ltx", "h3", "ltx_q8"} & set(rec.get("ids") or []))
     sig = json.dumps(offer, sort_keys=True)
     path = Path(getattr(p, "STATE_DIR", ".")) / SHOWN_FILE
     try:

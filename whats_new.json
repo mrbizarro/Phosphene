@@ -9331,5 +9331,705 @@
         }
       }
     }
+  },
+  "5.2.14": {
+    "free": [
+      "First start on a nearly full disk: Phosphene keeps video as your choice and tells you how much space to free.",
+      "Press \"Open Storage settings\" to make room, then \"Check again\". In the Mac app you can also pick \"Use another drive\"."
+    ],
+    "pro": [],
+    "i18n": {
+      "ar": {
+        "free": [
+          "أول تشغيل على قرص شبه ممتلئ: يبقي Phosphene الفيديو اختيارك ويخبرك بالمساحة التي يجب تحريرها.",
+          "اضغط \"Open Storage settings\" لتفريغ مساحة، ثم \"Check again\". في تطبيق Mac يمكنك أيضًا اختيار \"Use another drive\"."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "ترتفع الأسعار في 29 ديسمبر. يحتفظ الأعضاء بسعرهم."
+        },
+        "by_ram": {
+          "8": {
+            "pro_member_lead": "يتيح لك Pro بدء التصيير من iPhone Remote وإضافة ترجمة ذكية في المحرر على هذا الجهاز."
+          },
+          "16": {
+            "pro_member_lead": "يفعّل Pro الآن Faster Flex Turbo (أسرع بنحو 2× مع Pro) وFaster H3 High (أسرع بنحو 2×) وFaster LTX (أسرع بنحو 1.3×) على جهاز Mac بذاكرة 16 GB.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: أسرع بنحو 2× مع Pro.",
+              "caption": "Hailuo H3 High بدقة 1024 x 576، 5 ثوانٍ من صورة. مقاس على M4 Max مقيد بـ 16 GB؛ الشرائح الأصغر تستغرق وقتاً أطول."
+            }
+          },
+          "18": {
+            "pro_member_lead": "يضيف Pro الآن Faster Flex Turbo (أسرع بنحو 2× مع Pro) من النص والعمودي و3 ثوانٍ مع تنزيل H3 الكامل، مع Faster H3 High (أسرع بنحو 2×) وFaster LTX (أسرع بنحو 1.3×).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: أسرع بنحو 2× مع Pro.",
+              "caption": "من النص والصورة والعمودي و3 ثوانٍ مع تنزيل H3 الكامل. مقاس على M4 Max مقيد بـ 18 GB؛ الشرائح الأصغر تستغرق وقتاً أطول."
+            }
+          },
+          "24": {
+            "pro_member_lead": "يشغّل Pro الآن Faster H3 High بدقة 720p (5 ثوانٍ) ومقاطع Faster Flex Turbo لمدة 15 ثانية (أسرع بنحو 2× مع Pro) وFaster LTX 720p لمدة 5 ثوانٍ (أسرع بنحو 1.4×).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: أسرع بنحو 2× مع Pro.",
+              "caption": "Hailuo H3 High بدقة 1024 x 576، 5 ثوانٍ؛ مع Faster H3 High بدقة 720p (5 ثوانٍ) ومقاطع Faster Flex Turbo لمدة 15 ثانية. مقاس على M4 Max مقيد بـ 24 GB؛ الشرائح الأصغر أطول."
+            }
+          },
+          "32_47": {
+            "pro_member_lead": "يشغّل Pro الآن Faster H3 High بدقة 720p أفقياً وعمودياً (حتى مع أصغر تنزيل) ومقاطع Faster Flex Turbo لمدة 15 ثانية على جهازك.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: أسرع بنحو 2× مع Pro.",
+              "caption": "Hailuo H3 High بدقة 1024 x 576، 5 ثوانٍ. مع H3 High 720p أفقي وعمودي. مقاس على M4 Max بذاكرة 64 GB؛ الشرائح الأصغر تستغرق وقتاً أطول."
+            }
+          },
+          "48_plus": {
+            "pro_member_lead": "يشمل Pro كل تسريع وأداة على جهاز Mac، ويحتفظ الأعضاء بسعرهم الحالي عند ارتفاع أسعار الأعضاء الجدد في 29 ديسمبر.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: أسرع بنحو 2× مع Pro.",
+              "caption": "Hailuo H3 High بدقة 1024 x 576، 5 ثوانٍ. مقاس على M4 Max بذاكرة 64 GB؛ الشرائح الأصغر تستغرق وقتاً أطول."
+            }
+          }
+        }
+      },
+      "de": {
+        "free": [
+          "Erster Start auf einer fast vollen Festplatte: Phosphene behält Video als deine Wahl und sagt dir, wie viel Platz du freigeben musst.",
+          "Drücke \"Open Storage settings\", um Platz zu schaffen, dann \"Check again\". In der Mac-App geht auch \"Use another drive\"."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "Ab 29. Dezember steigen die Preise. Mitglieder behalten ihren Preis."
+        },
+        "by_ram": {
+          "8": {
+            "pro_member_lead": "Mit Pro startest du Renders per iPhone Remote und nutzt Smart Captions im Editor auf diesem Mac."
+          },
+          "16": {
+            "pro_member_lead": "Pro aktiviert Faster Flex Turbo (etwa 2x schneller mit Pro), Faster H3 High (etwa 2x schneller) und Faster LTX (etwa 1,3x schneller) auf deinem 16-GB-Mac.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: etwa 2x schneller mit Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s aus einem Bild. Gemessen auf einem M4 Max mit 16-GB-Limit; kleinere Chips dauern länger."
+            }
+          },
+          "18": {
+            "pro_member_lead": "Pro bringt Faster Flex Turbo (etwa 2x schneller mit Pro) aus Text, Hochformat und 3 s mit dem vollständigen H3-Download, plus Faster H3 High (etwa 2x) und Faster LTX (etwa 1,3x).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: etwa 2x schneller mit Pro.",
+              "caption": "Aus Text, Bild, Hochformat und 3 s mit dem vollständigen H3-Download. Gemessen auf einem M4 Max mit 18-GB-Limit; kleinere Chips dauern länger."
+            }
+          },
+          "24": {
+            "pro_member_lead": "Pro bietet Faster H3 High in 720p (5 s), 15-Sekunden-Clips mit Faster Flex Turbo (etwa 2x schneller mit Pro) und Faster LTX 720p 5 s (etwa 1,4x schneller).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: etwa 2x schneller mit Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s; plus Faster H3 High in 720p (5 s) und 15-Sekunden-Clips mit Faster Flex Turbo. Gemessen auf M4 Max mit 24-GB-Limit; kleinere Chips dauern länger."
+            }
+          },
+          "32_47": {
+            "pro_member_lead": "Pro bietet Faster H3 High in 720p im Quer- und Hochformat (auch im kleinsten Download) sowie 15-Sekunden-Clips mit Faster Flex Turbo auf deinem Mac.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: etwa 2x schneller mit Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Plus H3 High 720p quer und hoch. Gemessen auf einem 64 GB M4 Max; kleinere Chips dauern länger."
+            }
+          },
+          "48_plus": {
+            "pro_member_lead": "Dein Pro enthält jede Beschleunigung auf diesem Mac, und Mitglieder behalten ihren Preis ab dem 29. Dezember.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: etwa 2x schneller mit Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Gemessen auf einem 64 GB M4 Max; kleinere Chips dauern länger."
+            }
+          }
+        }
+      },
+      "es": {
+        "free": [
+          "Primer inicio con el disco casi lleno: Phosphene mantiene el vídeo como tu elección y te dice cuánto espacio liberar.",
+          "Pulsa \"Open Storage settings\" para hacer sitio y luego \"Check again\". En la app de Mac también puedes elegir \"Use another drive\"."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "Los precios suben el 29 de diciembre. Los miembros mantienen su precio."
+        },
+        "by_ram": {
+          "8": {
+            "pro_member_lead": "Tu Pro te permite lanzar renders desde iPhone Remote y añadir subtítulos inteligentes en el Editor."
+          },
+          "16": {
+            "pro_member_lead": "Tu Pro activa Faster Flex Turbo (cerca de 2x más rápido con Pro), Faster H3 High (cerca de 2x más rápido) y Faster LTX (cerca de 1.3x más rápido) en tu Mac de 16 GB.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x más rápido con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s desde imagen. Medido en un M4 Max limitado a 16 GB; chips menores tardan más."
+            }
+          },
+          "18": {
+            "pro_member_lead": "Tu Pro añade Faster Flex Turbo (cerca de 2x más rápido con Pro) desde texto, vertical y 3 s con la descarga completa de H3, más Faster H3 High (cerca de 2x) y Faster LTX (cerca de 1.3x).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x más rápido con Pro.",
+              "caption": "Desde texto, imagen, vertical y 3 s con la descarga completa de H3. Medido en un M4 Max limitado a 18 GB; chips menores tardan más."
+            }
+          },
+          "24": {
+            "pro_member_lead": "Tu Pro ejecuta Faster H3 High en 720p (5 s), clips de 15 segundos con Faster Flex Turbo (cerca de 2x más rápido con Pro) y Faster LTX 720p 5 s (cerca de 1.4x más rápido).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x más rápido con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s; más Faster H3 High en 720p (5 s) y clips de 15 segundos con Faster Flex Turbo. Medido en un M4 Max limitado a 24 GB; chips menores tardan más."
+            }
+          },
+          "32_47": {
+            "pro_member_lead": "Tu Pro ejecuta Faster H3 High 720p horizontal y vertical (incluso en la descarga más pequeña) y clips de 15 segundos con Faster Flex Turbo.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x más rápido con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Más H3 High 720p horizontal y vertical. Medido en un M4 Max de 64 GB; chips menores tardan más."
+            }
+          },
+          "48_plus": {
+            "pro_member_lead": "Tu Pro incluye todas las mejoras de velocidad en tu Mac, y los miembros mantienen su precio el 29 de diciembre.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x más rápido con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Medido en un M4 Max de 64 GB; chips menores tardan más."
+            }
+          }
+        }
+      },
+      "fr": {
+        "free": [
+          "Premier lancement avec un disque presque plein : Phosphene garde la vidéo comme choix et vous dit combien d'espace libérer.",
+          "Appuyez sur \"Open Storage settings\" pour faire de la place, puis sur \"Check again\". Dans l'app Mac : aussi \"Use another drive\"."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "Les prix augmentent le 29 décembre. Les membres gardent leur tarif."
+        },
+        "by_ram": {
+          "8": {
+            "pro_member_lead": "Votre Pro vous permet de lancer des rendus depuis iPhone Remote et d'ajouter des sous-titres dans l'Éditeur."
+          },
+          "16": {
+            "pro_member_lead": "Votre Pro active Faster Flex Turbo (environ 2x plus rapide avec Pro), Faster H3 High (environ 2x plus rapide) et Faster LTX (environ 1,3x plus rapide) sur Mac 16 Go.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo : environ 2x plus rapide avec Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s depuis une image. Mesuré sur un M4 Max limité à 16 Go ; les puces plus petites prennent plus de temps."
+            }
+          },
+          "18": {
+            "pro_member_lead": "Votre Pro ajoute Faster Flex Turbo (environ 2x plus rapide avec Pro) texte, portrait et 3 s avec téléchargement complet H3, plus Faster H3 High (environ 2x) et Faster LTX (environ 1,3x).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo : environ 2x plus rapide avec Pro.",
+              "caption": "Texte, image, portrait et 3 s avec le téléchargement complet H3. Mesuré sur un M4 Max limité à 18 Go ; les puces plus petites prennent plus de temps."
+            }
+          },
+          "24": {
+            "pro_member_lead": "Votre Pro active Faster H3 High 720p (5 s), des clips Faster Flex Turbo de 15 secondes (environ 2x plus rapide avec Pro) et Faster LTX 720p 5 s (environ 1,4x plus rapide).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo : environ 2x plus rapide avec Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s ; plus Faster H3 High 720p (5 s) et clips Faster Flex Turbo de 15 secondes. Mesuré sur un M4 Max limité à 24 Go ; les puces plus petites sont plus lentes."
+            }
+          },
+          "32_47": {
+            "pro_member_lead": "Votre Pro active Faster H3 High 720p paysage et portrait (même sur le plus petit téléchargement) et des clips Faster Flex Turbo de 15 secondes.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo : environ 2x plus rapide avec Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Plus H3 High 720p paysage et portrait. Mesuré sur un M4 Max 64 Go ; les puces plus petites prennent plus de temps."
+            }
+          },
+          "48_plus": {
+            "pro_member_lead": "Votre Pro inclut toutes les accélérations sur votre Mac, et les membres gardent leur tarif actuel le 29 décembre.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo : environ 2x plus rapide avec Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Mesuré sur un M4 Max 64 Go ; les puces plus petites prennent plus de temps."
+            }
+          }
+        }
+      },
+      "it": {
+        "free": [
+          "Primo avvio con il disco quasi pieno: Phosphene tiene il video come scelta e ti dice quanto spazio liberare.",
+          "Premi \"Open Storage settings\" per fare spazio, poi \"Check again\". Nell'app per Mac puoi anche scegliere \"Use another drive\"."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "I prezzi salgono il 29 dicembre. I membri mantengono il loro prezzo."
+        },
+        "by_ram": {
+          "8": {
+            "pro_member_lead": "Il tuo Pro ti permette di avviare render da iPhone Remote e aggiungere sottotitoli nell'Editor su questo Mac."
+          },
+          "16": {
+            "pro_member_lead": "Il tuo Pro attiva Faster Flex Turbo (circa 2x più veloce con Pro), Faster H3 High (circa 2x più veloce) e Faster LTX (circa 1,3x più veloce) sul tuo Mac 16 GB.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: circa 2x più veloce con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s da immagine. Misurato su un M4 Max limitato a 16 GB; i chip più piccoli impiegano di più."
+            }
+          },
+          "18": {
+            "pro_member_lead": "Il tuo Pro aggiunge Faster Flex Turbo (circa 2x più veloce con Pro) da testo, verticale e 3 s col download completo di H3, più Faster H3 High (circa 2x) e Faster LTX (circa 1,3x).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: circa 2x più veloce con Pro.",
+              "caption": "Da testo, immagine, verticale e 3 s con il download completo di H3. Misurato su un M4 Max limitato a 18 GB; i chip più piccoli impiegano di più."
+            }
+          },
+          "24": {
+            "pro_member_lead": "Il tuo Pro esegue Faster H3 High 720p (5 s), clip Faster Flex Turbo da 15 secondi (circa 2x più veloce con Pro) e Faster LTX 720p 5 s (circa 1,4x più veloce).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: circa 2x più veloce con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s; più Faster H3 High 720p (5 s) e clip Faster Flex Turbo da 15 secondi. Misurato su M4 Max limitato a 24 GB; i chip più piccoli impiegano di più."
+            }
+          },
+          "32_47": {
+            "pro_member_lead": "Il tuo Pro esegue Faster H3 High 720p orizzontale e verticale (anche col download più piccolo) e clip Faster Flex Turbo da 15 secondi.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: circa 2x più veloce con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Più H3 High 720p orizzontale e verticale. Misurato su 64 GB M4 Max; i chip più piccoli impiegano di più."
+            }
+          },
+          "48_plus": {
+            "pro_member_lead": "Il tuo Pro include ogni accelerazione sul tuo Mac e i membri mantengono il prezzo attuale dal 29 dicembre.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: circa 2x più veloce con Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Misurato su 64 GB M4 Max; i chip più piccoli impiegano di più."
+            }
+          }
+        }
+      },
+      "ja": {
+        "free": [
+          "ディスクがほぼいっぱいの状態で初めて起動したとき、Phosphene は動画を選んだままにし、空ける必要のある容量を表示します。",
+          "「Open Storage settings」を押して空きを作り、「Check again」を押してください。Mac アプリでは「Use another drive」も選べます。"
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "12月29日に価格が上がります。既存メンバーは現在の価格を維持します。"
+        },
+        "by_ram": {
+          "8": {
+            "pro_member_lead": "ProならiPhone Remoteからレンダーを開始し、エディタでスマート字幕を追加できます。"
+          },
+          "16": {
+            "pro_member_lead": "16 GB MacでProのFaster Flex Turbo（約2倍高速）、Faster H3 High（約2倍高速）、Faster LTX（約1.3倍高速）が使えます。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：Proで約2倍高速。",
+              "caption": "Hailuo H3 High、1024 x 576、画像から5秒。16 GBに制限したM4 Maxで計測。下位チップではより時間がかかります。"
+            }
+          },
+          "18": {
+            "pro_member_lead": "18 GB MacでProがH3フルダウンロード利用時のテキスト・縦向き・3秒のFaster Flex Turbo（約2倍高速）、Faster H3 High（約2倍高速）、Faster LTX（約1.3倍高速）に対応。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：Proで約2倍高速。",
+              "caption": "テキスト・画像・縦向き・3秒（H3フルダウンロード）。18 GBに制限したM4 Maxで計測。下位チップではより時間がかかります。"
+            }
+          },
+          "24": {
+            "pro_member_lead": "24 GB MacでProがFaster H3 High 720p（5秒）、15秒のFaster Flex Turboクリップ（Proで約2倍高速）、Faster LTX 720p 5秒（約1.4倍高速）に対応。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：Proで約2倍高速。",
+              "caption": "Hailuo H3 High、1024 x 576、5秒。さらにFaster H3 High 720p（5秒）と15秒のFaster Flex Turboクリップ。24 GBに制限したM4 Maxで計測。下位チップではより時間がかかります。"
+            }
+          },
+          "32_47": {
+            "pro_member_lead": "お使いのMacでProのFaster H3 High 720p横・縦（最小ダウンロード含む）と15秒のFaster Flex Turboクリップが使えます。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：Proで約2倍高速。",
+              "caption": "Hailuo H3 High、1024 x 576、5秒。H3 High 720p横・縦も対応。64 GB M4 Maxで計測。下位チップではより時間がかかります。"
+            }
+          },
+          "48_plus": {
+            "pro_member_lead": "お使いのMacですべてのPro高速化と機能が使えます。12月29日以降も既存メンバーは現在の価格を維持します。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：Proで約2倍高速。",
+              "caption": "Hailuo H3 High、1024 x 576、5秒。64 GB M4 Maxで計測。下位チップではより時間がかかります。"
+            }
+          }
+        }
+      },
+      "ko": {
+        "free": [
+          "디스크가 거의 꽉 찬 상태로 처음 시작하면 Phosphene은 동영상을 선택한 그대로 두고 비워야 할 공간을 알려 줍니다.",
+          "\"Open Storage settings\"를 눌러 공간을 만든 뒤 \"Check again\"을 누르세요. Mac 앱에서는 \"Use another drive\"도 고를 수 있습니다."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "12월 29일에 가격이 오릅니다. 기존 회원은 현재 가격을 유지합니다."
+        },
+        "by_ram": {
+          "8": {
+            "pro_member_lead": "Pro를 통해 iPhone Remote에서 렌더를 시작하고 편집기에서 스마트 자막을 추가할 수 있습니다."
+          },
+          "16": {
+            "pro_member_lead": "16 GB Mac에서 Pro의 Faster Flex Turbo(Pro로 약 2배 빠름), Faster H3 High(약 2배 빠름), Faster LTX(약 1.3배 빠름)가 켜집니다.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro로 약 2배 빠름.",
+              "caption": "Hailuo H3 High, 1024 x 576, 이미지에서 5초. 16 GB로 제한된 M4 Max에서 측정; 하위 칩은 더 오래 걸립니다."
+            }
+          },
+          "18": {
+            "pro_member_lead": "18 GB Mac에서 Pro가 H3 전체 다운로드 기준 텍스트, 세로, 3초 Faster Flex Turbo(Pro로 약 2배 빠름)와 Faster H3 High(약 2배), Faster LTX(약 1.3배)를 지원합니다.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro로 약 2배 빠름.",
+              "caption": "텍스트, 이미지, 세로, 3초(H3 전체 다운로드). 18 GB로 제한된 M4 Max에서 측정; 하위 칩은 더 오래 걸립니다."
+            }
+          },
+          "24": {
+            "pro_member_lead": "24 GB Mac에서 Pro가 Faster H3 High 720p(5초), 15초 Faster Flex Turbo 클립(Pro로 약 2배 빠름), Faster LTX 720p 5초(약 1.4배 빠름)를 실행합니다.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro로 약 2배 빠름.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5초; Faster H3 High 720p(5초) 및 15초 Faster Flex Turbo 클립 포함. 24 GB로 제한된 M4 Max에서 측정; 하위 칩은 더 오래 걸립니다."
+            }
+          },
+          "32_47": {
+            "pro_member_lead": "이 Mac의 Pro에서 가로 및 세로 Faster H3 High 720p(최소 다운로드 포함)와 15초 Faster Flex Turbo 클립을 사용할 수 있습니다.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro로 약 2배 빠름.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5초. H3 High 720p 가로 및 세로 포함. 64 GB M4 Max에서 측정; 하위 칩은 더 오래 걸립니다."
+            }
+          },
+          "48_plus": {
+            "pro_member_lead": "이 Mac의 Pro에는 모든 속도 향상 기능이 포함되며, 기존 회원은 12월 29일 이후에도 현재 가격을 유지합니다.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro로 약 2배 빠름.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5초. 64 GB M4 Max에서 측정; 하위 칩은 더 오래 걸립니다."
+            }
+          }
+        }
+      },
+      "pt": {
+        "free": [
+          "Primeiro início com o disco quase cheio: o Phosphene mantém o vídeo como sua escolha e diz quanto espaço liberar.",
+          "Toque em \"Open Storage settings\" para abrir espaço e depois em \"Check again\". No app para Mac há também \"Use another drive\"."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "Os preços sobem em 29 de dezembro. Membros mantêm seu preço."
+        },
+        "by_ram": {
+          "8": {
+            "pro_member_lead": "Seu Pro permite iniciar renders pelo iPhone Remote e adicionar legendas inteligentes no Editor neste Mac."
+          },
+          "16": {
+            "pro_member_lead": "Seu Pro ativa Faster Flex Turbo (cerca de 2x mais rápido com Pro), Faster H3 High (cerca de 2x mais rápido) e Faster LTX (cerca de 1,3x mais rápido) no Mac de 16 GB.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x mais rápido com Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s de imagem. Medido em um M4 Max limitado a 16 GB; chips menores demoram mais."
+            }
+          },
+          "18": {
+            "pro_member_lead": "Seu Pro adiciona Faster Flex Turbo (cerca de 2x mais rápido com Pro) de texto, retrato e 3 s com o download completo do H3, mais Faster H3 High (cerca de 2x) e Faster LTX (cerca de 1,3x).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x mais rápido com Pro.",
+              "caption": "De texto, imagem, retrato e 3 s com o download completo do H3. Medido em um M4 Max limitado a 18 GB; chips menores demoram mais."
+            }
+          },
+          "24": {
+            "pro_member_lead": "Seu Pro roda Faster H3 High 720p (5 s), clipes Faster Flex Turbo de 15 segundos (cerca de 2x mais rápido com Pro) e Faster LTX 720p 5 s (cerca de 1,4x mais rápido).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x mais rápido com Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s; mais Faster H3 High 720p (5 s) e clipes Faster Flex Turbo de 15 segundos. Medido em um M4 Max limitado a 24 GB; chips menores demoram mais."
+            }
+          },
+          "32_47": {
+            "pro_member_lead": "Seu Pro roda Faster H3 High 720p em paisagem e retrato (mesmo no menor download) e clipes Faster Flex Turbo de 15 segundos.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x mais rápido com Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Mais H3 High 720p paisagem e retrato. Medido em um M4 Max de 64 GB; chips menores demoram mais."
+            }
+          },
+          "48_plus": {
+            "pro_member_lead": "Seu Pro inclui todas as acelerações no seu Mac, e membros mantêm seu preço atual em 29 de dezembro.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: cerca de 2x mais rápido com Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 s. Medido em um M4 Max de 64 GB; chips menores demoram mais."
+            }
+          }
+        }
+      },
+      "ru": {
+        "free": [
+          "Первый запуск на почти полном диске: Phosphene оставляет видео вашим выбором и говорит, сколько места освободить.",
+          "Нажмите \"Open Storage settings\", чтобы освободить место, затем \"Check again\". В приложении для Mac есть и \"Use another drive\"."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "Цены вырастут 29 декабря. Действующие участники сохраняют свою цену."
+        },
+        "by_ram": {
+          "8": {
+            "pro_member_lead": "С Pro можно запускать рендеры с iPhone Remote и добавлять умные субтитры в Редакторе на этом Mac."
+          },
+          "16": {
+            "pro_member_lead": "Pro включает Faster Flex Turbo (примерно в 2 раза быстрее с Pro), Faster H3 High (примерно в 2 раза быстрее) и Faster LTX (примерно в 1,3 раза быстрее) на Mac 16 ГБ.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: примерно в 2 раза быстрее с Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 с из изображения. Измерено на M4 Max с лимитом 16 ГБ; младшие чипы работают дольше."
+            }
+          },
+          "18": {
+            "pro_member_lead": "Pro добавляет Faster Flex Turbo (примерно в 2 раза быстрее с Pro) из текста, портрет и 3 с с полной загрузкой H3, плюс Faster H3 High (в 2 раза) и Faster LTX (в 1,3 раза).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: примерно в 2 раза быстрее с Pro.",
+              "caption": "Из текста, фото, портрет и 3 с с полной загрузкой H3. Измерено на M4 Max с лимитом 18 ГБ; младшие чипы работают дольше."
+            }
+          },
+          "24": {
+            "pro_member_lead": "Pro включает Faster H3 High 720p (5 с), 15-секундные ролики Faster Flex Turbo (примерно в 2 раза быстрее с Pro) и Faster LTX 720p 5 с (примерно в 1,4 раза быстрее).",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: примерно в 2 раза быстрее с Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 с; плюс Faster H3 High 720p (5 с) и 15-секундные ролики Faster Flex Turbo. Измерено на M4 Max с лимитом 24 ГБ; младшие чипы работают дольше."
+            }
+          },
+          "32_47": {
+            "pro_member_lead": "Pro включает Faster H3 High 720p в альбомной и портретной ориентации (включая минимальную загрузку) и 15-секундные ролики Faster Flex Turbo.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: примерно в 2 раза быстрее с Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 с. Плюс H3 High 720p альбом и портрет. Измерено на 64 ГБ M4 Max; младшие чипы работают дольше."
+            }
+          },
+          "48_plus": {
+            "pro_member_lead": "Ваш Pro включает все ускорения на этом Mac, а действующие участники сохраняют свою цену после 29 декабря.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: примерно в 2 раза быстрее с Pro.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 с. Измерено на 64 ГБ M4 Max; младшие чипы работают дольше."
+            }
+          }
+        }
+      },
+      "tr": {
+        "free": [
+          "Neredeyse dolu bir diskte ilk açılış: Phosphene videoyu seçiminiz olarak tutar ve ne kadar yer açmanız gerektiğini söyler.",
+          "Yer açmak için \"Open Storage settings\"e, sonra \"Check again\"e basın. Mac uygulamasında \"Use another drive\" da var."
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "Fiyatlar 29 Aralık'ta artar. Mevcut üyeler fiyatını korur."
+        },
+        "by_ram": {
+          "8": {
+            "pro_member_lead": "Pro ile iPhone Remote üzerinden render başlatabilir ve Düzenleyici'de akıllı altyazı ekleyebilirsiniz."
+          },
+          "16": {
+            "pro_member_lead": "Pro, 16 GB Mac'inizde Faster Flex Turbo (Pro ile yaklaşık 2x daha hızlı), Faster H3 High (yaklaşık 2x) ve Faster LTX (yaklaşık 1,3x) açar.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro ile yaklaşık 2x daha hızlı.",
+              "caption": "Hailuo H3 High, 1024 x 576, görselden 5 sn. 16 GB ile sınırlı M4 Max'te ölçüldü; daha küçük çipler daha uzun sürer."
+            }
+          },
+          "18": {
+            "pro_member_lead": "Pro, 18 GB Mac'te tam H3 indirmesiyle metin, dikey ve 3 sn Faster Flex Turbo (Pro ile yaklaşık 2x daha hızlı), Faster H3 High (yaklaşık 2x) ve Faster LTX (yaklaşık 1,3x) ekler.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro ile yaklaşık 2x daha hızlı.",
+              "caption": "Tam H3 indirmesiyle metin, görsel, dikey ve 3 sn. 18 GB ile sınırlı M4 Max'te ölçüldü; daha küçük çipler daha uzun sürer."
+            }
+          },
+          "24": {
+            "pro_member_lead": "Pro, 24 GB Mac'te Faster H3 High 720p (5 sn), 15 saniyelik Faster Flex Turbo klipleri (Pro ile yaklaşık 2x daha hızlı) ve Faster LTX 720p 5 sn (yaklaşık 1,4x daha hızlı) sunar.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro ile yaklaşık 2x daha hızlı.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 sn; artı Faster H3 High 720p (5 sn) ve 15 saniyelik Faster Flex Turbo klipleri. 24 GB ile sınırlı M4 Max'te ölçüldü; daha küçük çipler daha uzun sürer."
+            }
+          },
+          "32_47": {
+            "pro_member_lead": "Pro artık yatay ve dikey Faster H3 High 720p (en küçük indirme dahil) ve 15 saniyelik Faster Flex Turbo klipleri çalıştırır.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro ile yaklaşık 2x daha hızlı.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 sn. Yatay ve dikey H3 High 720p dahil. 64 GB M4 Max'te ölçüldü; daha küçük çipler daha uzun sürer."
+            }
+          },
+          "48_plus": {
+            "pro_member_lead": "Pro, Mac'inizdeki tüm hızlandırmaları içerir ve mevcut üyeler 29 Aralık'ta fiyatlarını korur.",
+            "pro_bar": {
+              "title": "Faster Flex Turbo: Pro ile yaklaşık 2x daha hızlı.",
+              "caption": "Hailuo H3 High, 1024 x 576, 5 sn. 64 GB M4 Max'te ölçüldü; daha küçük çipler daha uzun sürer."
+            }
+          }
+        }
+      },
+      "zh-Hans": {
+        "free": [
+          "在磁盘快满时首次启动：Phosphene 会保留视频作为你的选择，并告诉你需要腾出多少空间。",
+          "按“Open Storage settings”腾出空间，再按“Check again”。在 Mac 应用中还可以选择“Use another drive”。"
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "价格将于 12 月 29 日上调。现有会员保持原价。"
+        },
+        "by_ram": {
+          "8": {
+            "pro_member_lead": "您的 Pro 支持通过 iPhone Remote 发起渲染，并在编辑器中使用智能字幕。"
+          },
+          "16": {
+            "pro_member_lead": "您的 Pro 现已在 16 GB Mac 上开启 Faster Flex Turbo（使用 Pro 约快 2 倍）、Faster H3 High（约快 2 倍）和 Faster LTX（约快 1.3 倍）。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 约快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，图生 5 秒。在限制为 16 GB 的 M4 Max 上实测；较小芯片耗时更长。"
+            }
+          },
+          "18": {
+            "pro_member_lead": "您的 Pro 在使用完整 H3 下载时新增文生、竖屏和 3 秒 Faster Flex Turbo（使用 Pro 约快 2 倍），以及 Faster H3 High（约快 2 倍）和 Faster LTX（约快 1.3 倍）。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 约快 2 倍。",
+              "caption": "文生、图生、竖屏及 3 秒（完整 H3 下载）。在限制为 18 GB 的 M4 Max 上实测；较小芯片耗时更长。"
+            }
+          },
+          "24": {
+            "pro_member_lead": "您的 Pro 现支持 Faster H3 High 720p（5 秒）、15 秒 Faster Flex Turbo 片段（使用 Pro 约快 2 倍）及 Faster LTX 720p 5 秒（约快 1.4 倍）。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 约快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，5 秒；另含 Faster H3 High 720p（5 秒）及 15 秒 Faster Flex Turbo 片段。在限制为 24 GB 的 M4 Max 上实测；较小芯片耗时更长。"
+            }
+          },
+          "32_47": {
+            "pro_member_lead": "您的 Pro 现支持横屏和竖屏 Faster H3 High 720p（含最小下载）及 15 秒 Faster Flex Turbo 片段。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 约快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，5 秒。另含横竖屏 H3 High 720p。在 64 GB M4 Max 上实测；较小芯片耗时更长。"
+            }
+          },
+          "48_plus": {
+            "pro_member_lead": "您的 Pro 包含本机全部加速与工具；12 月 29 日新会员调价时，现有会员保持原价。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 约快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，5 秒。在 64 GB M4 Max 上实测；较小芯片耗时更长。"
+            }
+          }
+        }
+      },
+      "zh-Hant": {
+        "free": [
+          "在磁碟快滿時首次啟動：Phosphene 會保留影片作為你的選擇，並告訴你需要騰出多少空間。",
+          "按「Open Storage settings」騰出空間，再按「Check again」。在 Mac 應用程式中也可以選擇「Use another drive」。"
+        ],
+        "pro": [],
+        "pro_deadline": {
+          "line": "價格將於 12 月 29 日調漲。現有會員保留原價。"
+        },
+        "by_ram": {
+          "8": {
+            "pro_member_lead": "您的 Pro 支援透過 iPhone Remote 發起算圖，並在編輯器中使用智慧字幕。"
+          },
+          "16": {
+            "pro_member_lead": "您的 Pro 現已在 16 GB Mac 上開啟 Faster Flex Turbo（使用 Pro 約快 2 倍）、Faster H3 High（約快 2 倍）與 Faster LTX（約快 1.3 倍）。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 約快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，圖生 5 秒。在限制為 16 GB 的 M4 Max 上實測；較小晶片耗時更長。"
+            }
+          },
+          "18": {
+            "pro_member_lead": "您的 Pro 在使用完整 H3 下載時新增文生、直向與 3 秒 Faster Flex Turbo（使用 Pro 約快 2 倍），以及 Faster H3 High（約快 2 倍）與 Faster LTX（約快 1.3 倍）。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 約快 2 倍。",
+              "caption": "文生、圖生、直向及 3 秒（完整 H3 下載）。在限制為 18 GB 的 M4 Max 上實測；較小晶片耗時更長。"
+            }
+          },
+          "24": {
+            "pro_member_lead": "您的 Pro 現支援 Faster H3 High 720p（5 秒）、15 秒 Faster Flex Turbo 片段（使用 Pro 約快 2 倍）與 Faster LTX 720p 5 秒（約快 1.4 倍）。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 約快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，5 秒；另含 Faster H3 High 720p（5 秒）及 15 秒 Faster Flex Turbo 片段。在限制為 24 GB 的 M4 Max 上實測；較小晶片耗時更長。"
+            }
+          },
+          "32_47": {
+            "pro_member_lead": "您的 Pro 現支援橫向與直向 Faster H3 High 720p（含最小下載）及 15 秒 Faster Flex Turbo 片段。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 約快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，5 秒。另含橫直向 H3 High 720p。在 64 GB M4 Max 上實測；較小晶片耗時更長。"
+            }
+          },
+          "48_plus": {
+            "pro_member_lead": "您的 Pro 包含本機全部加速與工具；12 月 29 日新會員調價時，現有會員保留原價。",
+            "pro_bar": {
+              "title": "Faster Flex Turbo：使用 Pro 約快 2 倍。",
+              "caption": "Hailuo H3 High，1024 x 576，5 秒。在 64 GB M4 Max 上實測；較小晶片耗時更長。"
+            }
+          }
+        }
+      }
+    },
+    "date": "2026-12-16",
+    "by_ram": {
+      "8": {
+        "pro_perks": [
+          "remote",
+          "smart-captions"
+        ],
+        "pro_member_lead": "Your Pro lets you queue renders from iPhone Remote and add Smart captions in the Editor on this Mac.",
+        "pro_bar": null
+      },
+      "16": {
+        "pro_perks": [
+          "h3-p1-small-macs",
+          "ltx-pro-small-macs"
+        ],
+        "pro_member_lead": "Your Pro now turns on Faster Flex Turbo (about 2x faster with Pro), Faster H3 High (about 2x faster), and Faster LTX (about 1.3x faster) on your 16 GB Mac.",
+        "pro_bar": {
+          "engine": "h3",
+          "cell": "high_5s",
+          "speed": "flex_turbo",
+          "ratio": 2.0,
+          "title": "Faster Flex Turbo: about 2x faster with Pro.",
+          "caption": "Hailuo H3 High, 1024 x 576, 5 s from a picture. Measured on an M4 Max held to 16 GB; smaller chips take longer."
+        }
+      },
+      "18": {
+        "pro_perks": [
+          "h3-p1-small-macs",
+          "ltx-pro-small-macs"
+        ],
+        "pro_member_lead": "Your Pro now adds Faster Flex Turbo (about 2x faster with Pro) from words, portrait and 3 s with the full H3 download, plus Faster H3 High (about 2x faster) and Faster LTX (about 1.3x faster).",
+        "pro_bar": {
+          "engine": "h3",
+          "cell": "high_5s",
+          "speed": "flex_turbo",
+          "ratio": 2.0,
+          "title": "Faster Flex Turbo: about 2x faster with Pro.",
+          "caption": "From words, picture, portrait and 3 s with the full H3 download. Measured on an M4 Max held to 18 GB; smaller chips take longer."
+        }
+      },
+      "24": {
+        "pro_perks": [
+          "h3-720p-small-macs",
+          "ltx-pro-24gb"
+        ],
+        "pro_member_lead": "Your Pro now runs Faster H3 High at 720p (5 s), 15-second Faster Flex Turbo clips (about 2x faster with Pro), and Faster LTX 720p 5 s (about 1.4x faster).",
+        "pro_bar": {
+          "engine": "h3",
+          "cell": "high_5s",
+          "speed": "flex_turbo",
+          "ratio": 2.0,
+          "title": "Faster Flex Turbo: about 2x faster with Pro.",
+          "caption": "Hailuo H3 High, 1024 x 576, 5 s; plus Faster H3 High at 720p (5 s) and 15-second Faster Flex Turbo clips. Measured on an M4 Max held to 24 GB; smaller chips take longer."
+        }
+      },
+      "32_47": {
+        "pro_perks": [
+          "h3-720p-small-macs",
+          "ltx-faster"
+        ],
+        "pro_member_lead": "Your Pro now runs Faster H3 High at 720p in landscape and portrait (including the smallest download) and 15-second Faster Flex Turbo clips on your Mac.",
+        "pro_bar": {
+          "engine": "h3",
+          "cell": "high_5s",
+          "speed": "flex_turbo",
+          "ratio": 2.0,
+          "title": "Faster Flex Turbo: about 2x faster with Pro.",
+          "caption": "Hailuo H3 High, 1024 x 576, 5 s. Plus H3 High 720p landscape and portrait. Measured on a 64 GB M4 Max; smaller chips take longer."
+        }
+      },
+      "48_plus": {
+        "pro_perks": [
+          "h3-flex-turbo-high",
+          "h3-720p",
+          "ltx-standard"
+        ],
+        "pro_member_lead": "Your Pro includes every speed-up and tool on your Mac, and members keep their current price when new-member prices rise on 29 December.",
+        "pro_bar": {
+          "engine": "h3",
+          "cell": "high_5s",
+          "speed": "flex_turbo",
+          "ratio": 2.0,
+          "title": "Faster Flex Turbo: about 2x faster with Pro.",
+          "caption": "Hailuo H3 High, 1024 x 576, 5 s. Measured on a 64 GB M4 Max; smaller chips take longer."
+        }
+      }
+    },
+    "pro_deadline": {
+      "until": "2026-12-29",
+      "line": "Prices rise on 29 December. Members keep their price."
+    }
   }
 }

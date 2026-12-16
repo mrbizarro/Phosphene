@@ -709,9 +709,17 @@ function modelsMoving(plan) {
   return [...(plan.cards || []), ...(plan.features || []), ...(plan.library || []), ...(plan.community || []), ...(plan.pro_speedups || [])].some(busy);
 }
 function modelsDefaultSel(plan) {
+  // Short of space (16 Dec 2026): nothing pre-ticked, not even the part of the set that fits;
+  // the space panel says what to free and offers what fits as its own click. (The server sizes
+  // against the drive the models are on now; another drive picked in the Mac app decides itself.)
+  const short = plan.recommendation?.kind === 'no_space';
+  if (short && !modelsElsewhere()) return new Set();
   const ids = Array.isArray(plan.recommended_ids) ? plan.recommended_ids : [];
   const rows = new Set((plan.makes || []).map(m => m.id));
-  return new Set(ids.filter(i => rows.has(i) && modelsTickable(modelsCard(plan, i))));
+  const pick = ids.filter(i => rows.has(i) && modelsTickable(modelsCard(plan, i)));
+  // Another drive picked: the whole set must fit there, or nothing is pre-ticked.
+  if (short) { const free = modelsFree(plan); if (!pick.length || free == null || modelsNeed(plan, pick) > free) return new Set(); }
+  return new Set(pick);
 }
 // Can be ticked for download now: offered, runs here, not installed, room for it alone.
 function modelsTickable(c) {
@@ -1030,8 +1038,10 @@ function modelsRenderGuided(plan, below) {
   if ([...list.querySelectorAll('.mdl-tile .mdl-note')].some(n => n.textContent.trim())) list.classList.add('has-notes');
   // When space is the limit, that is the first thing to read: the sentence sits above the rows.
   const parts = [];
-  const fact = modelsDiskFact(plan, rows, free);
-  if (fact) parts.push(modelsEl('p', 'mdl-fact', fact));
+  const space = modelsSpacePanel(plan, free);
+  const fact = space ? '' : modelsDiskFact(plan, rows, free);
+  if (space) parts.push(space);
+  else if (fact) parts.push(modelsEl('p', 'mdl-fact', fact));
   parts.push(list);
   if (!fact && !below) {
     // A Mac with room for everything it can run: say so, and take them all in one click.
@@ -1081,7 +1091,10 @@ function modelsTile(c, plan, opts = {}) {
   const tile = modelsEl('div', 'mdl-tile');
   tile.dataset.id = c.id;
   const h3 = c.id === 'h3' ? modelsH3Offer(plan) : {};
-  if (h3.first) tile.classList.add('is-best');
+  // No badge or edge on a card without room (16 Dec 2026), on this drive or the one picked instead.
+  const h3Room = st !== 'disk' && !(c.id === 'h3' && opts.pick && modelsElsewhere() && modelsFree(plan) != null
+    && !c.installed && modelsNeed(plan, ['h3']) > modelsFree(plan));
+  if (h3.first && h3Room) tile.classList.add('is-best');
   tile.dataset.st = noRoom ? 'noroom' : st;
   tile.dataset.state = state;
   tile.style.setProperty('--hue', MODELS_HUE[c.id] || 'var(--site-violet)');
@@ -1130,7 +1143,7 @@ function modelsTile(c, plan, opts = {}) {
   if (packRow) title.append(modelsEl('span', 'mdl-ver', modelsH3OptionName(h3opt.id)));
   else if (version && !h3many) title.append(modelsEl('span', 'mdl-ver', version));
   // Quick-first Macs keep Hailuo H3's badge even when only LTX-2.5 fits the disk today (it is still the hero).
-  if (h3.first && (h3.recommended || (opts.pick && modelsFastFirst(plan)))) title.append(modelsEl('span', 'mdl-badge is-best', T('models.best_for_mac', 'Best for this Mac')));
+  if (h3.first && h3Room && (h3.recommended || (opts.pick && modelsFastFirst(plan)))) title.append(modelsEl('span', 'mdl-badge is-best', T('models.best_for_mac', 'Best for this Mac')));
   // Picture-first / quick-first badge: whichever selected model downloads first carries the badge.
   const firstDl = opts.pick ? modelsFirstDownloadId(plan) : '';
   if (opts.pick && on && firstDl && c.id === firstDl) title.append(modelsEl('span', 'mdl-badge is-first', T('models.ff_badge', 'Downloads first')));
@@ -1286,6 +1299,65 @@ function modelsQuiet(c) {
   const [model] = modelsNameOf(c || {});
   return /qwen/i.test(model + ' ' + String((c && c.fit_row && c.fit_row.engine) || ''));
 }
+// Low disk (owner, 16 Dec 2026): the model the chooser recommends does not fit the free space.
+// It stays the recommendation, said plainly with how much to free and three ways out (macOS
+// Storage settings, check again, another drive), instead of a picture model pre-ticked in its
+// place. The set that fits today is offered as one click ("meanwhile"), never pre-ticked.
+const MODELS_STORAGE_URL = 'x-apple.systempreferences:com.apple.settings.Storage';
+function modelsSpacePanel(plan, free) {
+  const rec = plan.recommendation || {};
+  if (rec.kind !== 'no_space' || plan.machine?.below_floor || plan.running || free == null) return null;
+  // Video only: an 8 GB Mac short of room for its picture model keeps the plain sentence.
+  const open = (rec.ids || []).filter(id => modelsCard(plan, id) && !modelsCard(plan, id).installed);
+  const ids = open.filter(id => MODELS_KIND[id] === 'video' || modelsCard(plan, id).fit_row?.group === 'video');
+  if (!ids.length) return null;
+  // Sized against the drive the models go to (the Mac app may have picked another one), for
+  // the video models it names (a picture model in the same set is the separate one-click offer).
+  const need = modelsNeed(plan, ids);
+  const short = need - free;
+  if (short <= 0) return null;
+  const box = modelsEl('div', 'mdl-space');
+  box.id = 'mdlSpace';
+  box.setAttribute('role', 'status');
+  const names = modelsList(ids.map(id => modelsLabel(id, plan, true)));
+  box.append(modelsEl('p', 'mdl-space-title', T('models.space_title', 'Free up {size} to download {name}', {size: modelChoiceBytes(short), name: names})));
+  box.append(modelsEl('p', 'mdl-space-line', T('models.space_line', 'Your Mac can run it. {drive} has {free} free; {name} needs {need} free while it downloads and sets up, including room for what you make.', {drive: modelsDriveName(modelsChosenDrive(plan)), free: modelChoiceBytes(free), name: names, need: modelChoiceBytes(need)})));
+  const acts = modelsEl('div', 'mdl-space-acts');
+  const btn = (text, cls, fn) => { const b = modelsEl('button', 'ghost-btn mdl-btn ' + cls, text); b.type = 'button'; b.addEventListener('click', fn); acts.append(b); return b; };
+  btn(T('models.space_storage', 'Open Storage settings'), 'is-download', () => modelsOpenStorage());
+  btn(T('models.space_check', 'Check again'), 'is-check', () => { M.defaulted = false; modelsRefresh(); });
+  const drives = plan.drives || [];
+  if (drives.length > 1 && modelsCanPickDrives(plan)) {
+    btn(T('models.space_drive', 'Use another drive'), 'is-drive', () => {
+      M.whereOpen = true; modelsRender(M.plan);
+      document.querySelector('#modelsPage .mdl-where')?.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    });
+  }
+  box.append(acts);
+  const mw = rec.meanwhile;
+  const mwIds = (mw && Array.isArray(mw.ids) ? mw.ids : []).filter(id => modelsTickable(modelsCard(plan, id)));
+  if (mwIds.length && !mwIds.every(id => M.sel.has(id)) && modelsNeed(plan, [...new Set([...M.sel, ...mwIds])]) <= free) {
+    const line = modelsEl('p', 'mdl-space-meanwhile');
+    line.append(document.createTextNode(T('models.space_meanwhile', 'Or start with what fits today:') + ' '));
+    const mwNames = modelsList(mwIds.map(id => modelsLabel(id, plan, true)));
+    const mwBytes = Number(mw.total_bytes || 0);
+    // Already in the download cache (nothing left to fetch): the name alone, never "(0 GB)".
+    const pick = modelsEl('button', 'mdl-link', mwBytes > 0 ? T('models.space_meanwhile_pick', '{names} ({size})', {names: mwNames, size: modelChoiceBytes(mwBytes)}) : mwNames);
+    pick.type = 'button';
+    pick.addEventListener('click', () => { M.touched = true; mwIds.forEach(id => M.sel.add(id)); modelsRefresh(); });
+    line.append(pick);
+    box.append(line);
+  }
+  return box;
+}
+async function modelsOpenStorage() {
+  try {
+    const r = await fetch('/external/open', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: 'url=' + encodeURIComponent(MODELS_STORAGE_URL)});
+    if (r.ok) return;
+  } catch (_) {}
+  phosToast(T('models.space_storage_manual', 'Open System Settings, then General > Storage.'));
+}
+
 function modelsDiskFact(plan, rows, free) {
   if (free == null || plan.machine?.below_floor) return '';
   const open = rows.filter(c => !c.installed);
@@ -3041,6 +3113,11 @@ function modelsDriveTile(d, plan) {
     : T('choose.speed_ok', 'Reads {n} MB/s. Fast enough for models.', {n: modelChoiceNum(d.speed.read, 0)})));
   if (canPick) tile.addEventListener('click', () => {
     M.target = d.id; M.targetManual = true; M.moveNote = '';
+    // Short of space and nothing chosen yet: the set the chooser recommends is ticked if it fits there.
+    if (M.plan && M.plan.recommendation?.kind === 'no_space' && !M.touched && !M.sel.size) {
+      const def = modelsDefaultSel(M.plan);
+      if (def.size) { M.sel = def; modelsRefresh(); return; }
+    }
     if (M.plan) modelsRender(M.plan);
   });
   return tile;
