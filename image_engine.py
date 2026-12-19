@@ -60,6 +60,7 @@ from __future__ import annotations
 from ram_limits import ram_limit
 import errno
 import json
+import math
 import os
 import random
 import re
@@ -748,6 +749,11 @@ class ImageEngineConfig:
     ideogram46_compile_blocks: bool = False
     ideogram46_vae_tiling: str = "auto"
     ideogram46_ram_gb: float = 0.0
+    # How many times slower than the M4 Max the time tables were measured on this Mac's chip renders
+    # (mlx_ltx_panel.ideogram46_speed_factor); 1.0 = price as an M4 Max (the old behaviour).
+    ideogram46_speed_factor: float = 1.0
+    # Metal command-buffer size for the runner: "m1m2" (10/10 on M1/M2 GPUs), "short" (1/1) or "".
+    ideogram46_gpu_steps: str = ""
     measured_peak_gib: float = 0.0
 
     def to_public_dict(self) -> dict:
@@ -3980,8 +3986,12 @@ def ideogram46_estimate_seconds(
     ram_gb: float | None = None,
     magic_prompt: bool = False,
     ref_sizes: list[tuple[int, int]] | None = None,
+    speed_factor: float | None = None,
 ) -> float:
     """Measured/advertised wall-time estimate (seconds) for an Ideogram 4.6 Dev render.
+
+    ``speed_factor`` is how many times slower than the M4 Max the tables were measured on this Mac's
+    chip renders (None/1.0 = M4 Max).
 
     ``ref_sizes`` (pixel sizes of the reference pictures) prices the references by the tokens they add
     to every step; without it each reference adds a flat 44 %."""
@@ -4020,9 +4030,17 @@ def ideogram46_estimate_seconds(
     ref_scale = 1.0 + 0.44 * max(0, int(refs_count or 0))
     if ref_sizes:
         ref_scale = max(ref_scale, _ideogram46_ref_cost_scale(t, a, ref_sizes))
-    per_image = base * step_scale * ref_scale
+    per_image = base * step_scale * ref_scale * _ideogram46_speed(speed_factor)
     total = per_image * max(1, int(n or 1)) + (60.0 if magic_prompt else 0.0)
     return round(total, 1)
+
+
+def _ideogram46_speed(speed_factor: float | None) -> float:
+    try:
+        f = float(speed_factor) if speed_factor is not None else 1.0
+    except (TypeError, ValueError):
+        return 1.0
+    return f if f > 0 else 1.0
 
 
 # Per-step cost of a sequence of L tokens, c(L) = L + L^2 / K. Reference pictures join the same sequence
@@ -4086,8 +4104,14 @@ def ideogram46_timeout_seconds(
     ram_gb: float | None = None,
     magic_prompt: bool = False,
     ref_sizes: list[tuple[int, int]] | None = None,
+    speed_factor: float | None = None,
 ) -> float:
-    """Render timeout scaled to the measured estimate for this size and Mac: >= estimate * 2 + 5 min."""
+    """Render timeout scaled to the measured estimate for this size and Mac: >= estimate * 2 + 5 min.
+
+    The tables are M4 Max times. Fleet 17-19 Dec 2026 (fw-20261219-0948): with no chip factor a base
+    M4 16 GB (fleet median 420 s against the 99 s Standard row) and an M1 16 GB (900 s) were stopped
+    at the 3x cap while still stepping ("still not finished after 2252 s", 9 failures on 3 Macs, 5.2.14).
+    A chip faster than the M4 Max never shortens the limit (factor floored at 1.0)."""
     est = ideogram46_estimate_seconds(
         tier,
         aspect=aspect,
@@ -4097,6 +4121,7 @@ def ideogram46_timeout_seconds(
         ram_gb=ram_gb,
         magic_prompt=magic_prompt,
         ref_sizes=ref_sizes,
+        speed_factor=max(1.0, _ideogram46_speed(speed_factor)),
     )
     return round(max(est * 2.0 + 300.0, 600.0), 1)
 
@@ -4125,14 +4150,75 @@ def ideogram46_missing(config: ImageEngineConfig) -> list[str]:
     return missing
 
 
-def _ideogram46_plain_error(raw: str, rc: int | None = None) -> str:
+# Last native lines of a runner that died from a signal (SIGABRT = code -6). MLX throws its Metal
+# command-buffer errors on the completion queue, so Python never prints a traceback: the only trace is a
+# "libc++abi: terminating ... [METAL] Command buffer execution failed: ..." line on stderr. Fleet
+# 17-19 Dec 2026 (fw-20261219-0948): 13 "stopped unexpectedly (code -6)" failures on four 8 GB M1/M2
+# Macs, the reason dropped because only "[ideogram46] error" lines were kept.
+_IDEOGRAM46_WATCHDOG_MARKS = (
+    "kiogpucommandbuffercallbackerrortimeout", "caused gpu timeout error",
+    "impactinginteractivity", "impacting interactivity",
+)
+_IDEOGRAM46_OOM_MARKS = (
+    "out of memory", "kiogpucommandbuffercallbackerroroutofmemory", "insufficient memory",
+    "allocation failed", "metalalloc", "kioreturnnospace",
+)
+_IDEOGRAM46_ABORT_MARKS = ("libc++abi", "terminating due to uncaught exception", "[metal]", "abort()")
+_IDEOGRAM46_TOKENS_RE = re.compile(r"prompt has (\d+) tokens, exceeding limit (\d+)", re.I)
+
+
+def _ideogram46_abort_kind(text: str) -> str:
+    """'watchdog', 'oom', 'abort' (another native abort) or '' for a runner's output tail."""
+    low = (text or "").lower()
+    if any(k in low for k in _IDEOGRAM46_WATCHDOG_MARKS):
+        return "watchdog"
+    if any(k in low for k in _IDEOGRAM46_OOM_MARKS):
+        return "oom"
+    if any(k in low for k in _IDEOGRAM46_ABORT_MARKS):
+        return "abort"
+    return ""
+
+
+def _ideogram46_plain_error(raw: str, rc: int | None = None, *, tier: str = "") -> str:
     msg = (raw or "").strip()
     low = msg.lower()
-    if any(k in low for k in ("out of memory", "oom", "metal", "allocation failed", "insufficient memory")):
+    if rc is None:
+        m_rc = re.search(r"\(code (-?\d+)\)", msg)
+        rc = int(m_rc.group(1)) if m_rc else None
+    smaller = "use fewer or smaller reference pictures"
+    if str(tier or "").lower() in ("high", "ultra"):
+        smaller = "pick Standard (1 MP), " + smaller
+    m = _IDEOGRAM46_TOKENS_RE.search(msg)
+    if m:
+        have, limit = int(m.group(1)), int(m.group(2))
+        cut_words = max(10, int(math.ceil((have - limit) * 0.75 / 10.0)) * 10)
         return (
-            "Ideogram 4.6 Dev ran out of memory on this Mac. "
-            "Close other apps or pick Standard (1 MP) and try again."
+            f"This prompt is too long for Ideogram 4.6 Dev ({have} tokens; it reads at most {limit}, "
+            f"about {int(limit * 0.75)} words). Shorten it by about {cut_words} words"
+            " (or turn Magic Prompt off if it wrote the long version) and try again."
         )
+    kind = _ideogram46_abort_kind(msg)
+    if kind == "watchdog":
+        return (
+            "macOS stopped Ideogram 4.6 Dev because one GPU step took too long (its GPU watchdog; "
+            "this happens on M1 and M2 Macs and when memory is tight). Close other apps, "
+            + smaller + ", and try again."
+        )
+    # Only a real memory signature reads as memory: a Metal hang or internal error carries "[METAL]" too
+    # and used to be reported as out of memory (release review, 19 Dec 2026).
+    if kind == "oom" or re.search(r"\boom\b", low):
+        return (
+            "Ideogram 4.6 Dev ran out of memory on this Mac. Close other apps, "
+            + smaller + ", and try again."
+        )
+    if kind == "abort":
+        native = next((ln.strip() for ln in reversed(msg.splitlines()) if _ideogram46_abort_kind(ln)), "")
+        native = native.split("execution failed:", 1)[-1].strip() if "execution failed:" in native else native
+        if native and native.lower() not in ("abort()",):
+            return (
+                "Ideogram 4.6 Dev crashed inside the GPU engine (macOS ended it: " + native[-160:] + "). "
+                "Close other apps, " + smaller + ", and try again."
+            )
     if "reference picture" in low or "reference image" in low or "outside ideogram 4.6 limits" in low:
         return msg
     if "timed out" in low or "took too long" in low:
@@ -4146,7 +4232,13 @@ def _ideogram46_plain_error(raw: str, rc: int | None = None) -> str:
         return "Accept the Ideogram 4.6 Dev licence first, then try again."
     if "not installed" in low or "no safetensors" in low or "missing" in low:
         return "Ideogram 4.6 Dev weights are missing or incomplete. Click Download or Resume next to Version."
-    if msg:
+    if rc in (-6, 134) and (kind == "abort" or not msg or "stopped (code" in low):
+        return (
+            "Ideogram 4.6 Dev crashed inside the GPU engine (macOS ended it, code -6) without saying why. "
+            "Close other apps, "
+            + smaller + ", and try again."
+        )
+    if msg and kind != "abort":
         return msg
     return f"Ideogram 4.6 Dev stopped unexpectedly (code {rc}). Try again or pick Standard (1 MP)."
 
@@ -4157,7 +4249,77 @@ def _ideogram46_env(config: ImageEngineConfig) -> dict[str, str]:
     prev_pp = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = f"{root}:{prev_pp}" if prev_pp else str(root)
     env["PYTHONUNBUFFERED"] = "1"
+    # Smaller Metal command buffers keep each one under macOS's GPU watchdog on M1/M2 GPUs; buffer
+    # boundaries change no kernel, so the picture is bit-identical (same 10/10 as the LTX helper,
+    # FLUX 3 and Qwen-Edit; GPU_STEPS_M1M2 in mlx_ltx_panel.py). A value the user set wins.
+    steps = IDEOGRAM46_GPU_STEPS.get(str(getattr(config, "ideogram46_gpu_steps", "") or ""))
+    for k, v in (steps or {}).items():
+        env.setdefault(k, v)
     return env
+
+
+IDEOGRAM46_GPU_STEPS = {
+    "m1m2": {"MLX_MAX_OPS_PER_BUFFER": "10", "MLX_MAX_MB_PER_BUFFER": "10"},
+    "short": {"MLX_MAX_OPS_PER_BUFFER": "1", "MLX_MAX_MB_PER_BUFFER": "1"},
+}
+
+
+def _ideogram46_run_once(cmd, env, deadline, stall_s, emit_line):
+    """Run the one-shot Ideogram runner once. Returns (rc, timed_out, last_error_line, output_tail)."""
+    import collections
+    import ideogram46_service as _i46svc
+
+    proc = subprocess.Popen(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        errors="replace", env=env, start_new_session=True,
+    )
+    _register_active_proc(proc)
+    timed_out = {"v": False, "why": ""}
+    last_err_line = ""
+    tail: collections.deque[str] = collections.deque(maxlen=12)
+    _t0 = time.monotonic()
+    _last = {"t": _t0}
+    _wd_stop = threading.Event()
+
+    def _watchdog():
+        # Same rule as the warm worker: past the estimate, only a silent or runaway render is stopped.
+        while not _wd_stop.wait(1.0):
+            now = time.monotonic()
+            why = _i46svc.deadline_verdict(
+                now - _t0, now - _last["t"], deadline,
+                stall_seconds=stall_s, hard_timeout=deadline * 3.0,
+            )
+            if why:
+                timed_out["v"], timed_out["why"] = True, why
+                try:
+                    proc.kill()
+                except ProcessLookupError:
+                    pass
+                return
+
+    wd = threading.Thread(target=_watchdog, daemon=True)
+    wd.start()
+    try:
+        if proc.stdout is not None:
+            for line in proc.stdout:
+                _last["t"] = time.monotonic()
+                line = line.rstrip()
+                if line:
+                    tail.append(line)
+                if "[ideogram46] error " in line:
+                    last_err_line = line.split("[ideogram46] error ", 1)[1].strip()
+                emit_line(line)
+        rc = proc.wait()
+    except BaseException:
+        proc.kill()
+        proc.wait()
+        raise
+    finally:
+        _wd_stop.set()
+        _unregister_active_proc(proc)
+        if proc.stdout is not None:
+            proc.stdout.close()
+    return rc, timed_out, last_err_line, "\n".join(tail)
 
 
 def _ideogram46_serve_cmd(config: ImageEngineConfig) -> list[str]:
@@ -4354,6 +4516,7 @@ def _generate_ideogram46(
             ram_gb=(float(config.ideogram46_ram_gb) if getattr(config, "ideogram46_ram_gb", 0) > 0 else None),
             magic_prompt=run_magic_prompt,
             ref_sizes=ideogram46_ref_sizes(used_refs),
+            speed_factor=float(getattr(config, "ideogram46_speed_factor", 1.0) or 1.0),
         )
     stall_s = ideogram46_stall_seconds(deadline)
 
@@ -4448,7 +4611,7 @@ def _generate_ideogram46(
             # Propagate cancellation directly; otherwise fall through only on ResidencyUnavailable.
             if isinstance(exc, ImageJobCancelled) or "cancelled" in str(exc).lower():
                 raise ImageJobCancelled(str(exc)) from exc
-            raise RuntimeError(_ideogram46_plain_error(str(exc))) from exc
+            raise RuntimeError(_ideogram46_plain_error(str(exc), tier=tier)) from exc
     else:
         try:
             import ideogram46_service
@@ -4497,59 +4660,29 @@ def _generate_ideogram46(
             mode_tag = f"edit, {len(used_refs)} ref(s)" if used_refs else tier
             on_log(f"[ideogram46] {n} image(s): {mode_tag} ({aspect}), seeds {seeds}")
 
-        proc = subprocess.Popen(
-            cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-            errors="replace", env=env, start_new_session=True,
-        )
-        _register_active_proc(proc)
-        timed_out = {"v": False, "why": ""}
-        _t0 = time.monotonic()
-        _last = {"t": _t0}
-        _wd_stop = threading.Event()
-
-        def _watchdog():
-            # Same rule as the warm worker: past the estimate, only a silent or runaway render is stopped.
-            import ideogram46_service as _i46svc
-            while not _wd_stop.wait(1.0):
-                now = time.monotonic()
-                why = _i46svc.deadline_verdict(
-                    now - _t0, now - _last["t"], deadline,
-                    stall_seconds=stall_s, hard_timeout=deadline * 3.0,
-                )
-                if why:
-                    timed_out["v"], timed_out["why"] = True, why
-                    try:
-                        proc.kill()
-                    except ProcessLookupError:
-                        pass
-                    return
-
-        wd = threading.Thread(target=_watchdog, daemon=True)
-        wd.start()
-        try:
-            if proc.stdout is not None:
-                for line in proc.stdout:
-                    _last["t"] = time.monotonic()
-                    line = line.rstrip()
-                    if "[ideogram46] error " in line:
-                        last_err_line = line.split("[ideogram46] error ", 1)[1].strip()
-                    _emit_line(line)
-            rc = proc.wait()
-        except BaseException:
-            proc.kill()
-            proc.wait()
-            raise
-        finally:
-            _wd_stop.set()
-            _unregister_active_proc(proc)
-            if proc.stdout is not None:
-                proc.stdout.close()
-        if timed_out["v"]:
-            raise RuntimeError(f"Ideogram 4.6 Dev took too long and was stopped: {timed_out['why']}.")
-        if rc in (-15, 143, -9, 137, -2, 130):
-            raise ImageJobCancelled(f"Ideogram 4.6 Dev cancelled by /stop (rc={rc})")
-        if rc != 0:
-            raise RuntimeError(_ideogram46_plain_error(last_err_line, rc))
+        run_env = env
+        for attempt in (0, 1):
+            rc, timed_out, last_err_line, tail = _ideogram46_run_once(
+                cmd, run_env, deadline, stall_s, _emit_line,
+            )
+            if timed_out["v"]:
+                raise RuntimeError(f"Ideogram 4.6 Dev took too long and was stopped: {timed_out['why']}.")
+            if rc in (-15, 143, -9, 137, -2, 130):
+                raise ImageJobCancelled(f"Ideogram 4.6 Dev cancelled by /stop (rc={rc})")
+            if rc == 0:
+                break
+            why = last_err_line or (tail if _ideogram46_abort_kind(tail) else "")
+            # A GPU-watchdog stop delivered nothing yet: run THAT job once more with one Metal op per
+            # command buffer (bit-identical picture), unless it already ran that way or the user set it.
+            # A value the user set for either knob is kept on the retry too (release review, 19 Dec 2026).
+            short = {k: v for k, v in IDEOGRAM46_GPU_STEPS["short"].items()
+                     if not os.environ.get(k) and (run_env.get(k) or "") != v}
+            if attempt == 0 and _ideogram46_abort_kind(tail) == "watchdog" and short:
+                if on_log:
+                    on_log("[ideogram46] macOS's GPU watchdog stopped the render; retrying once with shorter GPU steps")
+                run_env = dict(run_env, **short)
+                continue
+            raise RuntimeError(_ideogram46_plain_error(why, rc, tier=tier))
         for png in pngs:
             if not png.exists():
                 raise RuntimeError(f"Ideogram 4.6 Dev finished without writing {png.name}.")

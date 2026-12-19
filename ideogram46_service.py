@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import atexit
+import collections
 import json
 from pathlib import Path
 import queue
@@ -124,6 +125,7 @@ class Ideogram46Worker:
             token = uuid.uuid4().hex
             started = time.monotonic()
             last_line = started
+            tail: collections.deque[str] = collections.deque(maxlen=12)
             registered = False
             try:
                 register(proc)
@@ -144,7 +146,21 @@ class Ideogram46Worker:
                         continue
                     last_line = time.monotonic()
                     if line is None:
-                        raise RuntimeError("Ideogram 4.6 Dev worker stopped before completing the request")
+                        # Keep the native abort line (libc++abi / [METAL] ...) so the message can say why:
+                        # a Metal error kills the worker with SIGABRT and no Python traceback.
+                        try:
+                            rc = proc.wait(timeout=2.0)
+                        except Exception:
+                            rc = proc.poll()
+                        native = next((ln for ln in reversed(tail) if _is_native_abort_line(ln)), "")
+                        raise RuntimeError(
+                            "Ideogram 4.6 Dev worker stopped"
+                            + (f" (code {rc})" if rc is not None else "")
+                            + " before completing the request"
+                            + (f": {native[-300:]}" if native else "")
+                        )
+                    if line:
+                        tail.append(line)
                     if line.startswith("IDEO46_RESULT "):
                         receipt = json.loads(line[len("IDEO46_RESULT ") :])
                         if receipt.get("id") != token:
@@ -192,6 +208,15 @@ def deadline_verdict(
     if silent_for >= stall_seconds:
         return f"no progress for {silent_for:.0f} s (past the {timeout:.0f} s estimate)"
     return ""
+
+
+_NATIVE_ABORT_MARKS = ("libc++abi", "terminating due to uncaught exception", "[metal]", "kiogpucommandbuffer",
+                       "out of memory", "insufficient memory")
+
+
+def _is_native_abort_line(line: str) -> bool:
+    low = (line or "").lower()
+    return any(k in low for k in _NATIVE_ABORT_MARKS)
 
 
 WORKER = Ideogram46Worker()

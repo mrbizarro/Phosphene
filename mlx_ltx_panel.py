@@ -24427,7 +24427,24 @@ def ideogram46_engine_config(
         ideogram46_compile_blocks=False,
         ideogram46_vae_tiling="auto",
         ideogram46_ram_gb=ram,
+        ideogram46_speed_factor=ideogram46_speed_factor(),
+        ideogram46_gpu_steps="m1m2" if gpu_steps_m1m2() else "",
     )
+
+
+def ideogram46_speed_factor() -> float:
+    """How many times slower than the M4 Max (where the Ideogram time tables were measured) this
+    Mac's chip renders, from the shared per-chip table HW_SPEED_FACTOR_LTX (Ideogram is a DiT like LTX).
+    Fleet 10 days to 19 Dec 2026, Ideogram render_completed medians: M4 16 GB 420 s, M1 16 GB 900 s,
+    M4 Max 64 GB 120 s (fw-20261219-0948). Unknown chips price as an M4 Max. Env
+    PHOSPHENE_SPEED_FACTOR overrides with one number, as it does for the video engines."""
+    raw = (os.environ.get("PHOSPHENE_SPEED_FACTOR") or "").strip()
+    if raw:
+        try:
+            return max(0.05, float(raw))
+        except ValueError:
+            pass
+    return float(HW_SPEED_FACTOR_LTX.get(_hw_chip_family(), 1.0))
 
 
 def ideogram46_engine_rows() -> list[dict]:
