@@ -32555,7 +32555,16 @@ _ANALYTICS_FEATURES = ("storyboard_plan", "storyboard_export", "editor_open",
                        # /analytics/ui) or done (the server, when the starter
                        # clip finishes); each at most once per install
                        # (first_clip_report).
-                       "first_clip")
+                       "first_clip",
+                       # 5.2.18: Images Beta (Image Studio) tool presses. The page
+                       # names the tool (IMAGES_BETA_DETAILS); nothing about the
+                       # picture, prompt or model is sent.
+                       "images_beta")
+# The closed vocabulary for feature_used feature=images_beta (routes_meta refuses any other).
+IMAGES_BETA_DETAILS = frozenset({
+    "open", "select", "cut_out", "split_layers", "extract", "erase", "upscale",
+    "generate", "add", "expand", "retry", "text", "save", "animate", "community",
+})
 
 
 def _analytics_feature(feature: str, detail: str = "") -> None:

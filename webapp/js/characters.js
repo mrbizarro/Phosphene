@@ -551,7 +551,19 @@ function setA2vH3Quality(key) {
 function _a2vH3Qualities() {
   const qs = ((window._ENGINE_PROBES || {}).h3 || {}).qualities || [];
   // Not Fast HD: its Face Fix redraws the mouth the soundtrack just drove.
-  return qs.filter(q => q && q.offered !== false && q.key !== 'preview' && !q.fast_hd);
+  // Not High · 720p: its Pro two-pass recipe takes no soundtrack (the engine refuses --audio-drive
+  // there), so a lip-sync asked at 720p rendered at High 1024x576 instead (fleet report, 21 Dec 2026).
+  // Native (1344x768) is the bigger lip-sync canvas.
+  return qs.filter(q => q && q.offered !== false && q.key !== 'preview' && !q.fast_hd
+    && !q.high_720p && q.key !== 'high_720p');
+}
+
+// A draft canvas whose add-on is not on this Mac yet: shown, but not pickable here (the add-on is
+// fetched from Video's Quality row). Lip-sync on it failed with "need their add-on first".
+function _a2vH3NeedsAddon(q) {
+  if (!q || !q.pro_draft || typeof h3CellFor !== 'function') return false;
+  const cell = h3CellFor(q.key, '5s');
+  return !!(cell && (cell.needs_install || cell.available === false));
 }
 
 function renderA2vEngineRow() {
@@ -571,10 +583,20 @@ function renderA2vEngineRow() {
   const qg = document.getElementById('a2vH3QualityGroup');
   if (qg && offered) {
     const qs = _a2vH3Qualities();
-    if (qs.length && !qs.some(q => q.key === A2V_H3_QUALITY)) A2V_H3_QUALITY = qs[Math.min(2, qs.length - 1)].key;
-    qg.innerHTML = qs.map(q => `<button type="button" class="pill-btn${q.key === A2V_H3_QUALITY ? ' active' : ''}"
-        role="radio" aria-checked="${q.key === A2V_H3_QUALITY}" onclick="setA2vH3Quality('${escapeHtml(q.key)}')">
-        ${escapeHtml(q.label)}<span class="sub">${escapeHtml(q.canvas || '')}</span></button>`).join('');
+    const usable = qs.filter(q => !_a2vH3NeedsAddon(q));
+    if (usable.length && !usable.some(q => q.key === A2V_H3_QUALITY)) {
+      const high = usable.find(q => q.key === 'high');
+      A2V_H3_QUALITY = (high || usable[Math.min(2, usable.length - 1)]).key;
+    }
+    const addonTip = T('a2v.h3_draft_addon_needed', 'Get this draft add-on first: Video, Hailuo H3, Quality.');
+    qg.innerHTML = qs.map(q => {
+      const off = _a2vH3NeedsAddon(q);
+      const on = !off && q.key === A2V_H3_QUALITY;
+      return `<button type="button" class="pill-btn${on ? ' active' : ''}" role="radio" aria-checked="${on}"`
+        + (off ? ` disabled aria-disabled="true" title="${escapeHtml(addonTip)}"`
+               : ` onclick="setA2vH3Quality('${escapeHtml(q.key)}')"`)
+        + `>${escapeHtml(q.label)}<span class="sub">${escapeHtml(q.canvas || '')}</span></button>`;
+    }).join('');
   }
 }
 

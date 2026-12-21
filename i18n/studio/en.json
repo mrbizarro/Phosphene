@@ -5,6 +5,11 @@
   "generated_by": "python3 scripts/i18n_tool.py extract — do not edit by hand"
  },
  "strings": {
+  "a2v.h3_draft_addon_needed": {
+   "text": "Get this draft add-on first: Video, Hailuo H3, Quality.",
+   "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles render a2v engine row",
+   "where": "characters.js:591"
+  },
   "a2vEngineGroup.aria-label.lip_sync_engine": {
    "text": "Lip-sync engine",
    "note": "Studio · screen-reader name of a control · in One Shot music video: one continuous video cut to a song",
@@ -1766,102 +1771,102 @@
   "characters.1080p_export": {
    "text": "1080p export",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update finish summary",
-   "where": "characters.js:4790"
+   "where": "characters.js:4812"
   },
   "characters.1080p_fit": {
    "text": "1080p fit",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable",
-   "where": "characters.js:5054"
+   "where": "characters.js:5076"
   },
   "characters.1080p_switched_standard": {
    "text": "1080p is not available right now. Switched to Standard (720p).",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles set quality",
-   "where": "characters.js:4396"
+   "where": "characters.js:4418"
   },
   "characters.12_24fps_long_clip": {
    "text": "12→24fps long clip",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update advanced summary",
-   "where": "characters.js:4840"
+   "where": "characters.js:4862"
   },
   "characters.17_min_wall": {
    "text": "~17 min wall",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1910"
+   "where": "characters.js:1932"
   },
   "characters.2_export": {
    "text": "2× export",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update finish summary",
-   "where": "characters.js:4800"
+   "where": "characters.js:4822"
   },
   "characters.30_steps": {
    "text": "30 steps",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles apply extend pill prices",
-   "where": "characters.js:4892"
+   "where": "characters.js:4914"
   },
   "characters.33_min_wall": {
    "text": "~33 min wall",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1911"
+   "where": "characters.js:1933"
   },
   "characters.720p_export": {
    "text": "720p export",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update finish summary",
-   "where": "characters.js:4785"
+   "where": "characters.js:4807"
   },
   "characters.7_min_wall": {
    "text": "~7 min wall",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1909"
+   "where": "characters.js:1931"
   },
   "characters.832_480_has_been_reported": {
    "text": "832×480 has been reported clean at 721 frames, while 1024×576 ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «832×480 has been reported clean at 721 frames, while 1024×576 … died around frame 454 on the same machine … — field reports, not a limit measured here). … Drop to about 832×480 or smaller and the length comes back. Longer still renders.»",
-   "where": "characters.js:1122"
+   "where": "characters.js:1144"
   },
   "characters.8_steps": {
    "text": "8 steps",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles apply extend pill prices",
-   "where": "characters.js:4891"
+   "where": "characters.js:4913"
   },
   "characters.a2v_needs_audio": {
    "text": "Add the audio first: drop a WAV, MP3, M4A or FLAC (or a video with sound) into the Audio box above.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1667"
+   "where": "characters.js:1689"
   },
   "characters.a2v_not_started": {
    "text": "Not started: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1834"
+   "where": "characters.js:1856"
   },
   "characters.a2v_still_sending": {
    "text": "Still sending the last one — wait a moment, then check Now.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1659"
+   "where": "characters.js:1681"
   },
   "characters.a2v_used_default_prompt": {
    "text": "The prompt box was empty, so a standard singing performance was used — edit it and Generate again to direct it.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1820"
+   "where": "characters.js:1842"
   },
   "characters.a_rare_letters_only_token": {
    "text": "a rare, letters-only token the model will associate with this character",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train trigger digit warn",
-   "where": "characters.js:3149"
+   "where": "characters.js:3171"
   },
   "characters.a_scene_sound_pass": {
    "text": " + a scene sound pass",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v update estimate",
-   "where": "characters.js:986"
+   "where": "characters.js:1008"
   },
   "characters.a_split_is_already_running": {
    "text": "A split is already running — Stop it first, or wait for it to finish.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips",
-   "where": "characters.js:1472"
+   "where": "characters.js:1494"
   },
   "characters.adapter_has_no_2_5": {
    "text": "adapter has no 2.5 release yet, so on 2.5 your references would ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Ingredients needs the LTX-2.3 generation — its reference … adapter has no 2.5 release yet, so on 2.5 your references would … be ignored. For reference-guided work here, use Image mode with … Inspire.»",
-   "where": "characters.js:4982"
+   "where": "characters.js:5004"
   },
   "characters.adapter_strength": {
    "text": "Adapter strength",
@@ -1871,17 +1876,17 @@
   "characters.adds_25_125_min_depending": {
    "text": "(adds ~25–125 min depending on preset)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render voice",
-   "where": "characters.js:4119"
+   "where": "characters.js:4141"
   },
   "characters.against_silence_the_file_ends": {
    "text": "against silence (the file ends at ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «against silence (the file ends at … s) — the … mouth will stop there. Shorten Duration or move Start at earlier.»",
-   "where": "characters.js:1105"
+   "where": "characters.js:1127"
   },
   "characters.already_installed_bizarro_is_in": {
    "text": "Already installed — \"Bizarro\" is in your characters.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles download sample character",
-   "where": "characters.js:2181"
+   "where": "characters.js:2203"
   },
   "characters.also_available_from_the_phosphene": {
    "text": " Also available from the Phosphene sidebar in Pinokio.",
@@ -1891,122 +1896,122 @@
   "characters.applies_per_part_so_a": {
    "text": "applies per part, so a long song is a long wait, not a fast one.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split into … sequence, each part starting where the last one’s mouth closed, … no jump cuts at the joins. One at a time; this Mac’s own a2v speed … applies per part, so a long song is a long wait, not a fast one.»",
-   "where": "characters.js:1094"
+   "where": "characters.js:1116"
   },
   "characters.audio_driven_clips_read_stillness": {
    "text": " — audio-driven clips read stillness language as \"nothing moves, ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio prompt check now · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This freezes the mouth: … — audio-driven clips read stillness language as \"nothing moves,»",
-   "where": "characters.js:1160"
+   "where": "characters.js:1182"
   },
   "characters.audio_upload_failed": {
    "text": "Audio upload failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio upload audio",
-   "where": "characters.js:775"
+   "where": "characters.js:797"
   },
   "characters.auto": {
    "text": "Auto",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio conditioning scale reset",
-   "where": "characters.js:1269"
+   "where": "characters.js:1291"
   },
   "characters.auto_caption_with_gemma_3": {
    "text": "Auto-caption with Gemma 3",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train auto caption finish",
-   "where": "characters.js:3698"
+   "where": "characters.js:3720"
   },
   "characters.available_for_q4_text_image": {
    "text": "Available for Q4 Text/Image renders. Off for High, FFLF, Extend, and external-audio I2V.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update temporal availability",
-   "where": "characters.js:4628"
+   "where": "characters.js:4650"
   },
   "characters.be_ignored_for_reference_guided": {
    "text": "be ignored. For reference-guided work here, use Image mode with ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Ingredients needs the LTX-2.3 generation — its reference … adapter has no 2.5 release yet, so on 2.5 your references would … be ignored. For reference-guided work here, use Image mode with … Inspire.»",
-   "where": "characters.js:4983"
+   "where": "characters.js:5005"
   },
   "characters.best": {
    "text": "Best",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4693"
+   "where": "characters.js:4715"
   },
   "characters.bundle_error": {
    "text": "Bundle error: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload bundle",
-   "where": "characters.js:3226"
+   "where": "characters.js:3248"
   },
   "characters.bundle_must_be_a_zip": {
    "text": "Bundle must be a .zip file.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload bundle",
-   "where": "characters.js:3214"
+   "where": "characters.js:3236"
   },
   "characters.bundle_upload_failed": {
    "text": "Bundle upload failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload bundle",
-   "where": "characters.js:3241"
+   "where": "characters.js:3263"
   },
   "characters.cap": {
    "text": "✓ cap",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render thumbs",
-   "where": "characters.js:3476"
+   "where": "characters.js:3498"
   },
   "characters.caption_paired": {
    "text": "caption paired",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render thumbs",
-   "where": "characters.js:3478"
+   "where": "characters.js:3500"
   },
   "characters.caption_strategy_is_user_provided": {
    "text": "Caption strategy is \"user_provided\" but no .txt captions were uploaded. ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Caption strategy is \"user_provided\" but no .txt captions were uploaded. … Continue with the trigger_simple fallback for every image?»",
-   "where": "characters.js:3826"
+   "where": "characters.js:3848"
   },
   "characters.caption_upload_error": {
    "text": "Caption upload error: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload files",
-   "where": "characters.js:3398"
+   "where": "characters.js:3420"
   },
   "characters.caption_upload_failed": {
    "text": "Caption upload failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload files",
-   "where": "characters.js:3410"
+   "where": "characters.js:3432"
   },
   "characters.captioning": {
    "text": "Captioning…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train auto caption",
-   "where": "characters.js:3635"
+   "where": "characters.js:3657"
   },
   "characters.chained_windows": {
    "text": "chained windows",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update advanced summary",
-   "where": "characters.js:4841"
+   "where": "characters.js:4863"
   },
   "characters.checking_the_mouth_in_this": {
    "text": "Checking the mouth in this picture…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio mouth check",
-   "where": "characters.js:853"
+   "where": "characters.js:875"
   },
   "characters.click_to_switch_to_ltx": {
    "text": "click to switch to LTX-2.3",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable",
-   "where": "characters.js:5024"
+   "where": "characters.js:5046"
   },
   "characters.clips_at": {
    "text": " clips at ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split stopped after … clips at … s — the rest of the song was not queued. The clips made are safe in Outputs.»",
-   "where": "characters.js:1618"
+   "where": "characters.js:1640"
   },
   "characters.clips_done_join_them_in": {
    "text": " clips done — join them in the Editor.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split into … clips done — join them in the Editor.»",
-   "where": "characters.js:1624"
+   "where": "characters.js:1646"
   },
   "characters.clips_finished_join_them_in": {
    "text": " clips finished — join them in the Editor.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split into … clips finished — join them in the Editor.»",
-   "where": "characters.js:1626"
+   "where": "characters.js:1648"
   },
   "characters.clips_of_up_to": {
    "text": " clips of up to ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Queue … clips of up to … s each, one at a time — … this Mac’s own a2v speed applies per part, so this can take a while. Continue?»",
-   "where": "characters.js:1487"
+   "where": "characters.js:1509"
   },
   "characters.compose_writes_a_whole_song": {
    "text": "Compose writes a whole song — vocals and arrangement — from your lyrics and a style. It needs the YuE2 music engine: a one-time ~11 GB download that resumes if interrupted.",
@@ -2016,12 +2021,12 @@
   "characters.continue_with_the_trigger_simple": {
    "text": "Continue with the trigger_simple fallback for every image?",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start",
-   "where": "characters.js:3827"
+   "where": "characters.js:3849"
   },
   "characters.could_not_start": {
    "text": "Could not start: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles download sample character",
-   "where": "characters.js:2199"
+   "where": "characters.js:2221"
   },
   "characters.could_not_start_the_download": {
    "text": "Could not start the download: {v}",
@@ -2031,7 +2036,7 @@
   "characters.could_not_start_the_install": {
    "text": "Could not start the install: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio install separator",
-   "where": "characters.js:742"
+   "where": "characters.js:764"
   },
   "characters.cover_models": {
    "text": "cover models",
@@ -2051,62 +2056,62 @@
   "characters.delete_error": {
    "text": "Delete error: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train delete lora",
-   "where": "characters.js:4306"
+   "where": "characters.js:4328"
   },
   "characters.delete_failed": {
    "text": "Delete failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train delete lora",
-   "where": "characters.js:4301"
+   "where": "characters.js:4323"
   },
   "characters.delete_this_lora": {
    "text": "Delete this LoRA?\n\n",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train delete lora",
-   "where": "characters.js:4294"
+   "where": "characters.js:4316"
   },
   "characters.describe_how_the_reference_image": {
    "text": "Describe how the reference image should move. Include dialogue and sound cues — they are generated with the video.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4922"
+   "where": "characters.js:4944"
   },
   "characters.describe_the_full_first_to": {
    "text": "Describe the full first-to-last transition in one prompt. Include motion, camera, mood, and audio cues; the start/end images anchor the visual endpoints.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4919"
+   "where": "characters.js:4941"
   },
   "characters.describe_the_new_subject_scene": {
    "text": "Describe the NEW subject/scene to paint onto the control clip's motion and structure — plus sound cues. e.g. a red origami crane unfolding on a black table · soft paper rustle. The control video drives the composition; this prompt swaps what's in it.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4934"
+   "where": "characters.js:4956"
   },
   "characters.describe_the_sound_this_clip": {
    "text": "Describe the sound this clip should have — e.g. a busy kitchen, a pan sizzling, a knife on a board, two people murmuring off-screen. The picture stays exactly as it is.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4928"
+   "where": "characters.js:4950"
   },
   "characters.describe_what_s_in_the": {
    "text": "Describe WHAT'S in the reference sheet — each character, prop, and the location. e.g. a friendly cartoon hedgehog with rounded chestnut fur; a green coiled garden hose; the bright interior of a 'Greenfield' garden store. (The Action field above describes the shot itself.)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4925"
+   "where": "characters.js:4947"
   },
   "characters.did_not_finish": {
    "text": " did not finish (",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Part … did not finish (»",
-   "where": "characters.js:1577"
+   "where": "characters.js:1599"
   },
   "characters.died_around_frame_454_on": {
    "text": "died around frame 454 on the same machine ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «832×480 has been reported clean at 721 frames, while 1024×576 … died around frame 454 on the same machine … — field reports, not a limit measured here). … Drop to about 832×480 or smaller and the length comes back. Longer still renders.»",
-   "where": "characters.js:1123"
+   "where": "characters.js:1145"
   },
   "characters.digits_split_into_their_own": {
    "text": "digits split into their own very common tokens — every trigger that has carried a face here was letters-only (e.g. mrztrn)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train trigger digit warn",
-   "where": "characters.js:3148"
+   "where": "characters.js:3170"
   },
   "characters.download_failed": {
    "text": "Download failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles download sample character · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Download failed: … — try again.»",
-   "where": "characters.js:2194"
+   "where": "characters.js:2216"
   },
   "characters.download_it": {
    "text": "Download it",
@@ -2116,7 +2121,7 @@
   "characters.download_request_failed": {
    "text": "Download request failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train install",
-   "where": "characters.js:3101"
+   "where": "characters.js:3123"
   },
   "characters.download_the_lora_pack": {
    "text": "Download the LoRA pack",
@@ -2131,12 +2136,12 @@
   "characters.downloading": {
    "text": "Downloading… ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles download sample character",
-   "where": "characters.js:2188"
+   "where": "characters.js:2210"
   },
   "characters.downloading_2": {
    "text": "Downloading…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train install all",
-   "where": "characters.js:3029"
+   "where": "characters.js:3051"
   },
   "characters.downloading_the_cover_models": {
    "text": "Downloading the cover models…",
@@ -2161,32 +2166,32 @@
   "characters.draft_queued_3s_at_this": {
    "text": "Draft queued · ~3s at this seed — watch Now, then Generate for the full clip",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1825"
+   "where": "characters.js:1847"
   },
   "characters.draft_queued_3s_same_seed": {
    "text": "Draft queued (~3s, same seed) — check the mouth, then Generate the full clip.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1817"
+   "where": "characters.js:1839"
   },
   "characters.drag_right_for_tighter_sync": {
    "text": "). Drag right for tighter sync, ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio conditioning scale reset · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «How hard the mouth follows the audio. Auto is best … for most clips — it picks the right value for this Mac's render … lane ( … ). Drag right for tighter sync, … left for more visual freedom.»",
-   "where": "characters.js:1274"
+   "where": "characters.js:1296"
   },
   "characters.drop_a_wav_mp3_m4a": {
    "text": "Drop a WAV / MP3 / M4A / FLAC here, or click to pick a file.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio render slots",
-   "where": "characters.js:910"
+   "where": "characters.js:932"
   },
   "characters.drop_at_least_one_image": {
    "text": "Drop at least one image first.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update auto caption state",
-   "where": "characters.js:3717"
+   "where": "characters.js:3739"
   },
   "characters.drop_to_about_832_480": {
    "text": "Drop to about 832×480 or smaller and the length comes back. Longer still renders.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed",
-   "where": "characters.js:1126"
+   "where": "characters.js:1148"
   },
   "characters.dynamic_pick_one_or_more": {
    "text": "pick one or more characters",
@@ -2201,87 +2206,87 @@
   "characters.end_while_anatomy_drifts_and": {
    "text": "end while anatomy drifts and the frame washes out, and the reports put ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «long Audio → Video renders have been reported holding together. … What gives out is the picture, not the sound: the audio plays to the … end while anatomy drifts and the frame washes out, and the reports put»",
-   "where": "characters.js:1119"
+   "where": "characters.js:1141"
   },
   "characters.enhance_failed": {
    "text": "Enhance failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio enhance prompt",
-   "where": "characters.js:1206"
+   "where": "characters.js:1228"
   },
   "characters.enhance_request_failed": {
    "text": "Enhance request failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio enhance prompt",
-   "where": "characters.js:1234"
+   "where": "characters.js:1256"
   },
   "characters.enqueue_failed": {
    "text": "Enqueue failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start",
-   "where": "characters.js:3900"
+   "where": "characters.js:3922"
   },
   "characters.external_audio": {
    "text": "external audio",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update advanced summary",
-   "where": "characters.js:4844"
+   "where": "characters.js:4866"
   },
   "characters.failed": {
    "text": "Failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train auto caption",
-   "where": "characters.js:3656"
+   "where": "characters.js:3678"
   },
   "characters.failed_to_enqueue": {
    "text": "Failed to enqueue: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start",
-   "where": "characters.js:3880"
+   "where": "characters.js:3902"
   },
   "characters.failed_to_queue": {
    "text": " failed to queue: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Part … failed to queue:»",
-   "where": "characters.js:1567"
+   "where": "characters.js:1589"
   },
   "characters.fast": {
    "text": "Fast",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4690"
+   "where": "characters.js:4712"
   },
   "characters.fast_draft": {
    "text": "fast draft",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4759"
+   "where": "characters.js:4781"
   },
   "characters.field_reports_not_a_limit": {
    "text": "— field reports, not a limit measured here). ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «832×480 has been reported clean at 721 frames, while 1024×576 … died around frame 454 on the same machine … — field reports, not a limit measured here). … Drop to about 832×480 or smaller and the length comes back. Longer still renders.»",
-   "where": "characters.js:1125"
+   "where": "characters.js:1147"
   },
   "characters.finishes_on_this_mac_every": {
    "text": "finishes on this Mac, every time. You can still use characters: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train apply ram gate · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This one has {ram} GB — the trainer runs out of memory before it … finishes on this Mac, every time. You can still use characters: … try the sample character below, or a community-trained one.»",
-   "where": "characters.js:2834"
+   "where": "characters.js:2856"
   },
   "characters.flex_turbo": {
    "text": "Flex Turbo",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4692"
+   "where": "characters.js:4714"
   },
   "characters.for_most_clips_it_picks": {
    "text": "for most clips — it picks the right value for this Mac's render ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio conditioning scale reset · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «How hard the mouth follows the audio. Auto is best … for most clips — it picks the right value for this Mac's render … lane ( … ). Drag right for tighter sync, … left for more visual freedom.»",
-   "where": "characters.js:1273"
+   "where": "characters.js:1295"
   },
   "characters.freeze_on_an_open_mouth": {
    "text": "freeze on an open-mouth start frame. A closed-mouth, face-forward ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio mouth check · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This picture’s mouth looks open — lip-sync tends to … freeze on an open-mouth start frame. A closed-mouth, face-forward … picture works better.»",
-   "where": "characters.js:865"
+   "where": "characters.js:887"
   },
   "characters.generate_at_12fps_then_interpolate": {
    "text": "Generate at 12fps, then interpolate to a normal 24fps export.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update temporal availability",
-   "where": "characters.js:4627"
+   "where": "characters.js:4649"
   },
   "characters.get_ready_to_train_gb": {
    "text": "Get ready to train: ~{v} GB (LTX-2.3 training weights)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train check preflight · placeholders {v} are filled in by the app",
-   "where": "characters.js:2988"
+   "where": "characters.js:3010"
   },
   "characters.give_it_something_to_work": {
    "text": "Give it something to work with — lyrics, a style description, or both.",
@@ -2291,62 +2296,62 @@
   "characters.h3_a2v_trim_cancelled": {
    "text": "Not queued — your audio selection is unchanged.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1718"
+   "where": "characters.js:1740"
   },
   "characters.h3_a2v_trim_confirm": {
    "text": "Hailuo H3 Lip-sync renders up to 30 s per clip. This audio has {avail} s left from {start} s and would be trimmed to 30 s.\n\nTrim to 30 s and generate? Press Cancel to keep your selection, move Start at, or switch to LTX.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate · placeholders {avail} {start} are filled in by the app",
-   "where": "characters.js:1713"
+   "where": "characters.js:1735"
   },
   "characters.h3_a2v_trim_confirm_retry": {
    "text": "Trim to 30 s and generate anyway?",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1797"
+   "where": "characters.js:1819"
   },
   "characters.h3_a2v_trim_warn": {
    "text": "Hailuo H3 Lip-sync renders up to 30 s per clip ({avail} s left from {start} s). Move Start at later, switch to LTX for longer audio, or confirm trimming to 30 s when you press Generate.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · placeholders {avail} {start} are filled in by the app",
-   "where": "characters.js:1064"
+   "where": "characters.js:1086"
   },
   "characters.help_shot_h3": {
    "text": "Write the scene, the camera and the sound. The sound is made with the video.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4912"
+   "where": "characters.js:4934"
   },
   "characters.help_shot_ltx": {
    "text": "Write the scene, the action and the camera, plus any sound. The sound is made with the video.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4913"
+   "where": "characters.js:4935"
   },
   "characters.high": {
    "text": "High",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1880"
+   "where": "characters.js:1902"
   },
   "characters.how_hard_the_mouth_follows": {
    "text": "How hard the mouth follows the audio. Auto is best ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio conditioning scale reset · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «How hard the mouth follows the audio. Auto is best … for most clips — it picks the right value for this Mac's render … lane ( … ). Drag right for tighter sync, … left for more visual freedom.»",
-   "where": "characters.js:1272"
+   "where": "characters.js:1294"
   },
   "characters.ingredients_needs_ltx_2_3": {
    "text": "Ingredients needs LTX-2.3. Click to switch to LTX-2.3 - the ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Ingredients needs LTX-2.3. Click to switch to LTX-2.3 - the … panel restarts, and you can switch back to 2.5 from the … LTX generation row in the engine menu.»",
-   "where": "characters.js:5021"
+   "where": "characters.js:5043"
   },
   "characters.ingredients_needs_the_ltx_2": {
    "text": "Ingredients needs the LTX-2.3 generation — its reference ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Ingredients needs the LTX-2.3 generation — its reference … adapter has no 2.5 release yet, so on 2.5 your references would … be ignored. For reference-guided work here, use Image mode with … Inspire.»",
-   "where": "characters.js:4981"
+   "where": "characters.js:5003"
   },
   "characters.inspire": {
    "text": "Inspire.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4984"
+   "where": "characters.js:5006"
   },
   "characters.inspire_new_shot_from_the": {
    "text": "inspire · new shot from the image",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update advanced summary",
-   "where": "characters.js:4849"
+   "where": "characters.js:4871"
   },
   "characters.install_music_engine": {
    "text": "Install music engine ({size})",
@@ -2356,7 +2361,7 @@
   "characters.installed_bizarro_is_in_your": {
    "text": "Installed! \"Bizarro\" is in your characters now — pick it to start.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles download sample character",
-   "where": "characters.js:2191"
+   "where": "characters.js:2213"
   },
   "characters.installing_the_music_engine": {
    "text": "Installing the music engine…",
@@ -2366,67 +2371,67 @@
   "characters.is_unavailable_train_a_voice": {
    "text": "is unavailable. Train a voice via the Train tab to enable.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters open compose · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This character has no voice LoRA — Turbo (audio skip-guidance) … is unavailable. Train a voice via the Train tab to enable.»",
-   "where": "characters.js:2388"
+   "where": "characters.js:2410"
   },
   "characters.it_starts_when_vocal_separation": {
    "text": " It starts when vocal separation finishes installing.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Submitted. Watch Now / Recent. … It starts when vocal separation finishes installing. … The prompt box was empty, so a standard singing performance was used — edit it and Generate again to direct it.»",
-   "where": "characters.js:1819"
+   "where": "characters.js:1841"
   },
   "characters.just_now": {
    "text": "just now",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train fmt age",
-   "where": "characters.js:4216"
+   "where": "characters.js:4238"
   },
   "characters.lane": {
    "text": "lane (",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio conditioning scale reset · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «How hard the mouth follows the audio. Auto is best … for most clips — it picks the right value for this Mac's render … lane ( … ). Drag right for tighter sync, … left for more visual freedom.»",
-   "where": "characters.js:1274"
+   "where": "characters.js:1296"
   },
   "characters.left_for_more_visual_freedom": {
    "text": "left for more visual freedom.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio conditioning scale reset · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «for most clips — it picks the right value for this Mac's render … lane ( … ). Drag right for tighter sync, … left for more visual freedom.»",
-   "where": "characters.js:1275"
+   "where": "characters.js:1297"
   },
   "characters.lip_sync_uses_loras_for": {
    "text": "Lip-sync uses LoRAs for the face detail only, so they keep the likeness without stiffening the mouth.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v lora stage line",
-   "where": "characters.js:676"
+   "where": "characters.js:698"
   },
   "characters.loading_the_prompt_helper_3s": {
    "text": "Loading the prompt helper (~3s)…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train auto caption",
-   "where": "characters.js:3638"
+   "where": "characters.js:3660"
   },
   "characters.long": {
    "text": "Long",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1911"
+   "where": "characters.js:1933"
   },
   "characters.long_audio_video_renders_have": {
    "text": "long Audio → Video renders have been reported holding together. ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «long Audio → Video renders have been reported holding together. … What gives out is the picture, not the sound: the audio plays to the … end while anatomy drifts and the frame washes out, and the reports put»",
-   "where": "characters.js:1117"
+   "where": "characters.js:1139"
   },
   "characters.long_consider_trimming_to_10": {
    "text": " (long — consider trimming to 10–25 s)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload",
-   "where": "characters.js:4037"
+   "where": "characters.js:4059"
   },
   "characters.long_shot": {
    "text": "long shot",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update advanced fields",
-   "where": "characters.js:2119"
+   "where": "characters.js:2141"
   },
   "characters.ltx_generation_row_in_the": {
    "text": "LTX generation row in the engine menu.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable",
-   "where": "characters.js:5023"
+   "where": "characters.js:5045"
   },
   "characters.ltx_only": {
    "text": "LTX only",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update advanced summary",
-   "where": "characters.js:4820"
+   "where": "characters.js:4842"
   },
   "characters.ltx_two_faces_blend": {
    "text": "Two trained looks in one LTX shot can blend; for two clear faces use shot and reverse shot, or Hailuo H3.",
@@ -2446,22 +2451,22 @@
   "characters.make_a_clip_with_it": {
    "text": "Make a clip with it",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train announce ready",
-   "where": "characters.js:4247"
+   "where": "characters.js:4269"
   },
   "characters.measured_by_phosphene_when_the": {
    "text": "Measured by Phosphene when the run finished.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render verdict banner",
-   "where": "characters.js:4210"
+   "where": "characters.js:4232"
   },
   "characters.medium": {
    "text": "Medium",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1878"
+   "where": "characters.js:1900"
   },
   "characters.medium_shot": {
    "text": "medium shot",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update advanced fields",
-   "where": "characters.js:2118"
+   "where": "characters.js:2140"
   },
   "characters.melody_chords": {
    "text": "melody + chords",
@@ -2482,7 +2487,7 @@
   "characters.mouth_will_stop_there_shorten": {
    "text": "mouth will stop there. Shorten Duration or move Start at earlier.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «against silence (the file ends at … s) — the … mouth will stop there. Shorten Duration or move Start at earlier.»",
-   "where": "characters.js:1106"
+   "where": "characters.js:1128"
   },
   "characters.music_engine_installed_compose_is": {
    "text": "Music engine installed — Compose is ready.",
@@ -2497,42 +2502,42 @@
   "characters.native_export": {
    "text": "native export",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update finish summary",
-   "where": "characters.js:4793"
+   "where": "characters.js:4815"
   },
   "characters.native_upscale_face_fix_after": {
    "text": "native + Upscale & Face Fix after",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update finish summary",
-   "where": "characters.js:4792"
+   "where": "characters.js:4814"
   },
   "characters.need_at_least_images": {
    "text": "Need at least {TRAIN_MIN} images.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start · placeholders {TRAIN_MIN} are filled in by the app",
-   "where": "characters.js:3810"
+   "where": "characters.js:3832"
   },
   "characters.need_at_least_images_have": {
    "text": "Need at least {TRAIN_MIN} images (have {n}).",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update button state · placeholders {TRAIN_MIN} {n} are filled in by the app",
-   "where": "characters.js:3792"
+   "where": "characters.js:3814"
   },
   "characters.needs_ltx_2_3": {
    "text": "needs LTX-2.3",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable",
-   "where": "characters.js:5018"
+   "where": "characters.js:5040"
   },
   "characters.needs_ltx_2_3_the": {
    "text": "Needs LTX-2.3 — the 2.5 reference adapter is not published ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Needs LTX-2.3 — the 2.5 reference adapter is not published … yet. Use Image mode with Inspire for reference-guided work … on 2.5, or install the 2.3 pack from the Train tab. … (The same two routes the server names if you get here.)»",
-   "where": "characters.js:5012"
+   "where": "characters.js:5034"
   },
   "characters.needs_more_memory_than_this": {
    "text": "needs more memory than this Mac has",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4741"
+   "where": "characters.js:4763"
   },
   "characters.network_error": {
    "text": "Network error: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train auto caption",
-   "where": "characters.js:3650"
+   "where": "characters.js:3672"
   },
   "characters.new": {
    "text": "New character",
@@ -2559,7 +2564,7 @@
   "characters.new_max": {
    "text": "Choose up to three pictures.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles new character save",
-   "where": "characters.js:5690"
+   "where": "characters.js:5712"
   },
   "characters.new_pictures": {
    "text": "Pictures · up to 3, optional",
@@ -2576,7 +2581,7 @@
   "characters.new_saving": {
    "text": "Saving character…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles new character save",
-   "where": "characters.js:5696"
+   "where": "characters.js:5718"
   },
   "characters.new_short": {
    "text": "+ Character",
@@ -2603,77 +2608,77 @@
   "characters.no_cap": {
    "text": "no cap",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render thumbs",
-   "where": "characters.js:3476"
+   "where": "characters.js:3498"
   },
   "characters.no_dataset_yet_drop_some": {
    "text": "No dataset yet — drop some images first.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train auto caption",
-   "where": "characters.js:3615"
+   "where": "characters.js:3637"
   },
   "characters.no_jump_cuts_at_the": {
    "text": "no jump cuts at the joins. One at a time; this Mac’s own a2v speed ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split into … sequence, each part starting where the last one’s mouth closed, … no jump cuts at the joins. One at a time; this Mac’s own a2v speed … applies per part, so a long song is a long wait, not a fast one.»",
-   "where": "characters.js:1093"
+   "where": "characters.js:1115"
   },
   "characters.no_progress_for_3_hours": {
    "text": "no progress for 3 hours",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles wait for job",
-   "where": "characters.js:1435"
+   "where": "characters.js:1457"
   },
   "characters.no_supported_files_in_that": {
    "text": "No supported files in that selection. Skipped: {v}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload files · placeholders {v} are filled in by the app",
-   "where": "characters.js:3314"
+   "where": "characters.js:3336"
   },
   "characters.no_supported_files_in_that_2": {
    "text": "No supported files in that selection (need PNG / JPG / WEBP / HEIC / TXT).",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload files",
-   "where": "characters.js:3315"
+   "where": "characters.js:3337"
   },
   "characters.no_voice_lora_character_is": {
    "text": "No voice LoRA — character is silent",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters render grid",
-   "where": "characters.js:2257"
+   "where": "characters.js:2279"
   },
   "characters.no_voice_lora_on_disk": {
    "text": "No voice LoRA on disk — train one via the Train tab",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters render grid",
-   "where": "characters.js:2262"
+   "where": "characters.js:2284"
   },
   "characters.no_voice_lora_train_one": {
    "text": "No voice LoRA — train one via the Train tab",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters open compose",
-   "where": "characters.js:2367"
+   "where": "characters.js:2389"
   },
   "characters.on_2_5_or_install": {
    "text": "on 2.5, or install the 2.3 pack from the Train tab. ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Needs LTX-2.3 — the 2.5 reference adapter is not published … yet. Use Image mode with Inspire for reference-guided work … on 2.5, or install the 2.3 pack from the Train tab. … (The same two routes the server names if you get here.)»",
-   "where": "characters.js:5014"
+   "where": "characters.js:5036"
   },
   "characters.on_this_mac_a_lora": {
    "text": "On this Mac a LoRA shapes the whole lip-sync render, which can make the mouth move less — lower its strength if the mouth barely moves.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v lora stage line",
-   "where": "characters.js:675"
+   "where": "characters.js:697"
   },
   "characters.one_prompt_controls_the_whole": {
    "text": "One prompt controls the whole {_kfMode}-keyframe shot; the Beat at(s) controls define segment timing. Write one continuous action with the beats described in order, plus audio cues.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder · placeholders {_kfMode} are filled in by the app",
-   "where": "characters.js:4916"
+   "where": "characters.js:4938"
   },
   "characters.opens_when_done": {
    "text": "opens when done",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update finish summary",
-   "where": "characters.js:4803"
+   "where": "characters.js:4825"
   },
   "characters.panel_restarts_and_you_can": {
    "text": "panel restarts, and you can switch back to 2.5 from the ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Ingredients needs LTX-2.3. Click to switch to LTX-2.3 - the … panel restarts, and you can switch back to 2.5 from the … LTX generation row in the engine menu.»",
-   "where": "characters.js:5022"
+   "where": "characters.js:5044"
   },
   "characters.part": {
    "text": "Part ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Part … failed to queue:»",
-   "where": "characters.js:1567"
+   "where": "characters.js:1589"
   },
   "characters.paused_by_instrumental": {
    "text": "paused by Instrumental",
@@ -2683,47 +2688,47 @@
   "characters.ph_control": {
    "text": "The new subject to paint onto the motion",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4933"
+   "where": "characters.js:4955"
   },
   "characters.ph_image": {
    "text": "How the picture moves, plus sound",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4921"
+   "where": "characters.js:4943"
   },
   "characters.ph_ingredients": {
    "text": "What's in the sheet: who, what, where",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4924"
+   "where": "characters.js:4946"
   },
   "characters.ph_keyframes": {
    "text": "One action, beat by beat, in order",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4915"
+   "where": "characters.js:4937"
   },
   "characters.ph_next": {
    "text": "What happens next",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4930"
+   "where": "characters.js:4952"
   },
   "characters.ph_shot": {
    "text": "Describe the shot: action, camera, sound",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4910"
+   "where": "characters.js:4932"
   },
   "characters.ph_sound": {
    "text": "The sound this clip should have",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4927"
+   "where": "characters.js:4949"
   },
   "characters.ph_start_end": {
    "text": "What happens from the first picture to the last",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4918"
+   "where": "characters.js:4940"
   },
   "characters.phosphene_installs_only_what_it": {
    "text": "Phosphene installs only what it renders with. Training runs against\n          LTX-2.3 and needs its own weights, so they are downloaded on demand\n          rather than shipped to everyone. Each download is resumable, and\n          nothing above is needed to render.{q8ExtraNote}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train check preflight · placeholders {q8ExtraNote} are filled in by the app",
-   "where": "characters.js:3005"
+   "where": "characters.js:3027"
   },
   "characters.pic_only_ltx_many": {
    "text": "Picture characters have no trained LTX look yet — start from a picture here, or switch to Hailuo H3 to use up to 3 pictures.",
@@ -2748,67 +2753,67 @@
   "characters.picture_works_better": {
    "text": "picture works better.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio mouth check · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This picture’s mouth looks open — lip-sync tends to … freeze on an open-mouth start frame. A closed-mouth, face-forward … picture works better.»",
-   "where": "characters.js:866"
+   "where": "characters.js:888"
   },
   "characters.pika_h3_flex": {
    "text": "Pika H3 Flex",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4691"
+   "where": "characters.js:4713"
   },
   "characters.press_play_above_to_preview": {
    "text": "Press play above to preview, then start training.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload",
-   "where": "characters.js:4042"
+   "where": "characters.js:4064"
   },
   "characters.prompt_enhanced": {
    "text": "Prompt enhanced.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio enhance prompt",
-   "where": "characters.js:1229"
+   "where": "characters.js:1251"
   },
   "characters.prompt_lines_help": {
    "text": "Spoken lines go on their own line, with who says it first, like Bizarro: Did you hear that?",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4909"
+   "where": "characters.js:4931"
   },
   "characters.q8_draft": {
    "text": "Q8 Draft",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4733"
+   "where": "characters.js:4755"
   },
   "characters.q8_pack_too_that_one": {
    "text": "Q8 pack too — that one's offered from Character mode when you get there.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train check preflight",
-   "where": "characters.js:2984"
+   "where": "characters.js:3006"
   },
   "characters.q8_pro_the_graded_default": {
    "text": "Q8 Pro — the graded default character recipe",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters quality",
-   "where": "characters.js:2146"
+   "where": "characters.js:2168"
   },
   "characters.q8_two_stage": {
    "text": "Q8 two-stage",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update shot setup summary",
-   "where": "characters.js:4729"
+   "where": "characters.js:4751"
   },
   "characters.queue": {
    "text": "Queue ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips · this label is the term “Queue”: the list of videos waiting to be made, one after another · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Queue … clips of up to … s each, one at a time — … this Mac’s own a2v speed applies per part, so this can take a while. Continue?»",
-   "where": "characters.js:1487"
+   "where": "characters.js:1509"
   },
   "characters.queue_this_training_job": {
    "text": "Queue this training job.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update button state",
-   "where": "characters.js:3796"
+   "where": "characters.js:3818"
   },
   "characters.queued_audio_video_clip_watch": {
    "text": "Queued Audio → Video clip · watch Now",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1826"
+   "where": "characters.js:1848"
   },
   "characters.queued_job_watch_the_now": {
    "text": "Queued · job {queued_id}. Watch the Now / Queue pane for progress.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start · placeholders {queued_id} are filled in by the app",
-   "where": "characters.js:3885"
+   "where": "characters.js:3907"
   },
   "characters.queueing": {
    "text": "Queueing…",
@@ -2818,32 +2823,32 @@
   "characters.queueing_part": {
    "text": "Queueing part ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain",
-   "where": "characters.js:1534"
+   "where": "characters.js:1556"
   },
   "characters.quick": {
    "text": "Quick",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1876"
+   "where": "characters.js:1898"
   },
   "characters.rank_8_has_measured_1": {
    "text": "rank 8 has measured 1.54e-04 and 1.98e-04 on real datasets — at or ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note",
-   "where": "characters.js:2030"
+   "where": "characters.js:2052"
   },
   "characters.ready_20_50_is_the": {
    "text": "ready · 20–50 is the sweet spot, more helps variety",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update counter",
-   "where": "characters.js:3508"
+   "where": "characters.js:3530"
   },
   "characters.remove": {
    "text": "Remove",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render thumbs",
-   "where": "characters.js:3483"
+   "where": "characters.js:3505"
   },
   "characters.render_a_fully_silent_clip": {
    "text": "render a fully silent clip. Pick a start under ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «s) is past … the end of this file ( … s long) — this would … render a fully silent clip. Pick a start under»",
-   "where": "characters.js:1057"
+   "where": "characters.js:1079"
   },
   "characters.repair_music_engine_weights_kept": {
    "text": "Repair music engine (weights kept)",
@@ -2858,47 +2863,47 @@
   "characters.s_each_one_at_a": {
    "text": "s each, one at a time — ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Queue … clips of up to … s each, one at a time — … this Mac’s own a2v speed applies per part, so this can take a while. Continue?»",
-   "where": "characters.js:1487"
+   "where": "characters.js:1509"
   },
   "characters.s_is_past": {
    "text": " s) is past ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «s) is past … the end of this file ( … s long) — this would … render a fully silent clip. Pick a start under»",
-   "where": "characters.js:1055"
+   "where": "characters.js:1077"
   },
   "characters.s_is_past_the_end": {
    "text": " s) is past the end of this file (",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Start at ( … s) is past the end of this file (»",
-   "where": "characters.js:1704"
+   "where": "characters.js:1726"
   },
   "characters.s_long_this_would": {
    "text": " s long) — this would ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «s) is past … the end of this file ( … s long) — this would … render a fully silent clip. Pick a start under»",
-   "where": "characters.js:1056"
+   "where": "characters.js:1078"
   },
   "characters.s_the": {
    "text": " s) — the ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «against silence (the file ends at … s) — the … mouth will stop there. Shorten Duration or move Start at earlier.»",
-   "where": "characters.js:1105"
+   "where": "characters.js:1127"
   },
   "characters.s_the_rest_of_the": {
    "text": "s — the rest of the song was not queued. The clips made are safe in Outputs.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split stopped after … clips at … s — the rest of the song was not queued. The clips made are safe in Outputs.»",
-   "where": "characters.js:1619"
+   "where": "characters.js:1641"
   },
   "characters.scale_to_fill": {
    "text": "scale to fill",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «1080p fit … scale to fill»",
-   "where": "characters.js:5054"
+   "where": "characters.js:5076"
   },
   "characters.sequence_each_part_starting_where": {
    "text": "sequence, each part starting where the last one’s mouth closed, ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split into … sequence, each part starting where the last one’s mouth closed, … no jump cuts at the joins. One at a time; this Mac’s own a2v speed … applies per part, so a long song is a long wait, not a fast one.»",
-   "where": "characters.js:1092"
+   "where": "characters.js:1114"
   },
   "characters.set_a_trigger_word_first": {
    "text": "Set a trigger word first.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train auto caption",
-   "where": "characters.js:3620"
+   "where": "characters.js:3642"
   },
   "characters.set_up_the_music_engine": {
    "text": "Set up the music engine",
@@ -2908,22 +2913,22 @@
   "characters.short_captions_usually_train_weaker": {
    "text": "Short captions usually train weaker LoRAs. Continue anyway?",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start",
-   "where": "characters.js:3830"
+   "where": "characters.js:3852"
   },
   "characters.short_recommend_5_s": {
    "text": " (short — recommend ≥5 s)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload",
-   "where": "characters.js:4038"
+   "where": "characters.js:4060"
   },
   "characters.silent": {
    "text": "Silent",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters render grid",
-   "where": "characters.js:2263"
+   "where": "characters.js:2285"
   },
   "characters.smoke": {
    "text": "Smoke",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1909"
+   "where": "characters.js:1931"
   },
   "characters.song_loaded_drop_your_pictures": {
    "text": "Song loaded — drop your pictures, then Plan the video.",
@@ -2938,37 +2943,37 @@
   "characters.split": {
    "text": "Split ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain",
-   "where": "characters.js:1559"
+   "where": "characters.js:1581"
   },
   "characters.split_into": {
    "text": "Split into ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split into … sequence, each part starting where the last one’s mouth closed, … no jump cuts at the joins. One at a time; this Mac’s own a2v speed … applies per part, so a long song is a long wait, not a fast one.»",
-   "where": "characters.js:1091"
+   "where": "characters.js:1113"
   },
   "characters.split_stopped_after": {
    "text": "Split stopped after ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Split stopped after … clips at … s — the rest of the song was not queued. The clips made are safe in Outputs.»",
-   "where": "characters.js:1618"
+   "where": "characters.js:1640"
   },
   "characters.split_stopped_after_part": {
    "text": "Split stopped after part ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles a2v split chain",
-   "where": "characters.js:1530"
+   "where": "characters.js:1552"
   },
   "characters.standard": {
    "text": "Standard",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1910"
+   "where": "characters.js:1932"
   },
   "characters.start_at": {
    "text": "Start at (",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1703"
+   "where": "characters.js:1725"
   },
   "characters.start_at_is_already_past": {
    "text": "Start at is already past the end of this file.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips",
-   "where": "characters.js:1485"
+   "where": "characters.js:1507"
   },
   "characters.start_from_pic": {
    "text": "Start from {name}'s picture",
@@ -2983,7 +2988,7 @@
   "characters.starting_817_mb_one_time": {
    "text": "Starting… (~817 MB, one-time)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles download sample character",
-   "where": "characters.js:2170"
+   "where": "characters.js:2192"
   },
   "characters.stop": {
    "text": "Stop",
@@ -2998,17 +3003,17 @@
   "characters.submitted_watch_now_recent": {
    "text": "Submitted. Watch Now / Recent.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1818"
+   "where": "characters.js:1840"
   },
   "characters.the_end_of_this_file": {
    "text": "the end of this file (",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «s) is past … the end of this file ( … s long) — this would … render a fully silent clip. Pick a start under»",
-   "where": "characters.js:1056"
+   "where": "characters.js:1078"
   },
   "characters.the_job_is_no_longer_in": {
    "text": "the job is no longer in the queue",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles wait for job",
-   "where": "characters.js:1463"
+   "where": "characters.js:1485"
   },
   "characters.the_music_engine_is_installed": {
    "text": "The music engine is installed.",
@@ -3028,12 +3033,12 @@
   "characters.the_prompt_was_edited_since": {
    "text": "The prompt was edited since — Undo left it as it is.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio enhance prompt",
-   "where": "characters.js:1232"
+   "where": "characters.js:1254"
   },
   "characters.the_same_two_routes_the": {
    "text": "(The same two routes the server names if you get here.)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable",
-   "where": "characters.js:5015"
+   "where": "characters.js:5037"
   },
   "characters.the_sung_line": {
    "text": "the sung line",
@@ -3048,197 +3053,197 @@
   "characters.this_character_has_no_voice": {
    "text": "This character has no voice LoRA — Turbo (audio skip-guidance) ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters open compose · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This character has no voice LoRA — Turbo (audio skip-guidance) … is unavailable. Train a voice via the Train tab to enable.»",
-   "where": "characters.js:2387"
+   "where": "characters.js:2409"
   },
   "characters.this_file_s_length_is": {
    "text": "This file’s length is not known yet — wait for the upload to finish, or re-drop it.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips",
-   "where": "characters.js:1479"
+   "where": "characters.js:1501"
   },
   "characters.this_freezes_the_mouth": {
    "text": "This freezes the mouth: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio prompt check now · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This freezes the mouth: … — audio-driven clips read stillness language as \"nothing moves,»",
-   "where": "characters.js:1159"
+   "where": "characters.js:1181"
   },
   "characters.this_length_fits_one_window": {
    "text": "this length fits one window — pick a longer clip",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles render windows slots from plan · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «this length fits one window — pick a longer clip … windows · window 1 is the prompt above · blank holds the last moment»",
-   "where": "characters.js:4542"
+   "where": "characters.js:4564"
   },
   "characters.this_mac_renders_audio_video": {
    "text": "This Mac renders Audio → Video up to {cap} px on the longer side — size adjusted to fit.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio apply tier clamp · placeholders {cap} are filled in by the app",
-   "where": "characters.js:1015"
+   "where": "characters.js:1037"
   },
   "characters.this_mac_s_own_a2v": {
    "text": "this Mac’s own a2v speed applies per part, so this can take a while. Continue?",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Queue … clips of up to … s each, one at a time — … this Mac’s own a2v speed applies per part, so this can take a while. Continue?»",
-   "where": "characters.js:1488"
+   "where": "characters.js:1510"
   },
   "characters.this_one_has_gb_the": {
    "text": "This one has {ram} GB — the trainer runs out of memory before it ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train apply ram gate · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This one has {ram} GB — the trainer runs out of memory before it … finishes on this Mac, every time. You can still use characters: … try the sample character below, or a community-trained one.» · placeholders {ram} are filled in by the app",
-   "where": "characters.js:2833"
+   "where": "characters.js:2855"
   },
   "characters.this_picture_s_mouth_looks": {
    "text": "This picture’s mouth looks open — lip-sync tends to ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio mouth check · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This picture’s mouth looks open — lip-sync tends to … freeze on an open-mouth start frame. A closed-mouth, face-forward … picture works better.»",
-   "where": "characters.js:864"
+   "where": "characters.js:886"
   },
   "characters.train_character": {
    "text": "Train Character",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start label text · this label is the term “Train Character”: teaching the model a character from the user's photos (takes a while, runs on the Mac)",
-   "where": "characters.js:3913"
+   "where": "characters.js:3935"
   },
   "characters.train_character_voice": {
    "text": "Train Character + Voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start label text",
-   "where": "characters.js:3912"
+   "where": "characters.js:3934"
   },
   "characters.train_download_retry": {
    "text": "Press the button to try again.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train install",
-   "where": "characters.js:3095"
+   "where": "characters.js:3117"
   },
   "characters.train_download_started": {
    "text": "Downloading… it continues if you leave this page.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train install",
-   "where": "characters.js:3073"
+   "where": "characters.js:3095"
   },
   "characters.train_download_stopped": {
    "text": "The download stopped before it finished.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train install",
-   "where": "characters.js:3094"
+   "where": "characters.js:3116"
   },
   "characters.train_downloading_pct": {
    "text": "Downloading…{pct} It continues if you leave this page.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train install · placeholders {pct} are filled in by the app",
-   "where": "characters.js:3091"
+   "where": "characters.js:3113"
   },
   "characters.train_note_full_body": {
    "text": "It is also the slowest. Quick and Medium are faster and good for a look or a style, but neither has held a person's face in our tests.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note",
-   "where": "characters.js:2026"
+   "where": "characters.js:2048"
   },
   "characters.train_note_full_head": {
    "text": "High is the one that holds a face.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note",
-   "where": "characters.js:2025"
+   "where": "characters.js:2047"
   },
   "characters.train_note_slow_body": {
    "text": "With 20 to 30 photos expect several hours (the time is shown below), so it is a good one to leave running overnight. Quick and Medium are short test runs: they catch a look, not a face.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note",
-   "where": "characters.js:2019"
+   "where": "characters.js:2041"
   },
   "characters.train_note_slow_head": {
    "text": "On this Mac, High learns a face the same way as on bigger Macs.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note",
-   "where": "characters.js:2018"
+   "where": "characters.js:2040"
   },
   "characters.train_note_small_body": {
    "text": "Every choice here makes a lighter version: good for a look, a style or a rough likeness, not a true likeness of a person. That is the Mac, not your photos. Learning a face properly needs {floor} GB of memory or more.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note · placeholders {floor} are filled in by the app",
-   "where": "characters.js:2013"
+   "where": "characters.js:2035"
   },
   "characters.train_note_small_head": {
    "text": "This Mac has {ram}, which is not enough memory to learn a face reliably.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note · placeholders {ram} are filled in by the app",
-   "where": "characters.js:2012"
+   "where": "characters.js:2034"
   },
   "characters.train_note_style": {
    "text": "A style teaches a look, not a person, so Quick is a good place to start. Medium and High give a more complex look more room, and take longer.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note",
-   "where": "characters.js:2007"
+   "where": "characters.js:2029"
   },
   "characters.train_note_style_small": {
    "text": "This Mac makes a lighter version of a style: expect a gentle touch rather than a strong look.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update preset note",
-   "where": "characters.js:2006"
+   "where": "characters.js:2028"
   },
   "characters.train_style": {
    "text": "Train Style",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start label text",
-   "where": "characters.js:3910"
+   "where": "characters.js:3932"
   },
   "characters.train_sub_high": {
    "text": "Slowest · the one that holds a face",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train subtitle text",
-   "where": "characters.js:1976"
+   "where": "characters.js:1998"
   },
   "characters.train_sub_high_small": {
    "text": "The longest run here · still a look, not a face",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train subtitle text",
-   "where": "characters.js:1979"
+   "where": "characters.js:2001"
   },
   "characters.train_sub_medium": {
    "text": "Slower · more detail, still not reliable for a face",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train subtitle text",
-   "where": "characters.js:1975"
+   "where": "characters.js:1997"
   },
   "characters.train_sub_medium_small": {
    "text": "A longer test run · a look, not a face",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train subtitle text",
-   "where": "characters.js:1978"
+   "where": "characters.js:2000"
   },
   "characters.train_sub_quick": {
    "text": "Fastest · good for a look or a style, not for a face",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train subtitle text",
-   "where": "characters.js:1974"
+   "where": "characters.js:1996"
   },
   "characters.train_sub_quick_small": {
    "text": "A short test run · a rough look, not a face",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train subtitle text",
-   "where": "characters.js:1977"
+   "where": "characters.js:1999"
   },
   "characters.train_sub_style_high": {
    "text": "The most room · slowest",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train subtitle text",
-   "where": "characters.js:1982"
+   "where": "characters.js:2004"
   },
   "characters.train_sub_style_medium": {
    "text": "More room for a complex look",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train subtitle text",
-   "where": "characters.js:1981"
+   "where": "characters.js:2003"
   },
   "characters.train_sub_style_quick": {
    "text": "Fastest · a first try at the look",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train subtitle text",
-   "where": "characters.js:1980"
+   "where": "characters.js:2002"
   },
   "characters.train_sub_style_small": {
    "text": "A short run · a light touch of the look",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train subtitle text",
-   "where": "characters.js:1983"
+   "where": "characters.js:2005"
   },
   "characters.train_sub_style_small_more": {
    "text": "A longer run · a little more of the look",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train subtitle text",
-   "where": "characters.js:1984"
+   "where": "characters.js:2006"
   },
   "characters.train_try_again": {
    "text": "Try the download again",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train install note",
-   "where": "characters.js:3122"
+   "where": "characters.js:3144"
   },
   "characters.training_a_character_needs_a": {
    "text": "Training a character needs a Mac with {minRam} GB or more",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train apply ram gate · placeholders {minRam} are filled in by the app",
-   "where": "characters.js:2831"
+   "where": "characters.js:2853"
   },
   "characters.trigger_word_is_too_long": {
    "text": "Trigger word is too long (max 32).",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update auto caption state",
-   "where": "characters.js:3719"
+   "where": "characters.js:3741"
   },
   "characters.trigger_word_must_be_3": {
    "text": "Trigger word must be 3+ characters.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train update auto caption state",
-   "where": "characters.js:3718"
+   "where": "characters.js:3740"
   },
   "characters.trigger_word_required": {
    "text": "Trigger word required.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train start",
-   "where": "characters.js:3815"
+   "where": "characters.js:3837"
   },
   "characters.try_again": {
    "text": "Try again",
@@ -3248,7 +3253,7 @@
   "characters.try_again_2": {
    "text": " — try again.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles download sample character · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Download failed: … — try again.»",
-   "where": "characters.js:2194"
+   "where": "characters.js:2216"
   },
   "characters.try_the_repair_again": {
    "text": "Try the repair again",
@@ -3258,102 +3263,102 @@
   "characters.try_the_sample_character_below": {
    "text": "try the sample character below, or a community-trained one.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train apply ram gate · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «This one has {ram} GB — the trainer runs out of memory before it … finishes on this Mac, every time. You can still use characters: … try the sample character below, or a community-trained one.»",
-   "where": "characters.js:2835"
+   "where": "characters.js:2857"
   },
   "characters.type_a_prompt_before_enhancing": {
    "text": "Type a prompt before enhancing it.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio enhance prompt",
-   "where": "characters.js:1175"
+   "where": "characters.js:1197"
   },
   "characters.undo": {
    "text": "Undo",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio enhance prompt",
-   "where": "characters.js:1230"
+   "where": "characters.js:1252"
   },
   "characters.unsupported_audio_type_use_wav": {
    "text": "Unsupported audio type {ext} — use WAV / MP3 / M4A / FLAC.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload · placeholders {ext} are filled in by the app",
-   "where": "characters.js:3986"
+   "where": "characters.js:4008"
   },
   "characters.upload_a_clip_to_enable": {
    "text": "upload a clip to enable",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render voice",
-   "where": "characters.js:4132"
+   "where": "characters.js:4154"
   },
   "characters.upload_at_least_one_training": {
    "text": "Upload at least one training image first — the voice clip attaches to that dataset.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload",
-   "where": "characters.js:3978"
+   "where": "characters.js:4000"
   },
   "characters.upload_error": {
    "text": "Upload error: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload files",
-   "where": "characters.js:3359"
+   "where": "characters.js:3381"
   },
   "characters.upload_failed": {
    "text": "upload failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles characters handle audio upload",
-   "where": "characters.js:2456"
+   "where": "characters.js:2478"
   },
   "characters.upload_failed_2": {
    "text": "Upload failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train upload files",
-   "where": "characters.js:3381"
+   "where": "characters.js:3403"
   },
   "characters.uploaded_but_training_skipped": {
    "text": "(uploaded but training skipped)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render voice",
-   "where": "characters.js:4120"
+   "where": "characters.js:4142"
   },
   "characters.uploading_audio": {
    "text": "Uploading audio…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio upload audio",
-   "where": "characters.js:757"
+   "where": "characters.js:779"
   },
   "characters.use_the_enhanced_one": {
    "text": "Use the enhanced one",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio enhance prompt",
-   "where": "characters.js:1225"
+   "where": "characters.js:1247"
   },
   "characters.using_a_trained_character_afterward": {
    "text": " Using a trained character afterward needs the separate 30 GB ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train check preflight · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Using a trained character afterward needs the separate 30 GB … Q8 pack too — that one's offered from Character mode when you get there.»",
-   "where": "characters.js:2983"
+   "where": "characters.js:3005"
   },
   "characters.vocal_separation_did_not_install": {
    "text": "Vocal separation did not install - press Try again just above, or untick “Listen to the voice only”.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio generate",
-   "where": "characters.js:1734"
+   "where": "characters.js:1756"
   },
   "characters.voice_clip_ready_mb": {
    "text": "Voice clip ready ({sizeMB} MB{durMsg}). ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Voice clip ready ({sizeMB} MB{durMsg}). … Press play above to preview, then start training.» · placeholders {durMsg} {sizeMB} are filled in by the app",
-   "where": "characters.js:4041"
+   "where": "characters.js:4063"
   },
   "characters.voice_clip_too_large_mb": {
    "text": "Voice clip too large ({v} MB) — max 50 MB.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload · placeholders {v} are filled in by the app",
-   "where": "characters.js:3992"
+   "where": "characters.js:4014"
   },
   "characters.voice_upload_failed": {
    "text": "Voice upload failed: ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train voice upload",
-   "where": "characters.js:4004"
+   "where": "characters.js:4026"
   },
   "characters.wait_for_the_current_render": {
    "text": "Wait for the current render to finish first.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio split into clips",
-   "where": "characters.js:1476"
+   "where": "characters.js:1498"
   },
   "characters.what_gives_out_is_the": {
    "text": "What gives out is the picture, not the sound: the audio plays to the ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio duration changed · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «long Audio → Video renders have been reported holding together. … What gives out is the picture, not the sound: the audio plays to the … end while anatomy drifts and the frame washes out, and the reports put»",
-   "where": "characters.js:1118"
+   "where": "characters.js:1140"
   },
   "characters.what_happens_next_the_action": {
    "text": "What happens next — the action, the camera, and the sound. Hailuo H3 carries on from the last 17 frames and their sound.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles update prompt placeholder",
-   "where": "characters.js:4931"
+   "where": "characters.js:4953"
   },
   "characters.who_is_in_it": {
    "text": "Who's in it",
@@ -3368,12 +3373,12 @@
   "characters.window": {
    "text": "Window ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles render windows slots from plan",
-   "where": "characters.js:4562"
+   "where": "characters.js:4584"
   },
   "characters.windows_window_1_is_the": {
    "text": " windows · window 1 is the prompt above · blank holds the last moment",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles render windows slots from plan · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «this length fits one window — pick a longer clip … windows · window 1 is the prompt above · blank holds the last moment»",
-   "where": "characters.js:4543"
+   "where": "characters.js:4565"
   },
   "characters.without_it_the_model_is": {
    "text": "Without it the model is only asked in words for a track with no vocal line. ",
@@ -3388,7 +3393,7 @@
   "characters.yet_use_image_mode_with": {
    "text": "yet. Use Image mode with Inspire for reference-guided work ",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Needs LTX-2.3 — the 2.5 reference adapter is not published … yet. Use Image mode with Inspire for reference-guided work … on 2.5, or install the 2.3 pack from the Train tab. … (The same two routes the server names if you get here.)»",
-   "where": "characters.js:5013"
+   "where": "characters.js:5035"
   },
   "characters.you_can_keep_using_phosphene": {
    "text": "You can keep using Phosphene. Compose unlocks by itself when it finishes.",
@@ -3398,12 +3403,12 @@
   "characters.you_can_re_check_any": {
    "text": "You can re-check any adapter yourself:",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles train render verdict banner",
-   "where": "characters.js:4211"
+   "where": "characters.js:4233"
   },
   "characters.your_prompt_changed_while_enhance": {
    "text": "Your prompt changed while Enhance was working, so it was kept.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles audio studio enhance prompt",
-   "where": "characters.js:1223"
+   "where": "characters.js:1245"
   },
   "characters.yue2_11_gb": {
    "text": "YuE2, ~11 GB",
@@ -12122,7 +12127,7 @@
   "is2.adj.matched_toast": {
    "text": "Matched exposure & warmth to scene · ⌘Z to undo",
    "note": "Studio · in the Studio · written by the code that handles is2 match layer to scene",
-   "where": "image_studio.js:1983"
+   "where": "image_studio.js:1995"
   },
   "is2.adj.reset": {
    "text": "Reset",
@@ -12396,62 +12401,62 @@
   "is2.cast.char_short": {
    "text": "Char",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs",
-   "where": "image_studio.js:3414"
+   "where": "image_studio.js:3428"
   },
   "is2.cast.char_tag": {
    "text": "Character",
    "note": "Studio · in the Studio · written by the code that handles is2 refresh library · this label is the term “Character”: a person, face or look the user taught the model from photos, reusable in any video",
-   "where": "image_studio.js:2577"
+   "where": "image_studio.js:2591"
   },
   "is2.cast.empty_chars": {
    "text": "No saved characters yet. Create one above (shared with Video) or switch to Recent.",
    "note": "Studio · in the Studio · written by the code that handles is2 render refs panel",
-   "where": "image_studio.js:3511"
+   "where": "image_studio.js:3525"
   },
   "is2.cast.member": {
    "text": "Cast",
    "note": "Studio · in the Studio · written by the code that handles is2 refresh library",
-   "where": "image_studio.js:2587"
+   "where": "image_studio.js:2601"
   },
   "is2.cast.new_char_btn": {
    "text": "New Character (up to 3 pics + voice)",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs",
-   "where": "image_studio.js:3400"
+   "where": "image_studio.js:3414"
   },
   "is2.cast.new_char_short": {
    "text": "New Character (3 pics + voice)",
    "note": "Studio · in the Studio · written by the code that handles is2 render refs panel",
-   "where": "image_studio.js:3507"
+   "where": "image_studio.js:3521"
   },
   "is2.cast.pics_n": {
    "text": "{n} pics",
    "note": "Studio · in the Studio · written by the code that handles is2 refresh library · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:2578"
+   "where": "image_studio.js:2592"
   },
   "is2.cast.voice_tag": {
    "text": "Voice",
    "note": "Studio · in the Studio · written by the code that handles is2 refresh library",
-   "where": "image_studio.js:2579"
+   "where": "image_studio.js:2593"
   },
   "is2.chip.mask": {
    "text": "Mask · {p}%",
    "note": "Studio · in the Studio · written by the code that handles is2 sync prompt context · placeholders {p} are filled in by the app",
-   "where": "image_studio.js:4250"
+   "where": "image_studio.js:4265"
   },
   "is2.chip.outpaint": {
    "text": "Expand Frame",
    "note": "Studio · in the Studio · written by the code that handles is2 sync prompt context",
-   "where": "image_studio.js:4253"
+   "where": "image_studio.js:4268"
   },
   "is2.chip.pins": {
    "text": "Pins ({n})",
    "note": "Studio · in the Studio · written by the code that handles is2 sync prompt context · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:4251"
+   "where": "image_studio.js:4266"
   },
   "is2.chip.refs": {
    "text": "{n} refs",
    "note": "Studio · in the Studio · written by the code that handles is2 sync prompt context · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:4254"
+   "where": "image_studio.js:4269"
   },
   "is2.comm.ack_label": {
    "text": "I understand these are unofficial third-party models and I accept responsibility for checking their licenses.",
@@ -12539,107 +12544,107 @@
   "is2.ctx.auto_select": {
    "text": "✨ Auto-Select Any Object",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1216"
+   "where": "image_studio.js:1223"
   },
   "is2.ctx.back": {
    "text": "Send to Back",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1237"
+   "where": "image_studio.js:1244"
   },
   "is2.ctx.cutout_layer": {
    "text": "Remove Background (This Layer)",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1206"
+   "where": "image_studio.js:1213"
   },
   "is2.ctx.cutout_scene": {
    "text": "✂ Cut Out Subject (Lift & Move)",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1211"
+   "where": "image_studio.js:1218"
   },
   "is2.ctx.delete": {
    "text": "Delete Layer",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1259"
+   "where": "image_studio.js:1266"
   },
   "is2.ctx.down": {
    "text": "Send Backward",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1236"
+   "where": "image_studio.js:1243"
   },
   "is2.ctx.dup": {
    "text": "Duplicate Layer",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1233"
+   "where": "image_studio.js:1240"
   },
   "is2.ctx.edit_text": {
    "text": "Edit Text",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1224"
+   "where": "image_studio.js:1231"
   },
   "is2.ctx.fit": {
    "text": "Center & Fit Layer",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1242"
+   "where": "image_studio.js:1249"
   },
   "is2.ctx.flip": {
    "text": "Flip Horizontal",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1241"
+   "where": "image_studio.js:1248"
   },
   "is2.ctx.front": {
    "text": "Bring to Front",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1234"
+   "where": "image_studio.js:1241"
   },
   "is2.ctx.hide": {
    "text": "Hide Layer",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1246"
+   "where": "image_studio.js:1253"
   },
   "is2.ctx.lock": {
    "text": "Lock Layer",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1252"
+   "where": "image_studio.js:1259"
   },
   "is2.ctx.locked_lbl": {
    "text": "Locked",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1190"
+   "where": "image_studio.js:1197"
   },
   "is2.ctx.select_here": {
    "text": "Select layer here",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1186"
+   "where": "image_studio.js:1193"
   },
   "is2.ctx.show": {
    "text": "Show Layer",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1246"
+   "where": "image_studio.js:1253"
   },
   "is2.ctx.unlock": {
    "text": "Unlock Layer",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1252"
+   "where": "image_studio.js:1259"
   },
   "is2.ctx.up": {
    "text": "Bring Forward",
    "note": "Studio · in the Studio · written by the code that handles is2 open context menu",
-   "where": "image_studio.js:1235"
+   "where": "image_studio.js:1242"
   },
   "is2.dock.ref_badge_canvas": {
    "text": "Ref {n} · Pic {p}",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs · placeholders {n} {p} are filled in by the app",
-   "where": "image_studio.js:3343"
+   "where": "image_studio.js:3357"
   },
   "is2.dock.ref_badge_empty": {
    "text": "Ref {n}",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:3344"
+   "where": "image_studio.js:3358"
   },
   "is2.dock.ref_badge_multi": {
    "text": "Ref {n} · {k} pics",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs · placeholders {k} {n} are filled in by the app",
-   "where": "image_studio.js:3341"
+   "where": "image_studio.js:3355"
   },
   "is2.dock.ref_btn": {
    "text": "+ Ref",
@@ -12649,32 +12654,32 @@
   "is2.dock.ref_btn_js": {
    "text": "+ Ref",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs",
-   "where": "image_studio.js:3324"
+   "where": "image_studio.js:3338"
   },
   "is2.dock.ref_chip_tip": {
    "text": "Click to insert into prompt",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs",
-   "where": "image_studio.js:3329"
+   "where": "image_studio.js:3343"
   },
   "is2.dock.ref_count": {
    "text": "Refs ({n})",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:3323"
+   "where": "image_studio.js:3337"
   },
   "is2.dock.ref_hint_canvas": {
    "text": "Click chip to insert · canvas is Pic 1",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs",
-   "where": "image_studio.js:3331"
+   "where": "image_studio.js:3345"
   },
   "is2.dock.ref_hint_empty": {
    "text": "Click chip to insert · mention \"ref 1\" in prompt",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs",
-   "where": "image_studio.js:3332"
+   "where": "image_studio.js:3346"
   },
   "is2.dock.ref_rm_aria": {
    "text": "Remove reference",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs",
-   "where": "image_studio.js:3333"
+   "where": "image_studio.js:3347"
   },
   "is2.dock.ref_title": {
    "text": "Attach reference photos (characters, outfits, styles) to your prompt",
@@ -12699,32 +12704,32 @@
   "is2.err.generate": {
    "text": "Generation failed.",
    "note": "Studio · in the Studio · written by the code that handles is2 generate",
-   "where": "image_studio.js:2291"
+   "where": "image_studio.js:2305"
   },
   "is2.err.prompt_empty": {
    "text": "Describe an image or drop a pin note first.",
    "note": "Studio · in the Studio · written by the code that handles is2 generate",
-   "where": "image_studio.js:2080"
+   "where": "image_studio.js:2093"
   },
   "is2.err.rembg": {
    "text": "Remove background failed: {msg}",
    "note": "Studio · in the Studio · written by the code that handles is2 cut out selected layer subject · placeholders {msg} are filled in by the app",
-   "where": "image_studio.js:1140"
+   "where": "image_studio.js:1147"
   },
   "is2.err.segment": {
    "text": "Auto-select failed: {msg}",
    "note": "Studio · in the Studio · written by the code that handles is2 run segment · placeholders {msg} are filled in by the app",
-   "where": "image_studio.js:1581"
+   "where": "image_studio.js:1589"
   },
   "is2.err.upload": {
    "text": "Upload failed: {msg}",
    "note": "Studio · in the Studio · written by the code that handles is2 handle dropped files · placeholders {msg} are filled in by the app",
-   "where": "image_studio.js:2484"
+   "where": "image_studio.js:2498"
   },
   "is2.err.upscale": {
    "text": "Upscale failed: {msg}",
    "note": "Studio · in the Studio · written by the code that handles is2 run upscale · placeholders {msg} are filled in by the app",
-   "where": "image_studio.js:1932"
+   "where": "image_studio.js:1944"
   },
   "is2.expand.all_25": {
    "text": "+25% All",
@@ -12735,7 +12740,7 @@
   "is2.expand.dim": {
    "text": "Expand → {w} × {h}",
    "note": "Studio · in the Studio · written by the code that handles is2 render outpaint box · placeholders {h} {w} are filled in by the app",
-   "where": "image_studio.js:1491"
+   "where": "image_studio.js:1498"
   },
   "is2.expand.hint": {
    "text": "Drag handles or snap:",
@@ -12796,7 +12801,7 @@
   "is2.fin.save_err": {
    "text": "Save failed: {msg}",
    "note": "Studio · in the Studio · written by the code that handles is2 download composite · placeholders {msg} are filled in by the app",
-   "where": "image_studio.js:2019"
+   "where": "image_studio.js:2032"
   },
   "is2.fin.save_title": {
    "text": "Save full composited image (all layers, text & adjustments) as PNG",
@@ -12806,7 +12811,7 @@
   "is2.fin.saved_toast": {
    "text": "Saved {w}×{h} PNG ({n} layers)",
    "note": "Studio · in the Studio · written by the code that handles is2 download composite · placeholders {h} {n} {w} are filled in by the app",
-   "where": "image_studio.js:2017"
+   "where": "image_studio.js:2030"
   },
   "is2.fin.upscale_2x": {
    "text": "Upscale 2×",
@@ -12845,12 +12850,12 @@
   "is2.gen.apply": {
    "text": "Apply Edit",
    "note": "Studio · in the Studio · written by the code that handles is2 sync prompt context",
-   "where": "image_studio.js:4266"
+   "where": "image_studio.js:4281"
   },
   "is2.gen.fill": {
    "text": "Fill Frame",
    "note": "Studio · in the Studio · written by the code that handles is2 sync prompt context",
-   "where": "image_studio.js:4264"
+   "where": "image_studio.js:4279"
   },
   "is2.gen.generate": {
    "text": "Generate",
@@ -12860,12 +12865,12 @@
   "is2.gen.inpaint": {
    "text": "Inpaint Mask",
    "note": "Studio · in the Studio · written by the code that handles is2 sync prompt context",
-   "where": "image_studio.js:4268"
+   "where": "image_studio.js:4283"
   },
   "is2.gen.pin": {
    "text": "Apply Pin Edit",
    "note": "Studio · in the Studio · written by the code that handles is2 sync prompt context",
-   "where": "image_studio.js:4270"
+   "where": "image_studio.js:4285"
   },
   "is2.gen.stop": {
    "text": "Stop",
@@ -12995,12 +13000,12 @@
   "is2.item.picture": {
    "text": "Picture",
    "note": "Studio · in the Studio · written by the code that handles is2 refresh library",
-   "where": "image_studio.js:2562"
+   "where": "image_studio.js:2576"
   },
   "is2.item.recent": {
    "text": "Recent",
    "note": "Studio · in the Studio · written by the code that handles is2 refresh library · this label is the term “Recent”: tab listing the videos finished most recently",
-   "where": "image_studio.js:2563"
+   "where": "image_studio.js:2577"
   },
   "is2.job.flux3_desc": {
    "text": "Fast photorealism & multi-reference consistency (up to 10 refs)",
@@ -13075,377 +13080,377 @@
   "is2.js.asset_layer": {
    "text": "+ Layer",
    "note": "Studio · in the Studio · written by the code that handles is2 render refs panel",
-   "where": "image_studio.js:3520"
+   "where": "image_studio.js:3534"
   },
   "is2.js.asset_open_title": {
    "text": "Open as new canvas (replaces current base)",
    "note": "Studio · in the Studio · written by the code that handles is2 render refs panel",
-   "where": "image_studio.js:3519"
+   "where": "image_studio.js:3533"
   },
   "is2.js.chip_loras": {
    "text": "{n} LoRA",
    "note": "Studio · in the Studio · written by the code that handles is2 sync prompt context · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:4255"
+   "where": "image_studio.js:4270"
   },
   "is2.js.cmp_after": {
    "text": "AFTER · {v} {l}",
    "note": "Studio · in the Studio · written by the code that handles is2 sync ui · placeholders {l} {v} are filled in by the app",
-   "where": "image_studio.js:4341"
+   "where": "image_studio.js:4356"
   },
   "is2.js.cmp_before": {
    "text": "BEFORE · {v} {l}",
    "note": "Studio · in the Studio · written by the code that handles is2 sync ui · placeholders {l} {v} are filled in by the app",
-   "where": "image_studio.js:4340"
+   "where": "image_studio.js:4355"
   },
   "is2.js.comm_ack_err": {
    "text": "Acknowledge the third-party Community Model notice before running an unofficial model.",
    "note": "Studio · in the Studio · written by the code that handles is2 generate",
-   "where": "image_studio.js:2105"
+   "where": "image_studio.js:2119"
   },
   "is2.js.comm_active": {
    "text": "Active",
    "note": "Studio · in the Studio · written by the code that handles is2 render community models",
-   "where": "image_studio.js:4102"
+   "where": "image_studio.js:4117"
   },
   "is2.js.comm_empty": {
    "text": "No matching community MLX repos found. Try searching \"mflux\" or pasting an exact owner/repo-name.",
    "note": "Studio · in the Studio · written by the code that handles is2 render community models",
-   "where": "image_studio.js:4098"
+   "where": "image_studio.js:4113"
   },
   "is2.js.comm_err": {
    "text": "Could not reach Hugging Face Hub.",
    "note": "Studio · in the Studio · written by the code that handles is2 search community models",
-   "where": "image_studio.js:4090"
+   "where": "image_studio.js:4105"
   },
   "is2.js.comm_loading": {
    "text": "Searching public Hugging Face MLX repositories…",
    "note": "Studio · in the Studio · written by the code that handles is2 search community models",
-   "where": "image_studio.js:4079"
+   "where": "image_studio.js:4094"
   },
   "is2.js.comm_pill_sub": {
    "text": "Unofficial HF",
    "note": "Studio · in the Studio · written by the code that handles is2 sync ui",
-   "where": "image_studio.js:4364"
+   "where": "image_studio.js:4379"
   },
   "is2.js.comm_sub": {
    "text": "Third-party Hugging Face · User responsibility",
    "note": "Studio · in the Studio · written by the code that handles is2 render popovers",
-   "where": "image_studio.js:4154"
+   "where": "image_studio.js:4169"
   },
   "is2.js.comm_unofficial": {
    "text": "Unofficial",
    "note": "Studio · in the Studio · written by the code that handles is2 render community models",
-   "where": "image_studio.js:4104"
+   "where": "image_studio.js:4119"
   },
   "is2.js.comm_use": {
    "text": "Use",
    "note": "Studio · in the Studio · written by the code that handles is2 render community models",
-   "where": "image_studio.js:4101"
+   "where": "image_studio.js:4116"
   },
   "is2.js.comm_view_lic": {
    "text": "License ↗",
    "note": "Studio · in the Studio · written by the code that handles is2 render community models",
-   "where": "image_studio.js:4103"
+   "where": "image_studio.js:4118"
   },
   "is2.js.contact_empty": {
    "text": "Generate or open photos to compare them side by side here.",
    "note": "Studio · in the Studio · written by the code that handles is2 open contact sheet",
-   "where": "image_studio.js:4005"
+   "where": "image_studio.js:4019"
   },
   "is2.js.contact_sub_n": {
    "text": "{n} items — click any frame to promote onto the canvas",
    "note": "Studio · in the Studio · written by the code that handles is2 open contact sheet · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:4004"
+   "where": "image_studio.js:4018"
   },
   "is2.js.copy_fail": {
    "text": "Use Save button to export PNG in this browser context",
    "note": "Studio · in the Studio · written by the code that handles is2 copy canvas to clipboard",
-   "where": "image_studio.js:4072"
+   "where": "image_studio.js:4086"
   },
   "is2.js.copy_ok": {
    "text": "Copied composed canvas PNG to clipboard",
    "note": "Studio · in the Studio · written by the code that handles is2 copy canvas to clipboard",
-   "where": "image_studio.js:4070"
+   "where": "image_studio.js:4084"
   },
   "is2.js.erase_err": {
    "text": "Erase failed: {msg}",
    "note": "Studio · in the Studio · written by the code that handles is2 erase masked object · placeholders {msg} are filled in by the app",
-   "where": "image_studio.js:1861"
+   "where": "image_studio.js:1872"
   },
   "is2.js.erase_need_mask": {
    "text": "Paint or Auto-Select the object to erase first.",
    "note": "Studio · in the Studio · written by the code that handles is2 erase masked object",
-   "where": "image_studio.js:1816"
+   "where": "image_studio.js:1827"
   },
   "is2.js.erase_node_lbl": {
    "text": "Erase Object",
    "note": "Studio · in the Studio · written by the code that handles is2 erase masked object",
-   "where": "image_studio.js:1836"
+   "where": "image_studio.js:1847"
   },
   "is2.js.erased_done": {
    "text": "Erased cleanly in {s}s · ⌘Z to undo",
    "note": "Studio · in the Studio · written by the code that handles is2 erase masked object · placeholders {s} are filled in by the app",
-   "where": "image_studio.js:1859"
+   "where": "image_studio.js:1870"
   },
   "is2.js.erasing_obj": {
    "text": "Erasing selected object with LaMa neural fill…",
    "note": "Studio · in the Studio · written by the code that handles is2 erase masked object",
-   "where": "image_studio.js:1820"
+   "where": "image_studio.js:1831"
   },
   "is2.js.eta_left": {
    "text": "left",
    "note": "Studio · in the Studio · written by the code that handles is2 start live hud",
-   "where": "image_studio.js:2319"
+   "where": "image_studio.js:2333"
   },
   "is2.js.extract_err": {
    "text": "Extract layer failed: {msg}",
    "note": "Studio · in the Studio · written by the code that handles is2 extract selected layer · placeholders {msg} are filled in by the app",
-   "where": "image_studio.js:1802"
+   "where": "image_studio.js:1812"
   },
   "is2.js.extract_need_mask": {
    "text": "Click any object (lamp, prop, person) or paint a mask first.",
    "note": "Studio · in the Studio · written by the code that handles is2 extract selected layer",
-   "where": "image_studio.js:1729"
+   "where": "image_studio.js:1739"
   },
   "is2.js.extract_node_lbl": {
    "text": "Extract Layer · {name}",
    "note": "Studio · in the Studio · written by the code that handles is2 extract selected layer · placeholders {name} are filled in by the app",
-   "where": "image_studio.js:1797"
+   "where": "image_studio.js:1807"
   },
   "is2.js.extracted_done": {
    "text": "Extracted to editable RGBA layer in {s}s — drag freely",
    "note": "Studio · in the Studio · written by the code that handles is2 extract selected layer · placeholders {s} are filled in by the app",
-   "where": "image_studio.js:1800"
+   "where": "image_studio.js:1810"
   },
   "is2.js.extracted_obj_n": {
    "text": "Object {n}",
    "note": "Studio · in the Studio · written by the code that handles is2 extract selected layer · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:1741"
+   "where": "image_studio.js:1751"
   },
   "is2.js.extracting_layer": {
    "text": "Extracting object to RGBA layer + rendering clean background…",
    "note": "Studio · in the Studio · written by the code that handles is2 extract selected layer",
-   "where": "image_studio.js:1733"
+   "where": "image_studio.js:1743"
   },
   "is2.js.gen_generate": {
    "text": "Generate",
    "note": "Studio · in the Studio · written by the code that handles is2 sync prompt context · this label is the term “Generate”: the main button: start making the video, picture or song",
-   "where": "image_studio.js:4271"
+   "where": "image_studio.js:4286"
   },
   "is2.js.gen_rendering": {
    "text": "Rendering…",
    "note": "Studio · in the Studio · written by the code that handles is2 start live hud",
-   "where": "image_studio.js:2338"
+   "where": "image_studio.js:2352"
   },
   "is2.js.hd_bg_done": {
    "text": "Clean HD background rebuilt in {s}s — zero smear",
    "note": "Studio · in the Studio · written by the code that handles is2 upgrade clean background · placeholders {s} are filled in by the app",
-   "where": "image_studio.js:1712"
+   "where": "image_studio.js:1721"
   },
   "is2.js.hd_bg_err": {
    "text": "HD Clean BG failed: {msg}",
    "note": "Studio · in the Studio · written by the code that handles is2 upgrade clean background · placeholders {msg} are filled in by the app",
-   "where": "image_studio.js:1714"
+   "where": "image_studio.js:1723"
   },
   "is2.js.hd_bg_hud": {
    "text": "Rebuilding zero-smear clean background…",
    "note": "Studio · in the Studio · written by the code that handles is2 upgrade clean background",
-   "where": "image_studio.js:1674"
+   "where": "image_studio.js:1683"
   },
   "is2.js.hd_bg_node_lbl": {
    "text": "HD Clean Background",
    "note": "Studio · in the Studio · written by the code that handles is2 upgrade clean background",
-   "where": "image_studio.js:1711"
+   "where": "image_studio.js:1720"
   },
   "is2.js.hd_bg_prompt": {
    "text": "Completely empty clean background scene, no people, no foreground subject, seamlessly continue the background architecture, furniture, lighting, and natural grain.",
    "note": "Studio · in the Studio · written by the code that handles is2 upgrade clean background",
-   "where": "image_studio.js:1686"
+   "where": "image_studio.js:1695"
   },
   "is2.js.hd_bg_sub": {
    "text": "Neural inpaint + Snapback · keeping lifted subjects intact",
    "note": "Studio · in the Studio · written by the code that handles is2 upgrade clean background",
-   "where": "image_studio.js:1678"
+   "where": "image_studio.js:1687"
   },
   "is2.js.layer_copy": {
    "text": "copy",
    "note": "Studio · in the Studio · written by the code that handles is2 duplicate selected layers · FRAGMENT: the app joins it with the text around it (… = a value or other piece): «Layer … copy»",
-   "where": "image_studio.js:1000"
+   "where": "image_studio.js:1007"
   },
   "is2.js.layer_fallback": {
    "text": "Layer",
    "note": "Studio · in the Studio · written by the code that handles is2 delete selected layers",
-   "where": "image_studio.js:983"
+   "where": "image_studio.js:990"
   },
   "is2.js.layered_comp": {
    "text": "Layered Composition",
    "note": "Studio · in the Studio · written by the code that handles is2 save layered snapshot",
-   "where": "image_studio.js:3062"
+   "where": "image_studio.js:3076"
   },
   "is2.js.live_rendering": {
    "text": "Rendering…",
    "note": "Studio · in the Studio · written by the code that handles is2 check active render",
-   "where": "image_studio.js:2421"
+   "where": "image_studio.js:2435"
   },
   "is2.js.lora_browse_note": {
    "text": "Drop .safetensors LoRAs in your Phosphene loras/ folder and they appear here automatically.",
    "note": "Studio · in the Studio · written by the code that handles is2 init once",
-   "where": "image_studio.js:4796"
+   "where": "image_studio.js:4813"
   },
   "is2.js.lora_empty": {
    "text": "No style LoRAs installed yet. Open Browse library to install FLUX, Qwen, or Z-Image style LoRAs.",
    "note": "Studio · in the Studio · written by the code that handles is2 render loras",
-   "where": "image_studio.js:3933"
+   "where": "image_studio.js:3947"
   },
   "is2.js.official_sub": {
    "text": "Modern Apple Silicon models · Local MLX",
    "note": "Studio · in the Studio · written by the code that handles is2 render popovers",
-   "where": "image_studio.js:4155"
+   "where": "image_studio.js:4170"
   },
   "is2.js.pin_apply": {
    "text": "Apply ⌘↵",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3755"
+   "where": "image_studio.js:3769"
   },
   "is2.js.pin_as_layer": {
    "text": "As Layer",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3754"
+   "where": "image_studio.js:3768"
   },
   "is2.js.pin_done_title": {
    "text": "Close note (keep pin)",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3665"
+   "where": "image_studio.js:3679"
   },
   "is2.js.pin_flatten": {
    "text": "Flatten",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3754"
+   "where": "image_studio.js:3768"
   },
   "is2.js.pin_layer_fallback": {
    "text": "Pin Layer",
    "note": "Studio · in the Studio · written by the code that handles is2 generate",
-   "where": "image_studio.js:2237"
+   "where": "image_studio.js:2251"
   },
   "is2.js.pin_layer_tog_title": {
    "text": "Lift the Pin Edit into its own movable RGBA layer above your untouched background",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3754"
+   "where": "image_studio.js:3768"
   },
   "is2.js.pin_size_title": {
    "text": "Object size (S: fastest ~448px · M: ~640px · L: wide context)",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3667"
+   "where": "image_studio.js:3681"
   },
   "is2.js.right_short": {
    "text": "Versions",
    "note": "Studio · in the Studio · written by the code that handles is2 render right rail",
-   "where": "image_studio.js:3583"
+   "where": "image_studio.js:3597"
   },
   "is2.js.seg_rm_pt": {
    "text": "Click to remove pin",
    "note": "Studio · in the Studio · written by the code that handles is2 render seg pts",
-   "where": "image_studio.js:3904"
+   "where": "image_studio.js:3918"
   },
   "is2.js.seg_sam2_hint": {
    "text": "Selected {p}% · Install SAM 2.1 (Apache-2.0) in Advanced for click-anything masks",
    "note": "Studio · in the Studio · written by the code that handles is2 run segment · placeholders {p} are filled in by the app",
-   "where": "image_studio.js:1575"
+   "where": "image_studio.js:1583"
   },
   "is2.js.selected_stay": {
    "text": "Selected {p}% — click more parts to add + pins, right-click to − remove, press ⌫ to Erase, or click ✂ Cut & Move",
    "note": "Studio · in the Studio · written by the code that handles is2 run segment · placeholders {p} are filled in by the app",
-   "where": "image_studio.js:1577"
+   "where": "image_studio.js:1585"
   },
   "is2.js.split_done": {
    "text": "Split into {n} editable layers in {s}s — drag any subject freely (or click HD Clean BG for zero-smear backdrop)",
    "note": "Studio · in the Studio · written by the code that handles is2 split layers · placeholders {n} {s} are filled in by the app",
-   "where": "image_studio.js:1656"
+   "where": "image_studio.js:1665"
   },
   "is2.js.split_err": {
    "text": "Layer split failed: {msg}",
    "note": "Studio · in the Studio · written by the code that handles is2 split layers · placeholders {msg} are filled in by the app",
-   "where": "image_studio.js:1658"
+   "where": "image_studio.js:1667"
   },
   "is2.js.split_node_lbl": {
    "text": "Split Layers · {n} layers",
    "note": "Studio · in the Studio · written by the code that handles is2 split layers · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:1653"
+   "where": "image_studio.js:1662"
   },
   "is2.js.splitting_layers": {
    "text": "Splitting photo into editable RGBA layers locally…",
    "note": "Studio · in the Studio · written by the code that handles is2 split layers",
-   "where": "image_studio.js:1599"
+   "where": "image_studio.js:1608"
   },
   "is2.js.tool_downloading": {
    "text": "Downloading {name} from upstream…",
    "note": "Studio · in the Studio · written by the code that handles is2 download tool · placeholders {name} are filled in by the app",
-   "where": "image_studio.js:1877"
+   "where": "image_studio.js:1888"
   },
   "is2.js.tool_err": {
    "text": "Download failed: {msg}",
    "note": "Studio · in the Studio · written by the code that handles is2 download tool · placeholders {msg} are filled in by the app",
-   "where": "image_studio.js:1892"
+   "where": "image_studio.js:1903"
   },
   "is2.js.tool_esrgan_name": {
    "text": "Real-ESRGAN 2× (BSD-3-Clause)",
    "note": "Studio · in the Studio · written by the code that handles is2 download tool",
-   "where": "image_studio.js:1876"
+   "where": "image_studio.js:1887"
   },
   "is2.js.tool_install": {
    "text": "Install",
    "note": "Studio · in the Studio · written by the code that handles is2 refresh tools status",
-   "where": "image_studio.js:2509"
+   "where": "image_studio.js:2523"
   },
   "is2.js.tool_installed": {
    "text": "{name} installed and ready on Apple Silicon MPS",
    "note": "Studio · in the Studio · written by the code that handles is2 download tool · placeholders {name} are filled in by the app",
-   "where": "image_studio.js:1889"
+   "where": "image_studio.js:1900"
   },
   "is2.js.tool_lama_name": {
    "text": "LaMa Background Fill (Apache-2.0)",
    "note": "Studio · in the Studio · written by the code that handles is2 download tool",
-   "where": "image_studio.js:1875"
+   "where": "image_studio.js:1886"
   },
   "is2.js.tool_ready": {
    "text": "Ready ✓",
    "note": "Studio · in the Studio · written by the code that handles is2 refresh tools status",
-   "where": "image_studio.js:2509"
+   "where": "image_studio.js:2523"
   },
   "is2.js.tool_sam2_name": {
    "text": "SAM 2.1 (Apache-2.0)",
    "note": "Studio · in the Studio · written by the code that handles is2 download tool",
-   "where": "image_studio.js:1873"
+   "where": "image_studio.js:1884"
   },
   "is2.js.tools_vision_mps": {
    "text": "Apple Vision ANE · MPS",
    "note": "Studio · in the Studio · written by the code that handles is2 refresh tools status",
-   "where": "image_studio.js:2504"
+   "where": "image_studio.js:2518"
   },
   "is2.js.tree_cmp_title": {
    "text": "Set as Before anchor for A/B Compare",
    "note": "Studio · in the Studio · written by the code that handles is2 render right rail",
-   "where": "image_studio.js:3590"
+   "where": "image_studio.js:3604"
   },
   "is2.js.tree_fork_title": {
    "text": "Fork a new branch starting from this version",
    "note": "Studio · in the Studio · written by the code that handles is2 render right rail",
-   "where": "image_studio.js:3591"
+   "where": "image_studio.js:3605"
   },
   "is2.js.upscaled_fast": {
    "text": "Fast upscaled to {w} × {h} in {t}s · Install Real-ESRGAN in Advanced for neural detail",
    "note": "Studio · in the Studio · written by the code that handles is2 run upscale · placeholders {h} {t} {w} are filled in by the app",
-   "where": "image_studio.js:1929"
+   "where": "image_studio.js:1941"
   },
   "is2.js.upscaled_neural": {
    "text": "Real-ESRGAN MPS upscaled to {w} × {h} in {t}s",
    "note": "Studio · in the Studio · written by the code that handles is2 run upscale · placeholders {h} {t} {w} are filled in by the app",
-   "where": "image_studio.js:1928"
+   "where": "image_studio.js:1940"
   },
   "is2.js.zoom_fit": {
    "text": "Fit · 100%",
    "note": "Studio · in the Studio · written by the code that handles is2 apply zoom",
-   "where": "image_studio.js:4440"
+   "where": "image_studio.js:4455"
   },
   "is2.keys.add_text": {
    "text": "Add Text Layer",
@@ -13623,12 +13628,12 @@
   "is2.layers.adj_toggle_closed": {
    "text": "Adjust & Rotate ▸",
    "note": "Studio · in the Studio · written by the code that handles is2 init once",
-   "where": "image_studio.js:4693"
+   "where": "image_studio.js:4710"
   },
   "is2.layers.adj_toggle_open": {
    "text": "Adjust & Rotate ▾",
    "note": "Studio · in the Studio · written by the code that handles is2 init once",
-   "where": "image_studio.js:4692"
+   "where": "image_studio.js:4709"
   },
   "is2.layers.blend_aria": {
    "text": "Blend mode",
@@ -13643,7 +13648,7 @@
   "is2.layers.cutout_rgba": {
    "text": "Cutout · RGBA",
    "note": "Studio · in the Studio · written by the code that handles is2 run segment",
-   "where": "image_studio.js:1567"
+   "where": "image_studio.js:1575"
   },
   "is2.layers.delete_title": {
    "text": "Delete selected layer",
@@ -13663,7 +13668,7 @@
   "is2.layers.empty": {
    "text": "Generate or drop a photo to build layers across any model.",
    "note": "Studio · in the Studio · written by the code that handles is2 render layers panel",
-   "where": "image_studio.js:3232"
+   "where": "image_studio.js:3246"
   },
   "is2.layers.font_aria": {
    "text": "Font style",
@@ -13689,32 +13694,32 @@
   "is2.layers.locked_prefix": {
    "text": "Locked",
    "note": "Studio · in the Studio · written by the code that handles is2 render selection",
-   "where": "image_studio.js:717"
+   "where": "image_studio.js:723"
   },
   "is2.layers.locked_tag": {
    "text": "Locked",
    "note": "Studio · in the Studio · written by the code that handles is2 render layers panel",
-   "where": "image_studio.js:3246"
+   "where": "image_studio.js:3260"
   },
   "is2.layers.mask_name": {
    "text": "Inpaint Mask",
    "note": "Studio · in the Studio · written by the code that handles is2 render layers panel",
-   "where": "image_studio.js:3206"
+   "where": "image_studio.js:3220"
   },
   "is2.layers.mask_sub": {
    "text": "Feathered {f}px · {p}% area",
    "note": "Studio · in the Studio · written by the code that handles is2 render layers panel · placeholders {f} {p} are filled in by the app",
-   "where": "image_studio.js:3207"
+   "where": "image_studio.js:3221"
   },
   "is2.layers.new_headline": {
    "text": "HEADLINE",
    "note": "Studio · in the Studio · written by the code that handles is2 add text layer",
-   "where": "image_studio.js:921"
+   "where": "image_studio.js:928"
   },
   "is2.layers.new_text": {
    "text": "YOUR TITLE",
    "note": "Studio · in the Studio · written by the code that handles is2 add text layer",
-   "where": "image_studio.js:935"
+   "where": "image_studio.js:942"
   },
   "is2.layers.opacity": {
    "text": "Opacity",
@@ -13735,7 +13740,7 @@
   "is2.layers.rgba_sub": {
    "text": "Transparent RGBA",
    "note": "Studio · in the Studio · written by the code that handles is2 render layers panel",
-   "where": "image_studio.js:3221"
+   "where": "image_studio.js:3235"
   },
   "is2.layers.split": {
    "text": "Split",
@@ -13751,12 +13756,12 @@
   "is2.layers.text_default": {
    "text": "Text",
    "note": "Studio · in the Studio · written by the code that handles is2 restore layered document",
-   "where": "image_studio.js:3128"
+   "where": "image_studio.js:3142"
   },
   "is2.layers.text_layer": {
    "text": "Text",
    "note": "Studio · in the Studio · written by the code that handles is2 render selection",
-   "where": "image_studio.js:716"
+   "where": "image_studio.js:722"
   },
   "is2.layers.text_placeholder": {
    "text": "Layer words…",
@@ -13771,17 +13776,17 @@
   "is2.layers.text_sub": {
    "text": "Text layer",
    "note": "Studio · in the Studio · written by the code that handles is2 render layers panel",
-   "where": "image_studio.js:3220"
+   "where": "image_studio.js:3234"
   },
   "is2.layers.toggle_lock": {
    "text": "Lock / unlock layer (L)",
    "note": "Studio · in the Studio · written by the code that handles is2 render layers panel",
-   "where": "image_studio.js:3236"
+   "where": "image_studio.js:3250"
   },
   "is2.layers.toggle_vis": {
    "text": "Toggle visibility (H)",
    "note": "Studio · in the Studio · written by the code that handles is2 render layers panel",
-   "where": "image_studio.js:3235"
+   "where": "image_studio.js:3249"
   },
   "is2.layers.up_title": {
    "text": "Move layer up",
@@ -13791,7 +13796,7 @@
   "is2.layers.upscaled": {
    "text": "Upscaled {s}×",
    "note": "Studio · in the Studio · written by the code that handles is2 run upscale · placeholders {s} are filled in by the app",
-   "where": "image_studio.js:1924"
+   "where": "image_studio.js:1936"
   },
   "is2.left.collapse_aria": {
    "text": "Collapse References and Layers",
@@ -13821,12 +13826,12 @@
   "is2.live.local_ops_sub": {
    "text": "Apple Silicon ANE + LaMa MPS",
    "note": "Studio · in the Studio · written by the code that handles is2 split layers",
-   "where": "image_studio.js:1600"
+   "where": "image_studio.js:1609"
   },
   "is2.live.local_sub": {
    "text": "Apple Silicon local MLX · Stop anytime",
    "note": "Studio · in the Studio · written by the code that handles is2 start live hud",
-   "where": "image_studio.js:2333"
+   "where": "image_studio.js:2347"
   },
   "is2.live.preparing": {
    "text": "Rendering…",
@@ -13945,72 +13950,72 @@
   "is2.pin.add_ref": {
    "text": "+ Attach Character / Ref",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3668"
+   "where": "image_studio.js:3682"
   },
   "is2.pin.new_char": {
    "text": "+ New",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3674"
+   "where": "image_studio.js:3688"
   },
   "is2.pin.no_chars": {
    "text": "No saved Video Characters yet — click + New to create one, or switch to Recent.",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3691"
+   "where": "image_studio.js:3705"
   },
   "is2.pin.no_refs": {
    "text": "Click Upload… to choose a character or object photo.",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3692"
+   "where": "image_studio.js:3706"
   },
   "is2.pin.placeholder": {
    "text": "e.g. make this jacket red leather",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3685"
+   "where": "image_studio.js:3699"
   },
   "is2.pin.placeholder_ref": {
    "text": "Optional note, e.g. sitting casually here, smiling",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3684"
+   "where": "image_studio.js:3698"
   },
   "is2.pin.ref_lbl": {
    "text": "Ref",
    "note": "Studio · in the Studio · written by the code that handles is2 handle dropped files",
-   "where": "image_studio.js:2468"
+   "where": "image_studio.js:2482"
   },
   "is2.pin.remove": {
    "text": "Remove pin",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3666"
+   "where": "image_studio.js:3680"
   },
   "is2.pin.tab_chars": {
    "text": "Characters",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3671"
+   "where": "image_studio.js:3685"
   },
   "is2.pin.tab_chars_n": {
    "text": "Characters ({n})",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:3670"
+   "where": "image_studio.js:3684"
   },
   "is2.pin.tab_recent": {
    "text": "Recent",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins · this label is the term “Recent”: tab listing the videos finished most recently",
-   "where": "image_studio.js:3672"
+   "where": "image_studio.js:3686"
   },
   "is2.pin.title": {
    "text": "Pin ({n}) Quick Edit",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:3700"
+   "where": "image_studio.js:3714"
   },
   "is2.pin.upload_ref": {
    "text": "Upload…",
    "note": "Studio · in the Studio · written by the code that handles is2 render pins",
-   "where": "image_studio.js:3673"
+   "where": "image_studio.js:3687"
   },
   "is2.proj.active_badge": {
    "text": "Open",
    "note": "Studio · in the Studio · written by the code that handles is2 render projects modal",
-   "where": "image_studio.js:2899"
+   "where": "image_studio.js:2913"
   },
   "is2.proj.bar_aria": {
    "text": "Image Projects",
@@ -14020,37 +14025,37 @@
   "is2.proj.blank_status": {
    "text": "New blank project",
    "note": "Studio · in the Studio · written by the code that handles is2 sync project bar",
-   "where": "image_studio.js:2639"
+   "where": "image_studio.js:2653"
   },
   "is2.proj.card_1l": {
    "text": "1 layer",
    "note": "Studio · in the Studio · written by the code that handles is2 render projects modal",
-   "where": "image_studio.js:2961"
+   "where": "image_studio.js:2975"
   },
   "is2.proj.card_1v": {
    "text": "1 version",
    "note": "Studio · in the Studio · written by the code that handles is2 render projects modal",
-   "where": "image_studio.js:2962"
+   "where": "image_studio.js:2976"
   },
   "is2.proj.card_nl": {
    "text": "{l} layers",
    "note": "Studio · in the Studio · written by the code that handles is2 render projects modal · placeholders {l} are filled in by the app",
-   "where": "image_studio.js:2961"
+   "where": "image_studio.js:2975"
   },
   "is2.proj.card_nv": {
    "text": "{v} versions",
    "note": "Studio · in the Studio · written by the code that handles is2 render projects modal · placeholders {v} are filled in by the app",
-   "where": "image_studio.js:2962"
+   "where": "image_studio.js:2976"
   },
   "is2.proj.days_ago": {
    "text": "{d}d ago",
    "note": "Studio · in the Studio · written by the code that handles is2 rel time · placeholders {d} are filled in by the app",
-   "where": "image_studio.js:2865"
+   "where": "image_studio.js:2879"
   },
   "is2.proj.del_title": {
    "text": "Remove project from list (keeps PNG files on disk)",
    "note": "Studio · in the Studio · written by the code that handles is2 render projects modal",
-   "where": "image_studio.js:2902"
+   "where": "image_studio.js:2916"
   },
   "is2.proj.flt_all": {
    "text": "All",
@@ -14078,7 +14083,7 @@
   "is2.proj.fork_err": {
    "text": "Could not fork project: {msg}",
    "note": "Studio · in the Studio · written by the code that handles is2 fork as new project · placeholders {msg} are filled in by the app",
-   "where": "image_studio.js:2832"
+   "where": "image_studio.js:2846"
   },
   "is2.proj.fork_proj_sub": {
    "text": "Clone all current layers into a separate independent project.",
@@ -14093,7 +14098,7 @@
   "is2.proj.fork_short": {
    "text": "Fork",
    "note": "Studio · in the Studio · written by the code that handles is2 render projects modal",
-   "where": "image_studio.js:2901"
+   "where": "image_studio.js:2915"
   },
   "is2.proj.fork_title": {
    "text": "Fork a version branch or duplicate into a new standalone project",
@@ -14103,12 +14108,12 @@
   "is2.proj.fork_ver_default": {
    "text": "Forked version",
    "note": "Studio · in the Studio · written by the code that handles is2 fork version",
-   "where": "image_studio.js:2795"
+   "where": "image_studio.js:2809"
   },
   "is2.proj.fork_ver_lbl": {
    "text": "Fork from {v}",
    "note": "Studio · in the Studio · written by the code that handles is2 fork version · placeholders {v} are filled in by the app",
-   "where": "image_studio.js:2794"
+   "where": "image_studio.js:2808"
   },
   "is2.proj.fork_ver_sub": {
    "text": "Branch off a new version in History so you can A/B compare directions.",
@@ -14123,12 +14128,12 @@
   "is2.proj.forked_proj_toast": {
    "text": "Forked into new project \"{name}\" with all layers intact",
    "note": "Studio · in the Studio · written by the code that handles is2 fork as new project · placeholders {name} are filled in by the app",
-   "where": "image_studio.js:2830"
+   "where": "image_studio.js:2844"
   },
   "is2.proj.forked_ver_toast": {
    "text": "Forked new version in History & Forks — press \\ anytime to compare",
    "note": "Studio · in the Studio · written by the code that handles is2 fork version",
-   "where": "image_studio.js:2799"
+   "where": "image_studio.js:2813"
   },
   "is2.proj.gallery_title": {
    "text": "Browse and switch between all saved layered projects",
@@ -14138,22 +14143,22 @@
   "is2.proj.hrs_ago": {
    "text": "{h}h ago",
    "note": "Studio · in the Studio · written by the code that handles is2 rel time · placeholders {h} are filled in by the app",
-   "where": "image_studio.js:2864"
+   "where": "image_studio.js:2878"
   },
   "is2.proj.just_now": {
    "text": "just now",
    "note": "Studio · in the Studio · written by the code that handles is2 rel time",
-   "where": "image_studio.js:2862"
+   "where": "image_studio.js:2876"
   },
   "is2.proj.layer_1": {
    "text": "1 layer",
    "note": "Studio · in the Studio · written by the code that handles is2 sync project bar",
-   "where": "image_studio.js:2633"
+   "where": "image_studio.js:2647"
   },
   "is2.proj.layers_n": {
    "text": "{n} layers",
    "note": "Studio · in the Studio · written by the code that handles is2 sync project bar · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:2634"
+   "where": "image_studio.js:2648"
   },
   "is2.proj.load_more": {
    "text": "Show more",
@@ -14164,7 +14169,7 @@
   "is2.proj.mins_ago": {
    "text": "{m}m ago",
    "note": "Studio · in the Studio · written by the code that handles is2 rel time · placeholders {m} are filled in by the app",
-   "where": "image_studio.js:2863"
+   "where": "image_studio.js:2877"
   },
   "is2.proj.modal_aria": {
    "text": "Image Projects",
@@ -14200,12 +14205,12 @@
   "is2.proj.new_card_sub": {
    "text": "Start a fresh blank canvas",
    "note": "Studio · in the Studio · written by the code that handles is2 render projects modal",
-   "where": "image_studio.js:2898"
+   "where": "image_studio.js:2912"
   },
   "is2.proj.new_card_title": {
    "text": "New Project",
    "note": "Studio · in the Studio · written by the code that handles is2 render projects modal",
-   "where": "image_studio.js:2897"
+   "where": "image_studio.js:2911"
   },
   "is2.proj.new_title": {
    "text": "Start a fresh blank project (your current project stays saved)",
@@ -14215,12 +14220,12 @@
   "is2.proj.no_matches": {
    "text": "No matching projects — try a different search or clear the filter.",
    "note": "Studio · in the Studio · written by the code that handles is2 render projects modal",
-   "where": "image_studio.js:2951"
+   "where": "image_studio.js:2965"
   },
   "is2.proj.open_btn": {
    "text": "Open",
    "note": "Studio · in the Studio · written by the code that handles is2 render projects modal",
-   "where": "image_studio.js:2900"
+   "where": "image_studio.js:2914"
   },
   "is2.proj.projects": {
    "text": "Projects",
@@ -14235,7 +14240,7 @@
   "is2.proj.renamed": {
    "text": "Project renamed to \"{name}\"",
    "note": "Studio · in the Studio · written by the code that handles is2 rename active project · placeholders {name} are filled in by the app",
-   "where": "image_studio.js:2775"
+   "where": "image_studio.js:2789"
   },
   "is2.proj.save_ver_btn": {
    "text": "Save Version",
@@ -14251,12 +14256,12 @@
   "is2.proj.saved_status": {
    "text": "{layers} · Saved",
    "note": "Studio · in the Studio · written by the code that handles is2 sync project bar · placeholders {layers} are filled in by the app",
-   "where": "image_studio.js:2636"
+   "where": "image_studio.js:2650"
   },
   "is2.proj.saving": {
    "text": "Saving…",
    "note": "Studio · in the Studio · written by the code that handles is2 sync project bar",
-   "where": "image_studio.js:2630"
+   "where": "image_studio.js:2644"
   },
   "is2.proj.search_aria": {
    "text": "Search projects",
@@ -14271,7 +14276,7 @@
   "is2.proj.showing_n": {
    "text": "Showing {s} of {t} projects",
    "note": "Studio · in the Studio · written by the code that handles is2 render projects modal · placeholders {s} {t} are filled in by the app",
-   "where": "image_studio.js:2992"
+   "where": "image_studio.js:3006"
   },
   "is2.proj.sort_aria": {
    "text": "Sort projects",
@@ -14299,7 +14304,7 @@
   "is2.proj.star_title": {
    "text": "Star / pin project to top",
    "note": "Studio · in the Studio · written by the code that handles is2 render projects modal",
-   "where": "image_studio.js:2903"
+   "where": "image_studio.js:2917"
   },
   "is2.proj.untitled": {
    "text": "Untitled Project",
@@ -14309,7 +14314,7 @@
   "is2.proj.untitled_js": {
    "text": "Untitled Project",
    "note": "Studio · in the Studio · written by the code that handles is2 render projects modal",
-   "where": "image_studio.js:2960"
+   "where": "image_studio.js:2974"
   },
   "is2.proj.view_aria": {
    "text": "View mode",
@@ -14329,7 +14334,7 @@
   "is2.prompt.pin_default": {
    "text": "Apply localized edits cleanly.",
    "note": "Studio · in the Studio · written by the code that handles is2 generate",
-   "where": "image_studio.js:2137"
+   "where": "image_studio.js:2151"
   },
   "is2.prompt.placeholder": {
    "text": "Describe an image or edit — press ⌘↵ to generate",
@@ -14350,7 +14355,7 @@
   "is2.qbar.cutout_js": {
    "text": "Remove BG",
    "note": "Studio · in the Studio · written by the code that handles is2 render selection",
-   "where": "image_studio.js:747"
+   "where": "image_studio.js:753"
   },
   "is2.qbar.cutout_title": {
    "text": "Remove background on this layer",
@@ -14381,7 +14386,7 @@
   "is2.qbar.edit_text": {
    "text": "Edit Text",
    "note": "Studio · in the Studio · written by the code that handles is2 render selection",
-   "where": "image_studio.js:744"
+   "where": "image_studio.js:750"
   },
   "is2.qbar.flip_title": {
    "text": "Flip Horizontal",
@@ -14427,7 +14432,7 @@
   "is2.recall.detected": {
    "text": "Phosphene PNG detected ({eng}{seed})",
    "note": "Studio · in the Studio · written by the code that handles is2 handle dropped files · placeholders {eng} {seed} are filled in by the app",
-   "where": "image_studio.js:2455"
+   "where": "image_studio.js:2469"
   },
   "is2.recall.dismiss": {
    "text": "Dismiss",
@@ -14443,12 +14448,12 @@
   "is2.refpop.empty": {
    "text": "Upload a photo from your Mac or generate an image to pick it here.",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs",
-   "where": "image_studio.js:3405"
+   "where": "image_studio.js:3419"
   },
   "is2.refpop.empty_chars": {
    "text": "No saved characters yet — create one above (shared with Video) or switch to Recent.",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs",
-   "where": "image_studio.js:3404"
+   "where": "image_studio.js:3418"
   },
   "is2.refpop.hint": {
    "text": "Pick a saved Video Character or Recent photo — then mention \"ref 1\" in your prompt.",
@@ -14464,12 +14469,12 @@
   "is2.refpop.tab_chars_js": {
    "text": "Characters",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs",
-   "where": "image_studio.js:3392"
+   "where": "image_studio.js:3406"
   },
   "is2.refpop.tab_chars_n": {
    "text": "Characters ({n})",
    "note": "Studio · in the Studio · written by the code that handles is2 render dock refs · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:3391"
+   "where": "image_studio.js:3405"
   },
   "is2.refpop.tab_recent": {
    "text": "Recent",
@@ -14486,12 +14491,12 @@
   "is2.refs.add_ref": {
    "text": "+ Ref",
    "note": "Studio · in the Studio · written by the code that handles is2 render refs panel",
-   "where": "image_studio.js:3517"
+   "where": "image_studio.js:3531"
   },
   "is2.refs.added_ref": {
    "text": "✓ Ref",
    "note": "Studio · in the Studio · written by the code that handles is2 render refs panel",
-   "where": "image_studio.js:3518"
+   "where": "image_studio.js:3532"
   },
   "is2.refs.clear": {
    "text": "Clear",
@@ -14512,7 +14517,7 @@
   "is2.refs.empty": {
    "text": "Drop photos above or generate to fill your studio library.",
    "note": "Studio · in the Studio · written by the code that handles is2 render refs panel",
-   "where": "image_studio.js:3512"
+   "where": "image_studio.js:3526"
   },
   "is2.refs.heading": {
    "text": "References",
@@ -14560,7 +14565,7 @@
   "is2.right.short_n": {
    "text": "Versions ({n})",
    "note": "Studio · in the Studio · written by the code that handles is2 render right rail · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:3583"
+   "where": "image_studio.js:3597"
   },
   "is2.right.title": {
    "text": "Versions & Takes",
@@ -14570,7 +14575,7 @@
   "is2.sel.multi_tag": {
    "text": "{n} layers selected",
    "note": "Studio · in the Studio · written by the code that handles is2 render selection · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:713"
+   "where": "image_studio.js:719"
   },
   "is2.select.background": {
    "text": "Background",
@@ -14632,7 +14637,7 @@
   "is2.select.inpaint_prompt_hint": {
    "text": "Describe what should replace the selected area, then press Generate (⌘↵)",
    "note": "Studio · in the Studio · written by the code that handles is2 init once",
-   "where": "image_studio.js:4522"
+   "where": "image_studio.js:4538"
   },
   "is2.select.inpaint_title": {
    "text": "Describe what to replace the selected region with",
@@ -14745,7 +14750,7 @@
   "is2.starter.cinematic_prompt": {
    "text": "Cinematic 35mm still inside a rain-streaked night train dining car, warm tungsten table lamps, deep shadows",
    "note": "Studio · in the Studio · written by the code that handles is2 init once",
-   "where": "image_studio.js:4745"
+   "where": "image_studio.js:4762"
   },
   "is2.starter.open_photo": {
    "text": "Open photo…",
@@ -14762,7 +14767,7 @@
   "is2.starter.poster_prompt": {
    "text": "Swiss modernist exhibition poster reading \"PHOSPHENE\" in bold white grotesque lettering over deep obsidian and cobalt",
    "note": "Studio · in the Studio · written by the code that handles is2 init once",
-   "where": "image_studio.js:4748"
+   "where": "image_studio.js:4765"
   },
   "is2.starter.rgba": {
    "text": "Transparent RGBA graphic",
@@ -14773,87 +14778,87 @@
   "is2.starter.rgba_prompt": {
    "text": "Isolated studio product photo of a brushed titanium espresso cup, clean crisp edges, transparent background",
    "note": "Studio · in the Studio · written by the code that handles is2 init once",
-   "where": "image_studio.js:4752"
+   "where": "image_studio.js:4769"
   },
   "is2.status.base_protected": {
    "text": "Background layer is locked — use + New Project or replace it",
    "note": "Studio · in the Studio · written by the code that handles is2 delete selected layers",
-   "where": "image_studio.js:968"
+   "where": "image_studio.js:975"
   },
   "is2.status.bg_removed": {
    "text": "Background removed — true transparent RGBA PNG ({s}s)",
    "note": "Studio · in the Studio · written by the code that handles is2 run segment · placeholders {s} are filled in by the app",
-   "where": "image_studio.js:1570"
+   "where": "image_studio.js:1578"
   },
   "is2.status.branched": {
    "text": "Saved version with all layers in History & Forks",
    "note": "Studio · in the Studio · written by the code that handles is2 init once",
-   "where": "image_studio.js:4897"
+   "where": "image_studio.js:4914"
   },
   "is2.status.cutting_layer": {
    "text": "Removing background on \"{name}\"…",
    "note": "Studio · in the Studio · written by the code that handles is2 cut out selected layer subject · placeholders {name} are filled in by the app",
-   "where": "image_studio.js:1114"
+   "where": "image_studio.js:1121"
   },
   "is2.status.deleted_multi": {
    "text": "Deleted {n} layers · ⌘Z to undo",
    "note": "Studio · in the Studio · written by the code that handles is2 delete selected layers · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:982"
+   "where": "image_studio.js:989"
   },
   "is2.status.deleted_one": {
    "text": "Deleted \"{name}\" · ⌘Z to undo",
    "note": "Studio · in the Studio · written by the code that handles is2 delete selected layers · placeholders {name} are filled in by the app",
-   "where": "image_studio.js:983"
+   "where": "image_studio.js:990"
   },
   "is2.status.done": {
    "text": "Finished in {s}s",
    "note": "Studio · in the Studio · written by the code that handles is2 generate · placeholders {s} are filled in by the app",
-   "where": "image_studio.js:2285"
+   "where": "image_studio.js:2299"
   },
   "is2.status.layer_cutout_done": {
    "text": "Background removed on \"{name}\" — drag freely · ⌘Z to undo",
    "note": "Studio · in the Studio · written by the code that handles is2 cut out selected layer subject · placeholders {name} are filled in by the app",
-   "where": "image_studio.js:1138"
+   "where": "image_studio.js:1145"
   },
   "is2.status.mask_cleared": {
    "text": "Selection cleared",
    "note": "Studio · in the Studio · written by the code that handles is2 delete selected layers",
-   "where": "image_studio.js:956"
+   "where": "image_studio.js:963"
   },
   "is2.status.pin_removed": {
    "text": "Pin removed",
    "note": "Studio · in the Studio · written by the code that handles is2 delete selected layers",
-   "where": "image_studio.js:964"
+   "where": "image_studio.js:971"
   },
   "is2.status.redone": {
    "text": "Redone",
    "note": "Studio · in the Studio · written by the code that handles is2 redo layer",
-   "where": "image_studio.js:582"
+   "where": "image_studio.js:588"
   },
   "is2.status.removing_bg": {
    "text": "Removing background cleanly…",
    "note": "Studio · in the Studio · written by the code that handles is2 run segment",
-   "where": "image_studio.js:1520"
+   "where": "image_studio.js:1528"
   },
   "is2.status.rendering": {
    "text": "Rendering with {model}…",
    "note": "Studio · in the Studio · written by the code that handles is2 start live hud · placeholders {model} are filled in by the app",
-   "where": "image_studio.js:2317"
+   "where": "image_studio.js:2331"
   },
   "is2.status.selecting": {
    "text": "Auto-selecting region locally…",
    "note": "Studio · in the Studio · written by the code that handles is2 run segment",
-   "where": "image_studio.js:1521"
+   "where": "image_studio.js:1529"
   },
   "is2.status.undone": {
    "text": "Undone",
    "note": "Studio · in the Studio · written by the code that handles is2 undo layer",
-   "where": "image_studio.js:568"
+   "where": "image_studio.js:574"
   },
   "is2.status.upscaling": {
    "text": "Upscaling {s}× locally…",
    "note": "Studio · in the Studio · written by the code that handles is2 run upscale · placeholders {s} are filled in by the app",
-   "where": "image_studio.js:1903"
+   "where": "image_studio.js:1915"
   },
   "is2.takes.grid": {
    "text": "Grid",
@@ -14879,7 +14884,7 @@
   "is2.takes.label_n": {
    "text": "Take #{n}",
    "note": "Studio · in the Studio · written by the code that handles is2 render right rail · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:3654"
+   "where": "image_studio.js:3668"
   },
   "is2.tier.draft": {
    "text": "Draft",
@@ -15084,17 +15089,17 @@
   "is2.tools.cpu_ready": {
    "text": "Local Ready",
    "note": "Studio · in the Studio · written by the code that handles is2 refresh tools status",
-   "where": "image_studio.js:2504"
+   "where": "image_studio.js:2518"
   },
   "is2.tools.mps_ready": {
    "text": "Apple Silicon MPS",
    "note": "Studio · in the Studio · written by the code that handles is2 refresh tools status",
-   "where": "image_studio.js:2504"
+   "where": "image_studio.js:2518"
   },
   "is2.tools.warm_ready": {
    "text": "Warm worker active · MPS",
    "note": "Studio · in the Studio · written by the code that handles is2 refresh tools status",
-   "where": "image_studio.js:2503"
+   "where": "image_studio.js:2517"
   },
   "is2.tree.branch": {
    "text": "+ Version",
@@ -15110,12 +15115,12 @@
   "is2.tree.cutout_rgba": {
    "text": "Cutout RGBA",
    "note": "Studio · in the Studio · written by the code that handles is2 run segment",
-   "where": "image_studio.js:1547"
+   "where": "image_studio.js:1555"
   },
   "is2.tree.empty": {
    "text": "Your non-destructive edit tree and branches appear here once you generate or open a photo.",
    "note": "Studio · in the Studio · written by the code that handles is2 render right rail",
-   "where": "image_studio.js:3587"
+   "where": "image_studio.js:3601"
   },
   "is2.tree.heading": {
    "text": "History & Forks",
@@ -15125,22 +15130,22 @@
   "is2.tree.layers_sub": {
    "text": "{n} editable layers",
    "note": "Studio · in the Studio · written by the code that handles is2 render right rail · placeholders {n} are filled in by the app",
-   "where": "image_studio.js:3595"
+   "where": "image_studio.js:3609"
   },
   "is2.tree.original": {
    "text": "Original",
    "note": "Studio · in the Studio · written by the code that handles is2 load base image",
-   "where": "image_studio.js:872"
+   "where": "image_studio.js:878"
   },
   "is2.tree.snapback_sub": {
    "text": "Snapback · Lab calibrated",
    "note": "Studio · in the Studio · written by the code that handles is2 render right rail",
-   "where": "image_studio.js:3589"
+   "where": "image_studio.js:3603"
   },
   "is2.tree.snapshot": {
    "text": "Version snapshot",
    "note": "Studio · in the Studio · written by the code that handles is2 init once",
-   "where": "image_studio.js:4894"
+   "where": "image_studio.js:4911"
   },
   "jobPill.idle": {
    "text": "idle",
@@ -19815,7 +19820,7 @@
   "playerMorePop.title.sharpen_this_clip_clean": {
    "text": "Sharpen and upscale this clip with ffmpeg — a new, crisper file lands next to it",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable",
-   "where": "characters.js:5064"
+   "where": "characters.js:5086"
   },
   "playerMorePop.title.show_this_file_in": {
    "text": "Show this file in Finder",
@@ -21202,7 +21207,7 @@
   "queue.a_file_this_render_needs": {
    "text": "A file this render needs is missing.",
    "note": "Studio · in the Studio · written by the code that handles is2 draw originals",
-   "where": "image_studio.js:1452"
+   "where": "image_studio.js:1459"
   },
   "queue.a_hailuo_h3_update": {
    "text": "a Hailuo H3 update",
@@ -22983,7 +22988,7 @@
   "queue.needs_a_download": {
    "text": "Needs a download",
    "note": "Studio · in the Studio · written by the code that handles is2 offer setup",
-   "where": "image_studio.js:2061"
+   "where": "image_studio.js:2074"
   },
   "queue.needs_a_hailuo_h3_update": {
    "text": " needs a Hailuo H3 update. ",
@@ -23113,7 +23118,7 @@
   "queue.not_now": {
    "text": "Not now",
    "note": "Studio · in the Studio · written by the code that handles is2 offer setup",
-   "where": "image_studio.js:2067"
+   "where": "image_studio.js:2080"
   },
   "queue.not_queued": {
    "text": "Not queued",
@@ -23223,7 +23228,7 @@
   "queue.open_models": {
    "text": "Open Models",
    "note": "Studio · in the Studio · written by the code that handles is2 offer setup",
-   "where": "image_studio.js:2062"
+   "where": "image_studio.js:2075"
   },
   "queue.open_models_2": {
    "text": "Open Models →",
@@ -32906,7 +32911,7 @@
   "stage.ultra_pictures_name": {
    "text": "Ultra pictures (24 MP)",
    "note": "Studio · in the Studio · written by the code that handles is2 offer setup",
-   "where": "image_studio.js:2050"
+   "where": "image_studio.js:2063"
   },
   "stage.ultra_ram": {
    "text": "Ultra needs a Mac with {gb} GB or more for now",
@@ -35216,7 +35221,7 @@
   "upscaleMethodGroup.lanczos_sharpening_few_seconds": {
    "text": "Lanczos + sharpening, a few seconds",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles ltx23 switchable",
-   "where": "characters.js:5062"
+   "where": "characters.js:5084"
   },
   "upscaleMethodGroup.pipersr_ane_30_90": {
    "text": "PiperSR ANE · +30-90 s",
@@ -35373,22 +35378,22 @@
   "voices.char_many_voices": {
    "text": "{names} (from characters)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices sync render field · placeholders {names} are filled in by the app",
-   "where": "characters.js:5489"
+   "where": "characters.js:5511"
   },
   "voices.char_one_voice": {
    "text": "{name} (from character)",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices sync render field · placeholders {name} are filled in by the app",
-   "where": "characters.js:5487"
+   "where": "characters.js:5509"
   },
   "voices.choose": {
    "text": "Choose or record a clip first.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices upload",
-   "where": "characters.js:5311"
+   "where": "characters.js:5333"
   },
   "voices.cleaning_job": {
    "text": "Cleaning voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices job label",
-   "where": "characters.js:5413"
+   "where": "characters.js:5435"
   },
   "voices.close": {
    "text": "Close",
@@ -35409,32 +35414,32 @@
   "voices.dynamic_drop_main": {
    "text": "Drop an audio or video file here, or click to choose one",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices show file",
-   "where": "characters.js:5254"
+   "where": "characters.js:5276"
   },
   "voices.dynamic_from_character": {
    "text": "From the character",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices options",
-   "where": "characters.js:5145"
+   "where": "characters.js:5167"
   },
   "voices.dynamic_record_mic": {
    "text": "Record with the microphone",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices record",
-   "where": "characters.js:5296"
+   "where": "characters.js:5318"
   },
   "voices.dynamic_voice": {
    "text": "Voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices character field",
-   "where": "characters.js:5327"
+   "where": "characters.js:5349"
   },
   "voices.empty_library_dl": {
    "text": "No saved voices yet. Add one below: 10 to 60 seconds of someone talking is enough. Phosphene cleans it and learns the voice on its own. The first voice also downloads about 29 GB of model files.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh",
-   "where": "characters.js:5200"
+   "where": "characters.js:5222"
   },
   "voices.file_chosen": {
    "text": "Chosen: {name}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices show file · placeholders {name} are filled in by the app",
-   "where": "characters.js:5254"
+   "where": "characters.js:5276"
   },
   "voices.from_character": {
    "text": "From the character",
@@ -35445,7 +35450,7 @@
   "voices.from_characters": {
    "text": "Also ready, from your trained characters: {names}.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh · placeholders {names} are filled in by the app",
-   "where": "characters.js:5205"
+   "where": "characters.js:5227"
   },
   "voices.intro": {
    "text": "Save a voice once. Use it in new videos, give it to a character, or re-voice a clip you already made.",
@@ -35460,7 +35465,7 @@
   "voices.load_failed": {
    "text": "Could not load voices",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh",
-   "where": "characters.js:5169"
+   "where": "characters.js:5191"
   },
   "voices.manage_aria": {
    "text": "Your voices",
@@ -35475,72 +35480,72 @@
   "voices.mark_no_voice": {
    "text": "No voice yet: the model voices {name}. Click to add a voice.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voice mark html · placeholders {name} are filled in by the app",
-   "where": "characters.js:5564"
+   "where": "characters.js:5586"
   },
   "voices.mark_own_voice": {
    "text": "{name} speaks in their own voice · click for this shot's voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voice mark html · placeholders {name} are filled in by the app",
-   "where": "characters.js:5558"
+   "where": "characters.js:5580"
   },
   "voices.mark_speaks_in": {
    "text": "{name} speaks in {voice} · click for this shot's voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voice mark html · placeholders {name} {voice} are filled in by the app",
-   "where": "characters.js:5557"
+   "where": "characters.js:5579"
   },
   "voices.menu_add_head": {
    "text": "{name} has no voice yet",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open · placeholders {name} are filled in by the app",
-   "where": "characters.js:5589"
+   "where": "characters.js:5611"
   },
   "voices.menu_how_head": {
    "text": "How the voice goes in",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open",
-   "where": "characters.js:5602"
+   "where": "characters.js:5624"
   },
   "voices.menu_keep_head": {
    "text": "Give them a voice for good",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open",
-   "where": "characters.js:5607"
+   "where": "characters.js:5629"
   },
   "voices.menu_library": {
    "text": "Your voices…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open",
-   "where": "characters.js:5611"
+   "where": "characters.js:5633"
   },
   "voices.menu_model": {
    "text": "Let the model voice them",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open",
-   "where": "characters.js:5592"
+   "where": "characters.js:5614"
   },
   "voices.menu_new": {
    "text": "Add a new voice…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open",
-   "where": "characters.js:5611"
+   "where": "characters.js:5633"
   },
   "voices.menu_own": {
    "text": "Their own voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open",
-   "where": "characters.js:5591"
+   "where": "characters.js:5613"
   },
   "voices.menu_own_named": {
    "text": "Their own ({voice})",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open · placeholders {voice} are filled in by the app",
-   "where": "characters.js:5591"
+   "where": "characters.js:5613"
   },
   "voices.menu_shot_head": {
    "text": "This shot's voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open",
-   "where": "characters.js:5589"
+   "where": "characters.js:5611"
   },
   "voices.menu_this_shot": {
    "text": "{voice}, this shot",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open · placeholders {voice} are filled in by the app",
-   "where": "characters.js:5596"
+   "where": "characters.js:5618"
   },
   "voices.menu_use": {
    "text": "Give them {voice}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles char voice menu open · placeholders {voice} are filled in by the app",
-   "where": "characters.js:5608"
+   "where": "characters.js:5630"
   },
   "voices.method": {
    "text": "How",
@@ -35551,17 +35556,17 @@
   "voices.min_left": {
    "text": "about {n} min left",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state · placeholders {n} are filled in by the app",
-   "where": "characters.js:5157"
+   "where": "characters.js:5179"
   },
   "voices.model_voice": {
    "text": "The model’s own voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices options",
-   "where": "characters.js:5147"
+   "where": "characters.js:5169"
   },
   "voices.model_voice_short": {
    "text": "The model's voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices sync render field",
-   "where": "characters.js:5491"
+   "where": "characters.js:5513"
   },
   "voices.name": {
    "text": "Name",
@@ -35572,7 +35577,7 @@
   "voices.name_first": {
    "text": "Give the voice a name first.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices upload",
-   "where": "characters.js:5312"
+   "where": "characters.js:5334"
   },
   "voices.name_placeholder": {
    "text": "Who is talking?",
@@ -35588,7 +35593,7 @@
   "voices.none": {
    "text": "No saved voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices options",
-   "where": "characters.js:5147"
+   "where": "characters.js:5169"
   },
   "voices.oneshot_voice": {
    "text": "Voice",
@@ -35605,7 +35610,7 @@
   "voices.queued": {
    "text": "Training added to the queue.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices train",
-   "where": "characters.js:5361"
+   "where": "characters.js:5383"
   },
   "voices.record_mic": {
    "text": "Record with the microphone",
@@ -35616,12 +35621,12 @@
   "voices.recorded": {
    "text": "Recording ready. Play it, then save your voice.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices record",
-   "where": "characters.js:5298"
+   "where": "characters.js:5320"
   },
   "voices.recording": {
    "text": "Recording… Speak for 10–60 seconds.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices record",
-   "where": "characters.js:5303"
+   "where": "characters.js:5325"
   },
   "voices.reference_short": {
    "text": "Voice sample · with References",
@@ -35632,27 +35637,27 @@
   "voices.remove": {
    "text": "Remove",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh",
-   "where": "characters.js:5197"
+   "where": "characters.js:5219"
   },
   "voices.remove_confirm": {
    "text": "Remove the voice “{name}”? Characters using it go back to no saved voice.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices remove · placeholders {name} are filled in by the app",
-   "where": "characters.js:5343"
+   "where": "characters.js:5365"
   },
   "voices.removed": {
    "text": "Removed “{name}”.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices remove · placeholders {name} are filled in by the app",
-   "where": "characters.js:5349"
+   "where": "characters.js:5371"
   },
   "voices.revoice_find_job": {
    "text": "Re-voice · finding the lines",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices job label",
-   "where": "characters.js:5415"
+   "where": "characters.js:5437"
   },
   "voices.revoice_job": {
    "text": "Re-voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices job label",
-   "where": "characters.js:5416"
+   "where": "characters.js:5438"
   },
   "voices.revoice_line": {
    "text": "Swap the voice of any line in a finished video or audio file.",
@@ -35673,7 +35678,7 @@
   "voices.sample_seconds": {
    "text": "{n} s sample",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh · placeholders {n} are filled in by the app",
-   "where": "characters.js:5190"
+   "where": "characters.js:5212"
   },
   "voices.save": {
    "text": "Save voice",
@@ -35684,17 +35689,17 @@
   "voices.saved_learning_any": {
    "text": "Saved. Phosphene is learning this voice now, in the queue. It takes several minutes; you can close this window.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices upload",
-   "where": "characters.js:5320"
+   "where": "characters.js:5342"
   },
   "voices.saving": {
    "text": "Saving voice…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices upload",
-   "where": "characters.js:5315"
+   "where": "characters.js:5337"
   },
   "voices.shot_model_voice": {
    "text": "This shot: the model's own voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices sync render field",
-   "where": "characters.js:5518"
+   "where": "characters.js:5540"
   },
   "voices.shot_reset_title": {
    "text": "Back to the characters' own voices",
@@ -35704,47 +35709,47 @@
   "voices.shot_voice": {
    "text": "This shot speaks in {name}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices sync render field · placeholders {name} are filled in by the app",
-   "where": "characters.js:5521"
+   "where": "characters.js:5543"
   },
   "voices.shot_voice_rest": {
    "text": "Lines without their own voice speak in {name}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices sync render field · placeholders {name} are filled in by the app",
-   "where": "characters.js:5520"
+   "where": "characters.js:5542"
   },
   "voices.speaker_auto": {
    "text": "Use the description made from the sample",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices edit speaker",
-   "where": "characters.js:5390"
+   "where": "characters.js:5412"
   },
   "voices.speaker_edit": {
    "text": "Change",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices speaker row",
-   "where": "characters.js:5375"
+   "where": "characters.js:5397"
   },
   "voices.speaker_example": {
    "text": "a man in his fifties with a deep, slightly raspy voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices edit speaker",
-   "where": "characters.js:5386"
+   "where": "characters.js:5408"
   },
   "voices.speaker_hint": {
    "text": "Re-voice shows this person in every take, so the voice stays the one you describe.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices edit speaker",
-   "where": "characters.js:5387"
+   "where": "characters.js:5409"
   },
   "voices.speaker_label": {
    "text": "Who is speaking",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices speaker row",
-   "where": "characters.js:5373"
+   "where": "characters.js:5395"
   },
   "voices.speaker_save": {
    "text": "Save",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices edit speaker",
-   "where": "characters.js:5389"
+   "where": "characters.js:5411"
   },
   "voices.speaker_saved": {
    "text": "Saved. New Re-voice takes show this person.",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices save speaker",
-   "where": "characters.js:5405"
+   "where": "characters.js:5427"
   },
   "voices.speakers_lines": {
    "text": "Write each line with the character's name, like Bizarro: Did you hear that? One character picked? A line in quotes is theirs. Anyone without a saved voice keeps the voice the model gave them.",
@@ -35754,67 +35759,67 @@
   "voices.state_cleaning": {
    "text": "Cleaning the clip…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state",
-   "where": "characters.js:5161"
+   "where": "characters.js:5183"
   },
   "voices.state_failed": {
    "text": "Did not finish",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state",
-   "where": "characters.js:5163"
+   "where": "characters.js:5185"
   },
   "voices.state_training": {
    "text": "Training…",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state",
-   "where": "characters.js:5159"
+   "where": "characters.js:5181"
   },
   "voices.state_training_steps": {
    "text": "Training · step {step} of {total}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state · placeholders {step} {total} are filled in by the app",
-   "where": "characters.js:5158"
+   "where": "characters.js:5180"
   },
   "voices.state_untrained": {
    "text": "Not trained yet",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state",
-   "where": "characters.js:5164"
+   "where": "characters.js:5186"
   },
   "voices.state_waiting": {
    "text": "Waiting its turn in the queue",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state",
-   "where": "characters.js:5154"
+   "where": "characters.js:5176"
   },
   "voices.still_training": {
    "text": "still training",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices pick list",
-   "where": "characters.js:5140"
+   "where": "characters.js:5162"
   },
   "voices.stop": {
    "text": "Stop recording",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices record",
-   "where": "characters.js:5302"
+   "where": "characters.js:5324"
   },
   "voices.train": {
    "text": "Train this voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh",
-   "where": "characters.js:5196"
+   "where": "characters.js:5218"
   },
   "voices.trained": {
    "text": "Ready",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices state",
-   "where": "characters.js:5162"
+   "where": "characters.js:5184"
   },
   "voices.training_job": {
    "text": "Training voice",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices job label",
-   "where": "characters.js:5414"
+   "where": "characters.js:5436"
   },
   "voices.try_again": {
    "text": "Try again",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh",
-   "where": "characters.js:5196"
+   "where": "characters.js:5218"
   },
   "voices.used_by": {
    "text": "Used by {names}",
    "note": "Studio · in trained characters, Lip-sync and Train Character · written by the code that handles voices refresh · placeholders {names} are filled in by the app",
-   "where": "characters.js:5186"
+   "where": "characters.js:5208"
   },
   "voices.voice": {
    "text": "Voice",

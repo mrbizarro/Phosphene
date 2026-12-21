@@ -247,6 +247,12 @@ function _is2LoadImage(url) {
   });
 }
 
+// Images Beta usage (5.2.18): one closed tool name per press, through the same feature_used event the
+// Editor uses. Never the picture, the prompt, a path or a model name (docs/ANALYTICS.md).
+function _is2Count(detail) {
+  try { if (typeof _uiEvent === 'function') _uiEvent('feature_used', { feature: 'images_beta', detail }); } catch (_) {}
+}
+
 function _is2Toast(text, { busy = false, autoHideMs = 0 } = {}) {
   const el = _is2$('is2StatusToast');
   const txt = _is2$('is2StatusText');
@@ -914,6 +920,7 @@ async function is2AddPhotoLayer(path, name) {
 }
 
 function is2AddTextLayer() {
+  _is2Count('text');
   if (!IS2.layers.length) {
     IS2.layers.push({
       id: 'l_bg_' + (IS2.layerSeq++),
@@ -1515,6 +1522,7 @@ async function is2RunSegment(mode, { applyAsCutout = false, point = null, points
   const visImgs = IS2.layers.filter(l => l.visible && l.type === 'img');
   let path = _is2ActiveImagePath();
   if (!path || IS2.busy) return;
+  _is2Count(applyAsCutout ? 'cut_out' : 'select');
   IS2.busy = true;
   _is2Toast(applyAsCutout
     ? T('is2.status.removing_bg', 'Removing background cleanly…')
@@ -1586,6 +1594,7 @@ async function is2RunSegment(mode, { applyAsCutout = false, point = null, points
 }
 
 async function is2SplitLayers() {
+  _is2Count('split_layers');
   // If user has an opaque overlay photo selected (a picture placed inside another picture),
   // remove ONLY that selected layer's background in place instead of wiping the collage!
   const sel = IS2.layers.find(l => l.id === IS2.selLayerId && l.type === 'img' && l.visible);
@@ -1720,6 +1729,7 @@ async function is2UpgradeCleanBackground(downloadOk = false) {
 }
 
 async function is2ExtractSelectedLayer() {
+  _is2Count('extract');
   const visImgs = IS2.layers.filter(l => l.visible && l.type === 'img');
   const baseLayer = IS2.layers.find(l => l.isBase && l.path) || IS2.layers.find(l => l.type === 'img' && l.path);
   let path = (baseLayer && baseLayer.path) || _is2ActiveImagePath();
@@ -1811,6 +1821,7 @@ async function is2EraseMaskedObject() {
   const imgLayers = IS2.layers.filter(l => l.visible && l.type === 'img');
   let path = _is2ActiveImagePath();
   if (!path || IS2.busy) return;
+  _is2Count('erase');
   const maskPath = await _is2ExportMaskPath();
   if (!maskPath) {
     _is2Toast(T('is2.js.erase_need_mask', 'Paint or Auto-Select the object to erase first.'), { autoHideMs: 2800 });
@@ -1899,6 +1910,7 @@ async function is2DownloadTool(tool) {
 async function is2RunUpscale(scale, mode = 'fast') {
   const path = _is2ActiveImagePath();
   if (!path || IS2.busy) return;
+  _is2Count('upscale');
   IS2.busy = true;
   const upPhase = T('is2.status.upscaling', 'Upscaling {s}× locally…', { s: scale });
   _is2StartLiveHud(upPhase, { rawTitle: true, showStop: false, pollProgress: false, sub: T('is2.live.local_ops_sub', 'Apple Silicon ANE + LaMa MPS') });
@@ -1989,6 +2001,7 @@ function is2MatchLayerToScene() {
 
 async function is2DownloadComposite() {
   if (!IS2.layers.length) return;
+  _is2Count('save');
   try {
     const out = document.createElement('canvas');
     out.width = IS2.natW || 1344;
@@ -2082,6 +2095,7 @@ async function is2Generate(retryBody = null) {
     return;
   }
 
+  _is2Count(retryBody ? 'retry' : (IS2.tool === 'expand' && (IS2.outpaint.left || IS2.outpaint.top || IS2.outpaint.right || IS2.outpaint.bottom)) ? 'expand' : (activePins.length ? 'add' : 'generate'));
   is2SyncToForm();
   const engine = _is2ActiveTier().engine;
   const pill = !IS2.communityActive && !retryBody && _is2SetupPill(engine);
@@ -4074,6 +4088,7 @@ async function is2CopyCanvasToClipboard() {
 }
 
 async function is2SearchCommunityModels() {
+  _is2Count('community');
   const list = _is2$('is2CommList');
   const q = (_is2$('is2CommSearchInput') || {}).value || '';
   if (list) list.innerHTML = `<div class="is2-empty-note">${_is2Esc(T('is2.js.comm_loading', 'Searching public Hugging Face MLX repositories…'))}</div>`;
@@ -4451,6 +4466,7 @@ function _is2CheckResponsiveRails() {
 function _is2InitOnce() {
   if (IS2.inited) return;
   IS2.inited = true;
+  _is2Count('open');
   const ws = _is2$('imageStudio2');
   if (!ws) return;
 
@@ -4566,6 +4582,7 @@ function _is2InitOnce() {
       ? ((await _is2ExportCompositePath({ includeText: true })) || _is2ActiveImagePath())
       : _is2ActiveImagePath();
     if (!path) return;
+    _is2Count('animate');
     const prompt = (_is2$('is2PromptInput') || {}).value || '';
     if (typeof animateFromPhoto === 'function') animateFromPhoto({ path, prompt });
   });

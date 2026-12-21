@@ -704,6 +704,11 @@ def post_analytics_ui(h, path, qs, ctype) -> None:
         if detail not in P.FIRST_CLIP_PAGE_EVENTS:
             h._json({"ok": False, "error": "unknown detail"}, 400); return
         P.first_clip_report(detail)
+    elif event == "feature_used" and str(_f("feature")).strip() == "images_beta":
+        detail = str(_f("detail")).strip()
+        if detail not in P.IMAGES_BETA_DETAILS:
+            h._json({"ok": False, "error": "unknown detail"}, 400); return
+        P._analytics_feature("images_beta", detail)
     elif event == "feature_used":
         feature = str(_f("feature")).strip()
         if feature not in ("editor_open", "editor_export", "enhance_prompt", "share"):
