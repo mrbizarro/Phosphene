@@ -4326,7 +4326,7 @@ Object.assign(globalThis, {
   i46cSync, i46cApplyChrome, i46cFit, i46cLayerCount, i46cAddPath, i46cChanged, i46cInit,
   imgStudioUpdateValidity, imgStudioWireRefSlots, imgStudioRenderSlot, imgStudioUpdateRefWarning,
   imgStudioRefreshEngineStatus, imgStudioEngineStatus, ideoUpdateSetupNote, imgStudioUpdateEstimate, imgStudioRefreshRecent,
-  imgStudioOnPillClick, ideoInLayout, stageSetMode, ideoSyncStage,
+  imgStudioOnPillClick, imageRamReason, ideoInLayout, stageSetMode, ideoSyncStage,
   ideoSyncVisibility, ideoSyncRefBridge, ideoSetMode, ideoApplyAspect,
   ideoSetRender, ideoUndo, ideoInsertBox, ideoUpdateSel,
   ideoSetSelType, ideoDeleteSel, ideoRender, ideoAddImagePaletteColor,

@@ -80,7 +80,7 @@ def _agent_form(spec: dict) -> dict:
         "speech_style": str(spec.get("style") or "natural"),
         "speech_instruct": str(spec.get("instruct") or ""),
         "speech_speed": str(spec.get("speed") if spec.get("speed") is not None else "1.0"),
-        "speech_language": str(spec.get("language") or "english"),
+        "speech_language": str(spec.get("speech_language") or spec.get("language") or spec.get("lang") or "english").strip().lower() or "english",
         "speech_seed": str(spec.get("seed") if spec.get("seed") is not None else "-1"),
         "speech_title": str(spec.get("title") or ""),
         "speech_voice_consent": "1" if consent is True or str(consent).lower() in ("1", "true", "yes", "on") else "",
@@ -122,13 +122,19 @@ def post_speech_generate(h, path, qs, ctype) -> None:
         if _rb is None:
             return
         spec = {k: (v[0] if isinstance(v, list) and v else v) for k, v in _rb[1].items()}
-    if not P.speech_status()["available"]:
-        st = P.speech_status()
+    st = P.speech_status()
+    if not st["available"]:
         h._json({"ok": False, "code": "not_installed",
                  "error": f"Speech is not installed. POST /speech/install (~{st['install_gb']} GB, resumable), "
                           "then poll GET /status → speech_install until state is done."}, 409); return
+    form = _agent_form(spec)
+    req_lang = form["speech_language"][0]
+    if P.speech_engine.uses_chatterbox(req_lang) and st.get("multilingual_ok") is False:
+        h._json({"ok": False, "code": "not_installed",
+                 "error": f"Multilingual Speech ({req_lang}) needs the 24-language voice pack (~{st.get('multilingual_gb', 3.1)} GB, resumable). "
+                          "POST /speech/install, then poll GET /status → speech_install until state is done."}, 409); return
     try:
-        job = P.make_job(_agent_form(spec))
+        job = P.make_job(form)
     except P.CharacterRequestError as exc:
         h._json({"ok": False, "error": str(exc)}, 400); return
     with P.QUEUE_COND:

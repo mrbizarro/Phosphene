@@ -43,6 +43,13 @@ NOT_RUNNING = (
     "or press Start on Phosphene in Pinokio. Then try again. "
     "(If it runs somewhere unusual, set PHOSPHENE_URL, e.g. http://127.0.0.1:8198.)")
 
+COMMUNITY_MODELS_NOTICE = (
+    "Community & Unofficial models are published independently by third parties on "
+    "Hugging Face. Phosphene only facilitates browsing and local loading — it does not "
+    "host, verify, endorse, or grant rights to third-party weights. Review each model's "
+    "upstream license and terms before use."
+)
+
 
 class PhospheneError(Exception):
     """A failure with a sentence a person can act on. `status` and `body` carry the studio's answer, if any."""
@@ -319,8 +326,95 @@ class Phosphene:
               size: str | None = None, refs: list[str] | None = None,
               magic_prompt: bool | None = None, magic_prompt_text: str | None = None,
               snapback: bool | None = None, draft: bool = False, steps: int | None = None,
-              seed: int | None = None, label: str | None = None) -> dict:
-        form: dict = {"mode": "image", "prompt": prompt, "n": n, "aspect": aspect, "engine_override": engine}
+              seed: int | None = None, label: str | None = None,
+              mask_path: str | None = None, pins: list[dict] | None = None,
+              outpaint: dict | None = None, color_calibrate: bool | None = None,
+              mask_feather: float | None = None, loras: list[dict] | None = None,
+              tree_id: str | None = None, parent_id: str | None = None,
+              community_repo: str | None = None, community_family: str | None = None,
+              community_ack: bool = False, download_ok: bool = False,
+              record_tree: bool | None = None, op_label: str | None = None) -> dict:
+        engine_norm = _normalize_image_engine(engine)
+        if community_repo and engine_norm in ("auto", ""):
+            engine_norm = "community_mflux"
+
+        use_studio2 = any((
+            bool(mask_path),
+            bool(pins),
+            bool(outpaint),
+            color_calibrate is not None,
+            mask_feather is not None,
+            bool(tree_id),
+            bool(parent_id),
+            bool(record_tree),
+            bool(op_label),
+            bool(community_repo),
+            bool(community_family),
+            bool(community_ack),
+            engine_norm == "community_mflux",
+        ))
+        if use_studio2:
+            payload: dict = {
+                "prompt": prompt,
+                "n": int(n),
+                "aspect": aspect,
+                "engine_override": engine_norm,
+            }
+            if size:
+                payload["size"] = str(size).strip().lower()
+            if refs:
+                payload["refs"] = [str(Path(r).expanduser()) for r in refs]
+            if mask_path:
+                payload["mask_path"] = str(Path(mask_path).expanduser())
+            if pins:
+                payload["pins"] = list(pins)
+            if outpaint:
+                payload["outpaint"] = dict(outpaint)
+            if snapback is not None:
+                payload["snapback"] = bool(snapback)
+                payload["ideo46_snapback"] = "1" if snapback else "0"
+            if color_calibrate is not None:
+                payload["color_calibrate"] = bool(color_calibrate)
+            if mask_feather is not None:
+                payload["mask_feather"] = float(mask_feather)
+            if loras:
+                payload["loras"] = _normalize_loras(loras, key="scale")
+            if magic_prompt is not None:
+                payload["magic_prompt"] = bool(magic_prompt)
+                payload["ideo46_magic_prompt"] = "1" if magic_prompt else "0"
+            if magic_prompt_text:
+                payload["magic_prompt_text"] = magic_prompt_text
+                payload["ideo46_magic_prompt_text"] = magic_prompt_text
+            if draft:
+                payload["draft"] = True
+                payload["ideo46_draft"] = "1"
+            if steps is not None:
+                payload["steps"] = int(steps)
+                payload["ideo46_steps"] = int(steps)
+            if seed is not None:
+                payload["seed"] = int(seed)
+            if tree_id:
+                payload["tree_id"] = str(tree_id)
+            if parent_id:
+                payload["parent_id"] = str(parent_id)
+            if record_tree is not None:
+                payload["record_tree"] = bool(record_tree)
+            if op_label:
+                payload["op_label"] = str(op_label)
+            if community_repo:
+                payload["community_repo"] = str(community_repo).strip()
+            if community_family:
+                payload["community_family"] = str(community_family).strip().lower()
+            if community_ack:
+                payload["community_ack"] = True
+            if download_ok:
+                payload["download_ok"] = True
+            sz = str(size or "").strip().lower()
+            req_to = 9600 if (engine_norm in ("ideogram46_ultra", "ideogram46_ultra_inline", "ideogram46_4k")
+                              or sz in ("ultra", "4k", "16mp")) else 3600
+            return self.post("/image/generate", json_body=payload, timeout=req_to)
+
+        form: dict = {"mode": "image", "prompt": prompt, "n": n, "aspect": aspect, "engine_override": engine_norm}
         if size:
             form["size"] = str(size).strip().lower()
         if refs:
@@ -339,11 +433,150 @@ class Phosphene:
             form["ideo46_draft"] = "1"
         if steps is not None:
             form["ideo46_steps"] = int(steps)
+        if loras:
+            form["loras"] = json.dumps(_normalize_loras(loras, key="strength"))
+        if download_ok:
+            form["download_ok"] = "1"
         if seed is not None:
             form["seed"] = seed
         if label:
             form["preset_label"] = label   # as for video
         return self.post("/queue/add", form=form)
+
+    make_image = image
+
+    # ---- Image Studio 2.0 tools
+    def segment_image(self, path: str, *, mode: str = "subject",
+                      point: list[float] | tuple[float, float] | None = None,
+                      points: list[dict] | None = None, feather: float = 2.0,
+                      decontaminate: bool = True, record_tree: bool = False,
+                      tree_id: str = "", parent_id: str = "", label: str = "") -> dict:
+        """Auto-select subject/background (Apple Vision ANE) or multi-point +/- click-anything (SAM 2.1) + RGBA cutout."""
+        body: dict = {
+            "path": str(Path(path).expanduser()),
+            "mode": str(mode or "subject").strip().lower(),
+            "feather": float(feather),
+            "decontaminate": bool(decontaminate),
+            "record_tree": bool(record_tree),
+        }
+        if point is not None:
+            body["point"] = [float(point[0]), float(point[1])]
+        if points is not None:
+            body["points"] = list(points)
+        if tree_id:
+            body["tree_id"] = str(tree_id)
+        if parent_id:
+            body["parent_id"] = str(parent_id)
+        if label:
+            body["label"] = str(label)
+        return self.post("/image/segment", json_body=body, timeout=300)
+
+    def split_layers(self, path: str, *, decontaminate: bool = True) -> dict:
+        """Split foreground subjects into RGBA layers + LaMa MPS rendered background."""
+        return self.post("/image/split_layers", json_body={
+            "path": str(Path(path).expanduser()),
+            "decontaminate": bool(decontaminate),
+        }, timeout=300)
+
+    def extract_layer(self, path: str, mask_path: str, *, name: str = "Extracted Layer",
+                      decontaminate: bool = True) -> dict:
+        """Pop any masked/clicked object into its own RGBA layer + LaMa MPS background fill."""
+        return self.post("/image/extract_layer", json_body={
+            "path": str(Path(path).expanduser()),
+            "mask_path": str(Path(mask_path).expanduser()),
+            "name": str(name or "Extracted Layer"),
+            "decontaminate": bool(decontaminate),
+        }, timeout=300)
+
+    def erase_object(self, path: str, mask_path: str, *, record_tree: bool = False,
+                     tree_id: str = "", parent_id: str = "", label: str = "Erase Object") -> dict:
+        """1-click local LaMa MPS neural object removal."""
+        body: dict = {
+            "path": str(Path(path).expanduser()),
+            "mask_path": str(Path(mask_path).expanduser()),
+            "record_tree": bool(record_tree),
+            "label": str(label or "Erase Object"),
+        }
+        if tree_id:
+            body["tree_id"] = str(tree_id)
+        if parent_id:
+            body["parent_id"] = str(parent_id)
+        return self.post("/image/inpaint_fast", json_body=body, timeout=300)
+
+    def upscale_image(self, path: str, *, scale: int = 2, mode: str = "fast",
+                      record_tree: bool = False, tree_id: str = "", parent_id: str = "") -> dict:
+        """Local 2x upscaling (Real-ESRGAN MPS + fast fallback)."""
+        body: dict = {
+            "path": str(Path(path).expanduser()),
+            "scale": int(scale),
+            "mode": str(mode or "fast").strip().lower(),
+            "record_tree": bool(record_tree),
+        }
+        if tree_id:
+            body["tree_id"] = str(tree_id)
+        if parent_id:
+            body["parent_id"] = str(parent_id)
+        return self.post("/image/upscale", json_body=body, timeout=600)
+
+    def image_metadata(self, path: str) -> dict:
+        """Read embedded Phosphene PNG chunk or sidecar metadata."""
+        return self.post("/image/metadata", json_body={"path": str(Path(path).expanduser())})
+
+    def image_tree(self, tree_id: str | None = None) -> dict:
+        """List recent non-destructive image Edit Trees or fetch one by tree_id."""
+        qs = f"?id={urllib.parse.quote(str(tree_id).strip())}" if tree_id else ""
+        return self.get("/image/tree" + qs)
+
+    def image_tree_add(self, path: str, *, label: str = "Version", op: str = "snapshot",
+                       tree_id: str = "", parent_id: str = "", rgba: bool = False,
+                       prompt: str = "", engine: str = "", seed: int | None = None,
+                       width: int | None = None, height: int | None = None,
+                       aspect: str = "", snapback: bool = False) -> dict:
+        """Record a version or branch node in the Image Studio Edit Tree."""
+        body: dict = {
+            "path": str(Path(path).expanduser()),
+            "label": str(label or "Version"),
+            "op": str(op or "snapshot"),
+            "rgba": bool(rgba),
+            "snapback": bool(snapback),
+        }
+        if tree_id:
+            body["tree_id"] = str(tree_id)
+        if parent_id:
+            body["parent_id"] = str(parent_id)
+        if prompt:
+            body["prompt"] = str(prompt)
+        if engine:
+            body["engine"] = str(engine)
+        if seed is not None:
+            body["seed"] = int(seed)
+        if width is not None:
+            body["width"] = int(width)
+        if height is not None:
+            body["height"] = int(height)
+        if aspect:
+            body["aspect"] = str(aspect)
+        return self.post("/image/tree", json_body=body)
+
+    def image_tools_status(self) -> dict:
+        """Report local Apple Silicon MPS, Vision ANE, SAM 2.1, LaMa, Real-ESRGAN, and warm worker readiness."""
+        return self.get("/image/tools/status")
+
+    def download_image_tool(self, tool: str) -> dict:
+        """User-approved download of verified permissive local image tools (lama, sam2, realesrgan_x2)."""
+        return self.post("/image/tools/download", json_body={"tool": str(tool).strip().lower()}, timeout=1200)
+
+    def search_community_models(self, query: str = "", *, family: str = "all", limit: int = 20) -> dict:
+        """Search third-party MLX models on Hugging Face Hub (no Phosphene hosting or endorsement)."""
+        qs = urllib.parse.urlencode({
+            "q": str(query or ""),
+            "family": str(family or "all").strip().lower(),
+            "limit": int(limit or 20),
+        })
+        doc = self.get("/image/community_models?" + qs, timeout=30)
+        if isinstance(doc, dict) and not doc.get("disclaimer"):
+            doc["disclaimer"] = COMMUNITY_MODELS_NOTICE
+        return doc
 
     def image_agent(self, spec: dict, *, timeout: float | None = None) -> dict:
         """POST JSON to /image/agent (Ideogram 4 layout or Ideogram 4.6 Dev prompt/layout/edit)."""
@@ -484,6 +717,45 @@ class Phosphene:
 
     def licences(self) -> dict:
         return self.get("/licences")
+
+
+PhospheneClient = Phosphene
+
+
+def _normalize_image_engine(engine: str | None) -> str:
+    eng = str(engine or "auto").strip().lower()
+    if eng == "z_image_turbo":
+        return "z_image_turbo_inline"
+    return eng or "auto"
+
+
+def _normalize_loras(loras: list | None, *, key: str = "scale") -> list[dict]:
+    out: list[dict] = []
+    for item in loras or []:
+        if isinstance(item, str):
+            raw = item.strip()
+            if not raw:
+                continue
+            if ":" in raw:
+                p, s = raw.rsplit(":", 1)
+                try:
+                    sc = float(s)
+                    out.append({"path": p.strip(), key: sc})
+                    continue
+                except ValueError:
+                    pass
+            out.append({"path": raw, key: 1.0})
+        elif isinstance(item, dict):
+            lp = str(item.get("path") or "").strip()
+            if not lp:
+                continue
+            raw_sc = item.get("scale", item.get("strength", 1.0))
+            try:
+                sc = float(raw_sc)
+            except (TypeError, ValueError):
+                sc = 1.0
+            out.append({"path": lp, key: sc})
+    return out
 
 
 def _under_studio(path: str) -> bool:

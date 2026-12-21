@@ -81,7 +81,8 @@ NATIVE_NAMES = {
     "it": "Italiano", "pt": "Português",
     "ja": "日本語", "zh-Hans": "简体中文", "zh-Hant": "繁體中文", "ko": "한국어",
     "ru": "Русский", "uk": "Українська", "pl": "Polski", "tr": "Türkçe",
-    "ar": "العربية", "he": "עברית", "nl": "Nederlands", "sv": "Svenska",
+    "ar": "العربية", "he": "עברית", "hi": "हिन्दी", "ur": "اردو",
+    "nl": "Nederlands", "sv": "Svenska",
 }
 
 

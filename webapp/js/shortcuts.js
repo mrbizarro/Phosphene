@@ -38,6 +38,8 @@ const SHORTCUT_SCOPES = [
   { id: 'editor-mouse', title: T('shortcuts.editor_mouse_and_modifiers', 'Editor — mouse and modifiers'),
     note: T('shortcuts.hold_the_modifier_while_you', 'Hold the modifier while you click or drag.') },
   { id: 'storyboard', title: T('shortcuts.storyboard', 'Storyboard'), note: T('shortcuts.click_a_shot_card_first', 'Click a shot card first to focus it.') },
+  { id: 'image-studio', title: T('shortcuts.image_studio', 'Images Beta'),
+    note: T('shortcuts.image_studio_note', 'On the Images tab. Press ? anytime for the interactive visual guide.') },
   { id: 'canvas', title: T('shortcuts.images_layout_canvas', 'Images — Layout canvas'),
     note: T('shortcuts.ideogram_4_in_layout_mode', 'Ideogram 4 in Layout mode, with a box selected.') },
 ];
@@ -50,7 +52,14 @@ const SHORTCUTS = [
   // layouts and synthesized events report it.
   { id: 'docs.open', scope: 'global', combos: ['?'], hidden: ['shift+slash'], owner: 'shortcuts.js',
     label: T('shortcuts.open_the_docs_on_this', 'Open the Docs on this page'),
-    run: () => { if (typeof openDocs !== 'function') return false; openDocs('shortcuts'); } },
+    run: () => {
+      if (typeof IS2 === 'object' && IS2.active && typeof is2ToggleShortcuts === 'function') {
+        is2ToggleShortcuts(true, 'guide');
+        return true;
+      }
+      if (typeof openDocs !== 'function') return false;
+      openDocs('shortcuts');
+    } },
   { id: 'tabs.switch', scope: 'global', owner: 'shortcuts.js',
     combos: ['shift+digit1', 'shift+digit2', 'shift+digit3', 'shift+digit4',
              'shift+digit5', 'shift+digit6', 'shift+digit7'],
@@ -217,6 +226,33 @@ const SHORTCUTS = [
     label: T('shortcuts.grade_the_focused_shot_k', 'Grade the focused shot: K Keep · R Re-roll · C Cut — the same key again clears it') },
   { id: 'storyboard.collapse', scope: 'storyboard', combos: ['escape'], owner: 'storyboard.js',
     label: T('shortcuts.collapse_the_docked_player_back', 'Collapse the docked player back to the shot list') },
+
+  // ---- image studio 2.0 ----------------------------------------------------------
+  { id: 'is2.tools', scope: 'image-studio', combos: ['v', 'a', 'b', 'e', 'p', 'c'], owner: 'image_studio.js',
+    label: T('shortcuts.is2_tools', 'Switch tools: V Move · A Auto-Select · B Mask Brush · E Eraser · P Pin Edit · C Expand Frame') },
+  { id: 'is2.text', scope: 'image-studio', combos: ['t'], owner: 'image_studio.js',
+    label: T('shortcuts.is2_text', 'Add a new text layer onto the canvas') },
+  { id: 'is2.delete', scope: 'image-studio', combos: ['backspace'], hidden: ['delete'], owner: 'image_studio.js',
+    label: T('shortcuts.is2_delete', 'Delete selected layer(s), or clear active selection mask / pin') },
+  { id: 'is2.undo', scope: 'image-studio', combos: ['mod+z'], owner: 'image_studio.js',
+    label: T('shortcuts.is2_undo', 'Undo last layer edit or brush stroke') },
+  { id: 'is2.redo', scope: 'image-studio', combos: ['shift+mod+z'], owner: 'image_studio.js',
+    label: T('shortcuts.is2_redo', 'Redo layer edit or brush stroke') },
+  { id: 'is2.dup', scope: 'image-studio', combos: ['mod+d'], owner: 'image_studio.js',
+    label: T('shortcuts.is2_dup', 'Duplicate selected layer(s)') },
+  { id: 'is2.nudge', scope: 'image-studio', combos: ['arrowleft', 'arrowright', 'arrowup', 'arrowdown'], owner: 'image_studio.js',
+    label: T('shortcuts.is2_nudge', 'Nudge selected layer(s) 2 px · hold ⇧ for 12 px') },
+  { id: 'is2.order', scope: 'image-studio', combos: ['mod+]', 'mod+['], owner: 'image_studio.js',
+    label: T('shortcuts.is2_order', 'Bring layer forward / send backward · add ⇧ for Front / Back') },
+  { id: 'is2.hidelock', scope: 'image-studio', combos: ['h', 'l'], owner: 'image_studio.js',
+    label: T('shortcuts.is2_hidelock', 'H Hide / show selected layer · L Lock / unlock selected layer') },
+  { id: 'is2.compare', scope: 'image-studio', combos: ['backslash'], owner: 'image_studio.js',
+    label: T('shortcuts.is2_compare', 'Hold to peek Original (Before / After)') },
+  { id: 'is2.pan', scope: 'image-studio', combos: ['space'], owner: 'image_studio.js',
+    label: T('shortcuts.is2_pan', 'Hold Space + drag to pan the canvas · scroll to zoom · 0 Fit · 1 100%') },
+  { id: 'is2.mouse', scope: 'image-studio', display: [['⇧', T('shortcuts.click', 'Click')], ['⌥', T('shortcuts.click', 'Click')], ['Right-click']], displayJoin: ' · ',
+    owner: 'image_studio.js',
+    label: T('shortcuts.is2_mouse', 'Move tool: ⇧Click multi-selects layers · ⌥Click picks layers underneath · Right-click (or ⋯) opens full layer menu. Auto-Select: Click new object · ⇧Click adds · ⌥Click excludes') },
 
   // ---- images: the layout canvas -------------------------------------------------
   { id: 'canvas.nudge', scope: 'canvas', combos: ['arrowleft', 'arrowright', 'arrowup', 'arrowdown'],

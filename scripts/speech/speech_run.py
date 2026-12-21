@@ -37,7 +37,11 @@ import time
 import wave
 from pathlib import Path
 
-ram_limit = runpy.run_path(str(Path(__file__).resolve().parents[2] / "ram_limits.py"))["ram_limit"]
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+ram_limit = runpy.run_path(str(ROOT / "ram_limits.py"))["ram_limit"]
+import speech_engine  # noqa: E402
 
 # Pinokio exports these into every app it launches. They are PyTorch switches
 # and mean nothing to MLX, but nothing about this engine was validated with
@@ -72,7 +76,11 @@ def split_lines(script: str) -> list[str]:
         if not line:
             continue
         while len(line) > 400:
-            cut = max(line.rfind(". ", 0, 400), line.rfind("? ", 0, 400), line.rfind("! ", 0, 400))
+            cut = max(
+                line.rfind(". ", 0, 400), line.rfind("? ", 0, 400), line.rfind("! ", 0, 400),
+                line.rfind("।", 0, 400), line.rfind("۔", 0, 400), line.rfind("؟", 0, 400),
+                line.rfind("。", 0, 400), line.rfind("！", 0, 400), line.rfind("？", 0, 400),
+            )
             cut = cut + 1 if cut > 80 else 400
             out.append(line[:cut].strip())
             line = line[cut:].strip()
@@ -184,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--language", default="english")
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=-1)
-    ap.add_argument("--temperature", type=float, default=0.9)
+    ap.add_argument("--temperature", type=float, default=None)
     ap.add_argument("--text-file", required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
@@ -197,8 +205,21 @@ def main(argv: list[str] | None = None) -> int:
         fail(RC_INPUT, f"The script is longer than {MAX_CHARS} characters. Split it into shorter takes.")
     if not 0.5 <= a.speed <= 2.0:
         fail(RC_INPUT, "Speed must be between 0.5 and 2.0.")
+    lang = (a.language or "english").strip().lower()
+    is_chatterbox = speech_engine.uses_chatterbox(lang)
     pack = Path(a.pack)
-    if a.kind == "preset":
+    if is_chatterbox:
+        model_dir = pack / "chatterbox"
+        s3tok_dir = pack / "s3tokenizer"
+        if a.kind == "clone" and (not a.ref_audio or not Path(a.ref_audio).is_file()):
+            fail(RC_INPUT, "The voice clip is missing. Pick the character again, or add the clip again.")
+        if not (model_dir / "config.json").is_file():
+            fail(1, f"The multilingual speech model is not installed at {model_dir}. Open Audio → Speech and click Install Speech to add the 24-language voice pack.")
+        if os.environ.get("HF_HUB_OFFLINE") == "1" and not (s3tok_dir / "model.safetensors").is_file():
+            fail(1, f"The multilingual speech tokenizer is not installed at {s3tok_dir}. Open Audio → Speech and click Install Speech to add the 24-language voice pack.")
+        if lang == "urdu":
+            lines = [speech_engine.urdu_to_devanagari(l) for l in lines]
+    elif a.kind == "preset":
         model_dir = pack / "customvoice"
         if not a.voice:
             fail(RC_INPUT, "Pick a voice.")
@@ -212,7 +233,7 @@ def main(argv: list[str] | None = None) -> int:
     work = Path(tempfile.mkdtemp(prefix="phos-speech-run-"))
     # With the clip's words the model continues the recording, so the clip must
     # not be cut mid-sentence (30 s ceiling); without them 20 s is plenty.
-    ref_audio = (prepare_reference(a.ref_audio, work, 30 if a.ref_text.strip() else 20)
+    ref_audio = (prepare_reference(a.ref_audio, work, 30 if (a.ref_text.strip() and not is_chatterbox) else 20)
                  if a.kind == "clone" else "")
 
     say("stage", "load")
@@ -223,20 +244,45 @@ def main(argv: list[str] | None = None) -> int:
         mx.set_default_device(mx.cpu)
     mx.set_cache_limit(256 * 2**20)
     from mlx_audio.tts.utils import load_model
-    model = load_model(str(model_dir))
+    if is_chatterbox and (pack / "s3tokenizer" / "model.safetensors").is_file():
+        import huggingface_hub
+        _orig_snapshot = huggingface_hub.snapshot_download
+
+        def _local_s3tok(repo_id, *args, **kwargs):
+            if repo_id == "mlx-community/S3TokenizerV2":
+                return str(pack / "s3tokenizer")
+            return _orig_snapshot(repo_id, *args, **kwargs)
+
+        huggingface_hub.snapshot_download = _local_s3tok
+        try:
+            model = load_model(str(model_dir))
+        finally:
+            huggingface_hub.snapshot_download = _orig_snapshot
+    else:
+        model = load_model(str(model_dir))
     load_s = time.time() - t0
     seed = a.seed if a.seed >= 0 else int.from_bytes(os.urandom(4), "little") & 0x7FFFFFFF
     mx.random.seed(seed)
 
-    kw: dict = {"lang_code": a.language, "temperature": a.temperature, "split_pattern": ""}
-    if a.kind == "preset":
-        kw["voice"] = a.voice
-        if a.style.strip():
-            kw["instruct"] = a.style.strip()[:300]
+    temp = a.temperature if a.temperature is not None else (0.8 if is_chatterbox else 0.9)
+    if is_chatterbox:
+        cb_lang = speech_engine.CHATTERBOX_LANG_CODES[lang]
+        exag, cfg_w = (speech_engine.chatterbox_style_params(a.style)
+                       if a.kind == "preset" else (0.5, 0.5))
+        kw = {"lang_code": cb_lang, "temperature": temp, "exaggeration": exag,
+              "cfg_weight": cfg_w, "verbose": False}
+        if a.kind != "preset":
+            kw["ref_audio"] = ref_audio
     else:
-        kw["ref_audio"] = ref_audio
-        if a.ref_text.strip():
-            kw["ref_text"] = a.ref_text.strip()
+        kw = {"lang_code": a.language, "temperature": temp, "split_pattern": ""}
+        if a.kind == "preset":
+            kw["voice"] = a.voice
+            if a.style.strip():
+                kw["instruct"] = a.style.strip()[:300]
+        else:
+            kw["ref_audio"] = ref_audio
+            if a.ref_text.strip():
+                kw["ref_text"] = a.ref_text.strip()
 
     pieces = []
     gap = np.zeros(int(LINE_GAP_S * SAMPLE_RATE), dtype=np.float32)

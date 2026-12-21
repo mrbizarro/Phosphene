@@ -139,10 +139,67 @@
     }
    ],
    "bytes": 3104156243
+  },
+  "chatterbox": {
+   "repo": "mlx-community/chatterbox-fp16",
+   "revision": "4923fcca09086356aeab5191a2348c5a17a23694",
+   "license": "mit",
+   "upstream": [
+    "ResembleAI/chatterbox"
+   ],
+   "files": [
+    {
+     "path": "Cangjie5_TC.json",
+     "size": 1920163,
+     "sha256": "7073fd9de919443ae88e0bd2449917a65fe54898a4413ed1edcc4b67f28bce8c"
+    },
+    {
+     "path": "conds.safetensors",
+     "size": 105316,
+     "sha256": "709e5a7fa80e010a011c8244f553853aed7a49c106fff54008fbd89a0f5a6148"
+    },
+    {
+     "path": "config.json",
+     "size": 121,
+     "sha256": "022fb7f8158c59ee2947459404621a1ddf026f2cb300087db03e0f630b4ca299"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 2574468060,
+     "sha256": "8455018319208ce1dc9098536187e6439b735fb8f2939709efee2af250689c38"
+    },
+    {
+     "path": "tokenizer.json",
+     "size": 70011,
+     "sha256": "df81a7ca7c31796cbe97f7a7142d5a53b12e88e12417ebe98f66602cafaf0461"
+    }
+   ],
+   "bytes": 2576563671
+  },
+  "s3tokenizer": {
+   "repo": "mlx-community/S3TokenizerV2",
+   "revision": "e0c9886f0e1c35ae85b1f27277416fb19fc72bec",
+   "license": "apache-2.0",
+   "upstream": [
+    "FunAudioLLM/CosyVoice2-0.5B"
+   ],
+   "files": [
+    {
+     "path": "config.json",
+     "size": 126,
+     "sha256": "8591fcc0eaae8c2bbfc69cf9d439933ecdf2d58cb9be63d00ce88736c4f2aa9d"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 494868984,
+     "sha256": "928726bc1f206a613d36b8f49e297eae9c5593a21bf9b92ddfe2c23f85eb92cc"
+    }
+   ],
+   "bytes": 494869110
   }
  },
  "shared": [
   "speech_tokenizer/model.safetensors"
  ],
- "note": "Qwen3-TTS 12Hz 1.7B (Apache-2.0, Qwen team), 8-bit MLX conversions by mlx-community. Pinned revisions; every file sha256-verified."
+ "note": "Qwen3-TTS 12Hz 1.7B (Apache-2.0, Qwen team) + Chatterbox Multilingual (MIT, Resemble AI) + S3TokenizerV2 (Apache-2.0), MLX conversions by mlx-community. Pinned revisions; every file sha256-verified."
 }

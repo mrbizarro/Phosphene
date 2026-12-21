@@ -86,15 +86,20 @@ TOOLS = [
              "path": {"type": "string"}, "at": {"type": "number"}, "in": {"type": "number"},
              "out": {"type": "number"}, "gain": {"type": "number"}, "title": {"type": "string"}}}}}}},
     {"name": "phosphene_make_image",
-     "description": "Queue still images (or multi-turn edits) locally on this Mac. Defaults to the image engine "
-                    "chosen in Phosphene's settings, or pass engine='ideogram46' for Ideogram 4.6 Dev (Free: "
-                    "plain-language or JSON prompts, 1-4 reference pictures in refs for edit chains with Snapback, "
-                    "local Magic Prompt, Standard 1 MP / High 2 MP / 4K ultra, and draft=true for 8-step Quick draft).",
+     "description": "Generate or edit still images locally on this Mac (Image Studio 2.0). Defaults to the image "
+                    "engine chosen in Phosphene's settings, or pass engine='ideogram46' (Ideogram 4.6 Dev: plain or "
+                    "JSON prompts, 1-4 refs for edit chains with Snapback, local Magic Prompt, Standard/High/4K, "
+                    "draft=true for 8-step Quick draft), engine='z_image_turbo' (fast 9-step 4-bit MLX T2I), or "
+                    "engine='community_mflux' (third-party HF MLX repo with community_repo + community_ack=true). "
+                    "Supports Image Studio 2.0 universal canvas edits: mask_path (brush/auto-select inpaint), "
+                    "pins (Click-to-Pin localized edits), outpaint (drag-edge margins), snapback + color_calibrate, "
+                    "style loras, and non-destructive Edit Tree recording (tree_id/parent_id).",
      "inputSchema": {"type": "object", "required": ["prompt"], "additionalProperties": False, "properties": {
          "prompt": {"type": "string"},
          "engine": {"type": "string", "default": "auto",
                     "description": "Image engine id: 'auto' (Settings default), 'ideogram46' (Ideogram 4.6 Dev Standard), "
-                                   "'ideogram46_high', 'ideogram46_ultra', 'ideogram4_inline', etc."},
+                                   "'ideogram46_high', 'ideogram46_ultra', 'z_image_turbo' (Z-Image-Turbo 4-bit), "
+                                   "'ideogram4_inline', 'community_mflux' (with community_repo + community_ack=true), etc."},
          "size": {"type": "string", "enum": ["standard", "high", "ultra"],
                   "description": "Size tier for Ideogram 4.6 Dev: standard (1 MP, default, ~84s), high (2 MP, ~3.5m), ultra (4K, ~21m, 24 GB+)."},
          "n": {"type": "integer", "minimum": 1, "maximum": 8, "default": 1},
@@ -102,11 +107,130 @@ TOOLS = [
                     "description": "Aspect ratio: 16:9, 1:1, 9:16, 4:3, 3:4, 21:9, or Ideogram 4.6 ratios (match, 3:2, 2:3, 2:1, 1:2, 4:1, 1:4, 6:1, 1:6)."},
          "refs": {"type": "array", "items": {"type": "string"}, "maxItems": 4,
                   "description": "Optional 1-4 local image paths for editing. For multi-turn edit chains, pass the previous result path as refs[0]."},
+         "mask_path": {"type": "string",
+                       "description": "Optional local grayscale mask PNG path (white=edit, black=keep) for brush/auto-select inpainting with Universal Snapback."},
+         "pins": {"type": "array",
+                  "description": "Optional Click-to-Pin localized edit markers: [{x, y, text}] (x/y in 0-100 percent or 0-1 fraction).",
+                  "items": {"type": "object", "required": ["x", "y", "text"], "properties": {
+                      "x": {"type": "number"}, "y": {"type": "number"}, "text": {"type": "string"}}}},
+         "outpaint": {"type": "object",
+                      "description": "Optional pixel margins {left, top, right, bottom} to expand refs[0] outward.",
+                      "properties": {
+                          "left": {"type": "integer", "minimum": 0},
+                          "top": {"type": "integer", "minimum": 0},
+                          "right": {"type": "integer", "minimum": 0},
+                          "bottom": {"type": "integer", "minimum": 0}}},
          "magic_prompt": {"type": "boolean", "description": "Ideogram 4.6 Dev: expand prompt locally via Qwen3-VL."},
-         "snapback": {"type": "boolean", "default": True, "description": "Ideogram 4.6 Dev: keep untouched pixels exact during edits (default true)."},
+         "snapback": {"type": "boolean", "default": True,
+                      "description": "Universal Snapback: keep untouched pixels exact during edits/inpainting/outpainting (default true)."},
+         "color_calibrate": {"type": "boolean",
+                             "description": "Apply CIE-Lab border-ring colour calibration alongside Snapback (default true on canvas edits)."},
+         "mask_feather": {"type": "number", "minimum": 0, "maximum": 120,
+                          "description": "Soft mask feather radius in pixels for inpaint/outpaint blending (default 24)."},
+         "loras": {"type": "array", "maxItems": 4,
+                   "description": "Optional style LoRAs for mflux engines (FLUX / Qwen / Z-Image): [{path, scale}].",
+                   "items": {"type": "object", "required": ["path"], "properties": {
+                       "path": {"type": "string"}, "scale": {"type": "number", "default": 1.0}}}},
+         "tree_id": {"type": "string", "description": "Optional Edit Tree id to record this version under."},
+         "parent_id": {"type": "string", "description": "Optional Edit Tree parent node id to branch from."},
+         "community_repo": {"type": "string",
+                            "description": "Third-party Hugging Face repo id (owner/name) for engine='community_mflux'. Not hosted or endorsed by Phosphene."},
+         "community_family": {"type": "string",
+                              "description": "Optional mflux family override for community_repo (flux2, flux1, z_image_turbo, qwen, fibo)."},
+         "community_ack": {"type": "boolean", "default": False,
+                           "description": "Must be true to confirm user acknowledgement of third-party community model terms."},
          "draft": {"type": "boolean", "default": False, "description": "Ideogram 4.6 Dev: Quick draft (8 steps, ~1/3 faster)."},
          "steps": {"type": "integer", "minimum": 1, "maximum": 50, "description": "Ideogram 4.6 Dev: explicit step count (default 12, Quick draft 8)."},
          "seed": _SEED, "wait": _WAIT}}},
+    {"name": "phosphene_segment_image",
+     "description": "1-click local Auto-Select Subject / Background (Apple Vision ANE) or multi-point +/- click-anything "
+                    "(SAM 2.1 Apache-2.0) segmentation producing a grayscale mask and halo-free RGBA PNG cutout.",
+     "inputSchema": {"type": "object", "required": ["path"], "additionalProperties": False, "properties": {
+         "path": {"type": "string", "description": "Absolute path to the source image."},
+         "mode": {"type": "string", "enum": ["subject", "background", "point"], "default": "subject",
+                  "description": "'subject' (foreground cutout), 'background' (inverted), or 'point' (click coordinates)."},
+         "point": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2,
+                   "description": "Optional single [x, y] normalized point in [0, 1] for mode='point'."},
+         "points": {"type": "array",
+                    "description": "Optional multi-point +/- prompts for SAM 2.1 click-anything: [{x, y, positive}].",
+                    "items": {"type": "object", "required": ["x", "y"], "properties": {
+                        "x": {"type": "number"}, "y": {"type": "number"},
+                        "positive": {"type": "boolean", "default": True}}}},
+         "feather": {"type": "number", "minimum": 0, "maximum": 20, "default": 2.0,
+                     "description": "Edge feather radius in pixels (default 2.0)."},
+         "decontaminate": {"type": "boolean", "default": True,
+                           "description": "Remove colour halo spill along cutout edges (default true)."},
+         "record_tree": {"type": "boolean", "default": False,
+                         "description": "Record the resulting cutout in the Image Studio Edit Tree."},
+         "tree_id": {"type": "string"}, "parent_id": {"type": "string"}, "label": {"type": "string"}}}},
+    {"name": "phosphene_split_layers",
+     "description": "1-click local Layer Split: extract every foreground subject into its own halo-free RGBA layer "
+                    "(Apple Vision) plus a cleanly inpainted background layer (LaMa MPS).",
+     "inputSchema": {"type": "object", "required": ["path"], "additionalProperties": False, "properties": {
+         "path": {"type": "string", "description": "Absolute path to the source image."},
+         "decontaminate": {"type": "boolean", "default": True,
+                           "description": "Remove colour halo spill along foreground layer edges (default true)."}}}},
+    {"name": "phosphene_extract_layer",
+     "description": "Pop any masked or clicked object (e.g. a lamp, prop, or sign) into its own cropped RGBA PNG layer "
+                    "while seamlessly filling the hole behind it with LaMa MPS.",
+     "inputSchema": {"type": "object", "required": ["path", "mask_path"], "additionalProperties": False, "properties": {
+         "path": {"type": "string", "description": "Absolute path to the source image."},
+         "mask_path": {"type": "string", "description": "Absolute path to the grayscale mask PNG (white=object to extract)."},
+         "name": {"type": "string", "default": "Extracted Layer", "description": "Display name for the extracted layer."},
+         "decontaminate": {"type": "boolean", "default": True,
+                           "description": "Remove edge colour halo on the extracted RGBA layer (default true)."}}}},
+    {"name": "phosphene_erase_object",
+     "description": "1-click local neural Erase Object (LaMa Apache-2.0 on Apple MPS): removes masked objects cleanly "
+                    "without re-rendering the whole frame.",
+     "inputSchema": {"type": "object", "required": ["path", "mask_path"], "additionalProperties": False, "properties": {
+         "path": {"type": "string", "description": "Absolute path to the source image."},
+         "mask_path": {"type": "string", "description": "Absolute path to the grayscale mask PNG (white=region to erase)."},
+         "record_tree": {"type": "boolean", "default": False},
+         "tree_id": {"type": "string"}, "parent_id": {"type": "string"},
+         "label": {"type": "string", "default": "Erase Object"}}}},
+    {"name": "phosphene_upscale_image",
+     "description": "Fast local 2x image upscaler (Real-ESRGAN on Apple MPS when installed, with crisp Lanczos fallback). "
+                    "Preserves RGBA alpha channels and PNG metadata.",
+     "inputSchema": {"type": "object", "required": ["path"], "additionalProperties": False, "properties": {
+         "path": {"type": "string", "description": "Absolute path to the source image."},
+         "scale": {"type": "integer", "enum": [2], "default": 2, "description": "Upscale factor: 2."},
+         "mode": {"type": "string", "default": "fast", "description": "Upscale mode: 'fast' (default, Free local 2x)."},
+         "record_tree": {"type": "boolean", "default": False},
+         "tree_id": {"type": "string"}, "parent_id": {"type": "string"}}}},
+    {"name": "phosphene_image_tree",
+     "description": "Inspect or update Phosphene's non-destructive branching Image Edit Tree: list recent trees, "
+                    "fetch one tree by tree_id, or add a new version/branch node.",
+     "inputSchema": {"type": "object", "additionalProperties": False, "properties": {
+         "action": {"type": "string", "enum": ["list", "get", "add"], "default": "list",
+                    "description": "'list' (recent trees), 'get' (single tree by tree_id), or 'add' (record version node)."},
+         "tree_id": {"type": "string", "description": "Tree id for 'get', or target tree for 'add' (omit to start a new tree)."},
+         "path": {"type": "string", "description": "Absolute PNG path (required when action='add')."},
+         "parent_id": {"type": "string", "description": "Optional parent node id when branching (action='add')."},
+         "label": {"type": "string", "default": "Version", "description": "Node label (action='add')."},
+         "op": {"type": "string", "default": "snapshot", "description": "Operation tag such as snapshot, edit, remove_bg, upscale_2x."},
+         "rgba": {"type": "boolean", "default": False, "description": "Mark node as RGBA cutout (action='add')."}}}},
+    {"name": "phosphene_image_metadata",
+     "description": "Read embedded Phosphene PNG chunk or sidecar metadata (prompt, engine, seed, aspect, snapback) for recall.",
+     "inputSchema": {"type": "object", "required": ["path"], "additionalProperties": False, "properties": {
+         "path": {"type": "string", "description": "Absolute path to a local PNG image."}}}},
+    {"name": "phosphene_image_tools",
+     "description": "Check local Image Studio 2.0 tool readiness (Apple Vision ANE, MPS, LaMa, SAM 2.1, Real-ESRGAN, "
+                    "warm workers) or trigger a user-approved download of a verified permissive open-source local tool "
+                    "('lama' Apache-2.0, 'sam2' Apache-2.0, 'realesrgan_x2' BSD-3-Clause). Only call "
+                    "action='download' after the user approves downloading the tool weights.",
+     "inputSchema": {"type": "object", "additionalProperties": False, "properties": {
+         "action": {"type": "string", "enum": ["status", "download"], "default": "status",
+                    "description": "'status' (read-only probe, default) or 'download' (user-approved tool install)."},
+         "tool": {"type": "string", "enum": ["lama", "sam2", "realesrgan_x2"],
+                  "description": "Required when action='download': which permissive local tool to install."}}}},
+    {"name": "phosphene_community_models",
+     "description": "Search independent third-party MLX / mflux image models on Hugging Face Hub. Phosphene does NOT "
+                    "host, mirror, verify, endorse, or grant rights to third-party weights — review each repository's "
+                    "upstream license and terms before loading.",
+     "inputSchema": {"type": "object", "additionalProperties": False, "properties": {
+         "query": {"type": "string", "default": "", "description": "Search query or exact owner/repo-id."},
+         "family": {"type": "string", "enum": ["all", "flux2", "flux1", "z_image_turbo", "qwen", "fibo"], "default": "all"},
+         "limit": {"type": "integer", "minimum": 4, "maximum": 40, "default": 20}}}},
     {"name": "phosphene_make_speech",
      "description": "Text to speech (if the Speech pack is installed). Returns a WAV.",
      "inputSchema": {"type": "object", "required": ["text"], "additionalProperties": False, "properties": {
@@ -145,7 +269,16 @@ _ANNOTATIONS = {
     "phosphene_status": ("Check Phosphene status", {"readOnlyHint": True}),
     "phosphene_make_video": ("Make a video clip", {"readOnlyHint": False, "destructiveHint": False}),
     "phosphene_open_cut": ("Open a cut in the Editor", {"readOnlyHint": False, "destructiveHint": False}),
-    "phosphene_make_image": ("Make images", {"readOnlyHint": False, "destructiveHint": False}),
+    "phosphene_make_image": ("Make or edit images", {"readOnlyHint": False, "destructiveHint": False}),
+    "phosphene_segment_image": ("Segment image / remove background", {"readOnlyHint": False, "destructiveHint": False}),
+    "phosphene_split_layers": ("Split image into RGBA layers", {"readOnlyHint": False, "destructiveHint": False}),
+    "phosphene_extract_layer": ("Extract masked object to RGBA layer", {"readOnlyHint": False, "destructiveHint": False}),
+    "phosphene_erase_object": ("Erase object from image", {"readOnlyHint": False, "destructiveHint": False}),
+    "phosphene_upscale_image": ("Upscale image 2x", {"readOnlyHint": False, "destructiveHint": False}),
+    "phosphene_image_tree": ("Inspect or record Image Edit Tree", {"readOnlyHint": False, "destructiveHint": False}),
+    "phosphene_image_metadata": ("Read embedded image metadata", {"readOnlyHint": True}),
+    "phosphene_image_tools": ("Check or install local image tools", {"readOnlyHint": False, "destructiveHint": False}),
+    "phosphene_community_models": ("Search third-party HF MLX models", {"readOnlyHint": True, "openWorldHint": True}),
     "phosphene_make_speech": ("Make speech", {"readOnlyHint": False, "destructiveHint": False}),
     "phosphene_make_music": ("Make music", {"readOnlyHint": False, "destructiveHint": False}),
     "phosphene_list_jobs": ("List render jobs", {"readOnlyHint": True}),
@@ -156,7 +289,7 @@ _ANNOTATIONS = {
 for _t in TOOLS:
     _title, _hints = _ANNOTATIONS[_t["name"]]
     _t["title"] = _title
-    _t["annotations"] = {"title": _title, **_hints, "openWorldHint": False}
+    _t["annotations"] = {"title": _title, "openWorldHint": False, **_hints}
 
 
 def _slim(row: dict) -> dict:
@@ -226,12 +359,81 @@ class Tools:
 
     def phosphene_make_image(self, prompt, n=1, aspect="16:9", engine="auto", size=None, refs=None,
                              magic_prompt=None, snapback=None, draft=False, steps=None,
-                             seed=None, wait=False) -> dict:
+                             seed=None, wait=False, mask_path=None, pins=None, outpaint=None,
+                             color_calibrate=None, mask_feather=None, loras=None,
+                             tree_id=None, parent_id=None, community_repo=None,
+                             community_family=None, community_ack=False) -> dict:
         doc = self.ph().image(
             prompt, n=n, aspect=aspect, engine=engine, size=size, refs=refs,
             magic_prompt=magic_prompt, snapback=snapback, draft=draft, steps=steps, seed=seed,
+            mask_path=mask_path, pins=pins, outpaint=outpaint, color_calibrate=color_calibrate,
+            mask_feather=mask_feather, loras=loras, tree_id=tree_id, parent_id=parent_id,
+            community_repo=community_repo, community_family=community_family,
+            community_ack=community_ack,
         )
-        return self._queued(doc["id"], wait)
+        if isinstance(doc, dict) and doc.get("id"):
+            return self._queued(doc["id"], wait)
+        files = [c.get("png_path") for c in (doc.get("candidates") or []) if isinstance(c, dict) and c.get("png_path")]
+        return {"ok": bool(doc.get("ok", True)), "finished": True, "files": files, **doc}
+
+    def phosphene_segment_image(self, path, mode="subject", point=None, points=None, feather=2.0,
+                                decontaminate=True, record_tree=False, tree_id="", parent_id="",
+                                label="") -> dict:
+        return self.ph().segment_image(
+            path, mode=mode, point=point, points=points, feather=feather,
+            decontaminate=decontaminate, record_tree=record_tree,
+            tree_id=tree_id, parent_id=parent_id, label=label,
+        )
+
+    def phosphene_split_layers(self, path, decontaminate=True) -> dict:
+        return self.ph().split_layers(path, decontaminate=decontaminate)
+
+    def phosphene_extract_layer(self, path, mask_path, name="Extracted Layer", decontaminate=True) -> dict:
+        return self.ph().extract_layer(path, mask_path, name=name, decontaminate=decontaminate)
+
+    def phosphene_erase_object(self, path, mask_path, record_tree=False, tree_id="", parent_id="",
+                               label="Erase Object") -> dict:
+        return self.ph().erase_object(
+            path, mask_path, record_tree=record_tree,
+            tree_id=tree_id, parent_id=parent_id, label=label,
+        )
+
+    def phosphene_upscale_image(self, path, scale=2, mode="fast", record_tree=False,
+                                tree_id="", parent_id="") -> dict:
+        return self.ph().upscale_image(
+            path, scale=scale, mode=mode, record_tree=record_tree,
+            tree_id=tree_id, parent_id=parent_id,
+        )
+
+    def phosphene_image_tree(self, action="list", tree_id=None, path=None, parent_id="",
+                             label="Version", op="snapshot", rgba=False) -> dict:
+        act = str(action or "list").strip().lower()
+        if act == "add":
+            if not path:
+                raise PhospheneError("path is required when action='add'.", 400)
+            return self.ph().image_tree_add(
+                path, label=label, op=op, tree_id=tree_id or "",
+                parent_id=parent_id or "", rgba=bool(rgba),
+            )
+        if act == "get":
+            if not tree_id:
+                raise PhospheneError("tree_id is required when action='get'.", 400)
+            return self.ph().image_tree(tree_id=tree_id)
+        return self.ph().image_tree(tree_id=tree_id or None)
+
+    def phosphene_image_metadata(self, path) -> dict:
+        return self.ph().image_metadata(path)
+
+    def phosphene_image_tools(self, action="status", tool=None) -> dict:
+        act = str(action or "status").strip().lower()
+        if act == "download":
+            if not tool:
+                raise PhospheneError("tool is required when action='download' (lama, sam2, realesrgan_x2).", 400)
+            return self.ph().download_image_tool(tool)
+        return self.ph().image_tools_status()
+
+    def phosphene_community_models(self, query="", family="all", limit=20) -> dict:
+        return self.ph().search_community_models(query=query, family=family, limit=limit)
 
     def phosphene_make_speech(self, text, voice=None, speed=None, seed=None, wait=False) -> dict:
         doc = self.ph().speech(text, voice=voice, speed=speed, seed=seed)
@@ -314,8 +516,9 @@ def handle(tools: Tools, msg: dict) -> dict | None:
         return ok({"protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0],
                    "capabilities": {"tools": {"listChanged": False}},
                    "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
-                   "instructions": "Phosphene renders video, images, speech and music locally on this Mac. "
-                                   "Call phosphene_status first. Renders take minutes: queue, then phosphene_wait."})
+                   "instructions": "Phosphene renders video, images, speech and music locally on this Mac, plus Image Studio 2.0 "
+                                   "editing (segment, layers, erase, upscale, edit tree, metadata). Call phosphene_status first. "
+                                   "Renders take minutes: queue, then phosphene_wait."})
     if method == "ping":
         return ok({})
     if method == "tools/list":

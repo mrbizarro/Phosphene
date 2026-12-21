@@ -16,8 +16,8 @@ AND cloning from a short clip; emotion that can be directed; fits a 16 GB Mac be
 
 | Candidate | Licence (code / weights) | Mac route | Presets · clone · emotion | Verdict |
 |---|---|---|---|---|
-| **Qwen3-TTS 12 Hz 1.7B** (Qwen team) | Apache-2.0 / Apache-2.0 | MLX via mlx-audio (MIT); 8-bit conversions by mlx-community | 9 named speakers · clone from ~3 s (Base) · free-text delivery instruction (CustomVoice) · 10 languages | **Chosen.** The only candidate that clears every bar at once. |
-| Chatterbox (Resemble AI) | MIT / MIT | MLX via mlx-audio | one stock voice · clone · an "exaggeration" knob | Runner-up for cloning; no named presets, emotion is a single intensity knob. |
+| **Qwen3-TTS 12 Hz 1.7B** (Qwen team) | Apache-2.0 / Apache-2.0 | MLX via mlx-audio (MIT); 8-bit conversions by mlx-community | 9 named speakers · clone from ~3 s (Base) · free-text delivery instruction (CustomVoice) · 10 languages | **Chosen (primary, 10 languages).** Named speakers + worded delivery. |
+| **Chatterbox Multilingual** (Resemble AI) | MIT / MIT | MLX via mlx-audio (`chatterbox-fp16`) | built-in multilingual voice · clone · emotion exaggeration · 23 languages (+ Urdu Hindustani phonetic bridge = **24 languages** total) | **Chosen (multilingual pack, +14 languages).** Adds Arabic, Hindi, Urdu, Turkish, Hebrew, Dutch, Polish, Swedish, Danish, Norwegian, Finnish, Greek, Malay, Swahili. |
 | Kokoro-82M | Apache-2.0 / Apache-2.0 | MLX via mlx-audio | many presets · **no cloning** · no emotion control | Rejected: no character voice. |
 | Sesame CSM-1B | Apache-2.0 / Apache-2.0 | MLX via mlx-audio | context-conditioned · clone · — | Rejected: the weights repo is gated (HF login + terms) — no one-click install. |
 | F5-TTS | MIT / **CC-BY-NC-4.0** | f5-tts-mlx | clone | Rejected: non-commercial weights. |
@@ -61,7 +61,7 @@ large-v3-turbo's transcript against the script; pitch is the median F0 (pYIN).
 | Item | Default | Override |
 |---|---|---|
 | Engine venv (Python 3.12) | `speech-mlx/.venv` | `LTX_SPEECH_ROOT` |
-| Weights | `mlx_models/speech/{customvoice,base}` | `LTX_SPEECH_MODELS` |
+| Weights | `mlx_models/speech/{customvoice,base,chatterbox,s3tokenizer}` | `LTX_SPEECH_MODELS` |
 | Known-good packages | `scripts/speech/speech_constraints.txt` (mlx-audio 0.5.8, mlx 0.32.4, every package exact) | — |
 | Weight pins | `scripts/speech/speech_manifest.json` (repo, 40-hex revision, size + sha256 per file) | — |
 | Runner | `scripts/speech/speech_run.py` | owned by the panel |
@@ -175,5 +175,7 @@ not the time to make it (tempo is applied afterwards). It is always labelled an 
 ## Credits and licences
 
 Qwen3-TTS by the Qwen team, Alibaba Cloud — Apache-2.0
-(https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice). 8-bit MLX conversions by
-mlx-community (Apache-2.0). mlx-audio by Prince Canuma — MIT (https://github.com/Blaizzy/mlx-audio).
+(https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice). Chatterbox Multilingual by Resemble AI — MIT
+(https://huggingface.co/ResembleAI/chatterbox). S3TokenizerV2 from CosyVoice2 by FunAudioLLM — Apache-2.0.
+MLX conversions by mlx-community (Apache-2.0 / MIT). mlx-audio by Prince Canuma — MIT
+(https://github.com/Blaizzy/mlx-audio).

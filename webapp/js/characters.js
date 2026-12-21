@@ -5712,7 +5712,11 @@ async function newCharacterSave() {
     const response = await fetch('/characters/create', {method: 'POST', body});
     const data = await response.json(); if (!response.ok) throw new Error(data.error);
     await refreshManualCharacters();
-    setMode('character'); applyCharacterSelection(data.character.id);
+    if (globalThis.IS2 && globalThis.IS2.active) {
+      if (typeof is2RefreshLibrary === 'function') await is2RefreshLibrary();
+    } else {
+      setMode('character'); applyCharacterSelection(data.character.id);
+    }
     const train = document.getElementById('newCharacterTrain').checked;
     form.reset(); newCharacterClose();
     if (train) {

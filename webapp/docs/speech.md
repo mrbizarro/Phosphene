@@ -42,7 +42,7 @@ Character and clip voices have no delivery styles. Their delivery follows the cl
 | Control | What it does |
 |---|---|
 | **Speed** | Set the pace from 0.70× to 1.40×. The pitch stays the same |
-| **Advanced → Language** | Choose English, Chinese, Japanese, Korean, German, French, Russian, Portuguese, Spanish or Italian |
+| **Advanced → Language** | Choose from 24 languages: English, Chinese, Japanese, Korean, German, French, Russian, Portuguese, Spanish, Italian, Arabic, Hindi, Urdu, Turkish, Hebrew, Dutch, Polish, Swedish, Danish, Norwegian, Finnish, Greek, Malay or Swahili |
 | **Advanced → Seed** | The same seed, text and voice give the same take. Leave `-1` for a random seed |
 
 ## Generate and use your speech {#generate}
@@ -67,4 +67,4 @@ For agents and scripts, use `POST /speech/generate`; see the API doc.
 
 ## Credits {#credits}
 
-Speech uses Qwen3-TTS by the Qwen team (Apache-2.0), running on Apple's MLX through mlx-audio (MIT).
+Speech uses Qwen3-TTS by the Qwen team (Apache-2.0) and Chatterbox Multilingual by Resemble AI (MIT), running on Apple's MLX through mlx-audio (MIT).

@@ -572,7 +572,7 @@ class ImageEngineConfig:
     mflux_family: str = "auto"                      # "auto" or one of the family ids above
     mflux_base_model: str = ""                      # only needed when mflux_model is a path/HF id and family inference can't tell the architecture
     mflux_steps: int = 4                            # Lightning 4-step default (was 0 = family default). The default Lightning LoRA below is distilled for 4 steps; the auto-promote in mlx_ltx_panel.py picks this up when promoting mock/legacy configs onto qwen_edit. Non-Lightning families ignore this and use the family default in MFLUX_FAMILY_DEFAULTS via the `eff_steps = config.mflux_steps if config.mflux_steps > 0 else ...` path in _generate_mflux — set this back to 0 to force the family default.
-    mflux_quantize: int = 6                         # 3 | 4 | 5 | 6 | 8 — Q6 is the Apple-Silicon community sweet spot (~4-6% quality loss vs full precision; Q4 is 8-12%). Draw Things uses Q6/Q5 by default. Q4 only matters on ≤16 GB Macs; on 64 GB M4 Max the speed gap is negligible and the quality jump is visible.
+    mflux_quantize: int | None = 6                         # 3 | 4 | 5 | 6 | 8 — Q6 is the Apple-Silicon community sweet spot (~4-6% quality loss vs full precision; Q4 is 8-12%). Draw Things uses Q6/Q5 by default. Q4 only matters on ≤16 GB Macs; on 64 GB M4 Max the speed gap is negligible and the quality jump is visible.
     mflux_guidance: float | None = None             # None = use family default (1.0 / 0.0 / 4.5 / 5.0 per family)
     # Ideogram 4 sampler preset. Only consumed by the `ideogram` family
     # (passed straight to `--preset`); ignored by every other mflux CLI.
@@ -1915,10 +1915,16 @@ def _generate_mflux(prompt: str, n: int, width: int, height: int,
             "--steps", str(eff_steps),
             "--width", str(width),
             "--height", str(height),
-            "-q", str(config.mflux_quantize),
+            *(["-q", str(config.mflux_quantize)] if config.mflux_quantize else []),
             "--guidance", str(eff_guidance),
             "--seed", *[str(s) for s in seeds],
         ]
+        # RAM-rig verified (ramc-is2-zimage-1024-lowram-16gb-abc / 64gb-ctrl):
+        # `--low-ram` cuts Z-Image-Turbo 4-bit peak footprint from 12.02 GiB MLX
+        # (27.18 GiB cached on 64 GB) down to 6.37 GiB with bit-identical pixels
+        # (md5 7118c3ae303e) and zero speed penalty (54.3s vs 54.35s), unlocking 16 GB Macs.
+        if fam in ("z_image_turbo", "z_image"):
+            cmd.append("--low-ram")
     # Reference image input — three different argument shapes across
     # mflux's edit-flavored CLIs:
     #   qwen_edit  / flux2_edit  : --image-paths (plural, 1+ images)

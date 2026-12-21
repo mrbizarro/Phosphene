@@ -14,6 +14,7 @@
 const SPEECH = {
   kind: 'preset',
   voices: null,            // /speech/voices payload
+  multilingualSet: null,   // Chatterbox Multilingual language set
   clipPath: null,          // uploaded reference clip (server path)
   clipName: null,
   lastJobId: null,         // the job this pane queued last
@@ -51,8 +52,14 @@ async function speechShow() {
   speechFormChanged();
 }
 
+function _speechIsMultilingual() {
+  const lang = ((_sel('speechLanguage') || {}).value || 'english').toLowerCase();
+  return !!(SPEECH.multilingualSet && SPEECH.multilingualSet.has(lang));
+}
+
 function speechRenderVoices() {
   const v = SPEECH.voices || {};
+  SPEECH.multilingualSet = new Set(v.multilingual_languages || []);
   const sel = _sel('speechVoice');
   if (sel && v.presets && !sel.options.length) {
     let saved = 'ryan';
@@ -191,12 +198,21 @@ function speechFormChanged() {
   const speed = Number(_sel('speechSpeed').value || 1);
   _sel('speechSpeedVal').textContent = speed.toFixed(2) + '×';
   const lang = (_sel('speechLanguage') || {}).value || 'english';
+  const isMultilingual = _speechIsMultilingual();
+  const voiceSel = _sel('speechVoice');
+  if (voiceSel) voiceSel.disabled = isMultilingual;
+  const mlHint = _sel('speechMultilingualHint');
+  if (mlHint) mlHint.hidden = !isMultilingual;
+  const instEl = _sel('speechInstruct');
+  if (instEl) instEl.hidden = isMultilingual;
+  words.hidden = kind === 'preset' || isMultilingual;
   const seed = Number((_sel('speechSeed') || {}).value || -1);
   const sum = _sel('speechAdvancedSummary');
   if (sum) sum.textContent = `${lang[0].toUpperCase() + lang.slice(1)} · ${seed >= 0 ? 'seed ' + seed : T('speech.random_seed', 'random seed')}`;
   try { if (_sel('speechVoice').value) localStorage.setItem('phos_speech_voice', _sel('speechVoice').value); } catch (_) {}
   const st = speechStatusCache || {};
   const ready = !!st.available;
+  const needsMlPack = ready && isMultilingual && st.multilingual_ok === false;
   const pane = _sel('speechPane');
   if (pane) pane.classList.toggle('speech-locked', !ready);
   const btn = _sel('speechGenBtn');
@@ -205,12 +221,16 @@ function speechFormChanged() {
   const noVoice = (kind === 'character' && !_sel('speechCharacter').value) || (kind === 'clip' && !SPEECH.clipPath);
   const installing = !!(speechInstall && speechInstall.active);
   if (btn) {
-    btn.disabled = SPEECH.busy || installing || (ready && (!text || needsConsent || noVoice));
-    btn.textContent = ready ? T('speech.generate', 'Generate') : installing ? T('speech.installing', 'Installing…') : `Install Speech (~${st.install_gb || 6} GB)`;
-    btn.title = !ready ? T('speech.downloads_the_voice_models_once', 'Downloads the voice models once, then Generate works offline')
+    btn.disabled = SPEECH.busy || installing || (ready && !needsMlPack && (!text || needsConsent || noVoice));
+    btn.textContent = installing ? T('speech.installing', 'Installing…')
+      : !ready ? `Install Speech (~${st.install_gb || 9} GB)`
+      : needsMlPack ? `Install 24-Language Pack (~${st.multilingual_gb || 3.1} GB)`
+      : T('speech.generate', 'Generate');
+    btn.title = (!ready || needsMlPack) ? T('speech.downloads_the_voice_models_once', 'Downloads the voice models once, then Generate works offline')
       : !text ? T('speech.write_the_line_first', 'Write the line first') : needsConsent ? T('speech.tick_the_voice_confirmation_first', 'Tick the voice confirmation first')
       : noVoice ? (kind === 'clip' ? T('speech.add_a_clip_of_the', 'Add a clip of the voice first') : T('speech.pick_a_character_with_a', 'Pick a character with a voice sample')) : '';
   }
+  speechRenderInstall();
   speechEstimateSoon(text, speed);
 }
 
@@ -244,9 +264,10 @@ function speechRenderInstall() {
   if (!el) return;
   const st = speechStatusCache || {};
   const inst = speechInstall || {};
-  el.hidden = !!st.available && !inst.active;
+  const needsMlPack = !!st.available && _speechIsMultilingual() && st.multilingual_ok === false;
+  el.hidden = !!st.available && !needsMlPack && !inst.active;
   if (el.hidden) return;
-  const size = `~${st.install_gb || 6} GB`;
+  const size = needsMlPack ? `~${st.multilingual_gb || 3.1} GB` : `~${st.install_gb || 9} GB`;
   let html;
   if (st.capable === false) {
     html = `<p class="mi-lead">${T('speech.speech_needs_about_gb_of', 'Speech needs about {v} GB of unified memory, so it can\'t run on this Mac.', {v: _sesc(st.min_ram_gb || 16)})}</p>`;
@@ -349,7 +370,7 @@ function speechLipSync(path) {
 
 async function speechGenerate() {
   const st = speechStatusCache || {};
-  if (!st.available) { speechInstallStart(); return; }
+  if (!st.available || (_speechIsMultilingual() && st.multilingual_ok === false)) { speechInstallStart(); return; }
   const status = _sel('speechStatus');
   const kind = SPEECH.kind;
   const fd = new FormData();

@@ -36,9 +36,14 @@ HERE = Path(__file__).resolve().parent
 MANIFEST = json.loads((HERE / "speech_manifest.json").read_text())
 PACKS: dict = MANIFEST["packs"]
 SHARED = set(MANIFEST.get("shared") or [])
+CORE_PACKS = ("customvoice", "base")
+MULTILINGUAL_PACKS = tuple(k for k in PACKS if k not in CORE_PACKS)
 # Bytes on disk once installed (the shared tokenizer counted once).
 PACK_BYTES = sum(p["bytes"] for p in PACKS.values()) - sum(
     f["size"] for f in PACKS["base"]["files"] if f["path"] in SHARED)
+CORE_BYTES = sum(PACKS[k]["bytes"] for k in CORE_PACKS) - sum(
+    f["size"] for f in PACKS["base"]["files"] if f["path"] in SHARED)
+MULTILINGUAL_BYTES = PACK_BYTES - CORE_BYTES
 RECEIPT = "pack_source.json"
 
 
@@ -49,10 +54,12 @@ def models_dir(arg: str | None = None) -> Path:
     return p if p.is_absolute() else root / p
 
 
-def pack_problems(models: Path) -> list[str]:
+def pack_problems(models: Path, packs: tuple[str, ...] | None = None) -> list[str]:
     """Offline, sizes only — cheap enough for every /status poll."""
     out: list[str] = []
-    for key, pack in PACKS.items():
+    keys = packs if packs is not None else tuple(PACKS)
+    for key in keys:
+        pack = PACKS[key]
         for f in pack["files"]:
             p = models / key / f["path"]
             try:
@@ -164,8 +171,8 @@ def fetch(models: Path, min_free_gb: float) -> None:
 
 def write_receipt(models: Path) -> None:
     (models / RECEIPT).write_text(json.dumps({
-        "model": "Qwen3-TTS 12Hz 1.7B (CustomVoice + Base), 8-bit MLX",
-        "license": "Apache-2.0",
+        "model": "Qwen3-TTS 12Hz 1.7B (CustomVoice + Base, 8-bit MLX) + Chatterbox Multilingual (fp16 MLX)",
+        "license": "Apache-2.0 / MIT",
         "sources": {k: {"repo": p["repo"], "revision": p["revision"], "upstream": p.get("upstream")}
                     for k, p in PACKS.items()},
         "files": {f"{k}/{f['path']}": f["sha256"] for k, p in PACKS.items() for f in p["files"]},

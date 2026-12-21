@@ -15733,6 +15733,9 @@ function workflowSwitch(name) {
   const characters = document.getElementById('charactersSection');  // dead HTML; hide defensively
   const remoteTab = document.getElementById('remoteSection');
   if (remoteTab) remoteTab.hidden = (name !== 'remote');
+  const is2Tab = document.getElementById('imageStudio2');
+  if (is2Tab) is2Tab.hidden = (name !== 'studio');
+  if (name !== 'studio' && typeof imageStudio2Leave === 'function') { try { imageStudio2Leave(); } catch (e) {} }
   // Models is a page in the rail's foot (webapp/js/models.js), not a workflow tab.
   if (name !== 'models' && typeof modelsPageLeave === 'function' && !document.getElementById('modelsPage')?.hidden) { try { modelsPageLeave(); } catch (e) {} }
   if (name !== 'remote' && typeof remoteTabLeave === 'function') { try { remoteTabLeave(); } catch (e) {} }
@@ -15767,14 +15770,14 @@ function workflowSwitch(name) {
     if (sbTab) sbTab.style.display = 'block';
     if (typeof sbInit === 'function') sbInit();
   } else if (name === 'studio') {
-    // Studio is its own top-level tab now (was a mode chip inside
-    // Manual). The setMode('image') logic still wires up the studio
-    // pane + portals the LoRA picker into the studio composer; just
-    // hide #genForm + show #studioSection on top of that.
+    // Image Studio 2.0 — Canvas-first 3-zone workspace (#imageStudio2).
+    // Keep #studioSection synced in the background so engine status, licences,
+    // downloads, and Pro doors share one source of truth.
     if (manual) manual.style.display = 'none';
     if (studio) studio.classList.add('show');
     if (currentMode !== 'image') _videoModeBeforeImages = currentMode;
     if (typeof setMode === 'function') setMode('image');
+    if (typeof imageStudio2Enter === 'function') { try { imageStudio2Enter(); } catch (e) { console.warn('imageStudio2Enter failed', e); } }
   } else if (name === 'train') {
     // Train Character is its own workflow tier. Hide the manual render
     // form, show the train section, run its init.

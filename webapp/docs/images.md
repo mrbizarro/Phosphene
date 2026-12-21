@@ -1,8 +1,94 @@
-# Images
+# Images Beta
 
-The Images tab makes stills. Pick the model first: **Model**, at the top of the column, is the same picker the Video tab uses. Models here: **FLUX.2 [klein]**, the recommended first model, **FLUX 3 Klein**, **Reference Edit**, which reworks an image you give it, **Ideogram 4**, which puts words on a picture, **P-H3-Image**, which makes large photographs and posters from words alone, **MiniMax-H3-Image**, MiniMax's own image model for detailed scenes from words, which also edits your pictures, **Restyle a picture**, which redraws a picture of yours in a style you name, and **Ming-Image 0.2 Design**, for posters, web UI mockups, clean text and transparent-background RGBA graphics.
+The **Images Beta** tab is a canvas-first local creative studio for Apple Silicon. Every generation, cutout, text title, photo collage, and Pin-to-Layer edit lives in one non-destructive multi-layer project — across **every** modern image model — and hands off to **Animate → Video** with sound in one click.
 
-## Choosing the model {#engines}
+Press **`?`** (or click **? Guide** in the top canvas toolbar) anytime inside Images Beta for the interactive visual guide and shortcut cheat sheet.
+
+## Workspace overview {#studio-layout}
+
+Images Beta is organized into three calm zones plus a top Project Bar:
+
+1. **Top Project Bar** — Click **Projects** to search, filter (`All`, `Starred`, `Multi-layer`), sort, or switch between up to 2,000 saved layered projects. Rename the current project inline, click **+ New Project** for a blank canvas, use **Fork** to branch a version inside the same project or clone it into a brand-new standalone project, or click **Save Version** for an explicit checkpoint. Every layer move and edit auto-saves cleanly.
+2. **Left Rail (References & Layers)** — Manage your layer stack (drag-resizable rail), toggle visibility (`H`) or lock (`L`), adjust opacity & blend mode, add **+ Text** or **+ Photo**, attach reference photos, or pull stills from **Cast**, **Recent**, and extracted **Palette** swatches.
+3. **Center Interactive Canvas** — Smooth zoom (scroll wheel, `0` Fit, `1` 100%), pan (`Space + drag`), floating top tool pill (`Move`, `Mask`, `Auto-Select`, `Pin Edit`, `Expand`, `Compare`, `? Guide`), the 1-click Finishing Bar (`Cut Out Subject`, `Before / After`, `Remove BG`, `Upscale 2×`, `Animate → Video`, `Save`), and the bottom Prompt & Model capsule.
+4. **Right Rail (Versions & Takes)** — Non-destructive **History & Forks** tree where every node remembers its full editable layer stack (click any earlier version to restore or branch), plus your **Takes** contact strip (`G` for full Contact Sheet lightbox).
+
+## Selecting, moving & arranging layers {#layers-move}
+
+Switch to **Move (`V`)** (the default tool):
+
+- **Alpha-aware click selection** — Clicking on transparent pixels around a cutout (like a character or lifted Pin layer) passes straight through to the layer underneath. Selection handles tightly hug the visible pixels of each cutout and show the layer's name tag.
+- **Left-click floating Quick-Bar** — Clicking any layer opens a sleek floating action bar right beside it with **✂ Cut Out** (or **Edit Text**), **Duplicate (`⌘D`)**, **Bring Forward / Send Backward (`⌘]` / `⌘[`)**, **Flip Horizontal**, **⋯ More**, and **Delete (`⌫`)**.
+- **Right-click / `⋯` Context Menu** — Right-click anywhere on the canvas or on a layer row in the left rail (or click **`⋯`** on the floating bar) to access every layer option. When multiple layers overlap at your cursor, a **Select layer here** section lists every layer underneath so you can pick even a tiny buried photo in one click. You can also **`⌥ + Click`** (`Alt+Click`) to cycle through overlapping layers directly on the canvas.
+- **Multi-select (multiple frames/layers)** — Hold **`⇧ + Click`** (`Shift+Click`) on the canvas or in the Layers list to select multiple layers at once, then drag, nudge with Arrow keys, duplicate (`⌘D`), or delete (`⌫`) them together.
+- **Adjust & Rotate (`Match Scene`)** — Open **Adjust & Rotate ▸** in the left layer inspector to non-destructively rotate any image layer (`-180°` to `+180°`) and fine-tune **Exposure**, **Contrast**, **Color**, and **Warmth** — or click **Match Scene** to auto-match a pasted cutout's brightness and color temperature to the background behind it.
+- **Full Composite Save** — Clicking **Save** on the bottom Finishing Bar exports the full-resolution canvas with every visible layer, rotation, tone adjustment, transparency, and text title baked in cleanly.
+- **Full Undo / Redo** — Press **`⌘Z`** to undo and **`⇧⌘Z`** to redo layer moves, resizes, rotations, tone tweaks, deletes, flips, reorders, and mask strokes (40-step history).
+
+## 1-click Cut Out Subject & Split Layers {#cut-out-subject}
+
+Want to grab a person or character out of a photo and move them around freely with a clean background behind them?
+
+- Click **✂ Cut Out Subject** in the bottom canvas Finishing Bar (or **Split** in the Layers rail, or **✂ Cut Out Subject** in the right-click menu).
+- Phosphene runs Apple Vision Neural Engine matting + local Apache-2.0 **LaMa MPS** neural background fill to separate the subject onto its own movable RGBA layer while reconstructing the background behind it.
+- You are switched straight into **Move (`V`)** with the character selected so you can immediately drag, scale, flip, or delete it. If you want an even sharper zero-smear backdrop after splitting, click **HD Clean BG** in the left layer inspector.
+
+## Auto-Select anything (SAM 2.1) {#auto-select}
+
+Switch to **Auto-Select (`A`)** to select *any* object in the picture — a lamp, chair, cup, jacket, goose, or person — using Meta's Apache-2.0 **SAM 2.1** locally on Apple Silicon:
+
+1. **Click to add `+` pins** — Click any object directly on the canvas (like a hat or lamp). Missed a piece, or want the rest of a person? Just **click again** on his face, shirt, or cuff — every left-click adds another green **`+` pin** and grows your selection cleanly!
+2. **Refine or grab the whole person in 1 click** —
+   - **`✨ Whole Subject`** — Instantly selects the entire main person/subject in one click. You can STILL drop `+` or `−` pins right on top of `Whole Subject` to add missed tips or carve out a hat/prop without losing your selection.
+   - **Right-click** (or **`⌥ + Click`** / **`− Remove`**) — Drops a red **`−` pin** to exclude an unwanted area.
+   - **Click any pin dot** (or press **`⌘Z`**) — Removes that pin immediately.
+   - **Clear (`Esc`)** — Clears the highlight without modifying the image.
+3. **Act on your selection** —
+   - **`Delete` / `Backspace` (or `Erase ⌫`)** — Actually **deletes/erases** the selected object from the image with local LaMa neural fill (press `⌘Z` to undo!).
+   - **`✂ Cut & Move`** — Lifts the selected object onto its own movable RGBA layer, fills the hole behind it cleanly with LaMa, and switches straight to Move (`V`) so you can drag it immediately.
+   - **`Inpaint`** — Keeps the mask active and focuses the prompt box so you can describe what should replace it.
+   - **`Cutout PNG`** — Saves the selection as a true transparent RGBA PNG.
+
+## Reference images & Pin + Ref (`+ Ref`) {#studio-references}
+
+Attach character, outfit, prop, or location photos directly from the bottom Prompt Capsule or the Empty State:
+
+- **From the Prompt Capsule** — Click **`+ Ref`** (next to the Model picker) or drag any photo directly onto the Prompt Capsule to attach it from **Cast**, **Recent**, or your Mac. On a blank canvas, click **`+ Attach reference…`** right under the headline.
+- **Zero mental math (`ref 1` → exact picture index)** — Attached references appear as numbered chips directly above the prompt box (`Ref 1`, or `Ref 1 · Pic 2` when editing an open canvas). Click any chip to insert `ref 1` into your prompt — Phosphene translates `ref 1` / `@ref 1` automatically into the exact picture slot for Ideogram 4.6, FLUX 3 Klein, and Reference Edit (Qwen).
+- **Per-Pin Reference (`Pin + Ref`)** — Drop a **Pin (`P`)** on any exact spot in a scene (like an empty chair or doorway) and click **`+ Attach Ref (Character / Object)`** right inside the Pin card to pick a Cast member or upload a photo. Phosphene places that exact character at the pinned spot — matching the scene's lighting, scale, and shadows — and lifts them onto their own movable RGBA layer automatically.
+
+## Pin-to-Layer quick edits (`P`) {#pin-edit}
+
+Drop a Pin without brushing a mask:
+
+1. Press **`P`** (or click **Pin Edit**) and click anywhere on the canvas.
+2. Pick the target size ring (**S**, **M**, or **L**), describe what to add or change (for example, *"a photorealistic goose wearing a tiny bow tie"* or *"make this jacket red leather"*), and press **Generate (`⌘↵`)**.
+3. **Automatic movable layer** — Additions are generated cleanly in context, blended with CIE-Lab color calibration, and automatically lifted onto their own movable RGBA layer above your untouched background so you can reposition or delete them anytime.
+4. **Auto-SuperRes detail via Quality pill** — Small background pins (especially faces, people, animals, or text) automatically supersample according to the bottom **Quality** pill:
+   - **Draft**: fast native crop (6 steps) for quick placement tests.
+   - **Standard** *(default)*: auto-supersamples faces/people/small pins to `832 px` at full 12 steps (`704 px` / 9 steps for simple props).
+   - **High**: full `1024 px` SuperRes at 12 steps for crisp background faces and fine detail.
+
+## Brush Mask, Erase & Expand Frame {#mask-expand}
+
+- **Mask (`B`) & Eraser (`E`)** — Paint directly over any area with adjustable **Size** and **Feather**. Click **Erase Object** for instant local LaMa removal, **Extract Layer** to smart-snap & lift the painted object onto its own layer, or write a prompt and press **Generate (`⌘↵`)** to inpaint with Universal Snapback & CIE-Lab color calibration so untouched pixels never drift.
+- **Expand (`C`)** — Drag any of the four edge handles (or click **→ 16:9**, **→ 9:16**, **+25% All**) and press **Generate** to outpaint seamlessly beyond the original frame.
+- **Before / After (`\`)** — Click **Before / After** for an interactive split wipe, or **hold `\`** anytime to peek at the original image.
+- **PNG Metadata Recall** — Drop any Phosphene-generated PNG onto the canvas to either recall its original prompt, model, and seed, or add it directly as a new layer.
+
+## Community / Unofficial MLX Models {#community-models}
+
+Inside the bottom **Model** picker, switch to the **Community (HF)** tab to search third-party MLX image models on Hugging Face. After acknowledging the third-party non-endorsement notice, you can test unofficial community MLX ports directly inside the same Images Beta canvas.
+
+## Images Beta keyboard shortcuts {#studio-shortcuts}
+
+[[shortcuts:image-studio]]
+
+---
+
+## Choosing an official model {#engines}
+
+Below is the reference for every official built-in image model (pick by creative job inside the bottom **Model** picker):
 
 | Model | Use it for | Versions (under the prompt) |
 |---|---|---|

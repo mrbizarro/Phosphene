@@ -3,7 +3,16 @@
 
     phosphene status                         is it running, where, Free or Pro, what it can make
     phosphene video "a red tram in the rain" [--engine ltx|h3] [--image still.png] [--quality ..] [--seconds 5] [--wait] [--out DIR]
-    phosphene image "a poster of a red tram" [--n 2] [--aspect 1:1] [--wait] [--out DIR]
+    phosphene image "a poster of a red tram" [--n 2] [--aspect 1:1] [--mask M] [--pin X,Y:TXT] [--outpaint L,T,R,B] [--lora PATH[:SCALE]] [--wait] [--out DIR]
+    phosphene segment IMAGE [--mode subject|background|point] [--point X,Y] [--points JSON] [--feather 2.0]
+    phosphene split-layers IMAGE [--no-decontaminate]
+    phosphene extract-layer IMAGE --mask MASK [--name NAME]
+    phosphene erase-object IMAGE --mask MASK [--record-tree]
+    phosphene upscale IMAGE [--scale 2] [--mode fast] [--record-tree]
+    phosphene image-tree [--id TREE_ID] [--add IMAGE --label TEXT --op OP]
+    phosphene image-meta IMAGE
+    phosphene image-tools [--download lama|sam2|realesrgan_x2]
+    phosphene community-models [QUERY] [--family all|flux2|flux1|z_image_turbo|qwen|fibo] [--limit 20]
     phosphene speech "Hello there." [--voice ryan] [--wait] [--out DIR]
     phosphene music "warm lo-fi piano, rain" [--lyrics FILE] [--seconds 60] [--wait] [--out DIR]
     phosphene jobs                           running, queued and recent jobs
@@ -24,7 +33,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shlex
+import shutil
 import sys
 from pathlib import Path
 
@@ -97,16 +108,236 @@ def cmd_video(args, ph: Phosphene) -> int:
     return _finish(args, ph, doc["id"])
 
 
+def _parse_pin(spec: str) -> dict:
+    raw = str(spec or "").strip()
+    if raw.startswith("{"):
+        obj = json.loads(raw)
+        if not isinstance(obj, dict) or "x" not in obj or "y" not in obj or "text" not in obj:
+            raise PhospheneError(f"Invalid --pin JSON (need x, y, text): {spec!r}")
+        return {"x": float(obj["x"]), "y": float(obj["y"]), "text": str(obj["text"])}
+    if ":" not in raw:
+        raise PhospheneError(f"Invalid --pin {spec!r}. Use X,Y:instruction (e.g. 50,60:change coat to emerald).")
+    coords, text = raw.split(":", 1)
+    parts = [p.strip() for p in coords.split(",")]
+    if len(parts) != 2:
+        raise PhospheneError(f"Invalid --pin coordinates {coords!r}. Expected X,Y:instruction.")
+    try:
+        return {"x": float(parts[0]), "y": float(parts[1]), "text": text.strip()}
+    except ValueError:
+        raise PhospheneError(f"Invalid numeric --pin coordinates {coords!r}.") from None
+
+
+def _parse_outpaint(spec: str) -> dict:
+    raw = str(spec or "").strip()
+    if raw.startswith("{"):
+        obj = json.loads(raw)
+        if not isinstance(obj, dict):
+            raise PhospheneError(f"Invalid --outpaint JSON: {spec!r}")
+        return {k: int(obj.get(k, 0) or 0) for k in ("left", "top", "right", "bottom")}
+    parts = [p.strip() for p in raw.split(",")]
+    if len(parts) != 4:
+        raise PhospheneError(f"Invalid --outpaint {spec!r}. Use LEFT,TOP,RIGHT,BOTTOM (e.g. 128,0,128,0).")
+    try:
+        l, t, r, b = (int(p) for p in parts)
+    except ValueError:
+        raise PhospheneError(f"Invalid integer margins in --outpaint {spec!r}.") from None
+    return {"left": l, "top": t, "right": r, "bottom": b}
+
+
+def _parse_lora(spec: str) -> dict:
+    raw = str(spec or "").strip()
+    if ":" in raw:
+        path_part, scale_part = raw.rsplit(":", 1)
+        try:
+            return {"path": path_part.strip(), "scale": float(scale_part)}
+        except ValueError:
+            pass
+    return {"path": raw, "scale": 1.0}
+
+
+def _parse_point(spec: str) -> list[float]:
+    parts = [p.strip() for p in str(spec or "").split(",")]
+    if len(parts) != 2:
+        raise PhospheneError(f"Invalid --point {spec!r}. Expected X,Y in [0,1] (e.g. 0.5,0.6).")
+    try:
+        return [float(parts[0]), float(parts[1])]
+    except ValueError:
+        raise PhospheneError(f"Invalid numeric --point {spec!r}.") from None
+
+
+def _copy_files_to_out(files: list[str], dest: str) -> list[str]:
+    out_dir = Path(dest).expanduser()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    saved = []
+    for src in files:
+        p = Path(src)
+        target = out_dir / p.name
+        if p.is_file():
+            if not (target.exists() and os.path.samefile(src, target)):
+                shutil.copy2(src, target)
+            saved.append(str(target))
+        else:
+            saved.append(src)
+    return saved
+
+
 def cmd_image(args, ph: Phosphene) -> int:
     magic = True if args.magic_prompt else (False if args.no_magic_prompt else None)
     snapback = False if args.no_snapback else None
+    color_cal = False if args.no_color_calibrate else None
+    pins = [_parse_pin(p) for p in (args.pins or [])] or None
+    outpaint = _parse_outpaint(args.outpaint) if args.outpaint else None
+    loras = [_parse_lora(x) for x in (args.loras or [])] or None
     doc = ph.image(
         args.prompt, n=args.n, aspect=args.aspect, engine=args.engine,
         size=args.size, refs=args.refs or None,
         magic_prompt=magic, snapback=snapback, draft=bool(args.draft), steps=args.steps,
         seed=args.seed, label=args.label,
+        mask_path=args.mask_path, pins=pins, outpaint=outpaint,
+        color_calibrate=color_cal, mask_feather=args.mask_feather, loras=loras,
+        tree_id=args.tree_id, parent_id=args.parent_id,
+        community_repo=args.community_repo, community_family=args.community_family,
+        community_ack=bool(args.community_ack),
     )
-    return _finish(args, ph, doc["id"])
+    if isinstance(doc, dict) and doc.get("id"):
+        return _finish(args, ph, doc["id"])
+    files = [c.get("png_path") for c in (doc.get("candidates") or []) if isinstance(c, dict) and c.get("png_path")]
+    if args.out and files:
+        files = _copy_files_to_out(files, args.out)
+    out = {**doc, "files": files}
+    _print(args, out, "\n".join([f"done ({doc.get('engine', 'image')}) in {doc.get('elapsed_seconds')} s"] + files))
+    return 0 if doc.get("ok", True) else 1
+
+
+def cmd_segment(args, ph: Phosphene) -> int:
+    point = _parse_point(args.point) if args.point else None
+    points = json.loads(args.points) if args.points else None
+    doc = ph.segment_image(
+        args.path, mode=args.mode, point=point, points=points,
+        feather=args.feather, decontaminate=not args.no_decontaminate,
+        record_tree=bool(args.record_tree), tree_id=args.tree_id or "",
+        parent_id=args.parent_id or "", label=args.label or "",
+    )
+    lines = [
+        f"segment ({doc.get('method', '?')}, {doc.get('coverage_pct', '?')}%)",
+        f"cutout: {doc.get('cutout_path', '')}",
+        f"mask:   {doc.get('mask_path', '')}",
+    ]
+    _print(args, doc, "\n".join(lines))
+    return 0 if doc.get("ok", True) else 1
+
+
+def cmd_split_layers(args, ph: Phosphene) -> int:
+    doc = ph.split_layers(args.path, decontaminate=not args.no_decontaminate)
+    layers = doc.get("layers") or []
+    lines = [f"split {len(layers)} layer(s) ({doc.get('method', '?')})"] + [
+        f"  {l.get('kind', '?')}  {l.get('name', '')}  {l.get('path', '')}" for l in layers
+    ]
+    _print(args, doc, "\n".join(lines))
+    return 0 if doc.get("ok", True) else 1
+
+
+def cmd_extract_layer(args, ph: Phosphene) -> int:
+    doc = ph.extract_layer(args.path, args.mask_path, name=args.name, decontaminate=not args.no_decontaminate)
+    obj = doc.get("object") or {}
+    bg = doc.get("background") or {}
+    lines = [
+        f"extracted {obj.get('name', args.name)} ({doc.get('method', '?')})",
+        f"object:     {obj.get('path', '')}",
+        f"background: {bg.get('path', '')}",
+    ]
+    _print(args, doc, "\n".join(lines))
+    return 0 if doc.get("ok", True) else 1
+
+
+def cmd_erase_object(args, ph: Phosphene) -> int:
+    doc = ph.erase_object(
+        args.path, args.mask_path, record_tree=bool(args.record_tree),
+        tree_id=args.tree_id or "", parent_id=args.parent_id or "", label=args.label,
+    )
+    _print(args, doc, f"erased ({doc.get('method', '?')}): {doc.get('png_path', '')}")
+    return 0 if doc.get("ok", True) else 1
+
+
+def cmd_upscale(args, ph: Phosphene) -> int:
+    doc = ph.upscale_image(
+        args.path, scale=args.scale, mode=args.mode, record_tree=bool(args.record_tree),
+        tree_id=args.tree_id or "", parent_id=args.parent_id or "",
+    )
+    _print(args, doc, f"upscaled {doc.get('scale')}x ({doc.get('width')}x{doc.get('height')}, {doc.get('method', '?')}): {doc.get('png_path', '')}")
+    return 0 if doc.get("ok", True) else 1
+
+
+def cmd_image_tree(args, ph: Phosphene) -> int:
+    if args.add:
+        doc = ph.image_tree_add(
+            args.add, label=args.label, op=args.op,
+            tree_id=args.tree_id or "", parent_id=args.parent_id or "", rgba=bool(args.rgba),
+        )
+        node = doc.get("node") or {}
+        tree = doc.get("tree") or {}
+        _print(args, doc, f"recorded node {node.get('id', '')} ({node.get('label', '')}) in tree {tree.get('id', '')}")
+        return 0 if doc.get("ok", True) else 1
+    doc = ph.image_tree(tree_id=args.tree_id)
+    if args.tree_id:
+        tree = doc.get("tree") or {}
+        nodes = tree.get("nodes") or []
+        lines = [f"tree {tree.get('id', args.tree_id)}: {len(nodes)} node(s)"] + [
+            f"  {n.get('id')}  {n.get('ver', '')}  {n.get('op', '')}  {n.get('label', '')}" for n in nodes
+        ]
+        _print(args, doc, "\n".join(lines))
+    else:
+        trees = doc.get("trees") or []
+        lines = [f"{len(trees)} tree(s)"] + [
+            f"  {t.get('id')}  {t.get('count', len(t.get('nodes') or []))} nodes  {t.get('title') or t.get('label') or ''}" for t in trees
+        ]
+        _print(args, doc, "\n".join(lines))
+    return 0 if doc.get("ok", True) else 1
+
+
+def cmd_image_meta(args, ph: Phosphene) -> int:
+    doc = ph.image_metadata(args.path)
+    meta = doc.get("metadata") or {}
+    if not meta.get("found"):
+        _print(args, doc, "no Phosphene metadata found")
+    else:
+        lines = [
+            f"source: {meta.get('source', '?')}",
+            f"engine: {meta.get('engine', '?')}  seed: {meta.get('seed', '?')}  aspect: {meta.get('aspect', '?')}",
+            f"prompt: {meta.get('prompt', '')}",
+        ]
+        _print(args, doc, "\n".join(lines))
+    return 0 if doc.get("ok", True) else 1
+
+
+def cmd_image_tools(args, ph: Phosphene) -> int:
+    if args.download:
+        doc = ph.download_image_tool(args.download)
+        _print(args, doc, f"downloaded {doc.get('tool', args.download)} ({doc.get('license', '')})")
+        return 0 if doc.get("ok", True) else 1
+    doc = ph.image_tools_status()
+    seg = doc.get("segment") or {}
+    inp = doc.get("inpaint") or {}
+    up = doc.get("upscale") or {}
+    lines = [
+        f"segment: vision_ane={seg.get('vision_available')} sam2={seg.get('sam2_ready')}",
+        f"inpaint: lama_ready={inp.get('ready')}",
+        f"upscale: realesrgan_ready={up.get('ready_neural')} mps={up.get('mps_available')}",
+    ]
+    _print(args, doc, "\n".join(lines))
+    return 0 if doc.get("ok", True) else 1
+
+
+def cmd_community_models(args, ph: Phosphene) -> int:
+    doc = ph.search_community_models(query=args.query or "", family=args.family, limit=args.limit)
+    models = doc.get("models") or []
+    notice = doc.get("disclaimer") or ""
+    lines = ([f"Notice: {notice}"] if notice else []) + [
+        f"  {m.get('repo_id')}  [{m.get('family')}]  license={m.get('license')}  dl={m.get('downloads')}"
+        for m in models
+    ]
+    _print(args, doc, "\n".join(lines) if lines else "no matching community models")
+    return 0 if doc.get("ok", True) else 1
 
 
 def cmd_speech(args, ph: Phosphene) -> int:
@@ -211,19 +442,79 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seconds", type=float, help="length in seconds (LTX any; H3 3, 5 (default), 10 or 15)")
     p.add_argument("--length", help="H3 length key, e.g. 5s, 10s, 10s_dense")
     finishing(p)
-    p = make("image", cmd_image, "make still images")
+    p = make("image", cmd_image, "make or edit still images (Image Studio 2.0)")
     p.add_argument("prompt")
     p.add_argument("--n", type=int, default=1)
     p.add_argument("--aspect", default="16:9", help="aspect ratio (e.g. 16:9, 1:1, 3:4, match, 6:1, 1:6)")
-    p.add_argument("--engine", default="auto", help="image engine (e.g. auto, ideogram46, ideogram46_high, ideogram46_ultra, ideogram4)")
+    p.add_argument("--engine", default="auto", help="image engine (e.g. auto, ideogram46, ideogram46_high, ideogram46_ultra, z_image_turbo, ideogram4, community_mflux)")
     p.add_argument("--size", choices=["standard", "high", "ultra"], help="size tier for Ideogram 4.6 Dev (default: standard)")
-    p.add_argument("--ref", dest="refs", action="append", default=[], help="reference picture path (repeatable, up to 4 for Ideogram 4.6 Dev edit chains)")
+    p.add_argument("--ref", dest="refs", action="append", default=[], help="reference picture path (repeatable, up to 4 for edit chains)")
+    p.add_argument("--mask", dest="mask_path", help="grayscale mask PNG path (white=edit, black=keep) for brush/auto-select inpainting")
+    p.add_argument("--pin", dest="pins", action="append", default=[], help="localized click-to-pin edit X,Y:instruction (repeatable)")
+    p.add_argument("--outpaint", help="drag-edge outpaint margins LEFT,TOP,RIGHT,BOTTOM in pixels (e.g. 128,0,128,0)")
+    p.add_argument("--lora", dest="loras", action="append", default=[], help="style LoRA PATH or PATH:SCALE (repeatable, mflux engines)")
     p.add_argument("--draft", action="store_true", help="Quick draft (8 steps instead of 12 on Ideogram 4.6 Dev)")
     p.add_argument("--steps", type=int, help="explicit step count (Ideogram 4.6 Dev)")
     p.add_argument("--magic-prompt", dest="magic_prompt", action="store_true", help="expand prompt locally with Magic Prompt (Ideogram 4.6 Dev)")
     p.add_argument("--no-magic-prompt", dest="no_magic_prompt", action="store_true", help="disable Magic Prompt")
     p.add_argument("--no-snapback", dest="no_snapback", action="store_true", help="disable Snapback pixel preservation on edits")
+    p.add_argument("--no-color-calibrate", dest="no_color_calibrate", action="store_true", help="disable CIE-Lab colour calibration on canvas edits")
+    p.add_argument("--mask-feather", dest="mask_feather", type=float, help="mask edge feather radius in pixels (default 24)")
+    p.add_argument("--tree-id", dest="tree_id", help="Image Edit Tree id to record this version under")
+    p.add_argument("--parent-id", dest="parent_id", help="Image Edit Tree parent node id to branch from")
+    p.add_argument("--community-repo", dest="community_repo", help="third-party Hugging Face repo id (owner/name) for community_mflux")
+    p.add_argument("--community-family", dest="community_family", help="optional mflux family override for --community-repo")
+    p.add_argument("--community-ack", dest="community_ack", action="store_true", help="acknowledge third-party community model non-endorsement notice")
     finishing(p)
+    p = make("segment", cmd_segment, "auto-select subject/background or multi-point click-anything RGBA cutout")
+    p.add_argument("path", help="local image path")
+    p.add_argument("--mode", default="subject", choices=["subject", "background", "point"])
+    p.add_argument("--point", help="single normalized X,Y point in [0,1] for --mode point")
+    p.add_argument("--points", help="JSON list of {x,y,positive} prompts for SAM 2.1 multi-point segmentation")
+    p.add_argument("--feather", type=float, default=2.0)
+    p.add_argument("--no-decontaminate", dest="no_decontaminate", action="store_true")
+    p.add_argument("--record-tree", dest="record_tree", action="store_true")
+    p.add_argument("--tree-id", dest="tree_id", default="")
+    p.add_argument("--parent-id", dest="parent_id", default="")
+    p.add_argument("--label", default="")
+    p = make("split-layers", cmd_split_layers, "split foreground subjects into RGBA layers + LaMa background")
+    p.add_argument("path", help="local image path")
+    p.add_argument("--no-decontaminate", dest="no_decontaminate", action="store_true")
+    p = make("extract-layer", cmd_extract_layer, "pop a masked object into its own RGBA layer + LaMa background")
+    p.add_argument("path", help="local image path")
+    p.add_argument("--mask", dest="mask_path", required=True, help="grayscale mask PNG path")
+    p.add_argument("--name", default="Extracted Layer")
+    p.add_argument("--no-decontaminate", dest="no_decontaminate", action="store_true")
+    p = make("erase-object", cmd_erase_object, "1-click local LaMa MPS neural object removal")
+    p.add_argument("path", help="local image path")
+    p.add_argument("--mask", dest="mask_path", required=True, help="grayscale mask PNG path")
+    p.add_argument("--record-tree", dest="record_tree", action="store_true")
+    p.add_argument("--tree-id", dest="tree_id", default="")
+    p.add_argument("--parent-id", dest="parent_id", default="")
+    p.add_argument("--label", default="Erase Object")
+    p = make("upscale", cmd_upscale, "local 2x image upscaler (Real-ESRGAN MPS / fast fallback)")
+    p.add_argument("path", help="local image path")
+    p.add_argument("--scale", type=int, choices=[2], default=2)
+    p.add_argument("--mode", default="fast")
+    p.add_argument("--record-tree", dest="record_tree", action="store_true")
+    p.add_argument("--tree-id", dest="tree_id", default="")
+    p.add_argument("--parent-id", dest="parent_id", default="")
+    p = make("image-tree", cmd_image_tree, "list, inspect, or add nodes to the Image Edit Tree")
+    p.add_argument("--id", dest="tree_id", default=None, help="fetch a single tree by id (or target tree for --add)")
+    p.add_argument("--add", help="local PNG path to record as a version/branch node")
+    p.add_argument("--parent-id", dest="parent_id", default="")
+    p.add_argument("--label", default="Version")
+    p.add_argument("--op", default="snapshot")
+    p.add_argument("--rgba", action="store_true")
+    p = make("image-meta", cmd_image_meta, "read embedded Phosphene PNG chunk / sidecar metadata")
+    p.add_argument("path", help="local PNG path")
+    p = make("image-tools", cmd_image_tools, "check local image tool readiness or install a permissive tool")
+    p.add_argument("--download", choices=["lama", "sam2", "realesrgan_x2"],
+                   help="user-approved download of a verified permissive local tool")
+    p = make("community-models", cmd_community_models, "search independent third-party Hugging Face MLX models (unendorsed)")
+    p.add_argument("query", nargs="?", default="")
+    p.add_argument("--family", default="all", choices=["all", "flux2", "flux1", "z_image_turbo", "qwen", "fibo"])
+    p.add_argument("--limit", type=int, default=20)
     p = make("speech", cmd_speech, "text to speech")
     p.add_argument("text")
     p.add_argument("--voice")

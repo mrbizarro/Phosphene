@@ -33,15 +33,27 @@ codex  mcp add phosphene -- python3 /path/to/phosphene/agents/phosphene_mcp.py
 In the Mac app the studio code lives under `~/Library/Application Support/Phosphene/app/<version>/`;
 `/agents/info` gives the quoted path (it has a space in it).
 
-MCP tools: `phosphene_status`, `phosphene_make_video`, `phosphene_make_image`, `phosphene_make_speech`,
-`phosphene_make_music`, `phosphene_list_jobs`, `phosphene_wait`, `phosphene_fetch`, `phosphene_stop`.
-Renders take minutes: a `make_*` tool queues and returns a job id; `phosphene_wait` blocks up to
-`timeout_sec` (default 1500 s) and can be called again.
+MCP tools:
+- **Core studio:** `phosphene_status`, `phosphene_make_video`, `phosphene_open_cut`, `phosphene_make_image`,
+  `phosphene_make_speech`, `phosphene_make_music`, `phosphene_list_jobs`, `phosphene_wait`, `phosphene_fetch`,
+  `phosphene_stop`.
+- **Image Studio 2.0:** `phosphene_segment_image` (Apple Vision ANE subject/bg + SAM 2.1 multi-point +/- RGBA cutout),
+  `phosphene_split_layers` (foreground RGBA layers + LaMa MPS background), `phosphene_extract_layer` (pop a masked
+  object into an RGBA layer + LaMa background), `phosphene_erase_object` (LaMa MPS object removal),
+  `phosphene_upscale_image` (Real-ESRGAN MPS 2x + fast fallback), `phosphene_image_tree` (branching Edit Tree
+  list/get/add), `phosphene_image_metadata` (embedded PNG chunk recall), `phosphene_image_tools` (status or
+  user-approved permissive local tool install: `lama`, `sam2`, `realesrgan_x2`), and
+  `phosphene_community_models` (third-party Hugging Face MLX search — unendorsed, not hosted by Phosphene).
+
+Renders take minutes: a queued `make_*` tool returns a job id; `phosphene_wait` blocks up to
+`timeout_sec` (default 1500 s) and can be called again. Image Studio 2.0 canvas/segmentation/layer/upscale tools
+return their output paths directly.
 
 **Tool titles and labels.** Every MCP tool has a plain title (for example "Make a video clip") and labels that say
-whether it only reads or can change things (`readOnlyHint`, `destructiveHint`), so Claude, Codex and agent
-directories can show it. Two are marked destructive: `phosphene_stop` cancels the render in progress, and
-`phosphene_fetch` replaces a file with the same name in the folder you give it. No tool deletes your files.
+whether it only reads or can change things (`readOnlyHint`, `destructiveHint`, `openWorldHint`), so Claude, Codex and
+agent directories can show it. Two are marked destructive: `phosphene_stop` cancels the render in progress, and
+`phosphene_fetch` replaces a file with the same name in the folder you give it. Only `phosphene_community_models`
+sets `openWorldHint: true` (it queries the public Hugging Face Hub API). No tool deletes your files.
 
 ## The CLI
 
@@ -53,6 +65,17 @@ phosphene video "..." --image still.png             # image to video (the pictur
 phosphene image "a travel poster of a red tram" --n 2 --aspect 3:4 --out ./stills
 phosphene image "A Swiss poster reading PHOSPHENE" --engine ideogram46 --aspect 3:4 --magic-prompt --wait --out ./stills
 phosphene image "In image 1, change the background to dark navy" --engine ideogram46 --ref ./stills/poster.png --aspect match --draft --wait --out ./stills
+phosphene image "Evening dining car" --engine ideogram46 --ref ./frame.png --mask ./mask.png --pin "48,70:burgundy velvet coat" --outpaint 128,0,128,0
+phosphene image "Sunlit ceramic studio" --engine z_image_turbo --lora /path/to/style.safetensors:0.8 --wait
+phosphene segment ./frame.png --mode subject --record-tree
+phosphene split-layers ./frame.png
+phosphene extract-layer ./frame.png --mask ./lamp_mask.png --name "Brass Lamp"
+phosphene erase-object ./frame.png --mask ./mask.png --record-tree
+phosphene upscale ./frame.png --scale 2 --record-tree
+phosphene image-tree --id TREE_ID
+phosphene image-meta ./frame.png
+phosphene image-tools                                # or: --download lama|sam2|realesrgan_x2
+phosphene community-models "z-image" --family z_image_turbo
 phosphene jobs ; phosphene wait JOB --out DIR ; phosphene fetch JOB --out DIR ; phosphene stop
 phosphene servers                                    # every studio answering on this Mac
 ```
@@ -64,8 +87,12 @@ some other clip; the MCP `phosphene_make_video` tool does the same.
 On `--engine ideogram46` (Ideogram 4.6 Dev, Free), pass `--size standard|high|ultra` (default `standard`, 1 MP),
 `--draft` for 8-step Quick draft (~1/3 faster), `--magic-prompt` / `--no-magic-prompt`, and repeatable `--ref PATH`
 (up to 4 pictures; pass the previous output as `--ref` for multi-turn edit chains with Snapback on by default).
-The MCP `phosphene_make_image` tool accepts the same fields (`engine`, `size`, `refs`, `magic_prompt`, `snapback`,
-`draft`, `steps`). Ideogram 4.6 Dev returns HTTP 451 until the person accepts its licence once in Phosphene, and a
+For Image Studio 2.0 universal canvas edits, `image` and `phosphene_make_image` also accept `--mask` / `mask_path`
+(brush/auto-select inpainting), repeatable `--pin X,Y:instruction` / `pins` (Click-to-Pin localized edits),
+`--outpaint L,T,R,B` / `outpaint`, `--no-snapback` / `snapback`, `color_calibrate`, `mask_feather`,
+repeatable `--lora PATH[:SCALE]` / `loras` (mflux engines such as `--engine z_image_turbo`), `--tree-id` /
+`--parent-id`, and `--community-repo` + `--community-ack` (third-party Hugging Face MLX repos; unendorsed).
+Ideogram 4.6 Dev returns HTTP 451 until the person accepts its licence once in Phosphene, and a
 clear error pointing to `POST /image/ideogram46/install` when its ~15.4 GB weights are not downloaded yet.
 
 `--json` on any command gives machine-readable output. Exit codes: `0` ok, `1` the studio refused

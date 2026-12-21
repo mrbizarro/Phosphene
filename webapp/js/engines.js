@@ -2167,6 +2167,11 @@ function imageModelForValue(v) {
   return imageModelRows().find(e => (e.image_engines || []).indexOf(v) !== -1) || null;
 }
 
+function savedImageVersion(engine) {
+  const model = imageModelForValue(engine);
+  return model && _imgVersionsMemory()[model.id];
+}
+
 function _imgVersionsMemory() {
   try { return JSON.parse(localStorage.getItem(IMG_MODEL_LS_KEY) || '{}') || {}; } catch (e) { return {}; }
 }
@@ -4092,7 +4097,7 @@ function ltxCellEtaMin(cell) {
 // Inline handlers in the markup and the other files resolve these through
 // the global scope; everything NOT listed here is private to this module.
 Object.assign(globalThis, {
-  imageModelRows, imageModelForValue, syncImageVersions, pickImageModel,
+  imageModelRows, imageModelForValue, savedImageVersion, syncImageVersions, pickImageModel,
   engineById, defaultEngine, engineStatus, engineServesMode,
   h3ResolveTierKey, h3TierByKey, h3CellFor, h3CurrentCell,
   setH3Upscale, setH3FaceFixAfter, setH3Orientation, setH3Steps, h3TurboPillSub,

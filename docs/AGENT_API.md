@@ -1,9 +1,11 @@
-# Phosphene Agent Image API — Ideogram 4 & Ideogram 4.6 Dev
+# Phosphene Agent Image API — Image Studio 2.0, Ideogram 4.6 Dev & Ideogram 4
 
-A clean JSON surface that lets an LLM agent (Claude, Codex, anything that speaks HTTP) **compose and edit images** with **Ideogram 4.6 Dev** (plain-language prompts, scene + boxes layouts, 1–4 reference edits, multi-turn edit chains with Snapback, local Magic Prompt, Quick draft, Standard/High/4K) or **Ideogram 4** (scene + boxes layout) without hand-writing internal caption JSON.
+A clean JSON surface that lets an LLM agent (Claude, Codex, anything that speaks HTTP) **compose, edit, segment, split layers, erase objects, upscale, and version images** locally on Apple Silicon:
 
-- **Ideogram 4.6 Dev (`"engine": "ideogram46"`, recommended):** Free, local MLX, 16 GB+ Mac. Send a plain-language `prompt` OR a `scene` + `boxes` layout; pass previous outputs in `refs` to run multi-turn edit chains with Snapback; toggle `magic_prompt`, `draft` (8 steps Quick draft), `size` (`standard` | `high` | `ultra`), `validate_only`, and `wait`.
+- **Ideogram 4.6 Dev (`"engine": "ideogram46"`, recommended):** Free, local MLX, 16 GB+ Mac. Send a plain-language `prompt` OR a `scene` + `boxes` layout; pass previous outputs in `refs` to run multi-turn edit chains with Universal Snapback; toggle `magic_prompt`, `draft` (8 steps Quick draft), `size` (`standard` | `high` | `ultra`), `pins`, `mask_path`, `outpaint`, `color_calibrate`, `validate_only`, and `wait`.
+- **Z-Image-Turbo (`"engine": "z_image_turbo"`):** Apache-2.0, fast 9-step 4-bit MLX text-to-image (~5.9 GB) with optional style `loras`.
 - **Ideogram 4 (`"engine": "ideogram4"`, default when `engine` is omitted):** legacy layout-only mode (`scene` + `boxes`).
+- **Image Studio 2.0 endpoints:** `/image/generate` (universal canvas edits), `/image/segment`, `/image/split_layers`, `/image/extract_layer`, `/image/inpaint_fast`, `/image/upscale`, `/image/tree`, `/image/metadata`, `/image/tools/status`, `/image/tools/download`, and `/image/community_models`.
 
 This complements the general [`docs/API.md`](API.md). The same panel process serves both.
 
@@ -35,15 +37,21 @@ Internally each box becomes a bbox `[y_min, x_min, y_max, x_max]` of **row-first
 
 | Field | Type | Default | Notes |
 |---|---|---|---|
-| `engine` | `ideogram4` \| `ideogram46` | `ideogram4` | Use `ideogram46` for Ideogram 4.6 Dev (also accepts `ideogram46_high`, `ideogram46_ultra`). |
-| `prompt` | string | — | **Ideogram 4.6 Dev:** plain-language prompt or edit instruction. Provide EITHER `prompt` OR `scene` + `boxes`. |
+| `engine` | `ideogram4` \| `ideogram46` \| `z_image_turbo` | `ideogram4` | Use `ideogram46` for Ideogram 4.6 Dev (also `ideogram46_high`, `ideogram46_ultra`) or `z_image_turbo` for Z-Image-Turbo 4-bit. |
+| `prompt` | string | — | **Ideogram 4.6 Dev / Z-Image-Turbo:** plain-language prompt or edit instruction. For `ideogram46`, provide EITHER `prompt` OR `scene` + `boxes`. |
 | `scene` | string | — | Overall background / setting / mood (required for `ideogram4` or layout mode). Describe the *world*, not the text. |
 | `boxes` | array | — | List of placed elements (required for `ideogram4` or layout mode). May be `[]` for a pure-scene render. |
 | `size` | `standard` \| `high` \| `ultra` | `standard` | **Ideogram 4.6 Dev** (alias `tier`): `standard` = 1 MP (~84 s), `high` = 2 MP (~3.5 min), `ultra` = 4K (3840×2160 ~21 min on M4 Max 64 GB, needs 24 GB+ Mac; 16 MP square open with estimated time). Never defaults to 4K. |
 | `refs` | array of paths | `[]` | **Ideogram 4.6 Dev** (alias `reference_images`): 0–4 local image paths. For edit chains, pass the previous render's returned `path` as `refs[0]`. |
+| `mask_path` | string | — | **Image Studio 2.0:** local grayscale mask PNG path (white=edit, black=keep) for brush/auto-select inpainting with Universal Snapback. |
+| `pins` | array of `{x,y,text}` | `[]` | **Image Studio 2.0:** Click-to-Pin localized edit markers (`x`,`y` in 0–100% or 0–1 fraction). |
+| `outpaint` | `{left,top,right,bottom}` | — | **Image Studio 2.0:** integer pixel margins to expand `refs[0]` outward before generating. |
+| `loras` | array of `{path,scale}` | `[]` | **Image Studio 2.0:** up to 4 style LoRAs for mflux engines (e.g. `z_image_turbo`). |
 | `magic_prompt` | bool | auto | **Ideogram 4.6 Dev:** local Qwen3-VL prompt expansion; the rewritten prompt is returned in `magic_prompt_text` / `rewritten_prompt`. Defaults `true` for plain prompts (when weights are present), `false` for `scene` + `boxes`. |
 | `magic_prompt_text` | string | `""` | **Ideogram 4.6 Dev:** optional pre-edited Magic Prompt text to render directly. |
-| `snapback` | bool | `true` | **Ideogram 4.6 Dev:** keeps untouched pixels exact across multi-turn edits. |
+| `snapback` | bool | `true` | **Universal Snapback:** keeps untouched pixels exact across multi-turn edits, masked inpaints, and outpaints. |
+| `color_calibrate` | bool | `true` | **Image Studio 2.0:** CIE-Lab border-ring colour calibration applied alongside Snapback. |
+| `mask_feather` | number | `24.0` | **Image Studio 2.0:** soft mask edge feather radius in pixels (`0`–`120`). |
 | `draft` | bool | `false` | **Ideogram 4.6 Dev:** Quick draft (8 steps instead of 12 — about a third faster, ~57 s at Standard on M4 Max 64 GB). |
 | `steps` | int | `12` | **Ideogram 4.6 Dev:** explicit step count (1–50; overrides `draft`). |
 | `render` | `design` \| `photo` | `design` | Layout mode: `design` = graphic/poster/vector look; `photo` = photographic. |
@@ -178,6 +186,28 @@ curl -s http://127.0.0.1:8199/image/agent \
 ```bash
 curl -s http://127.0.0.1:8199/image/agent/schema | python3 -m json.tool
 ```
+
+---
+
+## Image Studio 2.0 HTTP routes
+
+All routes below accept/return JSON on the same loopback server (`GET /image/agent/schema` lists them for Agent Mode discovery):
+
+| Route | Purpose | Key request fields |
+|---|---|---|
+| `POST /image/generate` | Universal Image Studio 2.0 generation & canvas edit | `prompt`, `engine_override`, `n`, `aspect`, `refs`, `mask_path`, `pins`, `outpaint`, `snapback`, `color_calibrate`, `mask_feather`, `loras`, `tree_id`, `parent_id`, `record_tree`, `community_repo`, `community_family`, `community_ack` |
+| `POST /image/segment` | Apple Vision ANE subject/bg or SAM 2.1 multi-point +/- click-anything + halo-free RGBA cutout | `path`, `mode` (`subject`\|`background`\|`point`), `point` (`[x,y]`), `points` (`[{x,y,positive}]`), `feather`, `decontaminate`, `record_tree`, `tree_id`, `parent_id`, `label` |
+| `POST /image/split_layers` | Multi-subject RGBA layers (Apple Vision) + LaMa MPS rendered background | `path`, `decontaminate` |
+| `POST /image/extract_layer` | Pop any masked object into its own cropped RGBA layer + LaMa MPS background | `path`, `mask_path`, `name`, `decontaminate` |
+| `POST /image/inpaint_fast` | 1-click LaMa MPS neural object removal | `path`, `mask_path`, `record_tree`, `tree_id`, `parent_id`, `label` |
+| `POST /image/upscale` | Local 2× upscaler (Real-ESRGAN MPS + fast fallback; preserves RGBA & PNG metadata) | `path`, `scale` (`2`), `mode` (`fast`), `record_tree`, `tree_id`, `parent_id` |
+| `GET /image/tree` | Read one project by `id` or a page of projects with the full `total` | `id` or `offset` and `limit` (1–500) |
+| `POST /image/stop` | Stop the matching Images render | `render_id` from the request or `GET /image/progress` |
+| `POST /image/tree` | Record a version or branch node in the Edit Tree | `layers` (up to 256), `path`, `label`, `op`, `tree_id`, `parent_id`, `rgba` |
+| `POST /image/metadata` | Read embedded Phosphene PNG chunk or sidecar metadata | `path` |
+| `GET /image/tools/status` | Local readiness of Vision ANE, MPS, LaMa, SAM 2.1, Real-ESRGAN, warm workers | — |
+| `POST /image/tools/download` | User-approved install of verified permissive local tools | `tool` (`lama` \| `sam2` \| `realesrgan_x2`) |
+| `GET /image/community_models` | Search independent third-party Hugging Face MLX repos (unendorsed, not hosted by Phosphene) | query params `q`, `family`, `limit` |
 
 ---
 

@@ -365,7 +365,7 @@
            on the video form; a shot that never cuts is a different thing to make
            than a clip, and it gets the tab. -->
       <button data-workflow="oneshot" role="tab" aria-selected="false" data-i18n="workflowTabs.one_shot"><svg class="ph wf-icon" aria-hidden="true"><use href="#ph-target"/></svg>One Shot</button>
-      <button data-workflow="studio" role="tab" aria-selected="false" data-i18n="workflowTabs.images"><svg class="ph wf-icon" aria-hidden="true"><use href="#ph-image"/></svg>Images</button>
+      <button data-workflow="studio" role="tab" aria-selected="false" data-i18n="workflowTabs.images_beta"><svg class="ph wf-icon" aria-hidden="true"><use href="#ph-image"/></svg>Images<span class="new-badge">NEW</span><span class="rail-beta-tag">Beta</span></button>
       <!-- Storyboard sits next to the video surfaces; Audio and Train are the
            two "go elsewhere and come back" tabs. No NEW badge on purpose —
            with no film in progress the panel must look exactly as it did
@@ -565,6 +565,817 @@
         </div>
       </div>
     </footer>
+  </section>
+
+  <!-- ============== IMAGE STUDIO 2.0 (CANVAS-FIRST 3-ZONE STUDIO) ==============
+       Replaces the borrowed Video sidebar whenever body[data-workflow="studio"] is
+       active. The existing #studioSection controls remain intact inside aside.form-pane
+       and stay bidirectionally synced by webapp/js/image_studio.js so all engine
+       hooks, downloads, licences, and Pro doors continue working seamlessly. -->
+  <section class="is2-workspace" id="imageStudio2" aria-label="Image Studio" data-i18n-aria-label="is2.aria.workspace" hidden>
+
+    <!-- STUDIO PROJECT BAR (Projects Gallery, Active Project Name, + New Project, Fork, Auto-Save) -->
+    <div class="is2-proj-bar" id="is2ProjBar" role="region" aria-label="Image Projects" data-i18n-aria-label="is2.proj.bar_aria">
+      <div class="is2-proj-left">
+        <button type="button" class="is2-proj-gallery-btn" id="is2ProjectsBtn" title="Browse and switch between all saved layered projects" data-i18n-title="is2.proj.gallery_title">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span data-i18n="is2.proj.projects">Projects</span>
+          <span class="is2-count" id="is2ProjectsCount">0</span>
+        </button>
+        <span class="is2-proj-sep" aria-hidden="true">/</span>
+        <input type="text" class="is2-proj-name" id="is2ProjectName" value="" placeholder="Untitled Project" data-i18n-placeholder="is2.proj.untitled" title="Click to rename this project" data-i18n-title="is2.proj.rename_title" aria-label="Project name" data-i18n-aria-label="is2.proj.name_aria">
+        <span class="is2-proj-status" id="is2ProjectStatus" role="status"></span>
+      </div>
+      <div class="is2-proj-right">
+        <button type="button" class="is2-proj-act" id="is2NewProjectBtn" title="Start a fresh blank project (your current project stays saved)" data-i18n-title="is2.proj.new_title">
+          <span>+</span>
+          <span data-i18n="is2.proj.new_btn">New Project</span>
+        </button>
+        <div class="is2-proj-fork-wrap">
+          <button type="button" class="is2-proj-act" id="is2ForkMenuBtn" title="Fork a version branch or duplicate into a new standalone project" data-i18n-title="is2.proj.fork_title">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M6 8.5v2a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-2M12 13.5v2"/></svg>
+            <span data-i18n="is2.proj.fork_btn">Fork</span>
+          </button>
+          <div class="is2-fork-pop" id="is2ForkPopover" hidden>
+            <button type="button" class="is2-fork-opt" id="is2ForkVersionBtn">
+              <strong data-i18n="is2.proj.fork_ver_title">↳ Fork Version (inside this project)</strong>
+              <span data-i18n="is2.proj.fork_ver_sub">Branch off a new version in History so you can A/B compare directions.</span>
+            </button>
+            <button type="button" class="is2-fork-opt" id="is2ForkProjectBtn">
+              <strong data-i18n="is2.proj.fork_proj_title">⑂ Fork as New Project</strong>
+              <span data-i18n="is2.proj.fork_proj_sub">Clone all current layers into a separate independent project.</span>
+            </button>
+          </div>
+        </div>
+        <button type="button" class="is2-proj-act" id="is2SaveSnapBtn" title="Save all current layers as a version snapshot in History" data-i18n-title="is2.proj.save_ver_title" data-i18n="is2.proj.save_ver_btn">Save Version</button>
+      </div>
+    </div>
+
+    <div class="is2-body">
+
+    <!-- ZONE 1: LEFT RAIL — REFERENCES & LAYERS (Collapsible ~224px) -->
+    <aside class="is2-rail is2-left-rail" id="is2LeftRail" aria-label="References and Layers" data-i18n-aria-label="is2.aria.left_rail">
+      <div class="is2-rail-head">
+        <span class="is2-rail-title" data-i18n="is2.left.title">References &amp; Layers</span>
+        <button type="button" class="is2-icon-btn" id="is2CollapseLeft" title="Collapse rail ([)" data-i18n-title="is2.left.collapse_title" aria-label="Collapse References and Layers" data-i18n-aria-label="is2.left.collapse_aria">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+        </button>
+      </div>
+
+      <!-- Universal Layer Stack (promoted from i46c to ALL image models) -->
+      <section class="is2-rail-sec is2-layers-sec">
+        <div class="is2-sec-head">
+          <span class="is2-sec-lbl"><span data-i18n="is2.layers.heading">Layers</span> <span class="is2-count" id="is2LayerCount">0</span></span>
+          <div class="is2-mini-acts">
+            <button type="button" class="is2-mini-btn" id="is2LayersSplitBtn" title="Split photo into separate RGBA layers (Apple Vision)" data-i18n-title="is2.layers.split_title" data-i18n="is2.layers.split">Split</button>
+            <button type="button" class="is2-mini-btn" id="is2AddTextBtn" title="Add text layer" data-i18n-title="is2.layers.add_text_title" data-i18n="is2.layers.add_text">+ Text</button>
+            <button type="button" class="is2-mini-btn" id="is2AddImgBtn" title="Add photo layer" data-i18n-title="is2.layers.add_photo_title" data-i18n="is2.layers.add_photo">+ Photo</button>
+          </div>
+        </div>
+        <div class="is2-layer-list" id="is2LayerList"></div>
+        <!-- Compact Layer Inspector (Opacity, Blend Mode, Reorder, Duplicate, Flatten, Text) -->
+        <div class="is2-layer-inspector" id="is2LayerInspector" hidden>
+          <div class="is2-insp-row">
+            <label class="is2-insp-lbl"><span data-i18n="is2.layers.opacity">Opacity</span><input type="range" id="is2LayerOpacity" min="5" max="100" value="100"><span class="is2-mono-val" id="is2LayerOpacityVal">100%</span></label>
+          </div>
+          <div class="is2-insp-row">
+            <select id="is2LayerBlend" class="is2-blend-sel" aria-label="Blend mode" data-i18n-aria-label="is2.layers.blend_aria">
+              <option value="source-over" data-i18n="is2.blend.normal">Normal</option>
+              <option value="multiply" data-i18n="is2.blend.multiply">Multiply</option>
+              <option value="screen" data-i18n="is2.blend.screen">Screen</option>
+              <option value="overlay" data-i18n="is2.blend.overlay">Overlay</option>
+            </select>
+            <div class="is2-mini-acts">
+              <button type="button" class="is2-mini-btn" id="is2LayerUpBtn" title="Move layer up" data-i18n-title="is2.layers.up_title">↑</button>
+              <button type="button" class="is2-mini-btn" id="is2LayerDownBtn" title="Move layer down" data-i18n-title="is2.layers.down_title">↓</button>
+              <button type="button" class="is2-mini-btn" id="is2LayerDupBtn" title="Duplicate layer" data-i18n-title="is2.layers.dup_title">⧉</button>
+              <button type="button" class="is2-mini-btn is2-danger-mini" id="is2DelLayerBtn" title="Delete selected layer" data-i18n-title="is2.layers.delete_title">✕</button>
+            </div>
+          </div>
+          <div class="is2-insp-row" id="is2LayerRemBgRow" hidden>
+            <button type="button" class="is2-mini-btn is2-hd-bg-btn" id="is2LayerRemBgBtn" title="Remove background on the selected layer only (leaves background layers untouched)" data-i18n-title="is2.layers.rembg_title" data-i18n="is2.layers.rembg">Remove Background</button>
+          </div>
+          <div class="is2-insp-row" id="is2LayerAdjToggleRow">
+            <button type="button" class="is2-mini-btn is2-adj-toggle" id="is2LayerAdjToggleBtn" aria-expanded="false" data-i18n="is2.layers.adj_toggle">Adjust &amp; Rotate ▸</button>
+          </div>
+          <div class="is2-adj-drawer" id="is2LayerAdjDrawer" hidden>
+            <div class="is2-adj-row">
+              <span data-i18n="is2.adj.rotate">Rotate</span>
+              <input type="range" id="is2AdjRot" min="-180" max="180" value="0">
+              <span class="is2-mono-val" id="is2AdjRotVal">0°</span>
+            </div>
+            <div class="is2-adj-row">
+              <span data-i18n="is2.adj.exposure">Exposure</span>
+              <input type="range" id="is2AdjExp" min="50" max="150" value="100">
+              <span class="is2-mono-val" id="is2AdjExpVal">0</span>
+            </div>
+            <div class="is2-adj-row">
+              <span data-i18n="is2.adj.contrast">Contrast</span>
+              <input type="range" id="is2AdjCon" min="50" max="150" value="100">
+              <span class="is2-mono-val" id="is2AdjConVal">0</span>
+            </div>
+            <div class="is2-adj-row">
+              <span data-i18n="is2.adj.saturation">Color</span>
+              <input type="range" id="is2AdjSat" min="0" max="180" value="100">
+              <span class="is2-mono-val" id="is2AdjSatVal">0</span>
+            </div>
+            <div class="is2-adj-row">
+              <span data-i18n="is2.adj.warmth">Warmth</span>
+              <input type="range" id="is2AdjWarm" min="-50" max="50" value="0">
+              <span class="is2-mono-val" id="is2AdjWarmVal">0</span>
+            </div>
+            <div class="is2-adj-acts">
+              <button type="button" class="is2-mini-btn is2-hd-bg-btn" id="is2AdjMatchBtn" title="Auto-match this layer's brightness &amp; warmth to the background scene" data-i18n-title="is2.adj.match_title" data-i18n="is2.adj.match">Match Scene</button>
+              <button type="button" class="is2-mini-btn" id="is2AdjResetBtn" data-i18n="is2.adj.reset">Reset</button>
+            </div>
+          </div>
+          <div class="is2-insp-row" id="is2HdCleanBgRow" hidden>
+            <button type="button" class="is2-mini-btn is2-hd-bg-btn" id="is2HdCleanBgBtn" title="Rebuild a zero-smear photorealistic clean background behind moved subjects" data-i18n-title="is2.layers.hd_bg_title" data-i18n="is2.layers.hd_bg">HD Clean BG</button>
+          </div>
+          <div class="is2-text-inspector" id="is2TextInspector" hidden>
+            <input type="text" id="is2TextLayerInput" class="is2-text-input" placeholder="Layer words…" data-i18n-placeholder="is2.layers.text_placeholder">
+            <div class="is2-insp-row">
+              <select id="is2TextFont" class="is2-blend-sel" aria-label="Font style" data-i18n-aria-label="is2.layers.font_aria">
+                <option value="sans" data-i18n="is2.font.sans">Sans</option>
+                <option value="serif" data-i18n="is2.font.serif">Editorial Serif</option>
+                <option value="mono" data-i18n="is2.font.mono">Mono</option>
+                <option value="display" data-i18n="is2.font.display">Bold Display</option>
+              </select>
+              <input type="color" id="is2TextCustomColor" class="is2-color-pick" value="#ffffff" title="Custom text color" data-i18n-title="is2.layers.custom_color_title">
+            </div>
+            <div class="is2-text-opts">
+              <input type="range" id="is2TextSizeRange" min="14" max="96" value="30" title="Text size" data-i18n-title="is2.layers.text_size_title">
+              <div class="is2-text-swatches" id="is2TextSwatches"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- References, Shared Cast/Places, Recent Uploads & Color Palette -->
+      <section class="is2-rail-sec is2-refs-sec">
+        <div class="is2-sec-head">
+          <span class="is2-sec-lbl"><span data-i18n="is2.refs.heading">References</span> <span class="is2-count" id="is2RefCount">0</span></span>
+          <button type="button" class="is2-mini-btn" id="is2ClearRefsBtn" hidden data-i18n="is2.refs.clear">Clear</button>
+        </div>
+
+        <div class="is2-dropzone" id="is2RefDropzone" role="button" tabindex="0" title="Drop or click to add photos as reference or canvas layer" data-i18n-title="is2.refs.drop_title">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-i18n="is2.refs.drop_label">Drop photo → Ref or Canvas</span>
+        </div>
+        <input type="file" id="is2FileInput" accept="image/png,image/jpeg,image/webp" multiple hidden>
+
+        <div class="is2-attached-refs" id="is2AttachedRefs"></div>
+
+        <div class="is2-subtabs" role="tablist">
+          <button type="button" class="is2-subtab active" data-is2-reftab="cast" role="tab" aria-selected="true" data-i18n="is2.refs.tab_cast">Characters</button>
+          <button type="button" class="is2-subtab" data-is2-reftab="recent" role="tab" aria-selected="false" data-i18n="is2.refs.tab_recent">Recent</button>
+          <button type="button" class="is2-subtab" data-is2-reftab="palette" role="tab" aria-selected="false" data-i18n="is2.refs.tab_palette">Palette</button>
+        </div>
+
+        <div class="is2-asset-grid" id="is2AssetGrid"></div>
+        <div class="is2-palette-wrap" id="is2PaletteWrap" hidden>
+          <div class="is2-pal-lbl" data-i18n="is2.palette.scene">Scene palette</div>
+          <div class="is2-swatch-row" id="is2SceneSwatches"></div>
+          <div class="is2-pal-lbl" data-i18n="is2.palette.brand">Typography swatches</div>
+          <div class="is2-swatch-row" id="is2BrandSwatches"></div>
+        </div>
+      </section>
+    </aside>
+    <div class="is2-rail-resizer" id="is2LeftResizer" role="separator" aria-orientation="vertical" title="Drag to resize References &amp; Layers rail" data-i18n-title="is2.rail.resize_left"></div>
+
+    <!-- ZONE 2: CENTER LIVE INTERACTIVE CANVAS (65–70% viewport) -->
+    <section class="is2-canvas-zone" id="is2CanvasZone" aria-label="Interactive Canvas" data-i18n-aria-label="is2.aria.canvas">
+
+      <!-- Corner Rail Reopen Pills -->
+      <button type="button" class="is2-rail-reopen is2-reopen-left" id="is2ReopenLeft" title="Show References &amp; Layers ([)" data-i18n-title="is2.left.reopen_title">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+        <span data-i18n="is2.left.short">Layers</span>
+      </button>
+      <button type="button" class="is2-rail-reopen is2-reopen-right" id="is2ReopenRight" title="Show Versions &amp; Takes (])" data-i18n-title="is2.right.reopen_title">
+        <span id="is2ReopenRightLabel" data-i18n="is2.right.short">Versions</span>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
+      </button>
+
+      <!-- Floating Top Tool Pill + Contextual Sub-Pill + Stacked Toasts (Zero Overlap) -->
+      <div class="is2-top-stack" id="is2TopStack">
+        <div class="is2-tool-pill" id="is2ToolPill" role="toolbar" aria-label="Canvas editing tools" data-i18n-aria-label="is2.aria.toolbar">
+          <button type="button" class="is2-tool-btn active" data-is2-tool="move" title="Move, Arrange &amp; Layers (V)" data-i18n-title="is2.tool.move_title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 9-6.5 1.5L9 20 5 3z"/></svg>
+            <span data-i18n="is2.tool.move">Move</span><span class="is2-kbd">V</span>
+          </button>
+          <button type="button" class="is2-tool-btn" data-is2-tool="brush" title="Brush Mask Inpaint (B / E Eraser)" data-i18n-title="is2.tool.mask_title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/></svg>
+            <span data-i18n="is2.tool.mask">Mask</span><span class="is2-kbd">B</span>
+          </button>
+          <button type="button" class="is2-tool-btn" data-is2-tool="select" title="1-Click Auto-Select Subject or Background (A)" data-i18n-title="is2.tool.select_title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2z"/><path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9L19 15z"/></svg>
+            <span data-i18n="is2.tool.auto_select">Auto-Select</span><span class="is2-kbd">A</span>
+          </button>
+          <button type="button" class="is2-tool-btn" data-is2-tool="pin" title="Click-to-Pin Quick Edit (P)" data-i18n-title="is2.tool.pin_title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span data-i18n="is2.tool.pin">Pin Edit</span><span class="is2-kbd">P</span>
+          </button>
+          <button type="button" class="is2-tool-btn" data-is2-tool="expand" title="Drag-Edge Outpaint / Expand Frame (C)" data-i18n-title="is2.tool.expand_title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            <span data-i18n="is2.tool.expand">Expand</span><span class="is2-kbd">C</span>
+          </button>
+          <span class="is2-tool-sep"></span>
+          <button type="button" class="is2-tool-btn" id="is2CompareBtn" title="Before / After Wipe (hold \ to peek original)" data-i18n-title="is2.tool.compare_title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+            <span data-i18n="is2.tool.compare">Compare</span><span class="is2-kbd">\</span>
+          </button>
+          <span class="is2-tool-sep"></span>
+          <button type="button" class="is2-zoom-btn" id="is2ZoomBtn" title="Toggle Fit / 100% (scroll to zoom, Space+drag to pan)" data-i18n-title="is2.tool.zoom_title">
+            <span id="is2ZoomPct" data-i18n="is2.tool.zoom_fit">Fit · 100%</span>
+          </button>
+          <button type="button" class="is2-help-pill" id="is2HelpBtn" title="How to use Image Studio &amp; keyboard shortcuts (?)" data-i18n-title="is2.tool.help_title" aria-label="Guide and shortcuts" data-i18n-aria-label="is2.tool.help_aria">
+            <span class="is2-help-q">?</span>
+            <span data-i18n="is2.tool.guide">Guide</span>
+          </button>
+        </div>
+
+        <!-- Contextual Sub-Pill: Brush / Eraser -->
+        <div class="is2-subpill" id="is2BrushSub" hidden>
+          <div class="is2-seg">
+            <button type="button" class="active" id="is2BrushDrawBtn" data-i18n="is2.brush.draw">Brush B</button>
+            <button type="button" id="is2BrushEraseBtn" data-i18n="is2.brush.erase">Eraser E</button>
+          </div>
+          <label class="is2-slider-lbl"><span data-i18n="is2.brush.size">Size</span><input type="range" id="is2BrushSize" min="8" max="140" value="44"><span class="is2-mono-val" id="is2BrushSizeVal">44</span></label>
+          <label class="is2-slider-lbl"><span data-i18n="is2.brush.feather">Feather</span><input type="range" id="is2BrushFeather" min="0" max="64" value="20"><span class="is2-mono-val" id="is2BrushFeatherVal">20</span></label>
+          <button type="button" class="is2-ctx-btn is2-ctx-accent" id="is2EraseObjBtn" title="Instantly erase masked region with LaMa neural fill" data-i18n-title="is2.brush.erase_obj_title" data-i18n="is2.brush.erase_obj">Erase Object</button>
+          <button type="button" class="is2-ctx-btn" id="is2MaskExtractBtn" title="Pop masked object into its own draggable RGBA layer" data-i18n-title="is2.brush.extract_title" data-i18n="is2.brush.extract">Extract Layer</button>
+          <button type="button" class="is2-ctx-btn" id="is2InvertMaskBtn" data-i18n="is2.brush.invert">Invert</button>
+          <button type="button" class="is2-ctx-btn" id="is2ClearMaskBtn" data-i18n="is2.brush.clear">Clear</button>
+        </div>
+
+        <!-- Contextual Sub-Pill: 2-Stage Human-Friendly Auto-Select -->
+        <div class="is2-subpill is2-select-sub" id="is2SelectSub" hidden>
+          <!-- Stage 1: Nothing selected yet -->
+          <div class="is2-sel-stage" id="is2SelStageEmpty">
+            <span class="is2-sel-step-hint" data-i18n="is2.select.stage1_hint">Click objects to add + pins (right-click or ⌥ to − remove), or:</span>
+            <button type="button" class="is2-ctx-btn is2-ctx-accent" id="is2AutoSubjBtn" data-i18n="is2.select.subject">✨ Whole Subject</button>
+            <button type="button" class="is2-ctx-btn" id="is2AutoBgBtn" data-i18n="is2.select.background">Background</button>
+            <button type="button" class="is2-ctx-btn" id="is2SplitLayersBtn" title="Lift main subject into a movable layer and fill background cleanly" data-i18n-title="is2.select.split_title" data-i18n="is2.select.cut_out_subject">✂ Cut Out Subject</button>
+          </div>
+          <!-- Stage 2: Object selected (compact 1-row pin refine + plain-English actions) -->
+          <div class="is2-sel-stage" id="is2SelStageActive" hidden>
+            <div class="is2-seg is2-sel-mode-seg" role="group" aria-label="Selection click mode" data-i18n-aria-label="is2.select.mode_aria">
+              <button type="button" class="active" data-is2-segmode="add" title="Click missed parts to add + pins to your selection" data-i18n-title="is2.select.mode_add_title" data-i18n="is2.select.mode_add">+ Pin</button>
+              <button type="button" data-is2-segmode="sub" title="Click areas to remove (or right-click / Alt+click)" data-i18n-title="is2.select.mode_sub_title" data-i18n="is2.select.mode_sub">− Cut</button>
+              <button type="button" data-is2-segmode="new" title="Start a fresh single-click selection on another object" data-i18n-title="is2.select.mode_new_title" data-i18n="is2.select.mode_new">New</button>
+            </div>
+            <button type="button" class="is2-ctx-btn" id="is2AutoSubjBtn2" title="Select the entire main person or subject in one click" data-i18n-title="is2.select.whole_subj_title" data-i18n="is2.select.whole_subj">✨ Subject</button>
+            <span class="is2-sub-sep"></span>
+            <button type="button" class="is2-ctx-btn is2-ctx-primary" id="is2ExtractLayerBtn" title="Lift selected object onto a movable RGBA layer and fill background cleanly" data-i18n-title="is2.select.extract_title" data-i18n="is2.select.cut_move">✂ Cut &amp; Move</button>
+            <button type="button" class="is2-ctx-btn" id="is2SelEraseBtn" title="Delete / erase selected object and fill background cleanly (Delete / Backspace)" data-i18n-title="is2.select.erase_title" data-i18n="is2.select.erase">Erase ⌫</button>
+            <button type="button" class="is2-ctx-btn" id="is2SelInpaintBtn" title="Describe what to replace the selected region with" data-i18n-title="is2.select.inpaint_title" data-i18n="is2.select.inpaint">Inpaint</button>
+            <button type="button" class="is2-ctx-btn" id="is2AutoRgbaBtn" title="Save selection as a transparent RGBA PNG" data-i18n-title="is2.select.rgba_title" data-i18n="is2.select.cutout_rgba">PNG</button>
+            <button type="button" class="is2-ctx-btn" id="is2SelInvertBtn" title="Invert selection" data-i18n-title="is2.select.invert_title" data-i18n="is2.select.invert">Invert</button>
+            <button type="button" class="is2-ctx-btn" id="is2ClearSegPtsBtn" title="Clear selection without erasing (Esc)" data-i18n-title="is2.select.clear_title" data-i18n="is2.select.clear">Clear</button>
+          </div>
+        </div>
+
+        <!-- Contextual Sub-Pill: Drag-Edge Outpaint -->
+        <div class="is2-subpill" id="is2ExpandSub" hidden>
+          <span data-i18n="is2.expand.hint">Drag handles or snap:</span>
+          <button type="button" class="is2-ctx-btn is2-ctx-accent" data-is2-expand="16:9">→ 16:9</button>
+          <button type="button" class="is2-ctx-btn" data-is2-expand="9:16">→ 9:16</button>
+          <button type="button" class="is2-ctx-btn" data-is2-expand="all25" data-i18n="is2.expand.all_25">+25% All</button>
+          <button type="button" class="is2-ctx-btn" data-is2-expand="reset" data-i18n="is2.expand.reset">Reset</button>
+        </div>
+
+        <!-- Contextual Sub-Pill: Compare Wipe -->
+        <div class="is2-subpill" id="is2CompareSub" hidden>
+          <span id="is2CompareMeta" data-i18n="is2.compare.hint">Drag divider or hold \ anytime to peek Original</span>
+        </div>
+
+        <!-- Drag-in PNG Metadata Recall Toast (stacked cleanly inside top-stack, zero overlap) -->
+        <div class="is2-recall-toast" id="is2RecallToast" hidden role="status">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" class="is2-recall-ic"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <span id="is2RecallText"></span>
+          <button type="button" class="is2-ctx-btn is2-ctx-accent" id="is2RecallLoadBtn" data-i18n="is2.recall.load">Load prompt &amp; settings</button>
+          <button type="button" class="is2-ctx-btn" id="is2RecallCanvasBtn" data-i18n="is2.recall.add_canvas">Add to canvas</button>
+          <button type="button" class="is2-icon-btn" id="is2RecallCloseBtn" aria-label="Dismiss" data-i18n-aria-label="is2.recall.dismiss">✕</button>
+        </div>
+
+        <!-- Status / Busy Toast (stacked cleanly inside top-stack, zero overlap) -->
+        <div class="is2-status-toast" id="is2StatusToast" hidden role="status" aria-live="polite">
+          <span class="is2-spin" id="is2StatusSpin"></span>
+          <span id="is2StatusText"></span>
+        </div>
+      </div>
+
+      <!-- Live Interactive Stage Viewport -->
+      <div class="is2-viewport" id="is2Viewport">
+
+        <!-- Empty State -->
+        <div class="is2-empty" id="is2EmptyState">
+          <span class="is2-empty-frame" id="is2EmptyFrameTag">16:9 · 1344 × 768</span>
+          <div class="is2-empty-ic">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-4 4-2-2-7 7"/></svg>
+          </div>
+          <h2 class="is2-empty-title" data-i18n="is2.empty.title">Describe an image, or drop a photo to edit</h2>
+          <p class="is2-empty-sub" data-i18n="is2.empty.sub">One universal canvas across every modern model — layers, brush masks, 1-click cutouts, drag-edge outpaint, and pin edits.</p>
+          <div class="is2-empty-chips">
+            <button type="button" class="is2-starter" data-is2-starter="cinematic" data-i18n="is2.starter.cinematic">Cinematic 16:9 still</button>
+            <button type="button" class="is2-starter" data-is2-starter="poster" data-i18n="is2.starter.poster">Poster with exact text</button>
+            <button type="button" class="is2-starter" data-is2-starter="rgba" data-i18n="is2.starter.rgba">Transparent RGBA graphic</button>
+            <button type="button" class="is2-starter" id="is2EmptyUploadBtn" data-i18n="is2.starter.open_photo">Open photo…</button>
+            <button type="button" class="is2-starter is2-starter-ref" id="is2EmptyRefBtn" data-i18n="is2.starter.attach_ref">+ Attach reference…</button>
+          </div>
+          <div class="is2-empty-hint" data-i18n="is2.empty.png_hint">Drop any Phosphene PNG onto the canvas to recall its prompt &amp; settings</div>
+        </div>
+
+        <!-- Active Artboard -->
+        <div class="is2-transform" id="is2Transform" hidden>
+          <div class="is2-artboard" id="is2Artboard">
+            <!-- Drag-Edge Outpaint Frame -->
+            <div class="is2-outpaint-frame" id="is2OutpaintFrame" hidden>
+              <span class="is2-outpaint-dim" id="is2OutpaintDim"></span>
+              <div class="is2-op-handle n" data-op-dir="n"></div>
+              <div class="is2-op-handle s" data-op-dir="s"></div>
+              <div class="is2-op-handle e" data-op-dir="e"></div>
+              <div class="is2-op-handle w" data-op-dir="w"></div>
+            </div>
+
+            <div class="is2-art-clip" id="is2ArtClip">
+              <canvas id="is2StageCanvas"></canvas>
+              <canvas id="is2MaskCanvas"></canvas>
+              <!-- Live Brush Diameter + Feather Cursor Ring -->
+              <div class="is2-brush-cursor" id="is2BrushCursor" hidden></div>
+              <!-- Multi-Point Auto-Select Refine Markers -->
+              <div class="is2-seg-pts" id="is2SegPtsLayer"></div>
+              <!-- Selected Layer Bounding Handles (Tight Alpha Bounds + Name Tag) -->
+              <div class="is2-sel-box" id="is2SelBox" hidden>
+                <span class="is2-sel-tag" id="is2SelTag"></span>
+                <i data-is2-handle="nw"></i><i data-is2-handle="ne"></i>
+                <i data-is2-handle="sw"></i><i data-is2-handle="se"></i>
+              </div>
+              <!-- Interactive Before / After Wipe -->
+              <div class="is2-compare-layer" id="is2CompareLayer" hidden>
+                <div class="is2-compare-clip" id="is2CompareClip">
+                  <img id="is2CompareBeforeImg" alt="Before" data-i18n-alt="is2.compare.before_alt">
+                </div>
+                <span class="is2-cmp-lbl left" id="is2CmpLeftLbl" data-i18n="is2.compare.before">BEFORE · Original</span>
+                <span class="is2-cmp-lbl right" id="is2CmpRightLbl" data-i18n="is2.compare.after">AFTER · Active</span>
+                <div class="is2-cmp-divider" id="is2CmpDivider">
+                  <div class="is2-cmp-knob" id="is2CmpKnob" title="Drag to compare" data-i18n-title="is2.compare.drag_title">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 7 4 12 9 17"/><polyline points="15 7 20 12 15 17"/></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Click-to-Pin Quick Edit Overlay -->
+            <div class="is2-pin-layer" id="is2PinLayer"></div>
+
+            <!-- Floating Contextual Layer Action Bar (Shown on Left-Click of any Layer) -->
+            <div class="is2-layer-qbar" id="is2LayerQuickBar" hidden role="toolbar" aria-label="Selected layer actions" data-i18n-aria-label="is2.qbar.aria">
+              <button type="button" class="is2-qb-btn is2-qb-accent" id="is2QbCutoutBtn" title="Remove background on this layer" data-i18n-title="is2.qbar.cutout_title" data-i18n="is2.qbar.cutout">Remove BG</button>
+              <button type="button" class="is2-qb-btn" id="is2QbDupBtn" title="Duplicate layer (⌘D)" data-i18n-title="is2.qbar.dup_title" data-i18n="is2.qbar.dup">Duplicate</button>
+              <button type="button" class="is2-qb-btn is2-qb-ic" id="is2QbUpBtn" title="Bring Forward (⌘])" data-i18n-title="is2.qbar.up_title">↑</button>
+              <button type="button" class="is2-qb-btn is2-qb-ic" id="is2QbDownBtn" title="Send Backward (⌘[)" data-i18n-title="is2.qbar.down_title">↓</button>
+              <button type="button" class="is2-qb-btn is2-qb-ic" id="is2QbFlipBtn" title="Flip Horizontal" data-i18n-title="is2.qbar.flip_title">⇄</button>
+              <button type="button" class="is2-qb-btn is2-qb-ic" id="is2QbMoreBtn" title="More layer options (or right-click)" data-i18n-title="is2.qbar.more_title">⋯</button>
+              <button type="button" class="is2-qb-btn is2-qb-ic is2-qb-del" id="is2QbDelBtn" title="Delete layer (Delete / Backspace)" data-i18n-title="is2.qbar.del_title">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Developing Preview HUD (Sibling of Empty State + Active Artboard so always visible!) -->
+        <div class="is2-live-hud" id="is2LiveHud" hidden>
+          <div class="is2-live-card">
+            <div class="is2-live-top">
+              <span class="is2-spin"></span>
+              <strong id="is2LivePhase" data-i18n="is2.live.preparing">Rendering…</strong>
+              <span class="mono" id="is2LiveElapsed">0.0s</span>
+            </div>
+            <div class="is2-live-bar"><i id="is2LiveFill" style="width:6%"></i></div>
+            <div class="is2-live-foot">
+              <span id="is2LiveSub" data-i18n="is2.live.sub">Apple Silicon local MLX</span>
+              <button type="button" class="is2-ctx-btn" id="is2LiveStopBtn" data-i18n="is2.live.stop">Stop</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FLOATING BOTTOM STACK: 1-CLICK FINISHING BAR + PROMPT CAPSULE -->
+      <div class="is2-bottom-stack">
+        <div class="is2-finish-bar" id="is2FinishBar" hidden aria-label="1-Click Finishing Bar" data-i18n-aria-label="is2.aria.finishing">
+          <button type="button" class="is2-fin-btn is2-fin-cutout" id="is2FinCutoutSubjBtn" title="1-click cut out main character into a movable layer + clean background" data-i18n-title="is2.fin.cutout_subj_title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+            <span data-i18n="is2.fin.cutout_subj">Cut Out Subject</span>
+          </button>
+          <button type="button" class="is2-fin-btn" id="is2FinCompareBtn" title="Before / After wipe (\)" data-i18n-title="is2.fin.compare_title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+            <span data-i18n="is2.fin.compare">Before / After</span>
+          </button>
+          <button type="button" class="is2-fin-btn" id="is2FinRemoveBgBtn" title="Remove background from selected layer (or canvas)" data-i18n-title="is2.fin.remove_bg_title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18" opacity=".45"/></svg>
+            <span data-i18n="is2.fin.remove_bg">Remove BG</span>
+          </button>
+          <button type="button" class="is2-fin-btn" id="is2FinUpscale2xBtn" title="Fast local 2× upscale (Free)" data-i18n-title="is2.fin.upscale_2x_title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+            <span data-i18n="is2.fin.upscale_2x">Upscale 2×</span>
+          </button>
+          <button type="button" class="is2-fin-btn is2-animate-cta" id="is2FinAnimateBtn" title="1-click handoff to Phosphene Video with sound" data-i18n-title="is2.fin.animate_title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span data-i18n="is2.fin.animate">Animate → Video</span>
+          </button>
+          <button type="button" class="is2-fin-btn" id="is2FinSaveBtn" title="Save full composited image (all layers, text &amp; adjustments) as PNG" data-i18n-title="is2.fin.save_title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span data-i18n="is2.fin.save">Save</span>
+          </button>
+        </div>
+
+        <!-- Floating Bottom Prompt & Action Capsule -->
+        <div class="is2-prompt-dock" id="is2PromptDock">
+          <!-- Always-visible slim rendering progress bar along top edge of Prompt Capsule -->
+          <div class="is2-dock-prog" id="is2DockProg" hidden><i id="is2DockProgFill"></i></div>
+
+          <!-- Job-Based Model Picker Popover (Official Verified + Community / Unofficial MLX Browser) -->
+          <div class="is2-popover is2-model-pop" id="is2ModelPop" hidden>
+            <div class="is2-pop-head">
+              <div class="is2-seg" role="tablist">
+                <button type="button" class="active" id="is2ModelTabOfficial" data-is2-mtab="official" role="tab" aria-selected="true" data-i18n="is2.models.tab_official">Official</button>
+                <button type="button" id="is2ModelTabCommunity" data-is2-mtab="community" role="tab" aria-selected="false" data-i18n="is2.models.tab_community">Community / Unofficial</button>
+              </div>
+              <span class="is2-pop-sub" id="is2ModelPopSub" data-i18n="is2.models.sub">Modern Apple Silicon models · Local MLX</span>
+            </div>
+            <div id="is2ModelList"></div>
+            <div class="is2-comm-pane" id="is2CommunityPane" hidden>
+              <div class="is2-comm-disclaimer">
+                <p data-i18n="is2.comm.disclaimer">Third-party Hugging Face repositories are not hosted, verified, or endorsed by Phosphene. Phosphene only facilitates browsing and local loading — you are solely responsible for checking each model's license and terms before use.</p>
+                <label class="is2-comm-ack">
+                  <input type="checkbox" id="is2CommAckChk">
+                  <span data-i18n="is2.comm.ack_label">I understand these are unofficial third-party models and I accept responsibility for checking their licenses.</span>
+                </label>
+              </div>
+              <div class="is2-comm-search-row">
+                <input type="text" id="is2CommSearchInput" class="is2-text-input" placeholder="Search MLX models or paste owner/repo-name…" data-i18n-placeholder="is2.comm.search_ph">
+                <button type="button" class="is2-ctx-btn is2-ctx-accent" id="is2CommSearchBtn" data-i18n="is2.comm.search_btn">Search</button>
+              </div>
+              <div class="is2-comm-fams" id="is2CommFams">
+                <button type="button" class="is2-ctx-btn active" data-is2-cfam="all" data-i18n="is2.comm.fam_all">All</button>
+                <button type="button" class="is2-ctx-btn" data-is2-cfam="flux2">FLUX 2</button>
+                <button type="button" class="is2-ctx-btn" data-is2-cfam="flux1">FLUX 1</button>
+                <button type="button" class="is2-ctx-btn" data-is2-cfam="z_image_turbo" data-i18n="is2.comm.fam_zimage">Z-Image</button>
+                <button type="button" class="is2-ctx-btn" data-is2-cfam="qwen">Qwen</button>
+              </div>
+              <div class="is2-comm-list" id="is2CommList"></div>
+            </div>
+          </div>
+
+          <!-- Aspect Ratio Popover -->
+          <div class="is2-popover is2-mini-pop" id="is2AspectPop" hidden>
+            <div class="is2-pop-head"><span class="is2-pop-title" data-i18n="is2.aspect.title">Frame Shape</span></div>
+            <div class="is2-pill-grid" id="is2AspectGrid"></div>
+          </div>
+
+          <!-- Quality Tier Popover -->
+          <div class="is2-popover is2-mini-pop" id="is2QualityPop" hidden>
+            <div class="is2-pop-head"><span class="is2-pop-title" data-i18n="is2.quality.title">Quality</span></div>
+            <div class="is2-quality-list" id="is2QualityList"></div>
+          </div>
+
+          <!-- Count Popover -->
+          <div class="is2-popover is2-mini-pop is2-count-pop" id="is2CountPop" hidden>
+            <div class="is2-pop-head"><span class="is2-pop-title" data-i18n="is2.count.title">Takes per Generate</span></div>
+            <div class="is2-pill-grid" id="is2CountGrid"></div>
+          </div>
+
+          <!-- Style LoRAs Popover (FLUX 3 / Qwen / Z-Image) -->
+          <div class="is2-popover is2-lora-pop" id="is2LoraPop" hidden>
+            <div class="is2-pop-head">
+              <span class="is2-pop-title" data-i18n="is2.lora.title">Style LoRAs</span>
+              <button type="button" class="is2-mini-btn" id="is2LoraBrowseBtn" data-i18n="is2.lora.browse">Browse library</button>
+            </div>
+            <div class="is2-lora-list" id="is2LoraList"></div>
+          </div>
+
+          <!-- ONE Quiet Advanced Popover -->
+          <div class="is2-popover is2-adv-pop" id="is2AdvPop" hidden>
+            <div class="is2-pop-head">
+              <span class="is2-pop-title" data-i18n="is2.adv.title">Advanced</span>
+              <span class="is2-pop-sub" id="is2ToolsBadge" data-i18n="is2.adv.sub">Power controls</span>
+            </div>
+            <div class="is2-adv-row">
+              <div><div class="is2-adv-lbl" data-i18n="is2.adv.seed">Seed</div><div class="is2-adv-desc" data-i18n="is2.adv.seed_desc">-1 for random each take</div></div>
+              <input type="number" id="is2AdvSeed" class="is2-adv-input mono" value="-1">
+            </div>
+            <div class="is2-adv-row">
+              <div><div class="is2-adv-lbl" data-i18n="is2.adv.snapback">Universal Snapback + Lab</div><div class="is2-adv-desc" data-i18n="is2.adv.snapback_desc">Keep untouched pixels &amp; tint exact</div></div>
+              <button type="button" class="is2-switch on" id="is2AdvSnapback" aria-pressed="true" aria-label="Universal Snapback" data-i18n-aria-label="is2.adv.snapback_aria"></button>
+            </div>
+            <div class="is2-adv-row" id="is2AdvRowMagic">
+              <div><div class="is2-adv-lbl" data-i18n="is2.adv.magic">Magic Prompt</div><div class="is2-adv-desc" data-i18n="is2.adv.magic_desc">Local Qwen3-VL prompt expansion</div></div>
+              <button type="button" class="is2-switch on" id="is2AdvMagic" aria-pressed="true" aria-label="Magic Prompt" data-i18n-aria-label="is2.adv.magic_aria"></button>
+            </div>
+            <div class="is2-adv-row" id="is2AdvRowMing">
+              <div><div class="is2-adv-lbl" data-i18n="is2.adv.rgba">Transparent RGBA (Ming)</div><div class="is2-adv-desc" data-i18n="is2.adv.rgba_desc">Native transparent PNG from text</div></div>
+              <button type="button" class="is2-switch" id="is2AdvMingRgba" aria-pressed="false" aria-label="Ming Transparent RGBA" data-i18n-aria-label="is2.adv.rgba_aria"></button>
+            </div>
+            <div class="is2-adv-row" id="is2AdvRowH3">
+              <div><div class="is2-adv-lbl" data-i18n="is2.adv.skin">Natural Skin (H3-Image)</div><div class="is2-adv-desc" data-i18n="is2.adv.skin_desc">Softer, lifelike skin texture</div></div>
+              <button type="button" class="is2-switch" id="is2AdvH3Skin" aria-pressed="false" aria-label="Natural Skin" data-i18n-aria-label="is2.adv.skin_aria"></button>
+            </div>
+            <div class="is2-adv-row" id="is2MingSpeedRow" hidden>
+              <span class="is2-adv-lbl" data-i18n="imgStudioMingProSpeed.aria-label.faster_ming_image">Faster Ming-Image</span>
+              <button type="button" class="is2-switch" id="is2MingSpeed" aria-pressed="false" aria-label="Faster Ming-Image" data-i18n-aria-label="imgStudioMingProSpeed.aria-label.faster_ming_image"></button>
+            </div>
+            <div class="is2-adv-row">
+              <div><div class="is2-adv-lbl" data-i18n="is2.adv.lama">LaMa Background Fill (Apache-2.0)</div><div class="is2-adv-desc" data-i18n="is2.adv.lama_desc">Neural Split Layers fill &amp; Erase Object (~205 MB)</div></div>
+              <button type="button" class="is2-mini-btn" id="is2InstallLamaBtn" data-i18n="is2.adv.install3">Install</button>
+            </div>
+            <div class="is2-adv-row">
+              <div><div class="is2-adv-lbl" data-i18n="is2.adv.sam2">SAM 2.1 Point Select (Apache-2.0)</div><div class="is2-adv-desc" data-i18n="is2.adv.sam2_desc">Click-anything +/- semantic masking (~185 MB)</div></div>
+              <button type="button" class="is2-mini-btn" id="is2InstallSam2Btn" data-i18n="is2.adv.install">Install</button>
+            </div>
+            <div class="is2-adv-row">
+              <div><div class="is2-adv-lbl" data-i18n="is2.adv.esrgan">Real-ESRGAN 2× MPS (BSD-3)</div><div class="is2-adv-desc" data-i18n="is2.adv.esrgan_desc">Neural 2× detail upscaler (~64 MB)</div></div>
+              <button type="button" class="is2-mini-btn" id="is2InstallEsrganBtn" data-i18n="is2.adv.install2">Install</button>
+            </div>
+          </div>
+
+          <!-- Reference Picker Popover (Characters vs Recent + Upload) -->
+          <div class="is2-popover is2-ref-pop" id="is2RefPickPop" hidden>
+            <div class="is2-pop-head">
+              <div class="is2-seg" role="tablist">
+                <button type="button" class="active" id="is2RefPopTabChars" data-is2-rptab="chars" role="tab" aria-selected="true" data-i18n="is2.refpop.tab_chars">Characters</button>
+                <button type="button" id="is2RefPopTabRecent" data-is2-rptab="recent" role="tab" aria-selected="false" data-i18n="is2.refpop.tab_recent">Recent</button>
+              </div>
+              <button type="button" class="is2-mini-btn is2-hd-bg-btn" id="is2RefPopUploadBtn" data-i18n="is2.refpop.upload">Upload from Mac…</button>
+            </div>
+            <div class="is2-refpop-hint" id="is2RefPopHint" data-i18n="is2.refpop.hint">Pick a saved Video Character or Recent photo — then mention "ref 1" in your prompt.</div>
+            <div class="is2-refpop-grid" id="is2RefPopGrid"></div>
+          </div>
+
+          <!-- Attached Reference Chips Tray (Visible directly inside Prompt Capsule!) -->
+          <div class="is2-dock-refs" id="is2DockRefs" hidden></div>
+
+          <div class="is2-prompt-row">
+            <div class="is2-prompt-wrap">
+              <div class="is2-ctx-chips" id="is2CtxChips"></div>
+              <textarea class="is2-prompt-input" id="is2PromptInput" rows="1" placeholder="Describe an image or edit — press ⌘↵ to generate" data-i18n-placeholder="is2.prompt.placeholder"></textarea>
+            </div>
+            <button type="button" class="is2-gen-btn" id="is2GenBtn">
+              <span class="is2-btn-spin" id="is2GenSpin" hidden></span>
+              <span id="is2GenLabel" data-i18n="is2.gen.generate">Generate</span>
+              <span class="is2-kbd-cta">⌘↵</span>
+            </button>
+            <button type="button" class="is2-stop-btn" id="is2StopBtn" hidden data-i18n="is2.gen.stop">Stop</button>
+          </div>
+
+          <div class="is2-controls-row">
+            <button type="button" class="is2-ctrl-pill is2-ref-attach-btn" id="is2DockRefBtn" title="Attach reference photos (characters, outfits, styles) to your prompt" data-i18n-title="is2.dock.ref_title">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              <span id="is2DockRefVal" data-i18n="is2.dock.ref_btn">+ Ref</span>
+            </button>
+            <button type="button" class="is2-ctrl-pill" id="is2ModelBtn">
+              <span id="is2ModelName" data-i18n="is2.model.default_name">Ideogram 4.6 Dev</span>
+              <span class="is2-ctrl-sub" id="is2ModelSub" data-i18n="is2.model.default_sub">· All-around &amp; text</span>
+              <svg class="is2-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <button type="button" class="is2-ctrl-pill" id="is2AspectBtn">
+              <span id="is2AspectVal">16:9</span>
+              <svg class="is2-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <button type="button" class="is2-ctrl-pill" id="is2QualityBtn">
+              <span id="is2QualityVal" data-i18n="is2.quality.standard">Standard</span>
+              <svg class="is2-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <button type="button" class="is2-ctrl-pill" id="is2CountBtn">
+              <span id="is2CountVal">×1</span>
+              <svg class="is2-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <button type="button" class="is2-ctrl-pill" id="is2LoraBtn" title="Stack style LoRAs with strength sliders" data-i18n-title="is2.lora.btn_title">
+              <span id="is2LoraBtnVal">LoRAs</span>
+              <svg class="is2-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="is2-ctrl-spacer"></div>
+            <span class="is2-snap-pill" id="is2SnapPill" title="Universal Snapback + Lab color calibration active" data-i18n-title="is2.snap.title">
+              <span class="is2-snap-dot"></span>
+              <span data-i18n="is2.snap.label">Snapback</span>
+            </span>
+            <button type="button" class="is2-adv-btn" id="is2AdvBtn" title="Advanced" data-i18n-title="is2.adv.title">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              <span data-i18n="is2.adv.btn">Advanced</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="is2-rail-resizer" id="is2RightResizer" role="separator" aria-orientation="vertical" title="Drag to resize Versions &amp; Takes rail" data-i18n-title="is2.rail.resize_right"></div>
+    <!-- ZONE 3: RIGHT RAIL — VERSIONS & TAKES (Collapsible ~240px) -->
+    <aside class="is2-rail is2-right-rail" id="is2RightRail" aria-label="Versions and Takes" data-i18n-aria-label="is2.aria.right_rail">
+      <div class="is2-rail-head">
+        <span class="is2-rail-title" data-i18n="is2.right.title">Versions &amp; Takes</span>
+        <button type="button" class="is2-icon-btn" id="is2CollapseRight" title="Collapse rail (])" data-i18n-title="is2.right.collapse_title" aria-label="Collapse Versions and Takes" data-i18n-aria-label="is2.right.collapse_aria">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
+        </button>
+      </div>
+
+      <!-- Non-Destructive Visual History & Forks -->
+      <section class="is2-rail-sec is2-tree-sec">
+        <div class="is2-sec-head">
+          <span class="is2-sec-lbl"><span data-i18n="is2.tree.heading">History &amp; Forks</span> <span class="is2-count" id="is2TreeCount">0</span></span>
+          <button type="button" class="is2-mini-btn" id="is2BranchBtn" title="Save all current layers as a new version or branch" data-i18n-title="is2.tree.branch_title" data-i18n="is2.tree.branch">+ Version</button>
+        </div>
+        <div class="is2-tree-list" id="is2TreeList"></div>
+      </section>
+
+      <!-- Candidate Contact Strip (1–8 takes) -->
+      <section class="is2-rail-sec is2-takes-sec">
+        <div class="is2-sec-head">
+          <span class="is2-sec-lbl"><span data-i18n="is2.takes.heading">Takes</span> <span class="is2-count" id="is2TakesCount">0</span></span>
+          <div class="is2-mini-acts">
+            <button type="button" class="is2-mini-btn" id="is2GridBtn" title="Open full contact sheet (G)" data-i18n-title="is2.takes.grid_title" data-i18n="is2.takes.grid">Grid</button>
+          </div>
+        </div>
+        <div class="is2-takes-grid" id="is2TakesGrid"></div>
+        <div class="is2-takes-foot">
+          <span id="is2TakesHint" data-i18n="is2.takes.hint">Click any take to promote</span>
+          <span class="mono" id="is2EstTime"></span>
+        </div>
+      </section>
+    </aside>
+
+    </div><!-- /.is2-body -->
+
+    <!-- Visual Projects Gallery Modal (Switch, Create, Fork, Rename, Delete Projects) -->
+    <div class="is2-modal-ov" id="is2ProjectsModal" hidden role="dialog" aria-modal="true" aria-label="Image Projects" data-i18n-aria-label="is2.proj.modal_aria">
+      <div class="is2-modal-card is2-proj-modal-card">
+        <div class="is2-modal-head">
+          <div>
+            <strong data-i18n="is2.proj.modal_title">Projects</strong>
+            <span class="is2-pop-sub" data-i18n="is2.proj.modal_sub">Each project keeps all your layers, text, and version history together — auto-saved locally.</span>
+          </div>
+          <div class="is2-proj-modal-acts">
+            <button type="button" class="is2-proj-new-primary" id="is2ModalNewProjBtn" data-i18n="is2.proj.modal_new_btn">+ New Project</button>
+            <button type="button" class="is2-icon-btn" id="is2ProjectsClose" aria-label="Close" data-i18n-aria-label="is2.modal.close">✕</button>
+          </div>
+        </div>
+        <div class="is2-proj-toolbar">
+          <div class="is2-proj-search-wrap">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="is2ProjSearch" class="is2-proj-search" placeholder="Search projects, layers, or prompts…" data-i18n-placeholder="is2.proj.search_ph" aria-label="Search projects" data-i18n-aria-label="is2.proj.search_aria">
+          </div>
+          <div class="is2-proj-filters" role="tablist">
+            <button type="button" class="is2-proj-flt active" data-is2-pflt="all" data-i18n="is2.proj.flt_all">All</button>
+            <button type="button" class="is2-proj-flt" data-is2-pflt="starred" data-i18n="is2.proj.flt_starred">★ Starred</button>
+            <button type="button" class="is2-proj-flt" data-is2-pflt="layered" data-i18n="is2.proj.flt_layered">Multi-layer</button>
+          </div>
+          <select id="is2ProjSort" class="is2-proj-sort" aria-label="Sort projects" data-i18n-aria-label="is2.proj.sort_aria">
+            <option value="updated" data-i18n="is2.proj.sort_updated">Recently edited</option>
+            <option value="created" data-i18n="is2.proj.sort_created">Newest first</option>
+            <option value="name" data-i18n="is2.proj.sort_name">Name A–Z</option>
+          </select>
+          <div class="is2-proj-view-tog" role="group" aria-label="View mode" data-i18n-aria-label="is2.proj.view_aria">
+            <button type="button" class="is2-proj-vbtn active" data-is2-pview="grid" title="Grid view" data-i18n-title="is2.proj.view_grid">⊞</button>
+            <button type="button" class="is2-proj-vbtn" data-is2-pview="list" title="Compact list view (best for 100+ projects)" data-i18n-title="is2.proj.view_list">☰</button>
+          </div>
+        </div>
+        <div class="is2-projects-grid" id="is2ProjectsGrid"></div>
+        <div class="is2-proj-footer" id="is2ProjectsFooter" hidden>
+          <span id="is2ProjectsFootMeta"></span>
+          <button type="button" class="is2-proj-act" id="is2ProjectsLoadMore" data-i18n="is2.proj.load_more">Show more</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fullscreen Takes Contact Sheet Lightbox (G) -->
+    <div class="is2-modal-ov" id="is2ContactModal" hidden role="dialog" aria-modal="true" aria-label="Takes Contact Sheet" data-i18n-aria-label="is2.contact.aria">
+      <div class="is2-modal-card is2-contact-card">
+        <div class="is2-modal-head">
+          <div>
+            <strong data-i18n="is2.contact.title">Contact Sheet</strong>
+            <span class="is2-pop-sub" id="is2ContactSub" data-i18n="is2.contact.sub">Click any take to promote onto the canvas</span>
+          </div>
+          <button type="button" class="is2-icon-btn" id="is2ContactClose" aria-label="Close" data-i18n-aria-label="is2.modal.close">✕</button>
+        </div>
+        <div class="is2-contact-grid" id="is2ContactGrid"></div>
+      </div>
+    </div>
+
+    <!-- Canvas & Layer Context Menu (Left-Click ⋯ or Right-Click) -->
+    <div class="is2-ctx-menu" id="is2CtxMenu" hidden role="menu" aria-label="Layer and canvas options" data-i18n-aria-label="is2.ctx.aria"></div>
+
+    <!-- Image Studio Interactive Guide & Shortcuts Modal (?) -->
+    <div class="is2-modal-ov" id="is2ShortcutsModal" hidden role="dialog" aria-modal="true" aria-label="Image Studio Guide &amp; Shortcuts" data-i18n-aria-label="is2.keys.aria">
+      <div class="is2-modal-card is2-guide-card">
+        <div class="is2-modal-head">
+          <div class="is2-guide-head-left">
+            <strong data-i18n="is2.guide.title">Images Beta Guide</strong>
+            <div class="is2-seg is2-guide-tabs" role="tablist">
+              <button type="button" class="active" data-is2-gtab="guide" role="tab" aria-selected="true" data-i18n="is2.guide.tab_guide">How It Works</button>
+              <button type="button" data-is2-gtab="keys" role="tab" aria-selected="false" data-i18n="is2.guide.tab_keys">Keyboard Shortcuts</button>
+            </div>
+          </div>
+          <div class="is2-guide-head-right">
+            <button type="button" class="is2-ctx-btn is2-ctx-accent" id="is2OpenFullDocsBtn" data-i18n="is2.guide.open_docs">Full Manual →</button>
+            <button type="button" class="is2-icon-btn" id="is2ShortcutsClose" aria-label="Close" data-i18n-aria-label="is2.modal.close2">✕</button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Visual Human Guide -->
+        <div class="is2-guide-body" id="is2GuidePane">
+          <div class="is2-guide-grid">
+            <div class="is2-guide-tile">
+              <div class="is2-guide-tile-top">
+                <span class="is2-guide-badge">V</span>
+                <strong data-i18n="is2.guide.c1_title">Select, Move &amp; Multi-Layers</strong>
+              </div>
+              <p data-i18n="is2.guide.c1_desc">Click any visible object to select and drag it — transparent cutout edges click straight through to layers underneath. Hold <strong>Shift + Click</strong> to select multiple layers together. Click any layer for its quick action bar, or <strong>Right-Click</strong> (or <strong>⋯</strong>) to pick buried layers, reorder, flip, lock, or delete.</p>
+              <button type="button" class="is2-ctx-btn" data-is2-try="move" data-i18n="is2.guide.try_move">Use Move (V)</button>
+            </div>
+
+            <div class="is2-guide-tile">
+              <div class="is2-guide-tile-top">
+                <span class="is2-guide-badge">✂</span>
+                <strong data-i18n="is2.guide.c2_title">1-Click Cut Out Subject</strong>
+              </div>
+              <p data-i18n="is2.guide.c2_desc">Hit <strong>Cut Out Subject</strong> in the bottom canvas bar to automatically lift the main character onto its own movable RGBA layer AND fill in a clean background behind them so you can drag them freely.</p>
+              <button type="button" class="is2-ctx-btn is2-ctx-accent" data-is2-try="cutout" data-i18n="is2.guide.try_cutout">Cut Out Subject Now</button>
+            </div>
+
+            <div class="is2-guide-tile">
+              <div class="is2-guide-tile-top">
+                <span class="is2-guide-badge">A</span>
+                <strong data-i18n="is2.guide.c3_title">Auto-Select Anything (SAM 2.1)</strong>
+              </div>
+              <p data-i18n="is2.guide.c3_desc">Click any object to drop a green <strong>+</strong> pin — click missed parts (hat, face, shirt) to add more <strong>+</strong> pins, or <strong>Right-Click</strong> / <strong>Alt+Click</strong> for red <strong>−</strong> pins. Click <strong>✨ Whole Subject</strong> anytime for 1-click full-person select. Press <strong>Delete (⌫)</strong> to erase the selection, or hit <strong>✂ Cut &amp; Move</strong>.</p>
+              <button type="button" class="is2-ctx-btn" data-is2-try="select" data-i18n="is2.guide.try_select">Try Auto-Select (A)</button>
+            </div>
+
+            <div class="is2-guide-tile">
+              <div class="is2-guide-tile-top">
+                <span class="is2-guide-badge">P</span>
+                <strong data-i18n="is2.guide.c4_title">Pin-to-Layer Quick Edits</strong>
+              </div>
+              <p data-i18n="is2.guide.c4_desc">Drop a pin anywhere, choose <strong>S / M / L</strong> size, type what you want (e.g. <em>"red leather jacket"</em>), and press Generate. New additions lift onto their own movable layer! Use the bottom <strong>Quality</strong> pill (Draft · Standard · High) to auto-boost detail on small background faces.</p>
+              <button type="button" class="is2-ctx-btn" data-is2-try="pin" data-i18n="is2.guide.try_pin">Try Pin Edit (P)</button>
+            </div>
+
+            <div class="is2-guide-tile">
+              <div class="is2-guide-tile-top">
+                <span class="is2-guide-badge">B · C</span>
+                <strong data-i18n="is2.guide.c5_title">Brush Mask, Erase &amp; Expand</strong>
+              </div>
+              <p data-i18n="is2.guide.c5_desc">Paint with <strong>Mask (B)</strong> and hit <strong>Erase Object</strong> to cleanly remove unwanted items, or type a prompt to inpaint. Switch to <strong>Expand (C)</strong> and drag any edge handle to outpaint from 1:1 to 16:9 or 9:16.</p>
+              <button type="button" class="is2-ctx-btn" data-is2-try="brush" data-i18n="is2.guide.try_brush">Try Mask (B)</button>
+            </div>
+
+            <div class="is2-guide-tile">
+              <div class="is2-guide-tile-top">
+                <span class="is2-guide-badge">◫</span>
+                <strong data-i18n="is2.guide.c6_title">Projects, Forks &amp; Animate → Video</strong>
+              </div>
+              <p data-i18n="is2.guide.c6_desc">Every composition auto-saves its full editable layers. Rename at the top, open <strong>Projects</strong> to search/star hundreds of docs, use <strong>Fork</strong> to branch versions or clone a project, and click <strong>Animate → Video</strong> to bring your still to life with sound.</p>
+              <button type="button" class="is2-ctx-btn" data-is2-try="projects" data-i18n="is2.guide.try_projects">Browse Projects</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Categorized Keyboard Shortcuts -->
+        <div class="is2-keys-body" id="is2KeysPane" hidden>
+          <div class="is2-keys-sections">
+            <div class="is2-keys-col">
+              <div class="is2-keys-group-lbl" data-i18n="is2.keys.grp_tools">Tools</div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.move">Move &amp; Arrange Layers</span><kbd>V</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.select">Auto-Select Object (SAM 2.1)</span><kbd>A</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.brush">Brush Mask Inpaint</span><kbd>B</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.eraser">Mask Eraser</span><kbd>E</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.pin">Pin-to-Layer Quick Edit</span><kbd>P</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.expand">Expand / Outpaint Frame</span><kbd>C</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.add_text">Add Text Layer</span><kbd>T</kbd></div>
+              <div class="is2-keys-group-lbl" data-i18n="is2.keys.grp_canvas">Canvas &amp; View</div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.compare">Hold to Peek Before / After</span><kbd>\</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.pan">Hold + Drag to Pan Canvas</span><kbd>Space</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.fit_100">Fit Canvas / 100% Zoom</span><kbd>0 / 1</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.grid">Contact Sheet Lightbox</span><kbd>G</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.rails">Toggle Left / Right Rails</span><kbd>[ / ]</kbd></div>
+            </div>
+            <div class="is2-keys-col">
+              <div class="is2-keys-group-lbl" data-i18n="is2.keys.grp_layers">Layers &amp; Editing</div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.delete">Delete Selected Layer / Mask</span><kbd>⌫ / Del</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.undo">Undo / Redo (Layers &amp; Mask)</span><kbd>⌘Z / ⌘⇧Z</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.dup">Duplicate Selected Layer</span><kbd>⌘D</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.nudge">Nudge Layer 2px / 12px</span><kbd>Arrows / ⇧</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.order">Bring Forward / Send Back</span><kbd>⌘] / ⌘[</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.order_end">Bring to Front / Send to Back</span><kbd>⇧⌘] / ⇧⌘[</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.hide_lock">Hide / Lock Selected Layer</span><kbd>H / L</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.multi">Multi-Select / Pick Under Layer</span><kbd>⇧Click / ⌥Click</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.ctx">Layer &amp; Canvas Context Menu</span><kbd>Right-Click</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.copy">Copy / Paste Canvas Image</span><kbd>⌘C / ⌘V</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.gen">Generate / Apply Edit</span><kbd>⌘↵</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.deselect">Deselect / Clear Selection</span><kbd>Esc</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.help">Open This Guide &amp; Shortcuts</span><kbd>?</kbd></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ============== FORM PANE ============== -->
@@ -4591,6 +5402,7 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
           </div>
           <div id="speechPresetRow">
             <select id="speechVoice" aria-label="Preset voice" onchange="speechFormChanged()" data-i18n-aria-label="speechVoice.aria-label.preset_voice"></select>
+            <div class="hint" id="speechMultilingualHint" hidden data-i18n="speechMultilingualHint.uses_the_built_in">Uses the built-in multilingual voice (Delivery chips set emotion intensity). Choose A character or A clip you add to clone a voice.</div>
             <div class="mf-label" style="margin-top:10px" data-i18n="speechPresetRow.delivery">Delivery</div>
             <div class="pill-group cols-4 speech-styles" id="speechStylePills" role="group" aria-label="Delivery" data-i18n-aria-label="speechStylePills.aria-label.delivery"></div>
             <input type="hidden" id="speechStyle" value="natural">
@@ -4643,7 +5455,7 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
           </div>
           <div class="hint" id="speechStatus" role="status"></div>
           <div class="speech-last" id="speechLast" hidden></div>
-          <div class="music-credit" data-i18n="speechPane.speech_by_qwen3_tts">Speech by Qwen3-TTS (Qwen team, Apache-2.0) · MLX via mlx-audio</div>
+          <div class="music-credit" data-i18n="speechPane.speech_by_qwen3_tts">Speech by Qwen3-TTS (Apache-2.0) &amp; Chatterbox Multilingual (MIT) · MLX via mlx-audio</div>
         </div>
       </div>
       <div id="musicComposePane" hidden>
@@ -8744,6 +9556,7 @@ const BOOT = __BOOTSTRAP__;</script>
 <script type="module" src="/webapp/js/health.js"></script>
 <script type="module" src="/webapp/js/whats_new.js"></script>
 <script type="module" src="/webapp/js/storyboard.js"></script>
+<script type="module" src="/webapp/js/image_studio.js"></script>
 <script type="module" src="/webapp/js/editor.js"></script>
 <script type="module" src="/webapp/js/remote.js"></script>
 <script type="module" src="/webapp/js/oneshot.js"></script>

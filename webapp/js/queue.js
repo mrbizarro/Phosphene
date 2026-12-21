@@ -1779,7 +1779,7 @@ function enhanceLoraNote(res) {
 // prompt_looks_non_latin() server-side exactly (same ranges), so the hint
 // and the toggle it feeds never disagree with what Enhance itself checks.
 function promptLooksNonLatin(text) {
-  return /[぀-ヿ㐀-䶿一-鿿가-힯Ѐ-ӿ؀-ۿ֐-׿฀-๿]/.test(text || '');
+  return /[぀-ヿ㐀-䶿一-鿿가-힯Ѐ-ӿ؀-ۿ֐-׿฀-๿ऀ-ൿ]/.test(text || '');
 }
 function updateLangHint() {
   const ta = document.getElementById('prompt');

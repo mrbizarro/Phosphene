@@ -2644,8 +2644,9 @@ def normalize_ingested_image_bytes(data: bytes, filename: str
                 # PNG and anything else PIL can open natively (BMP/TIFF/GIF/
                 # the sips JPEG above never reaches here): a lossless re-save
                 # that also happens to preserve alpha when there is one.
+                from image_history import import_png_info
                 oriented.convert("RGBA" if has_alpha else "RGB").save(
-                    buf, format="PNG", optimize=True)
+                    buf, format="PNG", optimize=True, pnginfo=import_png_info(im))
                 out_ext = ".png"
             return buf.getvalue(), out_ext, None
     except Exception as exc:                                  # noqa: BLE001
@@ -9087,7 +9088,7 @@ def first_ready_picture(force: bool = False) -> dict:
         elif (not (0 < ram < 12.0) or ram_limits.eight_gb_enabled()) and ideogram46_status().get("available"):
             out = {"ready": True, "engine": "ideogram46_inline",
                    "model": "ideogram46", "name": "Ideogram 4.6 Dev (Standard, 1 MP)"}
-        elif (not (0 < ram < 12.0)) and choices._z_image_installed(me):
+        elif not (0 < ram < ram_limit("image.z_image_turbo_floor")) and choices._z_image_installed(me):
             out = {"ready": True, "engine": "z_image_turbo_inline",
                    "model": "z_image", "name": "Z-Image-Turbo 4-bit"}
         elif choices._flux2_installed(me) and _image_engine_fit(ram_limit("image.flux2_q4"))[0]:
@@ -17099,10 +17100,10 @@ def job_priced_eta_sec(params: dict) -> float | None:
 #: Latin-script and are NOT flagged, because telling "English" apart from
 #: another Latin-script language by character range alone is unreliable and
 #: would misfire on ordinary accented text. CJK / Hangul / Cyrillic / Arabic
-#: / Hebrew / Thai are unambiguous.
+#: / Hebrew / Thai / Devanagari & Indic are unambiguous.
 _NON_LATIN_SCRIPT_RE = re.compile(
-    "[぀-ヿ㐀-䶿一-鿿가-힯"   # Hiragana/Katakana, CJK, Hangul
-    "Ѐ-ӿ؀-ۿ֐-׿฀-๿]"    # Cyrillic, Arabic, Hebrew, Thai
+    "[぀-ヿ㐀-䶿一-鿿가-힯"          # Hiragana/Katakana, CJK, Hangul
+    "Ѐ-ӿ؀-ۿ֐-׿฀-๿ऀ-ൿ]"       # Cyrillic, Arabic, Hebrew, Thai, Devanagari/Indic
 )
 
 
@@ -28884,27 +28885,37 @@ def speech_capable() -> bool:
 
 
 def speech_paths() -> dict:
-    from scripts.speech.speech_fetch import pack_problems
-    missing = pack_problems(SPEECH_MODELS)
-    weights_ok = not missing
+    from scripts.speech.speech_fetch import CORE_PACKS, MULTILINGUAL_PACKS, pack_problems
+    core_missing = pack_problems(SPEECH_MODELS, CORE_PACKS)
+    ml_missing = pack_problems(SPEECH_MODELS, MULTILINGUAL_PACKS)
+    weights_ok = not core_missing
+    multilingual_weights_ok = not ml_missing
     python = _speech_python()
     built = (SPEECH_ROOT / ".venv/pyvenv.cfg").is_file()
+    missing = list(core_missing)
     if python is None:
         missing = missing + [f"engine environment under {SPEECH_ROOT / '.venv'}"]
     reason = ("ok" if not missing else
               "not_installed" if not weights_ok and not built else
               "missing_weights" if not weights_ok else "missing_venv")
     return {"root": str(SPEECH_ROOT), "models": str(SPEECH_MODELS), "python": python,
-            "missing": missing, "reason": reason, "weights_ok": weights_ok,
+            "missing": missing, "missing_multilingual": ml_missing,
+            "reason": reason, "weights_ok": weights_ok,
+            "multilingual_weights_ok": multilingual_weights_ok,
             "venv_ok": python is not None, "repairable": weights_ok and bool(missing)}
 
 
 def speech_status() -> dict:
-    from scripts.speech.speech_fetch import PACK_BYTES
+    from scripts.speech.speech_fetch import MULTILINGUAL_BYTES, PACK_BYTES
     paths = speech_paths()
-    return {**{k: paths[k] for k in ("missing", "reason", "weights_ok", "venv_ok", "repairable")},
-            "capable": speech_capable(), "available": not paths["missing"],
+    installing = bool(SPEECH_INSTALL.get("active"))
+    return {**{k: paths[k] for k in ("missing", "missing_multilingual", "reason", "weights_ok",
+                                     "multilingual_weights_ok", "venv_ok", "repairable")},
+            "capable": speech_capable(),
+            "available": (not paths["missing"]) and not installing,
+            "multilingual_ok": (not paths["missing"]) and (not paths["missing_multilingual"]) and not installing,
             "min_ram_gb": SPEECH_MIN_RAM_GB, "pack_gb": round(PACK_BYTES / 1e9, 1),
+            "multilingual_gb": round(MULTILINGUAL_BYTES / 1e9, 1),
             # ~0.45 GB of Python packages on top of the weights.
             "install_gb": round(PACK_BYTES / 1e9 + 0.45, 1),
             "lipsync_max_sec": speech_engine.LIPSYNC_MAX_SEC,
@@ -28977,7 +28988,8 @@ def speech_install_start() -> tuple[int, dict]:
     with SPEECH_INSTALL_LOCK:
         if SPEECH_INSTALL.get("active"):
             return 409, {"error": "Speech is already installing.", "install": True}
-        if not speech_paths()["missing"]:
+        _sp = speech_paths()
+        if not _sp["missing"] and not _sp.get("missing_multilingual"):
             return 200, {"ok": True, "nothing_to_do": True}
         _SPEECH_INSTALL_STOP.clear()
         SPEECH_INSTALL.clear()
@@ -29068,9 +29080,11 @@ def _speech_install_thread() -> None:
                 error += " Click Install again to resume — nothing already downloaded is lost."
             break
     stopped = _SPEECH_INSTALL_STOP.is_set()
-    ok = not stopped and error is None and not speech_paths()["missing"]
+    _end_paths = speech_paths()
+    _all_missing = list(_end_paths["missing"]) + list(_end_paths.get("missing_multilingual") or [])
+    ok = not stopped and error is None and not _all_missing
     if not stopped and error is None and not ok:
-        error = "The install finished but Speech still reports: " + "; ".join(speech_paths()["missing"][:3])
+        error = "The install finished but Speech still reports: " + "; ".join(_all_missing[:3])
     with SPEECH_INSTALL_LOCK:
         SPEECH_INSTALL.update(active=False, finished_ts=time.time(), pgid=None,
                               state="stopped" if stopped else "done" if ok else "failed",
@@ -29136,6 +29150,10 @@ def run_speech_job_inner(job: dict) -> None:
     if paths["missing"]:
         raise RenderRefused("pack_missing", "Speech isn't downloaded on this Mac yet. Open Audio → Speech and click Install "
                                             f"(~{speech_status()['install_gb']} GB, resumable).")
+    if speech_engine.uses_chatterbox(p.get("speech_language")) and paths.get("missing_multilingual"):
+        raise RenderRefused("pack_missing", "Multilingual Speech (Arabic, Hindi, Urdu, Turkish and 10 more languages) "
+                                            f"needs the 24-language voice pack (~{speech_status()['multilingual_gb']} GB, resumable). "
+                                            "Open Audio → Speech and click Install Speech, then Generate again.")
     if p.get("speech_voice_kind") != "preset" and p.get("speech_voice_consent") is not True:
         # make_job refuses this first; the backstop is for replayed/edited jobs,
         # so only the canonical boolean the allowlist writes counts ("false",
@@ -29227,7 +29245,9 @@ def run_speech_job_inner(job: dict) -> None:
             pass
         sidecar = {
             "engine": "speech", "mode": "speech",
-            "model": "Qwen3-TTS 12Hz 1.7B (" + ("CustomVoice" if p["speech_voice_kind"] == "preset" else "Base") + ", 8-bit MLX)",
+            "model": ("Chatterbox Multilingual (fp16 MLX)"
+                      if speech_engine.uses_chatterbox(p.get("speech_language"))
+                      else "Qwen3-TTS 12Hz 1.7B (" + ("CustomVoice" if p["speech_voice_kind"] == "preset" else "Base") + ", 8-bit MLX)"),
             "voice": speech_engine.voice_label(p), "voice_kind": p["speech_voice_kind"],
             "instruct": speech_engine.instruction_for(p),
             "text": p["speech_text"], "title": p.get("speech_title") or "",
@@ -34267,7 +34287,7 @@ def remake_canvas(src: str) -> tuple[int, int, int, float]:
         cap = min(cap, tier)
     w, h = ltx_fit_canvas(sw, sh, cap)
     dur = float(probe_media_duration(src) or 0.0)
-    frames = int(dur * FPS) if dur > 0 else 97
+    frames = _duration_to_8k_frames(dur, FPS) if dur > 0 else 97
     frames = max(9, min(REMAKE_MAX_FRAMES, frames))
     frames = ((frames - 1) // 8) * 8 + 1
     return w, h, frames, dur
@@ -42182,7 +42202,7 @@ def _raise_if_cancelled(job: dict | None, before: str) -> None:
 
 def _image_job_cancelled() -> bool:
     """image_engine's cancellation hook: Stop was pressed for the queue job
-    this thread runs. Inline /image/generate runs outside the queue -> False."""
+    this thread runs, including the separate inline Images job."""
     return _cancel_requested(_thread_job())
 
 
@@ -54955,6 +54975,15 @@ def _image_free_gb(mem: dict) -> float:
     return max(ratio_free, min(avail, total_gb) if total_gb else avail)
 
 
+def image_floor_refusal(cfg):
+    if (getattr(cfg, "kind", None) == "mflux" and agent_image_engine._resolve_mflux_family(cfg) == "z_image_turbo"
+            and 0 < float(SYSTEM_RAM_GB or 0) < ram_limit("image.z_image_turbo_floor")):
+        floor = int(ram_limit("image.z_image_turbo_floor"))
+        return {"error": f"Z-Image-Turbo needs a Mac with {floor} GB or more. Pick a lighter model.",
+                "code": "image_ram"}
+    return None
+
+
 def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0,
                          width: int | None = None, height: int | None = None) -> None:
     """Raise RuntimeError if the host can't safely run this image cfg.
@@ -54967,6 +54996,9 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0,
     (pass or skip) so post-mortems can tell the difference between "preflight
     rejected this" and "preflight passed and the render still died".
     """
+    floor = image_floor_refusal(cfg)
+    if floor:
+        raise RenderRefused(floor["code"], floor["error"])
     import ph3_image_service
     ph3_image_service.evict(keep=getattr(cfg, "kind", None))
     if getattr(cfg, "kind", None) != "ming" or not getattr(cfg, "ming_pro_profile", False):

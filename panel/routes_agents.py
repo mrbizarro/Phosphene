@@ -57,7 +57,10 @@ def agents_payload() -> dict:
             "music": {"available": bool(_safe(lambda: not P.music_paths()["missing"], False))},
             "image": {
                 "available": True,
-                "note": "the engine chosen in Settings; pass engine='ideogram46' for Ideogram 4.6 Dev",
+                "studio_2": True,
+                "note": "the engine chosen in Settings; pass engine='ideogram46' or 'z_image_turbo' for Image Studio 2.0",
+                "schema_route": "GET /image/agent/schema",
+                "tools_status_route": "GET /image/tools/status",
                 "ideogram46": _safe(
                     lambda: (lambda st: {
                         "available": bool(st.get("available")),
