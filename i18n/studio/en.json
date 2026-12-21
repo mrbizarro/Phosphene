@@ -35825,7 +35825,7 @@
   "whatsnew.about_pro": {
    "text": "About Pro",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn take",
-   "where": "whats_new.js:370"
+   "where": "whats_new.js:393"
   },
   "whatsnew.also_in_pro": {
    "text": "Also in Pro",
@@ -35835,12 +35835,12 @@
   "whatsnew.back_to": {
    "text": "Back to {version}",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn render · placeholders {version} are filled in by the app",
-   "where": "whats_new.js:449"
+   "where": "whats_new.js:472"
   },
   "whatsnew.close": {
    "text": "Close",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn shell",
-   "where": "whats_new.js:439"
+   "where": "whats_new.js:462"
   },
   "whatsnew.coming_next_in_pro": {
    "text": "Coming next in Pro",
@@ -35855,17 +35855,17 @@
   "whatsnew.earlier_releases": {
    "text": "Earlier releases",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn render",
-   "where": "whats_new.js:449"
+   "where": "whats_new.js:472"
   },
   "whatsnew.every_past_release": {
    "text": "Every past release",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn render",
-   "where": "whats_new.js:453"
+   "where": "whats_new.js:476"
   },
   "whatsnew.every_release_since_the_first": {
    "text": "Every release since the first, on phosphene.video",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn earlier",
-   "where": "whats_new.js:426"
+   "where": "whats_new.js:449"
   },
   "whatsnew.highlight": {
    "text": "Highlight",
@@ -35880,7 +35880,7 @@
   "whatsnew.how_it_works": {
    "text": "How it works",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn np clip",
-   "where": "whats_new.js:354"
+   "where": "whats_new.js:377"
   },
   "whatsnew.included_in_your_pro": {
    "text": "Included in your Pro",
@@ -35910,17 +35910,17 @@
   "whatsnew.no_earlier_releases": {
    "text": "No earlier releases to show.",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn earlier",
-   "where": "whats_new.js:425"
+   "where": "whats_new.js:448"
   },
   "whatsnew.no_how_to_clip_for": {
    "text": "No how-to clip for this yet.",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles open how clip",
-   "where": "whats_new.js:593"
+   "where": "whats_new.js:616"
   },
   "whatsnew.nothing_new_to_show_for": {
    "text": "Nothing new to show for this version.",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles open whats new",
-   "where": "whats_new.js:569"
+   "where": "whats_new.js:592"
   },
   "whatsnew.now_in_pro": {
    "text": "Now in Pro",
@@ -36005,17 +36005,17 @@
   "whatsnew.what_s_new": {
    "text": "What's new",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn render",
-   "where": "whats_new.js:452"
+   "where": "whats_new.js:475"
   },
   "whatsnew.with_pro": {
    "text": "With Pro",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn take",
-   "where": "whats_new.js:368"
+   "where": "whats_new.js:391"
   },
   "whatsnew.your_ram_mac": {
    "text": "Your {ram} GB Mac",
    "note": "Studio · in the What's new window shown after an update · written by the code that handles wn shell · placeholders {ram} are filled in by the app",
-   "where": "whats_new.js:431"
+   "where": "whats_new.js:454"
   },
   "width.aria-label.width": {
    "text": "Width",

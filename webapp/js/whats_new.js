@@ -338,8 +338,31 @@ function wnNowPro(d) {
       + `${T('whatsnew.what_s_in_pro', "What's in Pro")} <span aria-hidden="true">↗</span></a></p>` : '';
   return `<section class="wn-np${proUser ? ' is-member' : ''}${teasing ? ' is-teasing' : ''}" aria-label="${wnEsc(title)}">`
     + `<div class="wn-np-h"><span class="pro-tag is-lead${proUser ? ' pro-on' : ''}">${proUser ? 'Pro ✓' : 'Pro'}</span><h3>${wnEsc(title)}</h3></div>`
-    + `${race}${memberLead}`
-    + (lines ? `<div class="wn-np-row"><ul class="wn-np-lines">${lines}</ul>${wnNpClip(d)}</div>` : '') + `${comingBlock}${also}${cta}${memberLink}</section>`;
+    + `${wnNpHero(d)}${race}${memberLead}`
+    // With the release video on top, the price buttons move up under it so they stay on the first screen.
+    + (wnNpHeroOk(d) ? cta : '')
+    + (lines ? `<div class="wn-np-row"><ul class="wn-np-lines">${lines}</ul>${wnNpClip(d)}</div>` : '')
+    + `${comingBlock}${also}${wnNpHeroOk(d) ? '' : cta}${memberLink}</section>`;
+}
+
+// The release's own video (its hero) at the TOP of the Pro block, where people look and press the buttons, even when
+// the release itself is free (owner, 21 Dec 2026: "I want it in the upper part, next to Pro, where people click the
+// buttons and pay us"). Silent loop until clicked; a click plays it with sound (wnNpSound). Shown once: wnNow skips
+// the bottom hero when it is up here.
+function wnNpHeroOk(d) {
+  const h = d && d.hero;
+  return !!(h && h.kind !== 'vertical' && h.video);
+}
+function wnNpHero(d) {
+  if (!wnNpHeroOk(d)) return '';
+  const h = d.hero;
+  const play = wnReduced() ? ' controls preload="none"' : ' muted autoplay loop playsinline preload="auto"';
+  return `<figure class="wn-np-hero" role="button" tabindex="0" onclick="wnNpSound(this)" aria-label="${wnEsc(h.title || '')}">`
+    + `<div class="wn-np-hero-v"><video src="${wnEsc(h.video)}"${h.poster ? ` poster="${wnEsc(h.poster)}"` : ''}${play}></video>`
+    + '<span class="wn-np-clip-k" aria-hidden="true">🔊</span>'
+    + `<span class="wn-np-hero-tag"><span class="wn-np-hero-k">${T('whatsnew.new_for_everyone', 'New for everyone')}</span>`
+    + (h.title ? `<strong>${wnEsc(h.title)}</strong>` : '') + '</span></div>'
+    + (h.caption ? `<figcaption>${wnEsc(h.caption)}</figcaption>` : '') + '</figure>';
 }
 
 // The release's first how-to clip, small, playing silently in the empty right corner of Now in Pro; a click opens it.
@@ -407,7 +430,7 @@ function wnNow(d) {
   // THE PRO BLOCK FIRST, right under the title (owner, 19 Nov 2026), the free changes straight after, then the hero and
   // the rest. scripts/check_whats_new.py renders this and refuses a release where anything comes before the Pro block.
   const pro = top || wnProSec(d, proUser, {full: true});
-  return pro + wnFreeSec(d, true) + wnHero(d.hero);
+  return pro + wnFreeSec(d, true) + (top && wnNpHeroOk(d) ? '' : wnHero(d.hero));
 }
 
 function wnEarlier(d) {

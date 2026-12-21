@@ -15875,6 +15875,17 @@ html[data-pro=""] .tool-rail .workflow-tabs button[data-workflow="remote"] .new-
 .wn-np-clip.is-on { width: 100%; flex-basis: 100%; order: 2; cursor: default; }
 .wn-np-clip.is-on .wn-np-clip-k { display: none; }
 @media (max-width: 640px) { .wn-np-row { flex-direction: column; } .wn-np-clip { width: 100%; } }
+/* The release video at the top of the Pro block (owner, 21 Dec 2026). */
+.wn-np-hero { margin: 2px 0 12px; padding: 0; cursor: pointer; }
+.wn-np-hero-v { position: relative; border: 1px solid color-mix(in srgb, var(--site-violet) 40%, transparent); border-radius: 10px; overflow: hidden; background: #000; }
+.wn-np-hero video { display: block; width: 100%; aspect-ratio: 16/9; max-height: max(190px, calc(100vh - 580px)); object-fit: contain; background: #000; }
+.wn-np-hero ~ .wn-np-offer { margin-bottom: 14px; }
+.wn-np-hero .wn-np-clip-k { left: auto; right: 8px; top: 8px; }
+.wn-np-hero-tag { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 5px; border-radius: 999px; background: #000c; color: #fff; font-size: 14px; }
+.wn-np-hero-k { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; color: #7ee0f0; border: 1px solid color-mix(in srgb, #7ee0f0 45%, transparent); }
+.wn-np-hero figcaption { margin-top: 7px; font-size: 13px; line-height: 1.45; color: var(--text-2, #b9b9c6); }
+.wn-np-hero.is-on { cursor: default; }
+.wn-np-hero.is-on .wn-np-clip-k, .wn-np-hero.is-on .wn-np-hero-tag { display: none; }
 /* Coming next in Pro (owner, 14 Nov 2026): the unreleased Pro perks, teased under the items, or the whole block when a
    release adds nothing to Pro. Softer type, a dashed hairline, a small "Soon" chip beside the measured gain. */
 .wn-np-coming { margin-top: 16px; padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--site-violet) 34%, transparent); }
