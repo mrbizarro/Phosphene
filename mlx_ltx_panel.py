@@ -11062,8 +11062,9 @@ H3_V13_MEASURED_ETA: dict[tuple[str, str, str], tuple[float, str]] = {
 # Applied consistently to unmeasured I2V cells so I2V never prices below T2V on 3s, 10s, 15s, or Best.
 H3_I2V_OVERHEAD = 1.12
 # Shipped Pro speed-up on Mac app >= 36 GB (High 5s I2V Best v1.3):
-# measured 930.2 s Free -> 764.9 s Pro on M4 Max 64 GB.
-H3_PRO_HIGH_I2V_RATIO = round(764.9 / 930.2, 3)  # 0.822
+# The old h1 lane (930.2 -> 764.9 s) no longer engages: today Best runs the Free engine with the
+# exact Pro blocks. Measured 20 Dec 2026, M4 Max 64 GB: 976.4 s Free -> 922.7 s Pro, same frames.
+H3_PRO_HIGH_I2V_RATIO = round(pro_perks.TIME_RATIO_TODAY["h3-faster"], 3)  # 0.945
 H3_PRO_HIGH_I2V_MIN_RAM_GB = ram_limit("h3.high_i2v")
 
 # ---- Pika H3 Flex: Pika Labs' six-step H3 student, natively on Apple Silicon --
@@ -12278,7 +12279,10 @@ def _record_pro_receipt_timing_from_job(job: dict) -> None:
 
 
 def _pro_perk_time_ratio(perk_id: str) -> float | None:
-    """Measured Pro / Free wall-time ratio (< 1.0) from pro_perks.json for `perk_id`."""
+    """Measured Pro / Free wall-time ratio (< 1.0) from pro_perks.json for `perk_id`
+    (pro_perks.TIME_RATIO_TODAY first: what ships today, when the published row is an older lane)."""
+    if perk_id in pro_perks.TIME_RATIO_TODAY:
+        return pro_perks.TIME_RATIO_TODAY[perk_id]
     try:
         rows = pro_perks.rows(perk_id)
     except Exception:  # noqa: BLE001
@@ -14563,7 +14567,7 @@ def _build_h3_tiers() -> dict[str, dict]:
                        "v13_steps": H3_V13_STEPS,
                        "v13_forwards": windows * H3_V13_FORWARDS}
                 # Shipped live 5.0.111 Pro speed-up (h3_high_i2v_1): High 5s I2V Best v1.3
-                # on Macs with >= 36 GB (measured 930.2 s -> 764.9 s, ratio 0.822).
+                # on Macs with >= 36 GB (measured 976.4 s -> 922.7 s, ratio 0.945).
                 if (q["key"] == "high" and ln["key"] == "5s"
                         and float(SYSTEM_RAM_GB or 0) >= H3_PRO_HIGH_I2V_MIN_RAM_GB):
                     v_pro = round(v_i2v_min * H3_PRO_HIGH_I2V_RATIO, 2)
@@ -37611,7 +37615,7 @@ SIDECAR_WARNING = ("The clip was saved, but its settings record ({name}) could n
 # the ratio of Free wall time to Pro wall time per engine. A receipt uses the ratio for the ONE number it
 # shows ("saved ~N min"); it never claims a time that was not measured.
 # The ratios come from pro_perks.json (the one list of Pro perks and their measurements).
-PRO_SPEEDUPS = {"h3": pro_perks.ratio("h3-faster", 1.22), "ltx": pro_perks.ratio("ltx-faster", 1.29),
+PRO_SPEEDUPS = {"h3": 1.0 / pro_perks.TIME_RATIO_TODAY["h3-faster"], "ltx": pro_perks.ratio("ltx-faster", 1.29),
                 "image": pro_perks.ratio("ph3-image-fast-pro", 1.54)}
 PRO_PLANS = {"monthly": "Pro", "yearly": "Pro", "year_cny_wechat": "Pro", "founding": "Founding", "hardship": "Pro", "pro": "Pro", "dev": "Pro"}
 
@@ -40286,7 +40290,7 @@ def pro_receipt(payload: dict) -> dict | None:
         _fh_q = str(params.get("h3_quality") or "").strip().lower()
         _fh_l = str(params.get("h3_length") or "").strip().lower()
         if prof_key in h3_profiles:
-            # Credit h3_high_i2v (1.22x) ONLY for the measured lane: High, 5 s, picture to video, Speed Best.
+            # Credit h3_high_i2v (1.06x, what ships today) ONLY for the measured lane: High, 5 s, picture to video, Speed Best.
             _is_best_speed = not (
                 params.get("h3_tristep")
                 or params.get("h3_turbo")

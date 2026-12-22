@@ -646,6 +646,7 @@ def match_job(
         pub_ratio = _safe_float(perk.get("ratio"), 0.0)
         if lane.get("row_key") is None and not lane.get("row_key_by_tier") and pub_ratio > 1.0:
             ratio = max(ratio, 1.0 / pub_ratio)
+        ratio = max(ratio, pro_perks.TIME_RATIO_TODAY.get(lane["perk_id"], 0.0))   # never promise a dead lane's time
 
         est_pro_sec = took * ratio
         saved_sec = took - est_pro_sec

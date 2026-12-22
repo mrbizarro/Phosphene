@@ -5,6 +5,7 @@
   "name": "العربية"
  },
  "strings": {
+  "a2v.h3_draft_addon_needed": "نزّل إضافة المسودة هذه أولًا: الفيديو، Hailuo H3، الجودة.",
   "a2vEngineGroup.aria-label.lip_sync_engine": "محرك مزامنة الشفاه",
   "a2vEngineGroup.hailuo_h3_performs_it": "Hailuo H3<0>يتولّى المزامنة — الوجه والجسم والغرفة</0>",
   "a2vEngineGroup.ltx_your_audio_drives": "LTX<0>صوتك يقود الصورة</0>",
@@ -7492,6 +7493,7 @@
   "yourProTitle.your_pro": "Pro الخاص بك"
  },
  "source": {
+  "a2v.h3_draft_addon_needed": "1e6e1b1037",
   "a2vEngineGroup.aria-label.lip_sync_engine": "274870c4f1",
   "a2vEngineGroup.hailuo_h3_performs_it": "b411102c83",
   "a2vEngineGroup.ltx_your_audio_drives": "b8175f40a1",

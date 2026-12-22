@@ -1916,6 +1916,23 @@ def _install_decode_int32_guard() -> None:
     _DECODE_INT32_GUARD_INSTALLED = True
 
 
+def _decode_gave_up(message: str) -> None:
+    """The GPU stopped answering in the decode (ltx_lowram.DecodeWatch). The
+    stuck call cannot be cancelled in this process, so the helper ends. An
+    "exit" event, not "error": the panel then reaps this process before it
+    starts the next clip."""
+    emit({"event": "exit", "reason": message})
+    os._exit(70)
+
+
+def _install_decode_watch() -> None:
+    """5.2.19 (#2561, #2380): ffmpeg can no longer block on its own messages
+    during a slow decode, and a decode that stops moving is ended."""
+    import ltx_lowram as _lowram
+    _lowram.install_decode_watch(
+        lambda line: emit({"event": "log", "line": line}), _decode_gave_up)
+
+
 # NOTE — an earlier `_PostDecodeWatchdog` daemon-thread class lived
 # here. It cannot fire under the MLX/Metal post-decode hang: the
 # completion-handler chain blocks every Python thread's GIL access,
@@ -4598,6 +4615,11 @@ for line in sys.__stdin__:
         except Exception as _exc:                          # noqa: BLE001
             emit({"event": "log",
                   "line": f"vae-decode int32 guard NOT installed: {_exc}"})
+        try:
+            _install_decode_watch()
+        except Exception as _exc:                          # noqa: BLE001
+            emit({"event": "log",
+                  "line": f"vae-decode watch NOT installed: {_exc}"})
         # 4.19.10: the low-memory prompt encode, for every lane (the IC-LoRA
         # lanes build their pipelines without get_pipe). Inert off the
         # streamed path.

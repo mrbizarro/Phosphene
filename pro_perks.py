@@ -284,6 +284,12 @@ def fits_ram(p: dict | None, ram_gb: float | None, *,
     return True
 
 
+# Pro / Free wall-time ratios that estimates use instead of the published row, when what ships today measures
+# differently. h3-faster: the row is the old h1 lane (930.2 -> 764.9 s), which no longer engages; Best now runs
+# the Free engine with the exact Pro blocks (20 Dec 2026, M4 Max 64 GB: 976.4 -> 922.7 s, same frames and sound).
+TIME_RATIO_TODAY = {"h3-faster": 922.7 / 976.4}
+
+
 def ratio(pid: str, default: float = 1.0, path: Path | None = None) -> float:
     """How many times faster Pro is, for the saved-time figure: the perk's own "ratio" when it states one,
     else free_s / pro_s of its single measured row."""

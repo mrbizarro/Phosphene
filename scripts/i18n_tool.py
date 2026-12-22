@@ -1399,6 +1399,11 @@ def check() -> list[str]:
                            f"wrap it: T('<module>.<name>', '…')")
     for a in I.available(CAT_DIR)[1:]:
         loc = I.load_locale(a["code"], CAT_DIR)
+        # A shipped language is complete (#2569: 5.2.18 went out with the whole Pictures page in English).
+        missing = sorted(k for k in cat if not loc["strings"].get(k))
+        if missing:
+            out.append(f"i18n/studio/{a['code']}.json: {len(missing)} string(s) have no translation "
+                       f"(e.g. {missing[:3]}) — run: python3 scripts/i18n_tool.py export {a['code']}")
         for k, tr in loc["strings"].items():
             if k not in cat:
                 continue                     # an old key: harmless, dropped at runtime
