@@ -656,7 +656,33 @@ def _pinokio_bin_dirs() -> list:
     return list(dict.fromkeys(dirs))
 
 
-# ffmpeg: env var -> PATH -> Pinokio's own tool folders -> Homebrew -> /usr/local.
+def _tool_exists(path) -> bool:
+    """Path.exists() that answers False for a place we may not look into.
+
+    A Mac whose /usr/local/bin is closed to this user (0700 root) makes
+    exists() RAISE PermissionError, and the resolver runs at import time: the
+    Studio died at launch with its own ffmpeg already installed (#2771)."""
+    try:
+        return Path(path).exists()
+    except OSError:
+        return False
+
+
+def _tool_dirs() -> list[Path]:
+    """Searched after the env override and PATH: our own folders, then system."""
+    own = []
+    if _dist.is_mac_app():
+        home = (os.environ.get("PHOSPHENE_HOME") or "").strip()
+        state = os.environ.get("LTX_STATE_DIR")      # <home>/state, see _app_home
+        if home or state:
+            own = [(Path(home).expanduser() if home else Path(state).parent)
+                   / "runtime" / "bin"]
+    return own + _pinokio_bin_dirs() + [Path("/opt/homebrew/bin"),
+                                        Path("/usr/local/bin"),
+                                        Path("/opt/local/bin")]
+
+
+# ffmpeg: env var -> PATH -> the app's or Pinokio's own folders -> Homebrew -> /usr/local.
 # First match wins.
 #
 # THE MISS THIS EXISTS TO CLOSE (fleet, 2026-09-20): five installs across
@@ -670,16 +696,14 @@ def _pinokio_bin_dirs() -> list:
 # binary sitting two directories away the whole time.
 def _resolve_tool(name: str, env_var: str) -> Path:
     override = os.environ.get(env_var)
-    if override and Path(override).exists():
+    if override and _tool_exists(override):
         return Path(override)
     found = shutil.which(name)
     if found:
         return Path(found)
-    for d in _pinokio_bin_dirs() + [Path("/opt/homebrew/bin"),
-                                    Path("/usr/local/bin"),
-                                    Path("/opt/local/bin")]:
+    for d in _tool_dirs():
         cand = d / name
-        if cand.exists():
+        if _tool_exists(cand):
             return cand
     return Path("/usr/local/bin") / name   # will fail at runtime if missing
 
@@ -712,11 +736,8 @@ def _ffmpeg_candidates() -> list[Path]:
     found = shutil.which("ffmpeg")
     if found:
         cands.append(Path(found))
-    for d in _pinokio_bin_dirs() + [Path("/opt/homebrew/bin"),
-                                    Path("/usr/local/bin"),
-                                    Path("/opt/local/bin")]:
-        cands.append(d / "ffmpeg")
-    return [c for c in dict.fromkeys(cands) if c.exists()]
+    cands += [d / "ffmpeg" for d in _tool_dirs()]
+    return [c for c in dict.fromkeys(cands) if _tool_exists(c)]
 
 
 #: Set when the resolver had to skip an ffmpeg without libx264, or found no
@@ -760,7 +781,7 @@ def _resolve_ffprobe(ffmpeg: Path) -> Path:
     path that never existed, and the panel's duration probe failed with a bare
     "ffprobe failed:" (3 installs in the fleet)."""
     beside = ffmpeg.parent / "ffprobe"
-    return beside if beside.exists() else _resolve_tool("ffprobe", "LTX_FFPROBE")
+    return beside if _tool_exists(beside) else _resolve_tool("ffprobe", "LTX_FFPROBE")
 
 
 FFMPEG = _resolve_ffmpeg()
@@ -776,7 +797,7 @@ def media_tool_path(path: str = "") -> str:
     prepended only FFMPEG's folder. When ffprobe was resolved from another
     folder (above) the child could not see it, though the panel had found it."""
     dirs = [str(FFMPEG_BIN)]
-    if FFPROBE.exists() and str(FFPROBE.parent) not in dirs:
+    if _tool_exists(FFPROBE) and str(FFPROBE.parent) not in dirs:
         dirs.append(str(FFPROBE.parent))
     rest = [d for d in (path or "").split(":") if d and d not in dirs]
     return ":".join(dirs + rest)
@@ -784,11 +805,11 @@ def media_tool_path(path: str = "") -> str:
 # dies 20 minutes into a render is a terrible place to learn this.
 if FFMPEG_NOTE:
     sys.stderr.write(f"WARN: ffmpeg: {FFMPEG_NOTE}\n")
-if not FFMPEG.exists():
-    _looked = ", ".join(str(d) for d in _pinokio_bin_dirs())
+if not _tool_exists(FFMPEG):
+    _looked = ", ".join(str(d) for d in _tool_dirs())
     sys.stderr.write(
         "WARN: ffmpeg not found. Looked on PATH and in: "
-        + _looked + ", /opt/homebrew/bin, /usr/local/bin, /opt/local/bin.\n"
+        + _looked + ".\n"
         "      Renders will finish and then fail to export.\n"
         "      Fix: install ffmpeg, or export LTX_FFMPEG=/path/to/ffmpeg.\n"
     )
@@ -8097,7 +8118,7 @@ def _output_codec_report() -> dict:
     gate = _codec_gate()
     if gate is None:
         return {"ok": True, "skipped": "gate script unavailable"}
-    if not FFPROBE.exists():
+    if not _tool_exists(FFPROBE):
         return {"ok": True, "skipped": "ffprobe not found"}
     picked = gate.newest_panel_output(OUTPUT)
     if picked is None:

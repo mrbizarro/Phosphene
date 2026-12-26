@@ -99,7 +99,9 @@ h3_fetch_weights() {
       echo "FATAL error: the Hailuo H3 model files did not finish downloading - the lines above say why. Click Install again: what is already downloaded is kept."
       return 1
     fi
-    if ! .venv/bin/python scripts/download_selected.py --root "$H3_MODELS_ROOT"; then
+    # 26 Dec 2026 (#2737): use our pinned, checksummed, mirror-aware fetcher instead of
+    # upstream scripts/download_selected.py (whose DeepBeepMeep/MiniMax-H3 source returned 403).
+    if ! .venv/bin/python "$APP_ROOT/scripts/pinokio/h3_app_fetch.py" --root "$H3_MODELS_ROOT"; then
       echo "FATAL error: the Hailuo H3 model files (~75 GB) did not finish downloading - the lines above say why (usually the internet connection or a full disk). Click Install again: what is already downloaded is kept and not fetched twice."
       return 1
     fi

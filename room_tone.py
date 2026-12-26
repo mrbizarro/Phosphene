@@ -359,7 +359,7 @@ class DecoderMissing(RuntimeError):
 def _ffmpeg() -> str:
     for c in (FFMPEG, os.environ.get("PHOSPHENE_FFMPEG"), shutil.which("ffmpeg"),
               "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"):
-        if c and Path(c).exists():
+        if c and os.path.exists(c):        # never raises on a closed folder (#2771)
             return c
     return "ffmpeg"
 

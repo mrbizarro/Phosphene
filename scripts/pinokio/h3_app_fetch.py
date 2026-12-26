@@ -100,7 +100,16 @@ def choose_source() -> str:
 #   kind "sha256": the LFS sha256 of the file; kind "git": the git blob id (sha1 of
 #   "blob <size>\0" + bytes). Measured 9 Nov 2026 from the Hugging Face API
 #   (paths-info at these commits). The same files download_selected.py fetches.
-_DIT_REPO, _DIT_REV = "DeepBeepMeep/MiniMax-H3", "3d3c6fb64d610dcd2d0ea5dd69a9360e69d5f24f"
+# 26 Dec 2026 (#2737): DeepBeepMeep/MiniMax-H3 started returning HTTP 403 on 25 Dec.
+# FenomAI/Minimax-H3-WAN2GP carries the byte-identical 41,399,442,656-byte safetensors
+# (sha256 85f57a3a7a26def920999f4be786ebb91d0e677ddf327d1848b7724ca829d187).
+_DIT_REPO, _DIT_REV = "FenomAI/Minimax-H3-WAN2GP", "fb29887d76e0697520172d2be77c704b39fdbf25"
+# Pinned fallback mirrors carrying the exact same SHA-256 if the primary returns HTTP 403/404.
+_ALT_SOURCES = {
+    "85f57a3a7a26def920999f4be786ebb91d0e677ddf327d1848b7724ca829d187": (
+        ("DeepBeepMeep/MiniMax-H3", "3d3c6fb64d610dcd2d0ea5dd69a9360e69d5f24f", "MiniMax-H3-FL2VA-pruned_bf16.safetensors"),
+    ),
+}
 _Q8_REPO, _Q8_REV = "ddalcu/MiniMax-H3-FL2VA-MLX-Serve-8bit", "64314cde0ac6d90f132bc94ae58e0c82f77396c6"
 _META_REPO, _META_REV = "MiniMaxAI/MiniMax-H3", "42ed227ee7df40d41602854ae760620d6eb651fe"
 FILES = (
@@ -715,6 +724,18 @@ def _url(spec, base: str | None = None) -> str:
     return f"{base or _SOURCE['base']}/{spec[0]}/resolve/{spec[1]}/{spec[2]}"
 
 
+def _candidate_specs(spec) -> tuple:
+    """Primary spec followed by any pinned alternate mirrors for the exact same digest."""
+    if _is_small(spec):
+        return (spec,)
+    alts = _ALT_SOURCES.get(spec[6]) or ()
+    out = [spec]
+    for repo, rev, path in alts:
+        if (repo, rev, path) != (spec[0], spec[1], spec[2]):
+            out.append((repo, rev, path, spec[3], spec[4], spec[5], spec[6]))
+    return tuple(out)
+
+
 def _progress(root: Path, files=None, streamed: bool = False, gemma_dir: Path | None = None) -> None:
     done, total = bytes_on_disk(root, files), total_bytes(files)
     if gemma_dir is not None:
@@ -805,16 +826,23 @@ def fetch_one(root: Path, spec, tries: int = 6) -> str | None:
         if _size(part) > size:
             part.unlink()
     big = size > 100 * 10 ** 6
+    specs = _candidate_specs(spec)
+    src_idx = 0
     for attempt in range(1, tries + 1):
         have = _size(part)
         if have > size:                 # more bytes than the file has: not ours to keep
             part.unlink()
             have = 0
         if have < size:
+            cur_spec = specs[src_idx]
             if big:
-                print(f"Downloading {spec[2]} ({_gb(size)})" + (f", resuming at {_gb(have)}" if have else ""), flush=True)
-            rc = _curl(_url(spec), part)
+                print(f"Downloading {cur_spec[2]} ({_gb(size)})" + (f", resuming at {_gb(have)}" if have else ""), flush=True)
+            rc = _curl(_url(cur_spec), part)
             if rc != 0 and _size(part) < size:
+                if rc == 22 and src_idx + 1 < len(specs):
+                    src_idx += 1
+                    print(f"  primary source refused {cur_spec[2]} (HTTP error); trying backup mirror {specs[src_idx][0]}", flush=True)
+                    continue
                 m = _hf_source()
                 never_reached = m is not None and (rc in m.CURL_CONNECT_FAILURES
                                                    or (rc == m.CURL_TIMEOUT and _size(part) == have))
@@ -1050,7 +1078,8 @@ def _fetch_ranges(part: Path, head_len: int, runs, size: int, label: str, tries:
     by appending the byte runs (master start, master end, offset in the data), resuming at
     the byte. Returns None when complete, else the reason. `tries` counts attempts that
     made no progress; an attempt that brought bytes in goes on at once and costs nothing."""
-    spec = _stream_source_spec()
+    specs = _candidate_specs(_stream_source_spec())
+    src_idx = 0
     attempt = 0
     while attempt < tries:
         have = _size(part) - head_len
@@ -1063,12 +1092,13 @@ def _fetch_ranges(part: Path, head_len: int, runs, size: int, label: str, tries:
             return None
         before = have
         rc = 0
+        cur_spec = specs[src_idx]
         for a, b, off in runs:
             n = b - a
             if have >= off + n:
                 continue
             start = have
-            rc = _curl_range(_url(spec), a + (have - off), b - 1, part)
+            rc = _curl_range(_url(cur_spec), a + (have - off), b - 1, part)
             have = _size(part) - head_len
             if have > off + n:
                 # More bytes than this run asked for: never keep them (a corrupt piece would
@@ -1083,6 +1113,10 @@ def _fetch_ranges(part: Path, head_len: int, runs, size: int, label: str, tries:
         if rc == 63:                                  # --max-filesize: the range was ignored
             return (f"the server sent the whole file instead of the piece of {label} that was "
                     "asked for, so nothing was kept. Press Resume to try again later")
+        if rc == 22 and src_idx + 1 < len(specs):
+            src_idx += 1
+            print(f"  primary source refused {label} (HTTP error); trying backup mirror {specs[src_idx][0]}", flush=True)
+            continue
         m = _hf_source()
         never_reached = m is not None and (rc in m.CURL_CONNECT_FAILURES
                                            or (rc == m.CURL_TIMEOUT and have == before))

@@ -109,7 +109,7 @@ def _resolve_ffmpeg() -> Path:
         "/usr/local/bin/ffmpeg",
     ]
     for c in candidates:
-        if c and Path(c).exists():
+        if c and os.path.exists(c):        # never raises on a closed folder (#2771)
             return Path(c)
     return Path("/usr/local/bin/ffmpeg")
 

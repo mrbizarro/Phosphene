@@ -3,8 +3,8 @@
   "version": 1,
   "source": "https://huggingface.co",
   "repos": {
-    "DeepBeepMeep/MiniMax-H3": {
-      "revision": "3d3c6fb64d610dcd2d0ea5dd69a9360e69d5f24f",
+    "FenomAI/Minimax-H3-WAN2GP": {
+      "revision": "fb29887d76e0697520172d2be77c704b39fdbf25",
       "what": "Hailuo H3 video (the in-app download)",
       "files": [
         {
