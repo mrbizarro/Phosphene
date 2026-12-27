@@ -5296,21 +5296,60 @@ function voicesClose() {
   voicesInvoker?.focus();
 }
 
+function _voicesPickRecordingMime() {
+  if (typeof window.MediaRecorder !== 'function') return '';
+  if (typeof window.MediaRecorder.isTypeSupported !== 'function') return '';
+  const candidates = [
+    'audio/mp4',
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/ogg;codecs=opus',
+  ];
+  for (const mime of candidates) {
+    try { if (window.MediaRecorder.isTypeSupported(mime)) return mime; } catch (_) {}
+  }
+  return '';
+}
+
+function _voicesRecordingFilename(mimeType) {
+  const m = String(mimeType || '').toLowerCase();
+  if (m.includes('mp4') || m.includes('m4a') || m.includes('aac')) return 'recording.m4a';
+  if (m.includes('ogg')) return 'recording.ogg';
+  if (m.includes('wav')) return 'recording.wav';
+  return 'recording.webm';
+}
+
 async function voicesRecord() {
   if (voicesRecorder?.state === 'recording') { voicesRecorder.stop(); return; }
   const message = document.getElementById('voiceMessage');
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+    message.textContent = distText(
+      T('voices.mic_unavailable_pinokio', 'Microphone recording is not available in this browser window. Choose an audio file instead.'),
+      T('voices.mic_unavailable_app', 'Microphone recording requires an updated Phosphene Mac app. Check for Updates or choose an audio file instead.')
+    );
+    return;
+  }
+  if (typeof window.MediaRecorder !== 'function') {
+    message.textContent = T('voices.recorder_unavailable', 'In-app audio recording is not supported here. Choose an audio file instead.');
+    return;
+  }
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({audio: true});
     if (document.getElementById('voicesModal').hidden) { stream.getTracks().forEach(track => track.stop()); return; }
-    const recorder = new window.MediaRecorder(stream);
+    const preferredMime = _voicesPickRecordingMime();
+    const recorder = preferredMime
+      ? new window.MediaRecorder(stream, {mimeType: preferredMime})
+      : new window.MediaRecorder(stream);
     voicesRecorder = recorder;
     const chunks = [];
     recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
     recorder.onstop = () => {
       clearTimeout(voicesRecordTimer);
       stream.getTracks().forEach(track => track.stop());
-      voicesRecorded = new File(chunks, 'recording.webm', {type: recorder.mimeType});
+      const actualMime = recorder.mimeType || preferredMime || (chunks[0] && chunks[0].type) || 'audio/mp4';
+      const filename = _voicesRecordingFilename(actualMime);
+      voicesRecorded = new File(chunks, filename, {type: actualMime});
       if (voicesRecordingURL) URL.revokeObjectURL(voicesRecordingURL);
       voicesRecordingURL = URL.createObjectURL(voicesRecorded);
       const preview = document.getElementById('voiceRecording');
@@ -5323,7 +5362,17 @@ async function voicesRecord() {
     voicesRecordTimer = setTimeout(() => recorder.state === 'recording' && recorder.stop(), 60000);
     document.getElementById('voiceRecord').textContent = T('voices.stop', 'Stop recording');
     message.textContent = T('voices.recording', 'Recording… Speak for 10–60 seconds.');
-  } catch (e) { stream?.getTracks().forEach(track => track.stop()); message.textContent = e.message; }
+  } catch (e) {
+    stream?.getTracks().forEach(track => track.stop());
+    const name = e && e.name ? String(e.name) : '';
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+      message.textContent = T('voices.mic_denied', 'Microphone access was denied. Allow Phosphene in System Settings → Privacy & Security → Microphone, or choose an audio file.');
+    } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+      message.textContent = T('voices.mic_not_found', 'No microphone was found. Connect a microphone or choose an audio file.');
+    } else {
+      message.textContent = (e && e.message) ? e.message : String(e || T('voices.mic_denied', 'Microphone access was denied. Allow Phosphene in System Settings → Privacy & Security → Microphone, or choose an audio file.'));
+    }
+  }
 }
 
 async function voicesUpload() {

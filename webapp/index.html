@@ -16,6 +16,7 @@
        used to do when the CSS was embedded here). New styles go in that file,
        never in this string. See docs/ARCHITECTURE.md. -->
   <link rel="stylesheet" href="/webapp/style/panel.css">
+  <link rel="stylesheet" href="/webapp/style/themes.css">
 </head>
 <!-- data-cap-tier is set at request time by page() from _resolve_cap_tier() —
      the FEATURE tier: this Mac's RAM, folded down to what the active
@@ -3537,14 +3538,13 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
                 <span class="cz-label-hint">multiples of 64 — the two-stage engine floors anything else</span>
               </div>
               <div class="row">
-                <!-- step/min 64, not 32: every registered LTX lane is
-                     two-stage (stage 1 at half resolution, itself /32), so
-                     the engine floors the canvas to /64. A /32 step offered
-                     sizes the render would silently shrink — the CUSTOMIZE
-                     audit's "Width × Height LIES" row. make_job floors the
-                     job to the same grid and says so. -->
-                <div><input name="width" id="width" value="1024" type="number" min="64" step="64" aria-label="Width" data-i18n-aria-label="width.aria-label.width"></div>
-                <div><input name="height" id="height" value="576" type="number" min="64" step="64" aria-label="Height" data-i18n-aria-label="height.aria-label.height"></div>
+                <!-- step="32" (not 64) + runtime noValidate on #genForm: 32-px-snapped
+                     draft, ultra-wide, and portrait sizes use multiples of 32.
+                     Leaving step="64" on a collapsed input caused WKWebView/Safari HTML5
+                     validation to silently abort Generate with zero error (#2773).
+                     LTX's /64 floor is enforced explicitly in make_job & updateDerived. -->
+                <div><input name="width" id="width" value="1024" type="number" min="64" step="32" aria-label="Width" data-i18n-aria-label="width.aria-label.width"></div>
+                <div><input name="height" id="height" value="576" type="number" min="64" step="32" aria-label="Height" data-i18n-aria-label="height.aria-label.height"></div>
               </div>
             </div>
             <!-- Duration / Frames — the power-user override, MOVED HERE in
@@ -8604,6 +8604,88 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
         <button type="button" class="pill-btn" data-appearance="light" onclick="setAppearance('light')" data-i18n="appearanceGroup.light">Light</button>
         <button type="button" class="pill-btn" data-appearance="system" onclick="setAppearance('system')" data-i18n="appearanceGroup.system">System</button>
       </div>
+      <div class="phos-theme-wrap" id="themePickerSection">
+        <div class="phos-theme-subhead" data-i18n="themes.section_label">Theme</div>
+        <div class="phos-theme-grid" id="themePickerGroup" role="radiogroup" aria-label="Color theme" data-i18n-aria-label="themes.picker_label">
+          <button type="button" class="phos-theme-card active" data-theme-id="sloppy_slop" role="radio" aria-checked="true">
+            <span class="phos-theme-swatch phos-swatch-sloppy" aria-hidden="true"></span>
+            <span class="phos-theme-name" data-i18n="themes.preset.sloppy_slop">Sloppy Slop</span>
+            <span class="phos-theme-tag" data-i18n="themes.preset.sloppy_slop_tag">Default</span>
+          </button>
+          <button type="button" class="phos-theme-card" data-theme-id="flat_clean" role="radio" aria-checked="false">
+            <span class="phos-theme-swatch phos-swatch-flat" aria-hidden="true"></span>
+            <span class="phos-theme-name" data-i18n="themes.preset.flat_clean">Flat Clean</span>
+            <span class="phos-theme-tag" data-i18n="themes.preset.flat_clean_tag">No gradients</span>
+          </button>
+          <button type="button" class="phos-theme-card" data-theme-id="paper" role="radio" aria-checked="false">
+            <span class="phos-theme-swatch phos-swatch-paper" aria-hidden="true"></span>
+            <span class="phos-theme-name" data-i18n="themes.preset.paper">Paper</span>
+            <span class="phos-theme-tag" data-i18n="themes.preset.paper_tag">Light minimal</span>
+          </button>
+          <button type="button" class="phos-theme-card" data-theme-id="studio_graphite" role="radio" aria-checked="false">
+            <span class="phos-theme-swatch phos-swatch-graphite" aria-hidden="true"></span>
+            <span class="phos-theme-name" data-i18n="themes.preset.studio_graphite">Graphite</span>
+            <span class="phos-theme-tag" data-i18n="themes.preset.studio_graphite_tag">Dark studio</span>
+          </button>
+          <button type="button" class="phos-theme-card" data-theme-id="amber_cinema" role="radio" aria-checked="false">
+            <span class="phos-theme-swatch phos-swatch-amber" aria-hidden="true"></span>
+            <span class="phos-theme-name" data-i18n="themes.preset.amber_cinema">Cinema Warm</span>
+            <span class="phos-theme-tag" data-i18n="themes.preset.amber_cinema_tag">Warm dark</span>
+          </button>
+        </div>
+        <details class="phos-custom-theme" id="customThemeDetails">
+          <summary class="phos-custom-summary">
+            <span data-i18n="themes.custom.heading">Custom theme</span>
+            <span class="phos-custom-badge" id="customThemeBadge" hidden data-i18n="themes.custom.active">Active</span>
+          </summary>
+          <div class="phos-custom-body">
+            <div class="phos-color-grid">
+              <label class="phos-color-item" for="themeColorBg">
+                <span class="phos-color-label" data-i18n="themes.custom.bg">Background</span>
+                <span class="phos-color-ctrl">
+                  <input type="color" class="phos-color-input" id="themeColorBg" value="#111316" data-theme-var="bg">
+                  <span class="phos-color-hex" id="themeHexBg" translate="no">#111316</span>
+                </span>
+              </label>
+              <label class="phos-color-item" for="themeColorPanel">
+                <span class="phos-color-label" data-i18n="themes.custom.panel">Surface</span>
+                <span class="phos-color-ctrl">
+                  <input type="color" class="phos-color-input" id="themeColorPanel" value="#191c21" data-theme-var="panel">
+                  <span class="phos-color-hex" id="themeHexPanel" translate="no">#191c21</span>
+                </span>
+              </label>
+              <label class="phos-color-item" for="themeColorText">
+                <span class="phos-color-label" data-i18n="themes.custom.text">Text</span>
+                <span class="phos-color-ctrl">
+                  <input type="color" class="phos-color-input" id="themeColorText" value="#edf0f5" data-theme-var="text">
+                  <span class="phos-color-hex" id="themeHexText" translate="no">#edf0f5</span>
+                </span>
+              </label>
+              <label class="phos-color-item" for="themeColorAccent">
+                <span class="phos-color-label" data-i18n="themes.custom.accent">Accent</span>
+                <span class="phos-color-ctrl">
+                  <input type="color" class="phos-color-input" id="themeColorAccent" value="#4c7bd9" data-theme-var="accent">
+                  <span class="phos-color-hex" id="themeHexAccent" translate="no">#4c7bd9</span>
+                </span>
+              </label>
+              <label class="phos-color-item" for="themeColorBorder">
+                <span class="phos-color-label" data-i18n="themes.custom.border">Border</span>
+                <span class="phos-color-ctrl">
+                  <input type="color" class="phos-color-input" id="themeColorBorder" value="#2c313a" data-theme-var="border">
+                  <span class="phos-color-hex" id="themeHexBorder" translate="no">#2c313a</span>
+                </span>
+              </label>
+            </div>
+            <div class="phos-custom-footer">
+              <label class="phos-flat-toggle" for="themeCustomFlat">
+                <input type="checkbox" id="themeCustomFlat">
+                <span data-i18n="themes.custom.flat_mode">Flat mode (no gradients)</span>
+              </label>
+              <button type="button" class="ghost-btn phos-theme-reset" id="themeResetBtn" data-i18n="themes.custom.reset">Reset</button>
+            </div>
+          </div>
+        </details>
+      </div>
     </div>
 
     <!-- Completion alerts. A chime in the tab when a render finishes or
@@ -9549,6 +9631,7 @@ const BOOT = __BOOTSTRAP__;</script>
 <script type="module" src="/webapp/js/capabilities.js"></script>
 <script type="module" src="/webapp/js/engines.js"></script>
 <script type="module" src="/webapp/js/queue.js"></script>
+<script type="module" src="/webapp/js/themes.js"></script>
 <script type="module" src="/webapp/js/settings.js"></script>
 <script type="module" src="/webapp/js/models.js"></script>
 <script type="module" src="/webapp/js/loras.js"></script>

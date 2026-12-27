@@ -1893,10 +1893,22 @@ async function is2DownloadTool(tool) {
       body: JSON.stringify({ tool }),
     });
     const j = await r.json();
-    if (!r.ok || !j.ok) {
-      const msg = j.error || j.reason || j.message || (j.offer && j.offer.summary) || ('HTTP ' + r.status);
+    const st = j && j.status ? j.status : {};
+    const readyNow = tool === 'sam2'
+      ? !!st.sam2_ready
+      : tool === 'lama'
+        ? !!st.ready
+        : !!st.ready_neural;
+    if (!r.ok || !j.ok || !readyNow) {
+      const msg = j.error || j.reason || j.message || st.sam2_error
+        || (j.offer && j.offer.summary)
+        || (tool === 'sam2'
+            ? T('is2.js.tool_sam2_not_ready', 'SAM 2.1 weights downloaded, but SAM 2.1 is not ready in this Python environment. Try Repair engine or Update.')
+            : ('HTTP ' + r.status));
+      await _is2RefreshToolsStatus();
       throw new Error(msg);
     }
+    await _is2RefreshToolsStatus();
     _is2Toast(T('is2.js.tool_installed', '{name} installed and ready on Apple Silicon MPS', { name: lbl }), { autoHideMs: 3200 });
     await is2RefreshLibrary();
   } catch (e) {
@@ -2553,7 +2565,7 @@ async function _is2ProjectPages() {
 }
 
 async function is2RefreshLibrary() {
-  _is2RefreshToolsStatus();
+  const toolsPromise = _is2RefreshToolsStatus();
   try {
     const [libRes, engRes, treeRes, charRes, loraRes] = await Promise.allSettled([
       fetch('/library/images').then(r => r.ok ? r.json() : null),
@@ -2562,6 +2574,7 @@ async function is2RefreshLibrary() {
       fetch('/characters').then(r => r.ok ? r.json() : null),
       fetch('/loras?exclude_characters=1').then(r => r.ok ? r.json() : null),
     ]);
+    await toolsPromise;
     if (loraRes.status === 'fulfilled' && loraRes.value && Array.isArray(loraRes.value.user)) {
       IS2.availableLoras = loraRes.value.user.filter(l => l && l.path).slice(0, 24);
     }

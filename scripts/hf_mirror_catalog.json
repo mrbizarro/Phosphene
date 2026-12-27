@@ -5,16 +5,22 @@
   "repos": {
     "FenomAI/Minimax-H3-WAN2GP": {
       "revision": "fb29887d76e0697520172d2be77c704b39fdbf25",
-      "what": "Hailuo H3 video (the in-app download)",
+      "what": "Hailuo H3 video & references (the in-app download)",
       "files": [
         {
           "path": "MiniMax-H3-FL2VA-pruned_bf16.safetensors",
           "size": 41399442656,
           "sha256": "85f57a3a7a26def920999f4be786ebb91d0e677ddf327d1848b7724ca829d187",
           "blob": "85f57a3a7a26def920999f4be786ebb91d0e677ddf327d1848b7724ca829d187"
+        },
+        {
+          "path": "MiniMax-H3-Ref2VA-pruned_bf16.safetensors",
+          "size": 41399442656,
+          "sha256": "608055a84a9a4deab203bcd3646c8b7e0a9bcd4c2daf876fefedd2ba69e0758a",
+          "blob": "608055a84a9a4deab203bcd3646c8b7e0a9bcd4c2daf876fefedd2ba69e0758a"
         }
       ],
-      "bytes": 41399442656
+      "bytes": 82798885312
     },
     "Lightricks/LTX-2.3-22b-IC-LoRA-Union-Control": {
       "revision": "20a580c8606c06a0988d40375a61309e0fe5893d",

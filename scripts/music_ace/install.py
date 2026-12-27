@@ -203,8 +203,9 @@ def install(state, default, folder=None):
             raise ValueError("Free space on the model drive and retry setup.")
     if shutil.disk_usage(ENGINE).free < runtime:
         raise ValueError("Free space on the app drive and retry setup.")
-    print("Setting up Python…", flush=True)
-    subprocess.run(["bash", str(ROOT / "scripts/pinokio/ace_deps.sh"), str(ENGINE)], check=True)
+    if not environment_ready():
+        print("Setting up Python…", flush=True)
+        subprocess.run(["bash", str(ROOT / "scripts/pinokio/ace_deps.sh"), str(ENGINE)], check=True)
     for name in missing:
         if not listed(state):
             raise ValueError("Choose a folder containing the complete model.")

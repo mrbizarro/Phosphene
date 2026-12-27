@@ -3520,14 +3520,31 @@ def post_image_tools_download(h, path, qs, ctype) -> None:
         if tool == "lama":
             from scripts import image_inpaint as _iinp  # noqa: PLC0415
             st = _iinp.download_lama(P.ROOT)
+            if not st.get("ready"):
+                h._json({"ok": False, "tool": "lama", "status": st,
+                         "error": "LaMa weights downloaded but failed verification. Try again."}, 500); return
             h._json({"ok": True, "tool": "lama", "license": "Apache-2.0", "status": st}); return
         if tool == "sam2":
             from scripts import image_segment as _iseg  # noqa: PLC0415
             st = _iseg.download_sam2()
+            if not st.get("sam2_ready"):
+                detail = str(st.get("sam2_error") or "").strip()
+                if st.get("sam2_weights_ready") and not st.get("sam2_supported"):
+                    err = (
+                        "SAM 2.1 weights downloaded, but this Python environment does not support "
+                        "Sam2Model yet" + (f" ({detail})" if detail else "")
+                        + ". Run Repair engine or Update Phosphene to refresh transformers."
+                    )
+                else:
+                    err = "SAM 2.1 download did not complete" + (f": {detail}" if detail else ".")
+                h._json({"ok": False, "tool": "sam2", "license": "Apache-2.0", "status": st, "error": err}, 500); return
             h._json({"ok": True, "tool": "sam2", "license": "Apache-2.0", "status": st}); return
         if tool == "realesrgan_x2":
             from scripts import image_upscale as _iup  # noqa: PLC0415
             st = _iup.download_realesrgan(root=P.ROOT)
+            if not st.get("ready_neural"):
+                h._json({"ok": False, "tool": tool, "status": st,
+                         "error": "Real-ESRGAN weights downloaded but failed verification. Try again."}, 500); return
             h._json({"ok": True, "tool": tool, "license": "BSD-3-Clause", "status": st}); return
         h._json({"error": f"Unknown tool: {tool}"}, 400); return
     except Exception as exc:

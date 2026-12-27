@@ -15,11 +15,15 @@ if ! .venv/bin/python -c 'import sys; assert sys.version_info[:2]==(3,12)' >/dev
   uv venv --clear --managed-python --python 3.12 .venv >/dev/null 2>&1 ||
     fatal 'Could not set up Python 3.12. Check your connection and free space, then retry.'
 fi
-rm -f .venv/.ace-ready
-uv pip sync --python .venv/bin/python --only-binary=:all: --require-hashes -c "$pins" "$here/../music_ace/requirements.txt" >/dev/null 2>&1 ||
-  fatal 'ACE Music packages could not be installed. Check your connection and free space, then retry.'
+rm -f .venv/.ace-ready .venv/.ace-ready.tmp
+if ! uv pip sync --python .venv/bin/python --only-binary=:all: --require-hashes -c "$pins" "$here/../music_ace/requirements.txt" >/dev/null 2>&1; then
+  # An interrupted earlier sync can leave .venv half-populated; rebuild cleanly once before failing.
+  uv venv --clear --managed-python --python 3.12 .venv >/dev/null 2>&1 &&
+    uv pip sync --python .venv/bin/python --only-binary=:all: --require-hashes -c "$pins" "$here/../music_ace/requirements.txt" >/dev/null 2>&1 ||
+    fatal 'ACE Music packages could not be installed. Check your connection and free space, then retry.'
+fi
 .venv/bin/python - "$pins" <<'PY' >/dev/null 2>&1 || fatal 'ACE Music packages did not pass verification. Retry setup.'
-import hashlib, sys
+import hashlib, os, sys
 from pathlib import Path
 from importlib.metadata import version
 data = Path(sys.argv[1]).read_bytes()
@@ -27,6 +31,8 @@ for line in data.decode().splitlines():
     name, pin = line.split('==')
     assert version(name) == pin
 import soundfile, yaml, numpy, safetensors, transformers
-Path('.venv/.ace-ready').write_text(hashlib.sha256(data).hexdigest())
+tmp = Path('.venv/.ace-ready.tmp')
+tmp.write_text(hashlib.sha256(data).hexdigest())
+os.replace(tmp, '.venv/.ace-ready')
 PY
 echo 'ACE Music packages ready.'

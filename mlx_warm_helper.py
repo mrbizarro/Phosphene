@@ -5247,8 +5247,9 @@ for line in sys.__stdin__:
                 # params with stg_blocks=[28] just below, which is what makes
                 # the knob actually do something on the HQ path.
                 stg_scale=float(p.get("stg_scale", 0.0)),
-                enable_teacache=bool(p.get("enable_teacache", True)),
-                teacache_thresh=float(p.get("teacache_thresh", 1.0)),
+                enable_teacache=(bool(p.get("enable_teacache", False))
+                                 and float(p.get("teacache_thresh", 0.0)) > 0.0),
+                teacache_thresh=max(0.0, float(p.get("teacache_thresh", 0.0))),
                 # Bongmath inner-loop cap (HQ res_2s sampler). Default 100
                 # matches upstream. Source: samplers.py:537 has a fixed
                 # `for _ in range(bongmath_max_iter)` with no early exit, so

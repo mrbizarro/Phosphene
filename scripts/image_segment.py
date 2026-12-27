@@ -101,23 +101,47 @@ def _vision_bin_path() -> Path | None:
             return None
 
 
+def _import_sam2_model():
+    """Return transformers' Sam2Model class, or raise the real import error."""
+    import transformers  # noqa: PLC0415
+
+    cls = getattr(transformers, "Sam2Model", None)
+    if cls is not None:
+        return cls
+    from transformers.models.sam2.modeling_sam2 import Sam2Model  # noqa: PLC0415
+
+    return Sam2Model
+
+
 def segment_tools_status() -> dict:
     """Report availability of local Apple Vision ANE and SAM 2.1 (Apache-2.0)."""
     sdir = sam2_dir()
-    sam_ready = (sdir / "model.safetensors").is_file()
+    weights_file = sdir / "model.safetensors"
+    sam_weights_ready = (
+        weights_file.is_file()
+        and weights_file.stat().st_size == SAM.size
+        and (sdir / "config.json").is_file()
+    )
     has_sam2_code = False
     mps = False
+    sam2_error = ""
     try:
         import torch  # noqa: PLC0415
-        import transformers  # noqa: PLC0415
         mps = bool(torch.backends.mps.is_available())
-        has_sam2_code = hasattr(transformers, "Sam2Model")
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001
+        sam2_error = f"PyTorch unavailable: {exc}"
+    if not sam2_error:
+        try:
+            _import_sam2_model()
+            has_sam2_code = True
+        except Exception as exc:  # noqa: BLE001
+            sam2_error = f"transformers Sam2Model unavailable: {exc}"
     return {
         "apple_vision_available": sys.platform == "darwin" and _vision_bin_path() is not None,
         "sam2_supported": has_sam2_code,
-        "sam2_ready": sam_ready and has_sam2_code,
+        "sam2_weights_ready": sam_weights_ready,
+        "sam2_ready": sam_weights_ready and has_sam2_code,
+        "sam2_error": sam2_error,
         "sam2_repo": SAM2_REPO_ID,
         "sam2_license": "Apache-2.0",
         "sam2_dir": str(sdir),
@@ -411,7 +435,7 @@ def _run_sam2(
         import hashlib  # noqa: PLC0415
         import torch  # noqa: PLC0415
         import torch.nn.functional as F  # noqa: PLC0415
-        from transformers import Sam2Model  # noqa: PLC0415
+        Sam2Model = _import_sam2_model()
     except Exception:
         return None
 

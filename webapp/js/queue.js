@@ -4793,13 +4793,45 @@ function renderDeepVerifyStatus(deep) {
   }
 }
 
+const INTEGRITY_DISMISSED_LS_KEY = 'phos_integrity_dismissed_v1';
+
+function _integritySignature(bad) {
+  return (bad || [])
+    .map(b => [b.repo || '', b.file || '', b.reason || '', b.codec ? '1' : '0', b.placement ? '1' : '0'].join('|'))
+    .sort()
+    .join('\n');
+}
+
+function dismissIntegrityBanner(sig) {
+  const el = document.getElementById('integrityBanner');
+  const key = sig || (el && el.dataset && el.dataset.sig) || '';
+  if (key) {
+    try { localStorage.setItem(INTEGRITY_DISMISSED_LS_KEY, key); } catch (_) {}
+  }
+  if (el) el.remove();
+}
+
 // 2026-06-04: model-integrity banner. The backend flags corrupt/partial weight
 // files (a garbage-decode "mosaic" cause) in /status.model_integrity; surface a
 // one-click Repair so users self-heal instead of staring at broken renders.
 function renderIntegrityBanner(integ) {
   const bad = (integ && !integ.ok) ? (integ.bad || []) : [];
   let el = document.getElementById('integrityBanner');
-  if (!bad.length) { if (el) el.remove(); return; }
+  if (!bad.length) {
+    if (el) el.remove();
+    try { localStorage.removeItem(INTEGRITY_DISMISSED_LS_KEY); } catch (_) {}
+    return;
+  }
+  const sig = _integritySignature(bad);
+  let dismissedSig = '';
+  try { dismissedSig = localStorage.getItem(INTEGRITY_DISMISSED_LS_KEY) || ''; } catch (_) {}
+  if (dismissedSig && dismissedSig === sig) {
+    if (el) el.remove();
+    return;
+  }
+  // #2767: Skip DOM rewrite when the same issue set is already rendered so
+  // status polling does not collapse an open <details class="h3-diag">.
+  if (el && el.dataset && el.dataset.sig === sig) return;
   if (!el) {
     el = document.createElement('div');
     el.id = 'integrityBanner';
@@ -4808,6 +4840,7 @@ function renderIntegrityBanner(integ) {
       + 'align-items:center;gap:12px;flex-wrap:wrap;box-shadow:0 2px 10px rgba(0,0,0,.45)';
     document.body.appendChild(el);
   }
+  el.dataset.sig = sig;
   // Repair (re-download) only makes sense for weight files — codec-audit rows
   // are excluded from the button list; their cure is Update / reinstall.
   const repos = [...new Set(bad.filter(b => !b.codec).map(b => b.repo))];
@@ -4843,7 +4876,7 @@ function renderIntegrityBanner(integ) {
     + '<span style="margin-left:auto;display:flex;gap:8px">'
     + repos.map(k => '<button class="btn btn-primary" onclick="repairModel(\'' + escapeHtml(k)
         + '\')">Repair ' + escapeHtml(k.toUpperCase()) + ' (re-download)</button>').join('')
-    + '<button class="btn" onclick="this.closest(\'#integrityBanner\').remove()">Dismiss</button>'
+    + '<button class="btn" onclick="dismissIntegrityBanner()">Dismiss</button>'
     + '</span>';
 }
 
@@ -12167,7 +12200,7 @@ function _prepareAndValidateVideoForm(fd, opts) {
   }
   // H62: References switched on before its model is downloaded — refuse up front
   // and offer the one-click download instead of queueing a job that fails later.
-  if (typeof h3RefsSubmitBlock === 'function' && h3RefsSubmitBlock(fd)) return;
+  if (typeof h3RefsSubmitBlock === 'function' && h3RefsSubmitBlock(fd)) return false;
 
   if (fd.get('mode') === 'ingredients' && !ingredientsServed()) {
     alert(T('queue.ingredients_needs_the_ltx_2_2', 'Ingredients needs the LTX-2.3 generation — its reference adapter ')
@@ -12430,6 +12463,8 @@ function _prepareAndValidateVideoForm(fd, opts) {
   return true;
 }
 
+// #2773: JS handles all form validation so hidden /32 width/height fields in collapsed <details> never silently block Generate.
+{ const _gf = document.getElementById('genForm'); if (_gf) _gf.noValidate = true; }
 document.getElementById('genForm').addEventListener('submit', async e => {
   e.preventDefault();
   const fd = new FormData(e.target);
@@ -12449,8 +12484,17 @@ document.getElementById('genForm').addEventListener('submit', async e => {
   const genBtn = document.getElementById('genBtn');
   const reenable = () => { if (genBtn) genBtn.disabled = false; };
 
-  if (!_prepareAndValidateVideoForm(fd, { skipAvoidWarn: true })) {
+  if (genBtn) genBtn.disabled = false;
+  try {
+    if (!_prepareAndValidateVideoForm(fd, { skipAvoidWarn: true })) {
+      reenable();
+      return;
+    }
+  } catch (valErr) {
     reenable();
+    const msg = (valErr && valErr.message) ? valErr.message : String(valErr || T('queue.not_queued', 'Not queued'));
+    if (typeof phosToast === 'function') phosToast(msg, { kind: 'danger', duration: 0 });
+    else alert(msg);
     return;
   }
 
@@ -12788,6 +12832,7 @@ Object.assign(globalThis, {
   applyFirstRunCard, dismissFirstRunCard, hideFirstRunCardByUser, closeFirstClipReady, useFirstRunPrompt, armFirstRunPrefillTag, scrollToShotSetup,
   friendlyJobError, poll, applyPackIncompleteGate, setRecentFilter,
   avoidIsIgnored, updateAvoidIgnoredState,
+  dismissIntegrityBanner, _integritySignature,
   retryJob, renderCarousel, findOutputByPath, stageMayAutoSelectOutput,
   setStageAspect, clearStageAspect, fitStagePlayer, initStagePlayerFit,
   selectOutput, openExpandLightbox, closeExpandLightbox, phosToast,

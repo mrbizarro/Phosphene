@@ -1590,28 +1590,49 @@ function openMacAppSettings() {
 // ---- Appearance ------------------------------------------------------------
 // A browser preference, not a panel setting: two people can look at the same
 // panel in two rooms. `system` re-applies live when the Mac switches.
+const _APPEARANCE_LIGHT_MQ = '(prefers-color-scheme: light)';
+function _appearanceIsDark(mode) {
+  return mode === 'dark' || (mode === 'system' && !(window.matchMedia && window.matchMedia(_APPEARANCE_LIGHT_MQ).matches));
+}
 function appearanceGet() {
   try { const v = localStorage.getItem('phos_appearance'); return (v === 'light' || v === 'system') ? v : 'dark'; }
   catch (e) { return 'dark'; }
 }
 function applyAppearance(mode) {
   const m = mode || appearanceGet();
-  const dark = m === 'dark' || (m === 'system' && !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches));
+  let dark = _appearanceIsDark(m);
+  // Fixed-tone built-in themes (e.g. Paper) and custom themes own their light/dark
+  // polarity on boot/settings-open so reloading never clashes with data-theme.
+  if (!mode && typeof themeTone === 'function') {
+    const tone = themeTone();
+    if (tone === 'light') dark = false;
+    else if (tone === 'dark') dark = true;
+  }
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
   // The server stamps this on <html> for the NEXT load so a light palette is
   // painted first, not switched to after the modules run (cookie, one year).
   try { document.cookie = 'phos_theme=' + (dark ? 'dark' : 'light') + ';path=/;max-age=31536000;samesite=lax'; } catch (e) {}
   document.querySelectorAll('#appearanceGroup .pill-btn').forEach(b =>
     b.classList.toggle('active', b.dataset.appearance === m));
+  if (typeof applyTheme === 'function') applyTheme(null, { syncAppearance: false });
 }
 function setAppearance(mode) {
   try { localStorage.setItem('phos_appearance', mode); } catch (e) {}
+  if (typeof themeCoordinateAppearance === 'function') {
+    themeCoordinateAppearance(mode, _appearanceIsDark(mode));
+  }
   applyAppearance(mode);
 }
 try {
   if (window.matchMedia) {
-    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
-      if (appearanceGet() === 'system') applyAppearance('system');
+    const mq = window.matchMedia(_APPEARANCE_LIGHT_MQ);
+    mq.addEventListener('change', () => {
+      if (appearanceGet() === 'system') {
+        if (typeof themeCoordinateAppearance === 'function') {
+          themeCoordinateAppearance('system', !mq.matches);
+        }
+        applyAppearance('system');
+      }
     });
   }
 } catch (e) {}

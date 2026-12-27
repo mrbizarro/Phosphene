@@ -1,0 +1,1326 @@
+/* ============================================================================
+   Phosphene Custom Theming (Card #2710)
+   Loaded immediately after webapp/style/panel.css.
+
+   Built-in themes (selected via html[data-phos-theme="..."]):
+     1. sloppy_slop     — "Sloppy Slop" (DEFAULT). Preserves panel.css verbatim
+                          (zero overrides, zero visual regression).
+     2. flat_clean      — "Flat Clean". Neutral monochrome slate/charcoal,
+                          crisp 1px borders, muted single accent, flat mode on.
+     3. paper           — "Paper". Clean light minimal daylight palette
+                          (#f6f7f9 / #ffffff), syncs data-theme="light".
+     4. studio_graphite — "Graphite". Calm NLE dark grey (#131416 / #1b1d21),
+                          cool blue-grey accent, flat subtle elevation.
+     5. amber_cinema    — "Cinema Warm". Low-blue-light warm obsidian
+                          (#12100e / #1c1815) + muted amber (#d99b43).
+     + custom           — User-picked tokens (--bg, --panel, --text, --accent,
+                          --border) with contrast-safe auto-derivation +
+                          optional Flat mode (html[data-flat="1"]).
+
+   Flat mode (html[data-flat="1"]):
+     Strips decorative linear/radial/conic gradients and glows across buttons,
+     badges, cards, progress bars, headers, modals, and backdrops while
+     explicitly preserving functional visuals (media, canvas, checkered alpha
+     backgrounds, range sliders, waveforms, timeline fades/stripes, icon SVGs,
+     and the Settings theme swatch previews).
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   2. FLAT CLEAN — Neutral monochrome slate/charcoal, crisp 1px borders, no glow
+   ---------------------------------------------------------------------------- */
+html[data-phos-theme="flat_clean"] {
+  --bg: #111316;
+  --bg-2: #15181c;
+  --panel: #191c21;
+  --panel-2: #21252c;
+  --border: #2c313a;
+  --border-strong: #414856;
+  --text: #edf0f5;
+  --muted: #9aa3b2;
+  --faint: #7d8696;
+  --accent: #4c7bd9;
+  --accent-bright: #6f97e6;
+  --accent-dim: rgba(76, 123, 217, 0.16);
+  --action-bg: #4c7bd9;
+  --action-ink: #ffffff;
+  --action-gradient: none;
+  --selection-bg: #262c36;
+  --selection-ink: #edf0f5;
+  --focus: #6f97e6;
+  --live: #6f97e6;
+  --success: #45b36b;
+  --warning: #d8dce4;
+  --danger: #e55b55;
+  --shadow-1: none;
+  --shadow-2: none;
+  --ring: 0 0 0 2px var(--accent-bright);
+
+  --site-void: var(--bg);
+  --site-inset: var(--bg-2);
+  --site-panel: var(--panel);
+  --site-raised: var(--panel-2);
+  --site-line: var(--border);
+  --site-line-soft: #232730;
+  --site-ink: var(--text);
+  --site-mute: var(--muted);
+  --site-dim: var(--faint);
+  --site-pink: var(--accent);
+  --site-violet: var(--accent);
+  --site-cyan: var(--accent-bright);
+  --site-brand: var(--accent);
+
+  --ph-bg: var(--bg);
+  --ph-elev-1: var(--panel);
+  --ph-elev-2: var(--panel-2);
+  --ph-border-soft: var(--site-line-soft);
+  --ph-border-strong: var(--border);
+  --ph-text-faint: var(--faint);
+  --ph-surface: var(--panel);
+  --ph-field: var(--bg-2);
+  --ph-field-line: var(--border);
+  --ph-grad-pink: var(--accent);
+  --ph-grad-purple: var(--accent);
+  --ph-grad-magenta: var(--accent);
+  --ph-grad-cyan: var(--accent-bright);
+
+  --v2-dim: var(--faint);
+  --v2-line-hi: var(--border-strong);
+  --v2-hover: rgba(237, 240, 245, 0.055);
+  --v2-press: rgba(237, 240, 245, 0.095);
+  --v2-chip: inset 0 0 0 1px var(--border);
+  --v2-chip-hi: inset 0 0 0 1px var(--border-strong);
+  --v2-mark: var(--accent-bright);
+  --v2-surface: var(--panel);
+  --v2-wash: none;
+  --v2-action: none;
+  --v2-action-glow: none;
+
+  --v3-void: var(--bg);
+  --v3-page: var(--bg);
+  --v3-board: none;
+  --v3-board-shadow: none;
+  --v3-tile: var(--panel);
+  --v3-tile-2: var(--panel-2);
+  --v3-line: var(--border);
+  --v3-line-soft: var(--border);
+  --v3-rule: var(--site-line-soft);
+  --v3-quiet: var(--bg-2);
+  --v3-quiet-line: var(--border);
+  --v3-hover: var(--panel-2);
+  --v3-hover-line: var(--border-strong);
+  --v3-chosen: var(--panel-2);
+  --v3-chip: var(--panel);
+  --v3-ring: var(--accent);
+  --v3-glow: none;
+  --v3-glow-sm: none;
+  --v3-fill: var(--accent);
+  --v3-fill-glow: none;
+  --v3-tick-glow: none;
+  --v3-cyan: var(--accent-bright);
+  --v3-cyan-ink: var(--accent-bright);
+
+  --pro-ink: var(--accent-bright);
+  --pro-bg: var(--accent-dim);
+  --pro-edge: color-mix(in srgb, var(--accent) 48%, transparent);
+
+  color-scheme: dark;
+}
+
+html[data-phos-theme="flat_clean"][data-topbar] {
+  --tb-c1: var(--accent-bright);
+  --tb-c2: var(--accent);
+  --tb-c3: var(--accent);
+  --tb-pro-base: var(--border-strong);
+  --tb-pro-fill: var(--panel);
+  --tb-pro-fill-hi: var(--panel-2);
+  --tb-pro-ink: var(--text);
+  --tb-upd: var(--accent-bright);
+  --tb-upd-bg: var(--accent-dim);
+  --tb-upd-line: color-mix(in srgb, var(--accent) 55%, transparent);
+  --tb-rst: var(--accent-bright);
+  --tb-rst-bg: var(--accent-dim);
+  --tb-rst-line: color-mix(in srgb, var(--accent) 45%, transparent);
+  --tb-sup: var(--accent-bright);
+}
+
+html[data-phos-theme="flat_clean"] .is2-workspace {
+  --is2-void: var(--bg);
+  --is2-glass: var(--panel);
+  --is2-glass-hi: var(--panel-2);
+  --is2-cyan: var(--accent-bright);
+  --is2-shadow: none;
+  --is2-pop-shadow: 0 0 0 1px var(--border-strong);
+}
+
+/* ----------------------------------------------------------------------------
+   3. PAPER — Crisp daylight light minimal (#f6f7f9 / #ffffff), calm surfaces
+   ---------------------------------------------------------------------------- */
+html[data-phos-theme="paper"],
+html[data-phos-theme="paper"][data-theme="light"] {
+  --bg: #f6f7f9;
+  --bg-2: #eef0f4;
+  --panel: #ffffff;
+  --panel-2: #f1f3f7;
+  --border: #d8dde6;
+  --border-strong: #b4bccb;
+  --text: #141821;
+  --muted: #505868;
+  --faint: #677082;
+  --accent: #2563eb;
+  --accent-bright: #1d4ed8;
+  --accent-dim: rgba(37, 99, 235, 0.12);
+  --action-bg: #2563eb;
+  --action-ink: #ffffff;
+  --action-gradient: none;
+  --selection-bg: #dbe6fd;
+  --selection-ink: #141821;
+  --focus: #2563eb;
+  --live: #2563eb;
+  --success: #15803d;
+  --warning: #334155;
+  --danger: #c81e1e;
+  --shadow-1: 0 1px 2px rgba(20, 24, 33, 0.05);
+  --shadow-2: 0 10px 28px -14px rgba(20, 24, 33, 0.14);
+  --ring: 0 0 0 2px var(--accent);
+
+  --site-void: var(--bg);
+  --site-inset: #ffffff;
+  --site-panel: var(--panel);
+  --site-raised: var(--panel-2);
+  --site-line: var(--border);
+  --site-line-soft: #e3e7ef;
+  --site-ink: var(--text);
+  --site-mute: var(--muted);
+  --site-dim: var(--faint);
+  --site-pink: var(--accent);
+  --site-violet: #3b5bdb;
+  --site-cyan: var(--accent-bright);
+  --site-brand: var(--accent);
+
+  --ph-bg: var(--bg);
+  --ph-elev-1: var(--panel);
+  --ph-elev-2: var(--panel-2);
+  --ph-border-soft: var(--site-line-soft);
+  --ph-border-strong: var(--border);
+  --ph-text-faint: var(--faint);
+  --ph-surface: var(--panel);
+  --ph-field: #ffffff;
+  --ph-field-line: var(--border);
+  --ph-grad-pink: var(--accent);
+  --ph-grad-purple: var(--accent);
+  --ph-grad-magenta: var(--accent);
+  --ph-grad-cyan: var(--accent-bright);
+
+  --v2-dim: var(--faint);
+  --v2-line-hi: var(--border-strong);
+  --v2-hover: rgba(20, 24, 33, 0.045);
+  --v2-press: rgba(20, 24, 33, 0.085);
+  --v2-chip: inset 0 0 0 1px var(--border);
+  --v2-chip-hi: inset 0 0 0 1px var(--border-strong);
+  --v2-mark: var(--accent);
+  --v2-surface: #ffffff;
+  --v2-wash: none;
+  --v2-action: none;
+  --v2-action-glow: none;
+
+  --v3-void: var(--bg);
+  --v3-page: var(--bg);
+  --v3-board: none;
+  --v3-board-shadow: 0 1px 3px rgba(20, 24, 33, 0.06);
+  --v3-tile: #ffffff;
+  --v3-tile-2: var(--panel-2);
+  --v3-line: var(--border);
+  --v3-line-soft: var(--border);
+  --v3-rule: var(--site-line-soft);
+  --v3-quiet: var(--bg-2);
+  --v3-quiet-line: var(--border);
+  --v3-hover: #ffffff;
+  --v3-hover-line: var(--border-strong);
+  --v3-chosen: #ffffff;
+  --v3-chip: #ffffff;
+  --v3-ring: var(--accent);
+  --v3-glow: none;
+  --v3-glow-sm: none;
+  --v3-fill: var(--accent);
+  --v3-fill-glow: none;
+  --v3-tick-glow: none;
+  --v3-cyan: var(--accent);
+  --v3-cyan-ink: var(--accent-bright);
+
+  --pro-ink: var(--accent-bright);
+  --pro-bg: var(--accent-dim);
+  --pro-edge: color-mix(in srgb, var(--accent) 42%, transparent);
+
+  color-scheme: light;
+}
+
+html[data-phos-theme="paper"][data-topbar],
+html[data-phos-theme="paper"][data-topbar][data-theme="light"] {
+  --tb-c1: var(--accent);
+  --tb-c2: var(--accent-bright);
+  --tb-c3: var(--accent);
+  --tb-pro-base: var(--border-strong);
+  --tb-pro-fill: #ffffff;
+  --tb-pro-fill-hi: var(--panel-2);
+  --tb-pro-ink: var(--text);
+  --tb-upd: var(--accent-bright);
+  --tb-upd-bg: var(--accent-dim);
+  --tb-upd-line: color-mix(in srgb, var(--accent) 45%, transparent);
+  --tb-rst: var(--accent-bright);
+  --tb-rst-bg: var(--accent-dim);
+  --tb-rst-line: color-mix(in srgb, var(--accent) 45%, transparent);
+  --tb-sup: var(--accent);
+}
+
+html[data-phos-theme="paper"] .is2-workspace,
+html[data-phos-theme="paper"][data-theme="light"] .is2-workspace {
+  --is2-void: var(--bg-2);
+  --is2-glass: #ffffff;
+  --is2-glass-hi: #ffffff;
+  --is2-cyan: var(--accent);
+  --site-cyan: var(--accent);
+  --is2-shadow: 0 6px 20px rgba(20, 24, 33, 0.08);
+  --is2-pop-shadow: 0 12px 30px rgba(20, 24, 33, 0.14);
+}
+
+/* ----------------------------------------------------------------------------
+   4. GRAPHITE — Pro NLE Dark (#131416 / #1b1d21), cool blue-grey accent
+   ---------------------------------------------------------------------------- */
+html[data-phos-theme="studio_graphite"] {
+  --bg: #131416;
+  --bg-2: #17191c;
+  --panel: #1b1d21;
+  --panel-2: #23262c;
+  --border: #2e323a;
+  --border-strong: #434955;
+  --text: #e6e8ec;
+  --muted: #969da9;
+  --faint: #787f8c;
+  --accent: #527399;
+  --accent-bright: #789bc2;
+  --accent-dim: rgba(82, 115, 153, 0.18);
+  --action-bg: #527399;
+  --action-ink: #ffffff;
+  --action-gradient: none;
+  --selection-bg: #272d36;
+  --selection-ink: #e6e8ec;
+  --focus: #789bc2;
+  --live: #789bc2;
+  --success: #52b77a;
+  --warning: #d8dce3;
+  --danger: #e2645e;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-2: 0 10px 28px -12px rgba(0, 0, 0, 0.52);
+  --ring: 0 0 0 2px var(--accent-bright);
+
+  --site-void: var(--bg);
+  --site-inset: var(--bg-2);
+  --site-panel: var(--panel);
+  --site-raised: var(--panel-2);
+  --site-line: var(--border);
+  --site-line-soft: #252830;
+  --site-ink: var(--text);
+  --site-mute: var(--muted);
+  --site-dim: var(--faint);
+  --site-pink: var(--accent);
+  --site-violet: #647fa0;
+  --site-cyan: var(--accent-bright);
+  --site-brand: var(--accent);
+
+  --ph-bg: var(--bg);
+  --ph-elev-1: var(--panel);
+  --ph-elev-2: var(--panel-2);
+  --ph-border-soft: var(--site-line-soft);
+  --ph-border-strong: var(--border);
+  --ph-text-faint: var(--faint);
+  --ph-surface: var(--panel);
+  --ph-field: var(--bg-2);
+  --ph-field-line: var(--border);
+  --ph-grad-pink: var(--accent);
+  --ph-grad-purple: var(--accent);
+  --ph-grad-magenta: var(--accent);
+  --ph-grad-cyan: var(--accent-bright);
+
+  --v2-dim: var(--faint);
+  --v2-line-hi: var(--border-strong);
+  --v2-hover: rgba(230, 232, 236, 0.05);
+  --v2-press: rgba(230, 232, 236, 0.09);
+  --v2-chip: inset 0 0 0 1px var(--border);
+  --v2-chip-hi: inset 0 0 0 1px var(--border-strong);
+  --v2-mark: var(--accent-bright);
+  --v2-surface: var(--panel);
+  --v2-wash: none;
+  --v2-action: none;
+  --v2-action-glow: none;
+
+  --v3-void: var(--bg);
+  --v3-page: var(--bg);
+  --v3-board: none;
+  --v3-board-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.45);
+  --v3-tile: var(--panel);
+  --v3-tile-2: var(--panel-2);
+  --v3-line: var(--border);
+  --v3-line-soft: var(--border);
+  --v3-rule: var(--site-line-soft);
+  --v3-quiet: var(--bg-2);
+  --v3-quiet-line: var(--border);
+  --v3-hover: var(--panel-2);
+  --v3-hover-line: var(--border-strong);
+  --v3-chosen: var(--panel-2);
+  --v3-chip: var(--panel);
+  --v3-ring: var(--accent);
+  --v3-glow: none;
+  --v3-glow-sm: none;
+  --v3-fill: var(--accent);
+  --v3-fill-glow: none;
+  --v3-tick-glow: none;
+  --v3-cyan: var(--accent-bright);
+  --v3-cyan-ink: var(--accent-bright);
+
+  --pro-ink: var(--accent-bright);
+  --pro-bg: var(--accent-dim);
+  --pro-edge: color-mix(in srgb, var(--accent) 48%, transparent);
+
+  color-scheme: dark;
+}
+
+html[data-phos-theme="studio_graphite"][data-topbar] {
+  --tb-c1: var(--accent-bright);
+  --tb-c2: var(--accent);
+  --tb-c3: var(--accent);
+  --tb-pro-base: var(--border-strong);
+  --tb-pro-fill: var(--panel);
+  --tb-pro-fill-hi: var(--panel-2);
+  --tb-pro-ink: var(--text);
+  --tb-upd: var(--accent-bright);
+  --tb-upd-bg: var(--accent-dim);
+  --tb-upd-line: color-mix(in srgb, var(--accent) 50%, transparent);
+  --tb-rst: var(--accent-bright);
+  --tb-rst-bg: var(--accent-dim);
+  --tb-rst-line: color-mix(in srgb, var(--accent) 45%, transparent);
+  --tb-sup: var(--accent-bright);
+}
+
+html[data-phos-theme="studio_graphite"] .is2-workspace {
+  --is2-void: var(--bg);
+  --is2-glass: var(--panel);
+  --is2-glass-hi: var(--panel-2);
+  --is2-cyan: var(--accent-bright);
+  --is2-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --is2-pop-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+/* ----------------------------------------------------------------------------
+   5. CINEMA WARM — Low-blue-light warm obsidian (#141012 / #1d171b) + cinema rose
+   ---------------------------------------------------------------------------- */
+html[data-phos-theme="amber_cinema"] {
+  --bg: #141012;
+  --bg-2: #191417;
+  --panel: #1d171b;
+  --panel-2: #261f24;
+  --border: #362c32;
+  --border-strong: #4e4048;
+  --text: #f1eaee;
+  --muted: #b3a4ac;
+  --faint: #8e7f87;
+  --accent: #d95b7a;
+  --accent-bright: #ec7d99;
+  --accent-dim: rgba(217, 91, 122, 0.18);
+  --action-bg: #d95b7a;
+  --action-ink: #141012;
+  --action-gradient: none;
+  --selection-bg: #35232b;
+  --selection-ink: #f1eaee;
+  --focus: #ec7d99;
+  --live: #ec7d99;
+  --success: #6bbf7b;
+  --warning: #d8cfd4;
+  --danger: #e26a5b;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.34);
+  --shadow-2: 0 10px 28px -12px rgba(0, 0, 0, 0.58);
+  --ring: 0 0 0 2px var(--accent-bright);
+
+  --site-void: var(--bg);
+  --site-inset: var(--bg-2);
+  --site-panel: var(--panel);
+  --site-raised: var(--panel-2);
+  --site-line: var(--border);
+  --site-line-soft: #292126;
+  --site-ink: var(--text);
+  --site-mute: var(--muted);
+  --site-dim: var(--faint);
+  --site-pink: var(--accent);
+  --site-violet: var(--accent);
+  --site-cyan: var(--accent-bright);
+  --site-brand: var(--accent);
+
+  --ph-bg: var(--bg);
+  --ph-elev-1: var(--panel);
+  --ph-elev-2: var(--panel-2);
+  --ph-border-soft: var(--site-line-soft);
+  --ph-border-strong: var(--border);
+  --ph-text-faint: var(--faint);
+  --ph-surface: var(--panel);
+  --ph-field: var(--bg-2);
+  --ph-field-line: var(--border);
+  --ph-grad-pink: var(--accent);
+  --ph-grad-purple: var(--accent);
+  --ph-grad-magenta: var(--accent);
+  --ph-grad-cyan: var(--accent-bright);
+
+  --v2-dim: var(--faint);
+  --v2-line-hi: var(--border-strong);
+  --v2-hover: rgba(241, 234, 238, 0.055);
+  --v2-press: rgba(241, 234, 238, 0.095);
+  --v2-chip: inset 0 0 0 1px var(--border);
+  --v2-chip-hi: inset 0 0 0 1px var(--border-strong);
+  --v2-mark: var(--accent-bright);
+  --v2-surface: var(--panel);
+  --v2-wash: none;
+  --v2-action: none;
+  --v2-action-glow: none;
+
+  --v3-void: var(--bg);
+  --v3-page: var(--bg);
+  --v3-board: none;
+  --v3-board-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.5);
+  --v3-tile: var(--panel);
+  --v3-tile-2: var(--panel-2);
+  --v3-line: var(--border);
+  --v3-line-soft: var(--border);
+  --v3-rule: var(--site-line-soft);
+  --v3-quiet: var(--bg-2);
+  --v3-quiet-line: var(--border);
+  --v3-hover: var(--panel-2);
+  --v3-hover-line: var(--border-strong);
+  --v3-chosen: var(--panel-2);
+  --v3-chip: var(--panel);
+  --v3-ring: var(--accent);
+  --v3-glow: none;
+  --v3-glow-sm: none;
+  --v3-fill: var(--accent);
+  --v3-fill-glow: none;
+  --v3-tick-glow: none;
+  --v3-cyan: var(--accent-bright);
+  --v3-cyan-ink: var(--accent-bright);
+
+  --pro-ink: var(--accent-bright);
+  --pro-bg: var(--accent-dim);
+  --pro-edge: color-mix(in srgb, var(--accent) 48%, transparent);
+
+  color-scheme: dark;
+}
+
+html[data-phos-theme="amber_cinema"][data-topbar] {
+  --tb-c1: var(--accent-bright);
+  --tb-c2: var(--accent);
+  --tb-c3: var(--accent);
+  --tb-pro-base: var(--border-strong);
+  --tb-pro-fill: var(--panel);
+  --tb-pro-fill-hi: var(--panel-2);
+  --tb-pro-ink: var(--text);
+  --tb-upd: var(--accent-bright);
+  --tb-upd-bg: var(--accent-dim);
+  --tb-upd-line: color-mix(in srgb, var(--accent) 52%, transparent);
+  --tb-rst: var(--accent-bright);
+  --tb-rst-bg: var(--accent-dim);
+  --tb-rst-line: color-mix(in srgb, var(--accent) 48%, transparent);
+  --tb-sup: var(--accent-bright);
+}
+
+html[data-phos-theme="amber_cinema"] .is2-workspace {
+  --is2-void: var(--bg);
+  --is2-glass: var(--panel);
+  --is2-glass-hi: var(--panel-2);
+  --is2-cyan: var(--accent-bright);
+  --is2-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+  --is2-pop-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
+}
+
+/* ----------------------------------------------------------------------------
+   CUSTOM THEME BRIDGE — maps JS-set inline tokens + color-mix derivations
+   onto every Phosphene surface family (both dark and auto-detected light).
+   ---------------------------------------------------------------------------- */
+html[data-phos-theme="custom"] {
+  --site-void: var(--bg);
+  --site-inset: var(--bg-2);
+  --site-panel: var(--panel);
+  --site-raised: var(--panel-2);
+  --site-line: var(--border);
+  --site-line-soft: color-mix(in srgb, var(--border) 68%, var(--bg));
+  --site-ink: var(--text);
+  --site-mute: var(--muted);
+  --site-dim: var(--faint, var(--muted));
+  --site-pink: var(--accent);
+  --site-violet: var(--accent);
+  --site-cyan: var(--accent-bright);
+  --site-brand: linear-gradient(90deg, var(--accent), var(--accent-bright));
+
+  --action-bg: var(--accent);
+  --action-gradient: linear-gradient(135deg, var(--accent), var(--accent-bright));
+  --selection-bg: color-mix(in srgb, var(--accent) 26%, var(--panel));
+  --selection-ink: var(--text);
+  --focus: var(--accent-bright);
+  --live: var(--accent-bright);
+  --ring: 0 0 0 2px var(--accent-bright);
+
+  --ph-bg: var(--bg);
+  --ph-elev-1: var(--panel);
+  --ph-elev-2: var(--panel-2);
+  --ph-border-soft: var(--site-line-soft);
+  --ph-border-strong: var(--border);
+  --ph-text-faint: var(--faint, var(--muted));
+  --ph-surface: var(--panel);
+  --ph-field: var(--bg-2);
+  --ph-field-line: var(--border);
+  --ph-grad-pink: var(--accent);
+  --ph-grad-purple: var(--accent);
+  --ph-grad-magenta: var(--accent);
+  --ph-grad-cyan: var(--accent-bright);
+
+  --v2-dim: var(--faint, var(--muted));
+  --v2-line-hi: var(--border-strong);
+  --v2-hover: color-mix(in srgb, var(--text) 6%, transparent);
+  --v2-press: color-mix(in srgb, var(--text) 10%, transparent);
+  --v2-chip: inset 0 0 0 1px var(--border);
+  --v2-chip-hi: inset 0 0 0 1px var(--border-strong);
+  --v2-mark: var(--accent-bright);
+  --v2-surface: var(--panel);
+  --v2-wash: radial-gradient(60% 100% at 50% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%);
+  --v2-action: linear-gradient(135deg, var(--accent), var(--accent-bright));
+  --v2-action-glow: 0 10px 24px -16px color-mix(in srgb, var(--accent) 55%, transparent);
+
+  --v3-void: var(--bg);
+  --v3-page: var(--bg);
+  --v3-board: linear-gradient(180deg, color-mix(in srgb, var(--panel) 90%, var(--bg)), var(--bg));
+  --v3-board-shadow: 0 16px 40px -24px rgba(0, 0, 0, 0.4);
+  --v3-tile: var(--panel);
+  --v3-tile-2: var(--panel-2);
+  --v3-line: var(--border);
+  --v3-line-soft: var(--border);
+  --v3-rule: var(--site-line-soft);
+  --v3-quiet: var(--bg-2);
+  --v3-quiet-line: var(--border);
+  --v3-hover: var(--panel-2);
+  --v3-hover-line: var(--border-strong);
+  --v3-chosen: var(--panel-2);
+  --v3-chip: var(--panel);
+  --v3-ring: linear-gradient(90deg, var(--accent), var(--accent-bright));
+  --v3-glow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  --v3-glow-sm: 0 0 0 3px var(--accent-dim);
+  --v3-fill: linear-gradient(90deg, var(--accent), var(--accent-bright));
+  --v3-fill-glow: none;
+  --v3-tick-glow: none;
+  --v3-cyan: var(--accent-bright);
+  --v3-cyan-ink: var(--accent-bright);
+
+  --pro-ink: var(--accent-bright);
+  --pro-bg: var(--accent-dim);
+  --pro-edge: color-mix(in srgb, var(--accent) 46%, transparent);
+
+  color-scheme: dark;
+}
+
+html[data-phos-theme="custom"][data-theme="light"] {
+  --v3-board-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  color-scheme: light;
+}
+
+html[data-phos-theme="custom"][data-topbar],
+html[data-phos-theme="custom"][data-topbar][data-theme="light"] {
+  --tb-c1: var(--accent-bright);
+  --tb-c2: var(--accent);
+  --tb-c3: var(--accent);
+  --tb-pro-base: var(--border-strong);
+  --tb-pro-fill: var(--panel);
+  --tb-pro-fill-hi: var(--panel-2);
+  --tb-pro-ink: var(--text);
+  --tb-upd: var(--accent-bright);
+  --tb-upd-bg: var(--accent-dim);
+  --tb-upd-line: color-mix(in srgb, var(--accent) 50%, transparent);
+  --tb-rst: var(--accent-bright);
+  --tb-rst-bg: var(--accent-dim);
+  --tb-rst-line: color-mix(in srgb, var(--accent) 45%, transparent);
+  --tb-sup: var(--accent-bright);
+}
+
+html[data-phos-theme="custom"] .is2-workspace,
+html[data-phos-theme="custom"][data-theme="light"] .is2-workspace {
+  --is2-void: var(--bg);
+  --is2-glass: var(--panel);
+  --is2-glass-hi: var(--panel-2);
+  --is2-cyan: var(--accent-bright);
+  --site-cyan: var(--accent-bright);
+}
+
+/* Ensure custom primary buttons always respect --action-ink contrast even when flat=false */
+html[data-phos-theme="custom"] button.primary,
+html[data-phos-theme="custom"] button[type="submit"].primary,
+html[data-phos-theme="custom"] #genBtn,
+html[data-phos-theme="custom"] button.primary-btn,
+html[data-phos-theme="custom"] #genForm .batch-queue-btn,
+html[data-phos-theme="custom"] #genForm .loras-summary .loras-browse-btn:not(.is-ghost) {
+  background-color: var(--action-bg, var(--accent));
+  color: var(--action-ink, #ffffff);
+}
+
+/* Clean custom header / rail surfaces */
+html[data-phos-theme="custom"] body > header,
+html[data-phos-theme="custom"][data-theme="light"] body > header {
+  background: color-mix(in srgb, var(--bg-2) 92%, transparent);
+  border-bottom-color: var(--border);
+}
+
+html[data-phos-theme="custom"] .tool-rail,
+html[data-phos-theme="custom"][data-theme="light"] .tool-rail {
+  background: var(--bg-2);
+  border-right-color: var(--border);
+}
+
+/* ----------------------------------------------------------------------------
+   FLAT MODE (html[data-flat="1"])
+   Strips decorative linear/radial/conic gradients and neon glows across UI
+   surfaces, buttons, badges, cards, progress bars, headers, and backdrops.
+   Functional media, canvas, checkered transparency (.rgba-bg), sliders,
+   waveforms, timeline fade/hatch markers, icon URLs, and theme swatches
+   are strictly preserved.
+   ---------------------------------------------------------------------------- */
+html[data-flat="1"] {
+  --action-gradient: none;
+  --site-brand: var(--accent);
+  --v2-wash: none;
+  --v2-action: none;
+  --v2-action-glow: none;
+  --v3-board: none;
+  --v3-ring: var(--accent);
+  --v3-fill: var(--accent);
+  --v3-glow: none;
+  --v3-glow-sm: none;
+  --v3-fill-glow: none;
+  --v3-tick-glow: none;
+}
+
+/* Page, header, rail, pane, stage, modal, composer, and card backdrops */
+html[data-flat="1"] body,
+html[data-flat="1"][data-theme="light"] body {
+  background-image: none !important;
+  background-color: var(--bg) !important;
+}
+
+html[data-flat="1"] body > header,
+html[data-flat="1"][data-theme="light"] body > header {
+  background-image: none !important;
+  background-color: var(--bg-2) !important;
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-flat="1"] .tool-rail,
+html[data-flat="1"][data-theme="light"] .tool-rail {
+  background-image: none !important;
+  background-color: var(--bg-2) !important;
+  border-right-color: var(--border);
+}
+
+html[data-flat="1"] main.layout > .stage-pane,
+html[data-flat="1"][data-theme="light"] main.layout > .stage-pane,
+html[data-flat="1"] .stage-pane {
+  background-image: none !important;
+  background-color: var(--panel) !important;
+  box-shadow: inset 0 0 0 1px var(--border), var(--v3-board-shadow, none) !important;
+}
+
+html[data-flat="1"] .modal,
+html[data-flat="1"] .models-modal .models-card,
+html[data-flat="1"][data-theme="light"] .modal,
+html[data-flat="1"][data-theme="light"] .models-modal .models-card {
+  background-image: none !important;
+  background-color: var(--panel) !important;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-2, none) !important;
+}
+
+html[data-flat="1"] .form-pane .composer-card,
+html[data-flat="1"][data-theme="light"] .form-pane .composer-card {
+  background-image: none !important;
+  background-color: var(--panel) !important;
+  box-shadow: inset 0 0 0 1px var(--border) !important;
+}
+
+html[data-flat="1"] .form-pane .composer-card:focus-within {
+  box-shadow: inset 0 0 0 1px var(--accent) !important;
+}
+
+html[data-flat="1"] .form-pane .form-action-footer,
+html[data-flat="1"][data-theme="light"] .form-pane .form-action-footer {
+  background-image: none !important;
+  background-color: var(--bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-top: 1px solid var(--border);
+}
+
+html[data-flat="1"] .setup-card,
+html[data-flat="1"] .feature-hint,
+html[data-flat="1"] .now-card,
+html[data-flat="1"][data-theme="light"] .now-card,
+html[data-flat="1"] .sbe-clip,
+html[data-flat="1"][data-theme="light"] .sbe-clip,
+html[data-flat="1"] .player-wrap.live-stage,
+html[data-flat="1"] .player-wrap.empty,
+html[data-flat="1"][data-theme="light"] .player-wrap.empty,
+html[data-flat="1"] .player-wrap .song-hero,
+html[data-flat="1"] .is2-canvas-wrap,
+html[data-flat="1"] .is2-empty-state,
+html[data-flat="1"] #proModal .pro-plan-founding {
+  background-image: none !important;
+}
+
+html[data-flat="1"] .setup-card,
+html[data-flat="1"] .feature-hint {
+  background-color: var(--panel) !important;
+  border: 1px solid var(--border);
+  box-shadow: none !important;
+}
+
+html[data-flat="1"] .sbe-clip,
+html[data-flat="1"][data-theme="light"] .sbe-clip {
+  background-color: var(--panel-2) !important;
+}
+
+html[data-flat="1"] #proModal .pro-plan-founding {
+  background-color: var(--panel-2) !important;
+  border-color: var(--accent) !important;
+  box-shadow: none !important;
+}
+
+/* Strip pure decorative wash/shimmer/halo pseudo-elements */
+html[data-flat="1"] .studio-stage-mark::before,
+html[data-flat="1"] .lights-on-wash,
+html[data-flat="1"] #proModal .pro-cone::before,
+html[data-flat="1"] #proModal .pro-cone::after,
+html[data-flat="1"] .characters-card::before,
+html[data-flat="1"] #genForm .loras-summary .loras-browse-btn:not(.is-ghost)::before,
+html[data-flat="1"] #progressFill::after {
+  display: none !important;
+  background-image: none !important;
+}
+
+/* Primary & CTA buttons: clean flat solid fill + contrast-safe ink */
+html[data-flat="1"] button.primary,
+html[data-flat="1"] button[type="submit"].primary,
+html[data-flat="1"] #genBtn,
+html[data-flat="1"] button.primary-btn,
+html[data-flat="1"] #genForm .batch-queue-btn,
+html[data-flat="1"] #genForm .loras-summary .loras-browse-btn:not(.is-ghost),
+html[data-flat="1"] .characters-generate-btn,
+html[data-flat="1"] .sbe-captions-dialog #sbeCaptionMake,
+html[data-flat="1"] .is2-ctx-btn.is2-ctx-primary,
+html[data-flat="1"] .pill-appupdate,
+html[data-flat="1"] body > header > .pill.pill-appupdate,
+html[data-flat="1"] #proModal .pro-cta-founding,
+html[data-flat="1"] .is2-pin-badge {
+  background-image: none !important;
+  background-color: var(--action-bg, var(--accent)) !important;
+  color: var(--action-ink, #ffffff) !important;
+  border: 1px solid var(--action-bg, var(--accent));
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+html[data-flat="1"] button.primary:hover:not(:disabled),
+html[data-flat="1"] button[type="submit"].primary:hover:not(:disabled),
+html[data-flat="1"] #genBtn:hover:not(:disabled),
+html[data-flat="1"] button.primary-btn:hover:not(:disabled),
+html[data-flat="1"] #genForm .batch-queue-btn:hover:not(:disabled),
+html[data-flat="1"] #genForm .loras-summary .loras-browse-btn:not(.is-ghost):hover:not(:disabled),
+html[data-flat="1"] .characters-generate-btn:hover:not(:disabled),
+html[data-flat="1"] .sbe-captions-dialog #sbeCaptionMake:hover:not(:disabled),
+html[data-flat="1"] .is2-ctx-btn.is2-ctx-primary:hover:not(:disabled),
+html[data-flat="1"] #proModal .pro-cta-founding:hover:not(:disabled) {
+  background-image: none !important;
+  background-color: var(--accent-bright, var(--accent)) !important;
+  color: var(--action-ink, #ffffff) !important;
+  box-shadow: none !important;
+}
+
+html[data-flat="1"] .train-autocaption-btn,
+html[data-flat="1"] .train-autocaption-btn:hover:not([disabled]) {
+  background-image: none !important;
+  background-color: var(--panel-2) !important;
+  border: 1px solid var(--border-strong);
+  box-shadow: none !important;
+}
+
+/* Active tiles, pills, tabs, cards, toggles & gradient-ring badges -> crisp 1px accent border */
+html[data-flat="1"] .form-pane > #modeGroup .mode-chip.active,
+html[data-flat="1"] #remixSubGroup .mode-chip.active,
+html[data-flat="1"] .tool-rail .workflow-tabs button.active,
+html[data-flat="1"] .tool-rail .workflow-tabs button.active:hover,
+html[data-flat="1"] .form-pane .pill-group:not(.mode-bar) .pill-btn.active,
+html[data-flat="1"][data-theme="light"] .form-pane .pill-group:not(.mode-bar) .pill-btn.active,
+html[data-flat="1"] .stage-outputs-filter button.active,
+html[data-flat="1"] .carousel-head .seg button.active,
+html[data-flat="1"] #civitaiModal .civitai-seg .pill-btn.active,
+html[data-flat="1"] .car-card.active,
+html[data-flat="1"] .car-card.active:hover,
+html[data-flat="1"] .toggle-pill.on,
+html[data-flat="1"][data-theme="light"] .toggle-pill.on,
+html[data-flat="1"] .form-pane .composer-card .composer-tools .toggle-pill.is-on,
+html[data-flat="1"] .lora-row.active,
+html[data-flat="1"] .mdl-tile.is-on,
+html[data-flat="1"] .mdl-tile.is-on:hover,
+html[data-flat="1"] .mdl-badge.is-best,
+html[data-flat="1"] .mdl-opt.is-on,
+html[data-flat="1"] .mdl-opts.is-seg .mdl-opt.is-on,
+html[data-flat="1"] .mdl-fit-toggle.is-active,
+html[data-flat="1"] .mdl-plan-step::before,
+html[data-flat="1"] .is2-pro-tag,
+html[data-flat="1"] .is2-animate-cta {
+  background-image: none !important;
+  background-color: var(--v3-chosen, var(--panel-2)) !important;
+  border: 1px solid var(--accent) !important;
+  box-shadow: none !important;
+}
+
+html[data-flat="1"] .mdl-ctrl-row.is-best,
+html[data-flat="1"] .mdl-tile.is-best:not(.is-on) {
+  background-image: none !important;
+  border-color: var(--border-strong) !important;
+  box-shadow: none !important;
+}
+
+/* Topbar Pro chip & modal spinners: flat solid border, no spinning rainbow ring */
+html[data-flat="1"] .tb-pro,
+html[data-flat="1"][data-pro=""] .tb-pro:not(.is-member) {
+  animation: none !important;
+  box-shadow: inset 0 0 0 1px var(--border-strong) !important;
+  background-image: none !important;
+  background-color: var(--panel) !important;
+}
+
+html[data-flat="1"] .tb-pro-spin,
+html[data-flat="1"] .tb-pro.is-member .tb-pro-spin,
+html[data-flat="1"] .mdl-pro-spin,
+html[data-flat="1"] #proModal .pro-key-spin {
+  animation: none !important;
+  background-image: none !important;
+  background-color: var(--border-strong) !important;
+  opacity: 0.9 !important;
+}
+
+html[data-flat="1"] #proModal .pro-more-lead::before {
+  background-image: none !important;
+  display: none !important;
+}
+
+html[data-flat="1"] #proModal .pro-more-btn.pro-more-lead {
+  border: 1px solid var(--accent) !important;
+  background-image: none !important;
+}
+
+html[data-flat="1"] #proModal .pro-top-lit .pro-face {
+  background-image: none !important;
+  background-color: var(--border-strong) !important;
+  box-shadow: none !important;
+}
+
+/* Restore solid color on text that previously used gradient background-clip */
+html[data-flat="1"] #proModal .pro-kicker,
+html[data-flat="1"] #proModal .pro-new-kicker,
+html[data-flat="1"] #proModal .pro-more-lead .pro-more-ink {
+  background-image: none !important;
+  background-color: transparent !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: var(--accent-bright, var(--accent)) !important;
+}
+
+/* Progress bars, status dots, badges & avatar placeholders */
+html[data-flat="1"] #progressFill,
+html[data-flat="1"] .live-stage-warming .live-stage-progress::after,
+html[data-flat="1"] .train-autocaption-bar-fill,
+html[data-flat="1"] .wn-race-fill.is-pro,
+html[data-flat="1"] .pro-hint-fill.is-pro,
+html[data-flat="1"] .pro-yourmac .pro-ym-probar i,
+html[data-flat="1"] .bench-step.is-running .bench-dot,
+html[data-flat="1"] .bottom-pane .tabs button.active::after,
+html[data-flat="1"] .tb-pro-tick,
+html[data-flat="1"] .toggle-pill.on .toggle-dot,
+html[data-flat="1"] .toggle-pill.is-on .toggle-dot {
+  background-image: none !important;
+  background-color: var(--accent) !important;
+  box-shadow: none !important;
+}
+
+html[data-flat="1"] .models-list li.ready .icon {
+  background-image: none !important;
+  background-color: var(--accent) !important;
+  color: var(--action-ink, #ffffff) !important;
+  box-shadow: none !important;
+}
+
+html[data-flat="1"] .characters-card-placeholder,
+html[data-flat="1"] .chars-chip .chars-avatar-ph {
+  background-image: none !important;
+  background-color: var(--panel-2) !important;
+  color: var(--muted) !important;
+  border: 1px solid var(--border);
+}
+
+html[data-flat="1"] .is2-finish-bar,
+html[data-flat="1"] .is2-prompt-dock,
+html[data-flat="1"] .is2-pin-pop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* ============================================================================
+   SETTINGS -> APPEARANCE: THEME PICKER & CUSTOM THEME CREATOR UI
+   ============================================================================ */
+.phos-theme-wrap {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.phos-theme-subhead {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0 8px 0;
+}
+
+.phos-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .phos-theme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.phos-theme-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  width: 100%;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--t-fast, 120ms ease), background-color var(--t-fast, 120ms ease);
+}
+
+.phos-theme-card:hover {
+  border-color: var(--border-strong);
+  background: var(--panel-2);
+}
+
+.phos-theme-card.active {
+  border-color: var(--accent-bright, var(--accent));
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 1px var(--accent-bright, var(--accent));
+}
+
+.phos-theme-card:focus-visible {
+  outline: 2px solid var(--focus, var(--accent-bright));
+  outline-offset: 2px;
+}
+
+/* Miniature window swatch preview — explicitly uses its own literal colors
+   so every preset stays recognizable regardless of the active theme. */
+.phos-theme-swatch {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 36px;
+  border-radius: 5px;
+  border: 1px solid rgba(128, 128, 140, 0.28);
+  overflow: hidden;
+  flex: none;
+}
+
+.phos-theme-swatch::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 7px;
+  width: 48%;
+  height: 22px;
+  border-radius: 3px;
+}
+
+.phos-theme-swatch::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  bottom: 7px;
+  width: 30%;
+  height: 9px;
+  border-radius: 3px;
+}
+
+/* 1. Sloppy Slop swatch: signature dark void + vibrant pink/violet/cyan accent */
+.phos-swatch-sloppy {
+  background: radial-gradient(circle at 85% 15%, rgba(177, 74, 255, 0.34), transparent 60%), #0a0a0b;
+}
+.phos-swatch-sloppy::before {
+  background: #17171a;
+  border: 1px solid #32323a;
+}
+.phos-swatch-sloppy::after {
+  background: linear-gradient(90deg, #ff2e9f 0%, #b14aff 52%, #5eeaff 100%);
+}
+
+/* 2. Flat Clean swatch: neutral dark slate + crisp 1px border + solid muted blue */
+.phos-swatch-flat {
+  background: #111316;
+}
+.phos-swatch-flat::before {
+  background: #191c21;
+  border: 1px solid #353b47;
+}
+.phos-swatch-flat::after {
+  background: #4c7bd9;
+}
+
+/* 3. Paper swatch: daylight paper + crisp white card + cobalt accent */
+.phos-swatch-paper {
+  background: #f6f7f9;
+  border-color: #cdd3df;
+}
+.phos-swatch-paper::before {
+  background: #ffffff;
+  border: 1px solid #d4dae6;
+}
+.phos-swatch-paper::after {
+  background: #2563eb;
+}
+
+/* 4. Graphite swatch: neutral NLE dark grey + cool blue-grey accent */
+.phos-swatch-graphite {
+  background: #131416;
+}
+.phos-swatch-graphite::before {
+  background: #1e2126;
+  border: 1px solid #343943;
+}
+.phos-swatch-graphite::after {
+  background: #527399;
+}
+
+/* 5. Cinema Warm swatch: warm obsidian + muted cinema rose accent */
+.phos-swatch-amber {
+  background: #141012;
+}
+.phos-swatch-amber::before {
+  background: #211a1e;
+  border: 1px solid #3d3138;
+}
+.phos-swatch-amber::after {
+  background: #d95b7a;
+}
+
+.phos-theme-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phos-theme-tag {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Collapsible Custom Theme Creator card */
+.phos-custom-theme {
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-2);
+}
+
+.phos-custom-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.phos-custom-summary::-webkit-details-marker {
+  display: none;
+}
+
+.phos-custom-summary::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform var(--t-fast, 120ms ease);
+  flex: none;
+}
+
+.phos-custom-theme[open] > .phos-custom-summary::before {
+  transform: rotate(45deg);
+}
+
+.phos-custom-badge {
+  margin-inline-start: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--accent-dim);
+  color: var(--accent-bright, var(--accent));
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.phos-custom-body {
+  padding: 10px 11px 11px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.phos-color-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .phos-color-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.phos-color-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.phos-color-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.phos-color-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.phos-color-ctrl:focus-within {
+  border-color: var(--accent-bright, var(--accent));
+}
+
+.phos-color-input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+}
+
+.phos-color-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.phos-color-input::-webkit-color-swatch {
+  border: none;
+  border-radius: 3px;
+}
+
+.phos-color-hex {
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11.5px;
+  color: var(--muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phos-custom-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.phos-flat-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.phos-flat-toggle input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  flex: none;
+  cursor: pointer;
+}
+
+.phos-theme-reset {
+  flex: none;
+  width: auto;
+  padding: 5px 11px;
+  font-size: 13px;
+}

@@ -877,8 +877,17 @@ def post_queue_pause(h, path, qs, ctype) -> None:
     with P.QUEUE_COND:
         P.STATE["paused"] = True
         P.QUEUE_COND.notify_all()
+        cur = P.STATE.get("current")
+        q = list(P.STATE.get("queue") or [])
+        rb = P.restart_busy_status(cur, q, True)
     P.persist_queue()
-    h._json({"paused": True}); return
+    h._json({
+        "paused": True,
+        "running": bool(cur),
+        "current": bool(cur),
+        "restart_busy": bool(rb["busy"]),
+        "restart_busy_reason": rb["reason"],
+    }); return
 
 
 @post("/queue/resume")
@@ -2042,9 +2051,11 @@ def post_take_join_partial(h, path, qs, ctype) -> None:
     if not _TAKE_JOIN_LOCK.acquire(blocking=False):
         h._json({"error": "Another “Join what’s done” is still running — "
                           "try again when it finishes."}, 409); return
+    _take_codec = (P.output_codec_settings() if manifest.get("engine") != "h3"
+                   else {"pix_fmt": "yuv420p", "crf": "17", "preset": "medium"})
     try:
-        P._join_take_parts(str(P.FFMPEG), outs, final, job=None,
-                           pgid_key="take_join_pgid")
+        _written_codec = P._join_take_parts(str(P.FFMPEG), outs, final, job=None,
+                                            pgid_key="take_join_pgid", codec=_take_codec)
     except Exception as exc:                                        # noqa: BLE001
         h._json({"error": f"join failed: {exc}"}, 500); return
     finally:
@@ -2064,6 +2075,7 @@ def post_take_join_partial(h, path, qs, ctype) -> None:
         "mode": (manifest.get("p") or {}).get("mode", "t2v"),
         "engine": manifest.get("engine"), "prompt": prompt,
         "label": f"{label or 'one shot'} · {len(outs)} of {manifest.get('total_parts')} parts (stopped early)",
+        "output_codec": dict(_written_codec if isinstance(_written_codec, dict) else _take_codec, encoder="take_join"),
         "take": done_take,
         "params": {**(manifest.get("p") or {}), "take": done_take},
     }

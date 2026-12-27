@@ -41803,6 +41803,20 @@ def _proc_guard_clear(kind: str) -> None:
         pass
 
 
+def _proc_guard_alive(kind: str) -> bool:
+    """True when a guard file exists for `kind` and its recorded pid is still alive."""
+    entry = _PROC_GUARDS.get(kind)
+    if not entry:
+        return False
+    try:
+        raw = entry[0].read_text(encoding="utf-8")
+        data = json.loads(raw)
+        pid = int(data.get("pid") or 0)
+    except (OSError, ValueError, TypeError):
+        return False
+    return pid > 0 and _pid_alive(pid)
+
+
 def _pid_cmdline(pid: int) -> str:
     """`ps` command line for a pid, or "" when it's gone. Cheap and portable
     enough here — this runs at most twice, at boot."""
@@ -53865,22 +53879,16 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
             # stage1_steps / stage2_steps are NOT stamped here — see the
             # conditional block after this dict, and `stg_scale` above for the
             # same pattern and the same reason.
-            # HQ TeaCache default — 1.8 is the empirically-measured sweet
-            # spot for character mode. The upstream calibration constant
-            # (LTX2_HQ_TEACACHE_THRESH) claims 1.0 is optimal, but that
-            # number was calibrated for non-character content; character
-            # LoRA fusion changes the latent dynamics such that 1.0
-            # produces a regression:
-            #   - 2.0 → ghost frames (cliff overshoot, ~100% skip)
-            #   - 1.0 → comparison overhead with little actual caching;
-            #           runs SLOWER than TC=0.0 and produces dust specks
-            #   - 1.8 → clean caching, ~5 min wall vs ~6.3 min at 1.0,
-            #           visibly cleaner output (matches Bizarrotrn v2 and
-            #           an early character LoRA era when 1.8 shipped as default)
-            # Mr Bizarro confirmed visually 2026-05-20 on the chartest v3
-            # diagnostic batch. Revert from the ill-calibrated 1.0 back
-            # to 1.8.
-            "teacache_thresh": float(f("teacache_thresh", "1.8") or 1.8),
+            # HQ TeaCache default (#2699): 1.8 was calibrated empirically on LTX-2.3.
+            # On LTX-2.5, LTX-2.3 TeaCache coefficients overshoot and produce ghosting /
+            # double images on High & High 720p I2V/T2V (ticket YA9QBBS2). Disable by
+            # default on LTX-2.5 (0.0) while preserving 1.8 on LTX-2.3 and honoring any
+            # explicit numeric override passed via /queue/add (including "0").
+            "teacache_thresh": (
+                max(0.0, float(f("teacache_thresh", "")))
+                if f("teacache_thresh", "").strip() != ""
+                else ltx_hq_default_teacache_thresh()
+            ),
             "cfg_scale": float(f("cfg_scale", "3.0") or 3.0),
             # Bongmath inner-loop cap for HQ res_2s sampler. Default 100
             # (matches upstream). Lower values save latent algebra time
@@ -61175,8 +61183,20 @@ def _take_last_frame(ff: str, source: str, output: str, job: dict) -> None:
         Path(scratch).unlink(missing_ok=True)
 
 
+def ltx_hq_default_teacache_thresh(model_version: str | None = None) -> float:
+    """Default HQ TeaCache threshold per LTX generation (#2699).
+
+    TeaCache's polynomial coefficients were calibrated on LTX-2.3; on LTX-2.5 they
+    overshoot and cause ghosting/double images on High & High 720p. Return 0.0
+    (disabled) for LTX-2.5 and 1.8 for LTX-2.3.
+    """
+    ver = str(model_version or ACTIVE_MODEL_VERSION or "ltx25").strip().lower()
+    return 1.8 if ver == "ltx23" else 0.0
+
+
 def _join_take_parts(ff: str, parts: list[str], final: Path, fps: float = 24.0,
-                     job: dict | None = None, pgid_key: str = "mux_pgid") -> None:
+                     job: dict | None = None, pgid_key: str = "mux_pgid",
+                     codec: dict | None = None) -> dict:
     """Join the parts of a one-shot take with the sound locked to the picture.
 
     Every part's audio comes out of the model a few hundredths of a second
@@ -61185,14 +61205,25 @@ def _join_take_parts(ff: str, parts: list[str], final: Path, fps: float = 24.0,
     voice ~130 ms behind the lips — "not in sync" by the last line. Here each
     part's audio is trimmed to exactly its own frame count before the
     concat filter joins them sample-accurately; a part whose sound is
-    shorter than its picture is padded with silence to the same length."""
+    shorter than its picture is padded with silence to the same length.
+
+    Honors `codec` (`output_codec_settings()`) so joined LTX takes encode with
+    the requested pix_fmt/crf/preset instead of hardcoding yuv420p while the
+    sidecar declares yuv444p (#2767). Returns the codec dict actually written."""
+    c = dict(codec) if isinstance(codec, dict) else {
+        "pix_fmt": "yuv420p", "crf": "17",
+    }
+    pix_fmt = str(c.get("pix_fmt") or "yuv420p")
+    crf = str(c.get("crf") or "17")
+    x264_preset = "medium"
+    out_meta = {"pix_fmt": pix_fmt, "crf": crf, **({"preset": str(c["preset"])} if c.get("preset") else {})}
     n = len(parts)
     if n == 1:
         _take_ffmpeg([ff, "-loglevel", "error", "-y", "-i", parts[0],
-                      "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
+                      "-c:v", "libx264", "-preset", x264_preset, "-crf", crf, "-pix_fmt", pix_fmt,
                       "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(final)],
                      "One Shot join", job, pgid_key)
-        return
+        return out_meta
     cmd = [ff, "-loglevel", "error", "-y"]
     graph = []
     for k, part in enumerate(parts):
@@ -61206,9 +61237,10 @@ def _join_take_parts(ff: str, parts: list[str], final: Path, fps: float = 24.0,
             graph.append(f"[{k}:a]asetpts=PTS-STARTPTS[a{k}]")
     graph.append("".join(f"[{k}:v][a{k}]" for k in range(n)) + f"concat=n={n}:v=1:a=1[v][a]")
     cmd += ["-filter_complex", ";".join(graph), "-map", "[v]", "-map", "[a]",
-            "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
+            "-c:v", "libx264", "-preset", x264_preset, "-crf", crf, "-pix_fmt", pix_fmt,
             "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(final)]
     _take_ffmpeg(cmd, "One Shot join", job, pgid_key)
+    return out_meta
 
 
 def _take_preview_follows(job: dict, child: dict | None) -> None:
@@ -61539,8 +61571,12 @@ def run_take_job_inner(job: dict) -> None:
                         dur = 0.0
                     if dur and 0.5 < cut < end <= dur:
                         trimmed = str(take_dir / f"part{k + 1}_speech.mp4")
+                        _sp_codec = (output_codec_settings() if engine != "h3"
+                                     else {"pix_fmt": "yuv420p", "crf": "17", "preset": "medium"})
                         _take_ffmpeg([ff, "-loglevel", "error", "-y", "-i", out, "-t", f"{cut:.3f}",
-                                      "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
+                                      "-c:v", "libx264", "-preset", "medium",
+                                      "-crf", str(_sp_codec.get("crf") or "17"),
+                                      "-pix_fmt", str(_sp_codec.get("pix_fmt") or "yuv420p"),
                                       "-c:a", "aac", "-b:a", "192k", trimmed],
                                      "One Shot speech handoff", job)
                         tail = str(take_dir / f"part{k + 1}_tail.wav")
@@ -61578,7 +61614,9 @@ def run_take_job_inner(job: dict) -> None:
         stopped_early = len(outs) < n_parts
         push(f"[take] joining {len(outs)} of {n_parts} parts → {final.name}"
              + (" (stopped early)" if stopped_early else ""))
-        _join_take_parts(ff, outs, final, job=job)
+        _take_codec = (output_codec_settings() if engine != "h3"
+                       else {"pix_fmt": "yuv420p", "crf": "17", "preset": "medium"})
+        _written_take_codec = _join_take_parts(ff, outs, final, job=job, codec=_take_codec)
         # Stop during the join ends it (JobCancelled above); a Stop that lands as
         # the encode finishes must not be published and filed done either.
         _raise_if_cancelled(job, "the one shot was published")
@@ -61616,6 +61654,7 @@ def run_take_job_inner(job: dict) -> None:
             "mode": p.get("mode", "t2v"), "engine": engine, "prompt": p.get("prompt") or "",
             "label": label, "elapsed_sec": round(time.time() - t0, 1),
             "frames": take["frames"], "seconds": take["seconds"],
+            "output_codec": dict(_written_take_codec if isinstance(_written_take_codec, dict) else _take_codec, encoder="take_join"),
             "take": take_block,
             "temporal_mode": "native", "long_mode": "native", "window_prompts": [],
             "queue_id": job["id"], "started": job.get("started_at"),
@@ -64775,11 +64814,20 @@ def run_job_inner(job: dict) -> None:
                 # the helper passes nothing extra → byte-identical to the
                 # prior hardcoded-0.0 behaviour.
                 "stg_scale": float(p.get("stg_scale", 0.0)),
-                "enable_teacache": True,
-                # HQ TeaCache default — see make_job comment. 1.8 is the
-                # empirical sweet spot for character mode (revert from
-                # 1.0 after the 2026-05-20 chartest v3 diagnostic).
-                "teacache_thresh": float(p.get("teacache_thresh", 1.8)),
+                # #2699: TeaCache uses LTX-2.3 coefficients that overshoot and ghost
+                # on LTX-2.5 High & High 720p (ticket YA9QBBS2). Disable by default
+                # on LTX-2.5 (thresh=0.0 -> enable_teacache=False); preserve 1.8 on
+                # LTX-2.3 and respect explicit caller overrides.
+                "enable_teacache": (
+                    (max(0.0, float(p["teacache_thresh"])) > 0.0)
+                    if p.get("teacache_thresh") not in (None, "")
+                    else (ltx_hq_default_teacache_thresh(p.get("model_version") or ACTIVE_MODEL_VERSION) > 0.0)
+                ),
+                "teacache_thresh": (
+                    max(0.0, float(p["teacache_thresh"]))
+                    if p.get("teacache_thresh") not in (None, "")
+                    else ltx_hq_default_teacache_thresh(p.get("model_version") or ACTIVE_MODEL_VERSION)
+                ),
                 "bongmath_max_iter": int(p.get("bongmath_max_iter", 100)),
                 # skip-step fields no longer forwarded (v4.0.5): the engine
                 # boundary dropped them, so they were provenance-only noise.
@@ -64816,7 +64864,8 @@ def run_job_inner(job: dict) -> None:
             job["pro_speedup_skip_reason"] = (
                 "switched_off" if not pro_speedup.toggle_on(p.get("pro_speedup_choice")) else "quality"
             )
-        push(f"Run HIGH via helper: id={job['id']} mode={mode} {width}x{height} {frames}f · Q8 two-stage HQ + TeaCache")
+        _hq_tc_label = " + TeaCache" if req["params"].get("enable_teacache") else " (TeaCache off)"
+        push(f"Run HIGH via helper: id={job['id']} mode={mode} {width}x{height} {frames}f · Q8 two-stage HQ{_hq_tc_label}")
     else:
         # Quick / Standard — Q4 one-stage with steps from form.
         # Resolve LoRAs: user-picked entries from p["loras"] plus the
@@ -65580,9 +65629,10 @@ def _external_build_hold() -> str:
 _RESTART_BUSY_STATES = frozenset({"running", "starting", "downloading", "building",
                                   "installing", "repairing", "stopping"})
 _RESTART_BUSY_INSTALLS = ("MUSIC_INSTALL", "SPEECH_INSTALL", "ENGINE_REPAIR", "H3_REPAIR",
-                          "H3_APP_INSTALL", "H3_APP_RUNNER_STATE")
+                          "H3_APP_INSTALL", "H3_APP_RUNNER_STATE", "A2V_SEPARATOR_INSTALL")
 _RESTART_BUSY_DOWNLOADS = ("DOWNLOAD", "IMAGE_REPO_DOWNLOAD", "_ph3image_dl_state", "_h3image_dl_state",
-                           "_ming_dl_state",
+                           "_ming_dl_state", "_i46_dl_state", "_crisper_dl_state",
+                           "_h3_text_dl_state", "_h3_fast_hd_dl_state", "_h3restyle_dl_state",
                            "_h3_turbo_dl_state", "_h3_tristep_dl_state", "_h3_flex_dl_state",
                            "_h3_flex_turbo_dl_state", "_h3_v13_dl_state", "_h3_remake_dl_state")
 
@@ -65610,13 +65660,17 @@ def restart_busy_status(current, queue, paused: bool) -> dict:
                 return True
         return False
 
-    if current:
+    h3_refs_busy = (h3_refs.state().get("status") in _RESTART_BUSY_STATES)
+    ace_proc_busy = _proc_guard_alive("ace_install") or _proc_guard_alive("ace_music")
+
+    if current or _proc_guard_alive("ace_music"):
         reason = "render"
     elif queue and not paused:
         reason = "queue"
-    elif active(_RESTART_BUSY_DOWNLOADS):
+    elif active(_RESTART_BUSY_DOWNLOADS) or h3_refs_busy:
         reason = "model_download"
-    elif ace_studio.setup_active() or active(_RESTART_BUSY_INSTALLS) or app_h3_prep() == "building":
+    elif (ace_studio.setup_active() or ace_proc_busy
+          or active(_RESTART_BUSY_INSTALLS) or app_h3_prep() == "building"):
         reason = "engine_install"
     else:
         reason = ""
