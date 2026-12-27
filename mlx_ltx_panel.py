@@ -28695,7 +28695,7 @@ def run_music_job_inner(job: dict) -> None:
         with ace_studio.installer.lock(STATE_DIR, shared=True):
             state = ace_status()
             if not state["installed"]:
-                raise RuntimeError("Open Audio → Compose to set up ACE Music.")
+                raise RenderRefused("ace_music_not_installed", "Open Audio → Compose to set up ACE Music.")
             OUTPUT.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(prefix=".ace-", dir=OUTPUT) as temp:
                 return _run_music_process(job, p, state, Path(temp))
@@ -28911,7 +28911,7 @@ def speech_capable() -> bool:
 
 def speech_paths() -> dict:
     from scripts.speech.speech_fetch import CORE_PACKS, MULTILINGUAL_PACKS, pack_problems
-    core_missing = pack_problems(SPEECH_MODELS, CORE_PACKS)
+    core_missing = pack_problems(SPEECH_MODELS, CORE_PACKS, allow_shared_repair=True)
     ml_missing = pack_problems(SPEECH_MODELS, MULTILINGUAL_PACKS)
     weights_ok = not core_missing
     multilingual_weights_ok = not ml_missing
@@ -33807,8 +33807,8 @@ _ANALYTICS_REFUSAL_REASONS = (
     # 4.19.17: an Image render with more reference images than its engine
     # takes (3; FLUX 3 10). The second needle is the old wording, raised as a
     # render_failed until 4.19.17, so replayed usage logs still classify.
-    ("image_refs", ("image engine takes at most",
-                    "this engine supports at most")),
+    ("image_refs", ("image engine takes at most", "this engine supports at most",
+                    "flux 3 takes at most one reference picture")),
     # 4.19.17: an Image engine whose first download does not fit on the disk.
     # The second needle is the old "pre-flight: only N GB free on the HF cache
     # volume" wording (a render_failed until 4.19.17), for replayed logs.
@@ -33818,6 +33818,9 @@ _ANALYTICS_REFUSAL_REASONS = (
     # raised as RenderRefused but missing here, so they rode render_failed.
     ("music_ram", ("yue2 needs about",
                    "this song needs a mac with at least 16 gb of memory")),
+    ("ace_music_not_installed", ("open audio → compose to set up ace music",)),
+    ("h3_drafts_addon", ("fast draft and ultra-fast draft need their add-on first",)),
+    ("h3_extend_length", ("extend continues clips up to",)),
     ("music_installing", ("the music engine is still installing",)),
     ("music_input", ("give it something to work with",
                      "getting the score needs a recording")),
@@ -55388,7 +55391,10 @@ def run_image_job_inner(job: dict) -> None:
             push(f"[image] FLUX 3 on this {SYSTEM_RAM_GB:.0f} GB Mac: {width}x{height} made at {_fw}x{_fh} "
                  f"(the largest size measured to fit below {ram_limit('flux3.large'):g} GB)")
             width, height = _fw, _fh
-        flux3_engine.validate(cfg, width, height, refs_resolved, SYSTEM_RAM_GB)
+        try:
+            flux3_engine.validate(cfg, width, height, refs_resolved, SYSTEM_RAM_GB)
+        except flux3_engine.ReferenceLimitError as exc:
+            raise RenderRefused("image_refs", str(exc)) from exc
 
     # User-picked LoRAs from the unified picker (same hidden #lorasJson
     # form field the video form uses). The job's `loras` param shape is
@@ -57380,7 +57386,7 @@ def h3_media_plan(job: dict, p: dict, mode: str, tier: dict, width: int,
         new_frames = int(round(seconds * H3_FPS))
         src_dur = probe_media_duration(src) or 0.0
         if src_dur > H3_EXTEND_SOURCE_MAX_SECONDS:
-            raise RuntimeError(
+            raise RenderRefused("h3_extend_length",
                 f"Extend continues clips up to {H3_EXTEND_SOURCE_MAX_SECONDS:.0f}s long; "
                 f"{Path(src).name} is {src_dur:.1f}s. Extend a shorter cut of it.")
         src_frames = _probe_video_frames(src) or 0
@@ -58910,7 +58916,7 @@ def run_h3_job_inner(job: dict) -> None:
         if not _draft_paths["files_ok"]:
             _draft_spec, _draft_paths = _h3_drafts_wait_for_addon(job)
         if not _draft_paths["files_ok"]:
-            raise RuntimeError(
+            raise RenderRefused("h3_drafts_addon",
                 f"Fast draft and Ultra-fast draft need their add-on first (about {h3_drafts.download_gb(_draft_spec):g} GB, "
                 "one time): click Fast draft or Ultra-fast draft under Quality to get it.")
         if user_lora is not None:
@@ -64864,7 +64870,7 @@ def run_job_inner(job: dict) -> None:
             job["pro_speedup_skip_reason"] = (
                 "switched_off" if not pro_speedup.toggle_on(p.get("pro_speedup_choice")) else "quality"
             )
-        _hq_tc_label = " + TeaCache" if req["params"].get("enable_teacache") else " (TeaCache off)"
+        _hq_tc_label = " + TeaCache" if job_spec["params"].get("enable_teacache") else " (TeaCache off)"
         push(f"Run HIGH via helper: id={job['id']} mode={mode} {width}x{height} {frames}f · Q8 two-stage HQ{_hq_tc_label}")
     else:
         # Quick / Standard — Q4 one-stage with steps from form.
