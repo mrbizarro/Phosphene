@@ -54,7 +54,8 @@ def models_dir(arg: str | None = None) -> Path:
     return p if p.is_absolute() else root / p
 
 
-def pack_problems(models: Path, packs: tuple[str, ...] | None = None) -> list[str]:
+def pack_problems(models: Path, packs: tuple[str, ...] | None = None, *,
+                  allow_shared_repair: bool = False) -> list[str]:
     """Offline, sizes only — cheap enough for every /status poll."""
     out: list[str] = []
     keys = packs if packs is not None else tuple(PACKS)
@@ -65,9 +66,20 @@ def pack_problems(models: Path, packs: tuple[str, ...] | None = None) -> list[st
             try:
                 size = p.stat().st_size
             except OSError:
+                size = None
+            # Only render admission can rely on the runner repairing an absent
+            # shared tokenizer. Install and --check still require both files.
+            if allow_shared_repair and not size and key in CORE_PACKS and f["path"] in SHARED:
+                sibling = next(k for k in CORE_PACKS if k != key)
+                twin = models / sibling / f["path"]
+                try:
+                    if twin.is_file() and twin.stat().st_size == f["size"]:
+                        continue
+                except OSError:
+                    pass
+            if size is None:
                 out.append(f"{key}/{f['path']} missing")
-                continue
-            if size != f["size"]:
+            elif size != f["size"]:
                 out.append(f"{key}/{f['path']} is {size} bytes, expected {f['size']}")
     return out
 
@@ -96,6 +108,24 @@ def _good(p: Path, f: dict) -> bool:
         return p.stat().st_size == f["size"] and sha256(p) == f["sha256"]
     except OSError:
         return False
+
+
+MIRROR = "https://hf-mirror.com"
+
+
+def connection_failure(exc: BaseException | None) -> bool:
+    # Hub wraps transport failures in LocalEntryNotFoundError. Inspect the
+    # cause without requiring either requests or httpx in offline checks.
+    seen = set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        if isinstance(exc, (ConnectionError, TimeoutError)) or type(exc).__name__ in {
+            "ConnectError", "ConnectionError", "ConnectTimeout", "ReadTimeout",
+            "WriteTimeout", "TimeoutException", "Timeout", "ReadError",
+        }:
+            return True
+        exc = exc.__cause__ or exc.__context__
+    return False
 
 
 def fetch(models: Path, min_free_gb: float) -> None:
@@ -147,14 +177,21 @@ def fetch(models: Path, min_free_gb: float) -> None:
         say(f"{i}/{len(todo)} {key}/{f['path']} {f['size'] / 1e9:.2f} GB")
         repo, rev = PACKS[key]["repo"], PACKS[key]["revision"]
         got = None
+        endpoint = os.environ.get("HF_ENDPOINT") or None
         for attempt in range(1, 4):
             try:
-                got = Path(hf_hub_download(repo, f["path"], revision=rev, local_dir=str(staging / key)))
+                got = Path(hf_hub_download(
+                    repo, f["path"], revision=rev, local_dir=str(staging / key),
+                    endpoint=endpoint, token=False if endpoint == MIRROR else None,
+                ))
                 break
             except Exception as e:  # network blips: retry, then say what to do
                 if attempt == 3:
                     fatal(f"Download of {f['path']} failed after 3 tries ({type(e).__name__}). "
                           "Check the connection and click Install again; finished files are kept.")
+                if not endpoint and connection_failure(e):
+                    endpoint = MIRROR
+                    say("Connection failed. Retrying via hf-mirror.com.")
                 say(f"retrying {f['path']} in {5 * attempt} s ({type(e).__name__})")
                 time.sleep(5 * attempt)
         if sha256(got) != f["sha256"]:

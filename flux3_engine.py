@@ -213,6 +213,10 @@ def _host_gb():
         return 0.0
 
 
+class ReferenceLimitError(ValueError):
+    """The selected Mac cannot fit this many reference pictures."""
+
+
 def validate(config, width, height, refs, total_gb=None):
     pack_for(config)
     if total_gb is None:
@@ -231,7 +235,7 @@ def validate(config, width, height, refs, total_gb=None):
     if total_gb < ram_limit("flux3.large") and width * height > 768**2:
         raise ValueError(f"Below {ram_limit('flux3.large'):g} GB, FLUX 3 images are at most 768 x 768.")
     if total_gb < ram_limit("flux3.multi_ref") and len(refs) > 1:
-        raise ValueError(f"Below {ram_limit('flux3.multi_ref'):g} GB, FLUX 3 takes at most one reference picture.")
+        raise ReferenceLimitError(f"Below {ram_limit('flux3.multi_ref'):g} GB, FLUX 3 takes at most one reference picture.")
 
 
 def status(engine, total_gb):
