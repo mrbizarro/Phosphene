@@ -359,6 +359,10 @@ def localise(ent: dict, lang: str | None) -> dict:
             if isinstance(tr["hero"].get(k), str) and tr["hero"][k].strip():
                 hero[k] = tr["hero"][k]
         out["hero"] = hero
+    if isinstance(ent.get("next_up"), list) and isinstance(tr.get("next_up"), list):
+        out["next_up"] = [{**r, **{k: t[k] for k in ("title", "text") if isinstance(t.get(k), str) and t[k].strip()}}
+                          if isinstance(r, dict) and isinstance(t, dict) else r
+                          for r, t in zip(ent["next_up"], list(tr["next_up"]) + [None] * len(ent["next_up"]))]
     if isinstance(ent.get("how"), list) and isinstance(tr.get("how"), dict):
         hows = []
         for h in ent["how"]:
@@ -553,11 +557,44 @@ def _active_deadline(ent: dict) -> str | None:
         return None
     if until:
         try:
-            if datetime.date.today().isoformat() >= until:
+            # The price changes at 00:00 UTC, so the UTC date decides, not the Mac's own calendar.
+            if datetime.datetime.now(datetime.timezone.utc).date().isoformat() >= until:
                 return None
         except Exception:                                           # noqa: BLE001
             pass
     return line
+
+
+def _last_day(ent: dict, now: datetime.datetime | None = None) -> dict | None:
+    """The "last day at this price" panel (owner, 28 Dec 2026): {until: UTC instant, image, next: {prices}}.
+    None from the instant the price changes, whatever the Mac's time zone, so an old release never shows it late."""
+    raw = ent.get("last_day") if isinstance(ent, dict) else None
+    if not isinstance(raw, dict):
+        return None
+    try:
+        until = datetime.datetime.fromisoformat(str(raw.get("until") or "").replace("Z", "+00:00"))
+        nxt = {k: float(v) for k, v in (raw.get("next") or {}).items()}
+    except (ValueError, TypeError, AttributeError, OverflowError):
+        return None
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    if until.tzinfo is None or now >= until or not all(nxt.get(k, 0) > 0 for k in ("monthly", "yearly", "three_year")):
+        return None
+    out = {"until": until.isoformat().replace("+00:00", "Z"), "next": nxt}
+    img = _clip({"image": raw.get("image")})
+    if img:
+        out["image"] = img
+    return out
+
+
+def _next_up(ent: dict) -> list[dict]:
+    """What is being built, teased with a picture: [{title, text, image, pro}]. Never a date."""
+    out = []
+    raw = ent.get("next_up") if isinstance(ent, dict) else None
+    for r in raw if isinstance(raw, list) else []:
+        c = _clip(r) if isinstance(r, dict) else None
+        if c and isinstance(r.get("title"), str) and isinstance(r.get("text"), str):
+            out.append({**c, "title": r["title"].strip(), "text": r["text"].strip(), "pro": bool(r.get("pro"))})
+    return out[:MAX_COMING]
 
 
 def _resolve_pro_bar(bar: dict | None, mac_estimates: dict | None) -> dict | None:
@@ -693,6 +730,9 @@ def card(root: Path, state_dir: Path, version: str, pro_active: bool, force: boo
         "showcase": [] if pro_active else _showcase(root / "whats_new.json"),
         "earlier": earlier,
         "now_in_pro": nip,
+        "last_day": None if pro_active else next((x for x in (_last_day(e) for _, e in newest) if x), None),
+        "next_up": next((x for x in (_next_up(e) for _, e in newest) if x), []),
+        "free_image": next((c for c in (_clip(e.get("free_image")) for _, e in newest) if c), None),
         "ram_gb": ram_int,
         "ram_class": rc,
     }

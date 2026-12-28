@@ -3464,6 +3464,8 @@ function proFallbackPrices(nowMs = Date.now()) {
   };
 }
 function proValidPrices(p) {
+  // A page left open over the price change must not keep showing the old prices.
+  if (p && p.phase === 'before' && Date.now() >= PRO_PRICE_SWITCH_MS) return false;
   return !!(p && typeof p === 'object'
     && Number(p.monthly) > 0 && Number(p.yearly) > 0 && Number(p.three_year) > 0);
 }

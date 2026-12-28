@@ -148,7 +148,8 @@ function wnFreeSec(r, first) {
   const head = r.section
     || (first && r.ram_gb ? T('whatsnew.new_on_your_mac', 'New on your {ram} GB Mac', {ram: r.ram_gb}) : T('whatsnew.new_for_everyone', 'New for everyone'));
   return `<section class="wn-sec wn-sec-free${first ? ' is-first' : ''}">${wnSecHead(head, 'is-free', (r.free || []).length)}`
-    + wnLines(r.free) + '</section>';
+    + (first && r.free_image ? `<div class="wn-free-row">${wnLines(r.free)}${wnMedia(r.free_image, '', 'wn-free-img')}</div>` : wnLines(r.free))
+    + '</section>';
 }
 
 // opts.full: the current release (thank-you, showcase, support link). Earlier releases show the lines only.
@@ -222,6 +223,11 @@ function wnPlanPricingHref(url, plan) {
 }
 
 function wnPrices() {
+  // The page was loaded before the price change and is still open after it: the release itself carries the new prices.
+  const l = WN.data && WN.data.last_day;
+  if (l && l.next && Date.now() >= Date.parse(l.until)) {
+    return {...l.next, three_year_kind: 'founding', founding_cny: null, year_cny_wechat: null, cny_confirmed: false};
+  }
   if (typeof proCurrentPrices === 'function') return proCurrentPrices();
   if (typeof BOOT !== 'undefined' && BOOT && BOOT.pro_prices && Number(BOOT.pro_prices.monthly) > 0) {
     return BOOT.pro_prices;
@@ -302,6 +308,37 @@ function wnOffer(url, tag, deadline) {
     + '</div></div>';
 }
 
+// ---- the last day at this price (owner, 28 Dec 2026) -----------------------------------------------------------------
+// Free users only, at the very top of the Pro block with the two price buttons in it. The server sends it until the
+// instant the price changes (UTC); wnLastDayOn checks again here, so a window opened later never shows a past price.
+function wnLastDayOn(d) {
+  return !!(d && !d.pro_active && d.last_day && Date.now() < Date.parse(d.last_day.until));
+}
+function wnLastDay(d, offer) {
+  const l = d.last_day, p = wnPrices(), nx = l.next || {};
+  const cny = wnSiteLang() === 'zh' && !!(p.cny_confirmed && Number(p.founding_cny) > 0);
+  const usd = n => '$' + Math.round(Number(n));
+  const yuan = n => '¥' + Math.round(Number(n)).toLocaleString('en-US');
+  const price = cny ? yuan(p.founding_cny) : usd(p.three_year);
+  const next = cny && Number(nx.founding_cny) > 0 ? yuan(nx.founding_cny) : usd(nx.three_year);
+  let when = '';
+  try { when = new Date(l.until).toLocaleString(wnLang(), {weekday: 'long', hour: 'numeric', minute: '2-digit'}); } catch (e) { when = ''; }
+  const img = l.image && l.image.image ? `<img class="wn-ld-img" src="${wnEsc(l.image.image)}" alt="" decoding="async">` : '';
+  return `<div class="wn-ld">${img}<div class="wn-ld-t"><h3>${wnEsc(T('whatsnew.last_day_title', 'Last day at {price}.', {price}))}</h3>`
+    + `<p class="wn-ld-p">${wnEsc(T('whatsnew.last_day_founding', 'Founding is 3 years of Pro, paid once. Next price: {next}.', {next}))}</p>`
+    + (when ? `<p class="wn-ld-s">${wnEsc(T('whatsnew.last_day_until', 'Today\'s prices hold until {when}, your time. Then monthly goes from {m1} to {m2} and yearly from {y1} to {y2}. Members keep their price.', {when, m1: usd(p.monthly), m2: usd(nx.monthly), y1: usd(p.yearly), y2: usd(nx.yearly)}))}</p>` : '')
+    + `${offer}</div></div>`;
+}
+
+// ---- coming next: what is being built, each with a picture, never a date ----------------------------------------------
+function wnNextUp(items) {
+  if (!items || !items.length) return '';
+  return `<section class="wn-sec wn-sec-next">${wnSecHead(T('whatsnew.coming_next', 'Coming next'), 'is-next')}<div class="wn-next">`
+    + items.map(it => `<figure class="wn-next-c">${wnMedia(it, it.title)}<figcaption><strong>${wnEsc(it.title)}`
+      + (it.pro ? '<span class="pro-tag">Pro</span>' : '') + `</strong><span>${wnEsc(it.text)}</span></figcaption></figure>`).join('')
+    + '</div></section>';
+}
+
 function wnNowPro(d) {
   const n = d.now_in_pro;
   const items = (n && n.items) || [], coming = (n && n.coming) || [];
@@ -330,19 +367,22 @@ function wnNowPro(d) {
   const proUrl = (n.cta && n.cta.url) || n.pro_url || d.pricing_url;
   const proPage = wnEsc(wnPricingUrl(proUrl).replace(/#.*$/, '') + '#whats-in-pro');
   const tag = ` data-utm-medium="whats-new" data-utm-content="${wnEsc(d.version || '')}" data-pro-where="whats_new" target="_blank" rel="noopener"`;
+  if (d.last_day && !wnLastDayOn(d)) n.pro_deadline = '';   // the price changed while this window was open
   const cta = !proUser && n.cta ? wnOffer(proUrl, tag, n.pro_deadline || '') : '';
+  const lastDay = wnLastDayOn(d) && n.cta ? wnLastDay(d, wnOffer(proUrl, tag, ' ')) : '';
   const race = !proUser && n.pro_bar ? wnRaceBar(n.pro_bar) : '';
   const memberLead = proUser && n.pro_member_lead ? `<p class="wn-np-member-lead">${wnEsc(n.pro_member_lead)}</p>` : '';
   const memberLink = proUser
     ? `<p class="wn-np-member"><a class="dlg-link wn-np-what" href="${proPage}" data-utm-campaign="pricing" data-pro-member-info="1" data-pro-link-kind="info"${tag}>`
       + `${T('whatsnew.what_s_in_pro', "What's in Pro")} <span aria-hidden="true">↗</span></a></p>` : '';
   return `<section class="wn-np${proUser ? ' is-member' : ''}${teasing ? ' is-teasing' : ''}" aria-label="${wnEsc(title)}">`
+    + lastDay
     + `<div class="wn-np-h"><span class="pro-tag is-lead${proUser ? ' pro-on' : ''}">${proUser ? 'Pro ✓' : 'Pro'}</span><h3>${wnEsc(title)}</h3></div>`
     + `${wnNpHero(d)}${race}${memberLead}`
     // With the release video on top, the price buttons move up under it so they stay on the first screen.
-    + (wnNpHeroOk(d) ? cta : '')
+    + (wnNpHeroOk(d) && !lastDay ? cta : '')
     + (lines ? `<div class="wn-np-row"><ul class="wn-np-lines">${lines}</ul>${wnNpClip(d)}</div>` : '')
-    + `${comingBlock}${also}${wnNpHeroOk(d) ? '' : cta}${memberLink}</section>`;
+    + `${comingBlock}${also}${wnNpHeroOk(d) || lastDay ? '' : cta}${memberLink}</section>`;
 }
 
 // The release's own video (its hero) at the TOP of the Pro block, where people look and press the buttons, even when
@@ -430,7 +470,7 @@ function wnNow(d) {
   // THE PRO BLOCK FIRST, right under the title (owner, 19 Nov 2026), the free changes straight after, then the hero and
   // the rest. scripts/check_whats_new.py renders this and refuses a release where anything comes before the Pro block.
   const pro = top || wnProSec(d, proUser, {full: true});
-  return pro + wnFreeSec(d, true) + (top && wnNpHeroOk(d) ? '' : wnHero(d.hero));
+  return pro + wnFreeSec(d, true) + wnNextUp(d.next_up) + (top && wnNpHeroOk(d) ? '' : wnHero(d.hero));
 }
 
 function wnEarlier(d) {
@@ -536,6 +576,10 @@ function wnPaint() {
   wnUnload(box);
   box.innerHTML = wnRender(WN.data);
   wnWire(box);
+  // An open window repaints itself at the instant the price changes.
+  clearTimeout(WN.ldTimer);
+  const left = wnLastDayOn(WN.data) ? Date.parse(WN.data.last_day.until) - Date.now() : 0;
+  if (left > 0 && left < 864e5) WN.ldTimer = setTimeout(() => { if (WN.el) wnPaint(); }, left + 500);
 }
 
 function wnMarkSeen() {
