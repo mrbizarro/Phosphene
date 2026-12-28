@@ -17115,7 +17115,9 @@ def job_priced_eta_sec(params: dict) -> float | None:
     music jobs, or a frame count that isn't on either axis (a power-user
     custom duration) — those keep the existing average-based estimate in
     routes_queue.py's _eta_for()."""
-    hit = job_recipe_minutes(params)
+    # Runs for every queued job on every /status poll, so the memory reading is shared.
+    with hostinfo.reusing_memory_snapshot():
+        hit = job_recipe_minutes(params)
     return hit[1] * 60.0 if hit and hit[1] > 0 else None
 
 
@@ -25955,7 +25957,18 @@ _H3_KOHYA_TAILS = {"attn_qkv_proj": "attn.qkv_proj", "attn_out_proj": "attn.out_
                    "mlp_fc1": "mlp.fc1", "mlp_fc2": "mlp.fc2"}
 
 
+# The same four layers under dotted names, bare or with a known namespace:
+# ComfyUI-style extracts keep the checkpoint's names but store lora_down /
+# lora_up + .alpha, and every module of such a file was refused as unknown.
+_H3_DOTTED_MODULE_RE = re.compile(
+    r"^(?:" + "|".join(re.escape(p) for p in H3_LORA_KNOWN_PREFIXES) + r")?"
+    r"((?:token_refiner\.)?blocks\.\d+\.(?:attn\.qkv_proj|attn\.out_proj|mlp\.fc1|mlp\.fc2))$")
+
+
 def _h3_kohya_module_name(name: str) -> str | None:
+    m = _H3_DOTTED_MODULE_RE.match(name)
+    if m:
+        return m.group(1)
     m = _H3_KOHYA_MODULE_RE.match(name)
     if not m:
         return None
@@ -25996,6 +26009,8 @@ def _h3_lora_convert_kohya(path: Path) -> dict:
         b = up
         if abs(q - 1.0) > 1e-6:
             b = (up.astype(mx.float32) * q).astype(up.dtype)
+        if target in folded:
+            raise RuntimeError(f"Duplicate H3 LoRA module: {target}")
         out[f"{target}{_H3_LORA_A_SUFFIX}"] = down
         out[f"{target}{_H3_LORA_B_SUFFIX}"] = b
         folded[target] = q
@@ -66734,13 +66749,22 @@ def _build_image_engine_config(
     if engine_override == "mock_inline":
         return agent_image_engine.ImageEngineConfig(kind="mock")
     if engine_override == "flux2_klein_inline":
+        refs = form.get("refs")
+        if refs is None:
+            refs = form.get("reference_images")
+        # Bench and queue forms serialize lists, including the empty list.
+        if isinstance(refs, str):
+            refs = json.loads(refs or "[]")
         # FLUX.2 [klein] 4B at 4-bit, pinned in full: the image step of
         # Phosphene Bench (bench.py). "auto" is the person's SAVED engine, so a
         # benchmark through it would measure whatever they last picked; this
         # names the model, family, steps, guidance and quantisation outright,
         # and clears the dataclass's default Lightning LoRA (a Qwen adapter).
         return agent_image_engine.ImageEngineConfig(
-            kind="mflux", mflux_model=KLEIN_4B_Q4_MODEL, mflux_family="flux2",
+            # Text-only mflux drops photos. Select edit before RAM preflight,
+            # keeping the same distilled weights and Bench's no-ref recipe.
+            kind="mflux", mflux_model=KLEIN_4B_Q4_MODEL,
+            mflux_family="flux2_edit" if refs else "flux2",
             mflux_base_model="", mflux_quantize=4, mflux_steps=4,
             mflux_guidance=1.0, mflux_preset=None,
             mflux_lora_paths=[], mflux_lora_scales=[], mflux_python_path="",

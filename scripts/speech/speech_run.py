@@ -149,6 +149,19 @@ def ensure_tokenizer(model_dir: Path) -> None:
     fail(RC_INPUT, "The speech tokenizer is missing or unreadable. Repair it in Audio → Speech with Install Speech.")
 
 
+def skip_appledouble(mx) -> None:
+    """On an external drive macOS keeps a ._name companion beside each file. mlx-audio reads the speech
+    tokenizer with Path.glob("*.safetensors"), which picks that up: "Speech tokenizer not loaded"."""
+    real = mx.load
+
+    def load(file, *args, **kwargs):
+        if isinstance(file, (str, os.PathLike)) and os.path.basename(os.fspath(file)).startswith("._"):
+            return {}
+        return real(file, *args, **kwargs)
+
+    mx.load = load
+
+
 def change_speed(src: Path, dst: Path, speed: float) -> None:
     """Pitch-preserving tempo change. atempo takes 0.5–2.0 per stage."""
     ffmpeg = resolve_ffmpeg()
@@ -278,6 +291,7 @@ def main(argv: list[str] | None = None) -> int:
     if os.environ.get("PHOSPHENE_SPEECH_DEVICE") == "cpu":   # debugging only: very slow
         mx.set_default_device(mx.cpu)
     mx.set_cache_limit(256 * 2**20)
+    skip_appledouble(mx)
     from mlx_audio.tts.utils import load_model
     if is_chatterbox and (pack / "s3tokenizer" / "model.safetensors").is_file():
         import huggingface_hub

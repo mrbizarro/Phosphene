@@ -1152,6 +1152,18 @@ def _infer_mflux_family(model: str) -> str:
     return "flux1"
 
 
+def _distilled_klein(config: ImageEngineConfig, family: str) -> bool:
+    if family not in ("flux2", "flux2_edit"):
+        return False
+    # Custom weight directories can identify the architecture via --base-model.
+    names = (config.mflux_base_model or "", config.mflux_model or "")
+    for name in names:
+        model = name.lower().replace("_", "-")
+        if "klein" in model:
+            return "base" not in model.split("klein", 1)[1]
+    return False
+
+
 def _resolve_mflux_family(config: ImageEngineConfig) -> str:
     """Resolve config.mflux_family, falling back to inference."""
     fam = (config.mflux_family or "auto").strip().lower()
@@ -1446,6 +1458,22 @@ def flux2_transformer_width(config: ImageEngineConfig) -> int | None:
         if "flux.2-dev" in s or "flux2-dev" in s:
             return 6144
     return None
+
+
+def flux2_guidance_is_fixed(config: ImageEngineConfig, fam: str | None = None) -> bool:
+    """True when this config runs a distilled FLUX.2, which only takes guidance 1.0.
+
+    Same rule as mflux 0.18's `mflux-generate-flux2` (and our TeaCache wrapper):
+    a model whose name has no "base" in it is distilled. That CLI looks at
+    --model alone. The edit CLI takes any value, so there a base architecture
+    named in mflux_base_model counts as well."""
+    fam = fam or _resolve_mflux_family(config)
+    if fam not in ("flux2", "flux2_edit"):
+        return False
+    names = [str(config.mflux_model or "")]
+    if fam == "flux2_edit":
+        names.append(str(config.mflux_base_model or ""))
+    return not any("base" in n.lower() for n in names)
 
 
 def lora_input_width(path) -> int | None:
@@ -1776,6 +1804,17 @@ def _generate_mflux(prompt: str, n: int, width: int, height: int,
     # (Codex UI-03, 2026-09-24). An explicit mflux_guidance still wins.
     if (config.mflux_guidance is None
             and any("lightning" in str(lp).lower() for lp in (config.mflux_lora_paths or []))):
+        eff_guidance = 1.0
+    # A DISTILLED FLUX.2 RUNS AT GUIDANCE 1.0, whatever was saved (fleet
+    # 5.2.19, 26 Dec 2026). Changing the picture engine merges into the saved
+    # config, so a guidance set for another model (Qwen Quality's 4.0) stayed
+    # behind and mflux exited 2: "--guidance is only supported for FLUX.2 base
+    # models. Use --guidance 1.0." Base models keep the saved value.
+    if eff_guidance != 1.0 and flux2_guidance_is_fixed(config, fam):
+        if on_log is not None:
+            try: on_log(f"guidance {eff_guidance:g} ignored: this FLUX.2 model only runs at 1.0")
+            except Exception:  # noqa: BLE001
+                pass
         eff_guidance = 1.0
 
     # Build the seed list. mflux's CLI loops `for seed in args.seed`

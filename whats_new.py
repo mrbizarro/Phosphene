@@ -639,6 +639,16 @@ def card(root: Path, state_dir: Path, version: str, pro_active: bool, force: boo
     extra = {v: localise(e, lang) for v, e in _load(pack_json).items()} if (pack_json and pro_active) else {}
     last = read_seen(state_dir)
     cur = vkey(version)
+    studio_version = version
+    # A silent patch has no news of its own. The version pill should still
+    # open the latest published card, labelled with its actual version.
+    # Never fall back during startup or show news for a future version.
+    if force and pub.get(version, {}).get("silent"):
+        version = max((v for v, entry in pub.items()
+                       if vkey(v) < cur and not entry.get("silent")
+                       and (entry.get("free") or entry.get("pro") or entry.get("pro_perks")
+                            or entry.get("by_ram"))), key=vkey, default=version)
+        cur = vkey(version)
     if force or not last:
         picked = [(v, e) for v, e in pub.items() if vkey(v) == cur]   # first run / reopened: this version only
     else:
@@ -720,6 +730,7 @@ def card(root: Path, state_dir: Path, version: str, pro_active: bool, force: boo
     section = next((e["section"] for _, e in newest if isinstance(e.get("section"), str) and e["section"].strip()), None)
     return {
         "version": version, "pro_active": bool(pro_active),
+        "studio_version": studio_version,
         "show": bool(free or pro or nip) and (force or not seen_now),   # nip alone cannot be set without free/pro
         "title": "What's new in %s" % version,
         "free": free, "pro": pro,

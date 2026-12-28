@@ -8960,7 +8960,7 @@
       border-radius: 8px;
     }
     .picker-clear {
-      position: absolute; top: 6px; right: 6px;
+      position: absolute; top: 6px; right: 6px; z-index: 3;
       width: 28px; height: 28px; border-radius: 50%;
       border: 1px solid var(--border, #272728);
       background: rgba(0,0,0,0.6); color: var(--fg, #d8e0ee);

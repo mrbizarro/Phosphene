@@ -366,7 +366,7 @@ function wnNowPro(d) {
   // these data- attributes; data-pro-where keeps the anonymous Get Pro count on its closed word, whats_new).
   const proUrl = (n.cta && n.cta.url) || n.pro_url || d.pricing_url;
   const proPage = wnEsc(wnPricingUrl(proUrl).replace(/#.*$/, '') + '#whats-in-pro');
-  const tag = ` data-utm-medium="whats-new" data-utm-content="${wnEsc(d.version || '')}" data-pro-where="whats_new" target="_blank" rel="noopener"`;
+  const tag = ` data-utm-medium="whats-new" data-utm-content="${wnEsc(d.studio_version || d.version || '')}" data-pro-where="whats_new" target="_blank" rel="noopener"`;
   if (d.last_day && !wnLastDayOn(d)) n.pro_deadline = '';   // the price changed while this window was open
   const cta = !proUser && n.cta ? wnOffer(proUrl, tag, n.pro_deadline || '') : '';
   const lastDay = wnLastDayOn(d) && n.cta ? wnLastDay(d, wnOffer(proUrl, tag, ' ')) : '';
@@ -586,7 +586,7 @@ function wnMarkSeen() {
   const d = WN.data;
   if (d && d.version && !d._seen) {
     d._seen = true;
-    fetch('/whats-new/seen', {method: 'POST', body: new URLSearchParams({version: d.version})}).catch(() => {});
+    fetch('/whats-new/seen', {method: 'POST', body: new URLSearchParams({version: d.studio_version || d.version})}).catch(() => {});
   }
 }
 

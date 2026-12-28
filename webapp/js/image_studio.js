@@ -1719,6 +1719,7 @@ async function is2UpgradeCleanBackground(downloadOk = false) {
     is2RenderStage();
     _is2SaveLayeredSnapshot(T('is2.js.hd_bg_node_lbl', 'HD Clean Background'), { op: 'hd_bg', updateActive: true });
     _is2Toast(T('is2.js.hd_bg_done', 'Clean HD background rebuilt in {s}s — zero smear', { s: j.elapsed_seconds }), { autoHideMs: 3600 });
+    _is2WarnIgnoredRefs(j);
   } catch (e) {
     _is2Toast(T('is2.js.hd_bg_err', 'HD Clean BG failed: {msg}', { msg: e.message }), { autoHideMs: 4200 });
   } finally {
@@ -2093,6 +2094,12 @@ function _is2OfferSetup(j, msg, retry) {
   });
 }
 
+function _is2WarnIgnoredRefs(result) {
+  if (result.refs_ignored || result.candidates?.some(c => c.refs_ignored)) {
+    _is2Toast(T('is2.refs_ignored', 'The model did not use one or more reference pictures.'), { autoHideMs: 8000 });
+  }
+}
+
 async function is2Generate(retryBody = null) {
   if (IS2.busy || IS2.switching) return;
   if (IS2.autoSaveTimer) _is2SaveLayeredSnapshot(null, { updateActive: true });
@@ -2312,6 +2319,7 @@ async function is2Generate(retryBody = null) {
     } else {
       _is2Toast(T('is2.status.done', 'Finished in {s}s', { s: j.elapsed_seconds }), { autoHideMs: 3200 });
     }
+    _is2WarnIgnoredRefs(j);
     is2RefreshLibrary();
   } catch (e) {
     _is2Toast(e.message || T('is2.err.generate', 'Generation failed.'), { autoHideMs: 5000 });

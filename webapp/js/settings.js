@@ -2631,21 +2631,27 @@ function proRenewalNoticeRender(notice) {
 // default and remembered; ticking it starts the one-time download when the adapter is not here yet. Whether a
 // render takes it is decided by the Studio and the Pro add-on (the lanes it was measured on), never here.
 const CRISPER_KEY = 'phos_crisper_detail';
-function crisperRender() {
+function crisperRender(restore = false) {
   const pill = document.getElementById('crisperPill');
   const box = document.getElementById('crisperToggle');
   if (!pill || !box) return;
+  const syncPill = () => {
+    pill.classList.toggle('on', box.checked);
+    pill.classList.toggle('is-on', box.checked);
+  };
   const st = globalThis.proCrisperStatus || {};
   if (!proIsOn()) {                             // Free: what Pro adds, and the door
-    pill.hidden = false; box.checked = false;
+    pill.hidden = false; box.checked = false; syncPill();
     pill.title = proSpotText('ltx-crisper-detail', false);
     return;
   }
-  if (!st.offered) { pill.hidden = true; box.checked = false; return; }   // Pro without the add-on: nothing to switch
+  if (!st.offered) { pill.hidden = true; box.checked = false; syncPill(); return; }   // Pro without the add-on: nothing to switch
   pill.hidden = false;
   let choice = 'off';
   try { choice = localStorage.getItem(CRISPER_KEY) || 'off'; } catch (e) { /* keep off */ }
-  box.checked = choice === 'on';
+  // Restoring a queued job must not replace its selection with the saved default.
+  if (!restore) box.checked = choice === 'on';
+  syncPill();
   const q = (document.getElementById('quality') || {}).value || '';
   // A failed or refused download is said plainly (the install reply or the download state), never hidden
   // behind "first use downloads": switching the pill off and on asks again.

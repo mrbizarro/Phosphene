@@ -822,6 +822,7 @@ async function ltxFinishActive() {
     setTemporalMode(p.long_mode === 'windows' ? 'windows' : p.temporal_mode || 'native');
     document.getElementById('hdr').value = p.hdr ? 'on' : 'off';
     document.getElementById('crisperToggle').checked = !!p.crisper_detail;
+    globalThis.crisperRender?.(true);
     document.getElementById('pro_speedup_choice').value = p.pro_speedup_choice || 'on';
     document.getElementById('pro_fast_draft').value = p.pro_fast_draft || 'off';
     refreshLtxPickerSizes({force: true, finishTarget: target});

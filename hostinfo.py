@@ -8,6 +8,7 @@ fail-open contract the sysctl calls had.
 
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import math
 import os
@@ -29,6 +30,14 @@ RENDER_START_PRESSURE_LEVELS = {
 }
 _LIBSYSTEM = None
 _LIBSYSTEM_TRIED = False
+
+# The queue ETA asks for the same memory snapshot and chip name once per queued
+# job on every /status poll (issue #165: 635 subprocesses for one answer).
+_SNAPSHOT_REUSE_SEC = 2.0
+_snapshot_reuse = threading.local()
+_snapshot_lock = threading.Lock()
+_snapshot_memo: tuple[float, dict | None] | None = None
+_chip_brand_memo = ""
 
 # Device-tree SoC -> marketing name, for the chips Linux runs on today.
 _APPLE_SOCS = {
@@ -166,7 +175,33 @@ def pressure_level() -> int:
     return 2 if avg.get("some", 0.0) >= 10 else 1
 
 
+@contextlib.contextmanager
+def reusing_memory_snapshot():
+    """Inside this block (this thread only), strict_memory_snapshot() may answer
+    with a reading up to 2 s old. For estimates only: admission at dispatch
+    stays outside it and always reads fresh."""
+    before = getattr(_snapshot_reuse, "on", False)
+    _snapshot_reuse.on = True
+    try:
+        yield
+    finally:
+        _snapshot_reuse.on = before
+
+
 def strict_memory_snapshot() -> dict | None:
+    """_read_strict_memory_snapshot(), shared for 2 s inside reusing_memory_snapshot()."""
+    global _snapshot_memo
+    if not getattr(_snapshot_reuse, "on", False):
+        return _read_strict_memory_snapshot()
+    with _snapshot_lock:
+        if _snapshot_memo is None or time.monotonic() - _snapshot_memo[0] >= _SNAPSHOT_REUSE_SEC:
+            snap = _read_strict_memory_snapshot()
+            _snapshot_memo = (time.monotonic(), snap)
+        snap = _snapshot_memo[1]
+    return dict(snap) if snap is not None else None
+
+
+def _read_strict_memory_snapshot() -> dict | None:
     """Fail-closed raw memory snapshot used ONLY by Standard 720p admission.
 
     Every raw field (installed memory, vm_stat page size and active/wired/compressed
@@ -399,7 +434,14 @@ def chip_brand() -> str:
     if fake:
         return fake if fake.startswith("Apple ") else "Apple " + fake
     if IS_MAC:
-        return _sysctl("machdep.cpu.brand_string")
+        global _chip_brand_memo
+        # The chip cannot change while we run. A failed read is asked again.
+        if _chip_brand_memo:
+            return _chip_brand_memo
+        brand = _sysctl("machdep.cpu.brand_string")
+        if brand:  # never let a failed read replace a good one
+            _chip_brand_memo = brand
+        return brand
     for compat in _device_tree("compatible"):
         vendor, _, soc = compat.partition(",")
         if vendor == "apple" and soc in _APPLE_SOCS:
