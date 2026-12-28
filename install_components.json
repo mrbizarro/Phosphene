@@ -17,7 +17,7 @@
   "h3_video_q8": {
    "label": "H3 video compact engine",
    "download_bytes": 0,
-   "disk_bytes": 21704046956,
+   "disk_bytes": 21704047009,
    "exact": true,
    "built_from": "h3_video_source",
    "files": [

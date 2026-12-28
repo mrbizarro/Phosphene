@@ -892,9 +892,10 @@ def fetch_one(root: Path, spec, tries: int = 6) -> str | None:
 #
 #   * resumable: finished pack files and quantized pieces are kept; a source piece grows
 #     as a .part and continues at the byte. A quit costs at most one 512 MiB piece.
-#   * a pack file that does not match its pin is rebuilt once from a fresh download; a second
+#   * a shard that does not match its pin is rebuilt once from a fresh download; a second
 #     mismatch turns the streamed build off for this folder and the run continues on today's
 #     path (the whole master, then h3_build_q8.sh), so a Mac is never left without H3.
+#   * a metadata mismatch leaves verified shards in place for Resume.
 #   * the mirror is not trusted here either: the header and every finished file are pinned.
 #   * off switch: PHOSPHENE_H3_STREAM=0, or --no-stream (the Studio passes it when Settings
 #     asks for the full engine, which keeps the master).
@@ -904,6 +905,7 @@ STREAM_HEADER = (56224, "74b6722593608d9183abb0699b2a6af6baa83a66876b3376e980c4c
 #: The compact pack quantize_stream.py builds from the pinned master (engine 26010372,
 #: MLX 0.32.4): name, bytes, sha256. Taken from the 29 Nov 2026 receipt of a validated pack;
 #: the streamed build reproduced model-00005 byte for byte from Hugging Face the same day.
+#: b14a1538 adds audio_enabled and adaln_precomputed to config.json (1001 x 64 table).
 STREAM_PACK = (
     ("model-00001.safetensors", 5332615218, "4a51ee19e726fdbabe5b9403ca18f1dd4a5defd55cc08c714738b10c0302c3b9"),
     ("model-00002.safetensors", 5249783487, "9b9f909963d834f87267061737325e00b2facea0c091497b92c4ee6c8dcab0f8"),
@@ -911,7 +913,7 @@ STREAM_PACK = (
     ("model-00004.safetensors", 5337390301, "9eb9034ae28d3154ea35312ffc4eeaaf0a8f0bad8fddc8ca9e825bf0e47b5faf"),
     ("model-00005.safetensors", 493466222, "d70072110343e77944529023b2e92ab6df3159535ceec2a82933966c021f9ccd"),
     ("model.safetensors.index.json", 63995, "353a0ec1e1473b474c9f819afbd459c6bda69adcf123faa86df33fdf9812e546"),
-    ("config.json", 554, "bf906c604b7d81a939921cc40c2b758e6d7db6693c47e0d60f3f2c79fb85c2cf"),
+    ("config.json", 607, "7e3c83e066d76199ca38dfb82e3ecc5875e24f528b6da2fab5a8cf5fe4db75a7"),
     ("quant_config.json", 161, "7e90148522b10b429bf2733f31d16c556fed69ba156bed8e0a0c52d36f782e3b"),
 )
 #: Written into the pack when the streamed build finished and every file matched.
@@ -1039,7 +1041,7 @@ def _sha256(path: Path) -> str:
 
 
 class StreamUnverifiable(Exception):
-    """A pack file came out different from the pinned pack twice: build the old way."""
+    """Incompatible plan or unverifiable shard. Build from the full source."""
 
 
 def _curl_range(url: str, start: int, end: int, part: Path) -> int:
@@ -1155,7 +1157,7 @@ def _run_engine(py: Path, engine: Path, builder: Path, *args) -> int:
 def stream_build(root: Path, engine: Path, files=None) -> str | None:
     """Build the compact pack from the master, piece by piece. None when the pack is in
     place and every file matched its pin; else the reason (what is done is kept). Raises
-    StreamUnverifiable when a pack file came out different twice."""
+    StreamUnverifiable for an incompatible plan or unverifiable shard."""
     lay = layout(root)
     pack, work = lay / _Q8_DIR, lay / STREAM_DIRNAME
     if stream_pack_complete(pack):
@@ -1300,7 +1302,10 @@ def stream_build(root: Path, engine: Path, files=None) -> str | None:
         b, h = pins[n]
         if _size(t) != b or _sha256(t) != h:
             t.unlink(missing_ok=True)
-            raise StreamUnverifiable(f"{n} did not match the pinned compact engine")
+            # A changed config schema cannot be fixed by downloading the master again.
+            # Keep the plan and verified shards so Resume can rerun finish alone.
+            return (f"{n} did not match the pinned compact engine. All verified shards "
+                    "were saved. Check for updates, then press Resume")
     for n in ("model.safetensors.index.json", "config.json", "quant_config.json"):
         os.replace(work / (n + ".tmp"), pack / n)
     receipt = {"schema": 1, "built_at": time.strftime("%Y-%m-%d %H:%M:%S"), "how": "streamed",
@@ -1482,6 +1487,7 @@ def main(argv=None) -> int:
         try:
             err = stream_build(root, engine, files)
         except StreamUnverifiable as e:
+            # Only plan and shard failures require the full source. Metadata errors use err below.
             print(f"The compact engine built while downloading could not be verified ({e}); "
                   "downloading the full-precision source instead, as before.", flush=True)
             _stream_disable(root, str(e))
