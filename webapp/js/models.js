@@ -682,7 +682,7 @@ function modelsPageEnter() {
   // Never over a reply still on its way: each refresh retires the one before it, so a poll
   // faster than a slow reply (the full page measures storage) would retire every reply and the
   // page would never draw.
-  M.poll = setInterval(() => { if (M.open && !document.hidden && !M.inflight && modelsMoving(M.plan)) modelsRefresh(); }, 1500);
+  M.poll = setInterval(() => { if (M.open && !document.hidden && !M.inflight && (M.plan?.checking_source || modelsMoving(M.plan))) modelsRefresh(); }, 1500);
   setTimeout(() => document.getElementById('mdlTitle')?.focus?.({preventScroll: true}), 0);
 }
 function modelsPageLeave() {
@@ -2132,6 +2132,13 @@ function modelsFamilySection(kind, families, plan) {
 
 // One model family row in the Control Center: identity + sample, version dropdown (showing
 // what this Mac can run + installed pills), size, memory, and status/actions.
+function modelsSourceHint(copy, row) {
+  if (!row.hf_required) return;
+  const badge = modelsEl('span', 'mdl-badge', T('models.hf_required', 'Hugging Face required'));
+  badge.title = row.hf_required;
+  copy.append(badge);
+}
+
 function modelsFamilyRow(fam, plan) {
   const visibleVersions = M.fitOnly ? fam.versions.filter(v => !['no', 'off'].includes(modelsRowStatus(v))) : fam.versions;
   const active = modelsPickVersion(fam, visibleVersions);
@@ -2164,6 +2171,7 @@ function modelsFamilyRow(fam, plan) {
   const desc = modelsEl('p', 'mdl-ctrl-desc', fam.line);
   if (active.setup_disk) desc.append(' ', T('ace.space', 'Allow {size} free.', {size: modelChoiceBytes(active.setup_disk)}));
   copy.append(titleLine, desc);
+  modelsSourceHint(copy, active);
   if (fam.id === 'h3' && fam.best && modelsH3Offer(plan).slow_chip) copy.append(modelsEl('p', 'mdl-ctrl-desc is-note', modelsH3SlowLine()));
   ident.append(media, copy);
 
@@ -2327,6 +2335,7 @@ function modelsInstalledRow(row, plan) {
   title.append(dot, modelsEl('strong', 'mdl-ctrl-name', row.displayName || row.name));
   if (row.pro) title.append(modelsProTag(row));
   copy.append(title);
+  modelsSourceHint(copy, row);
   if (row.line) copy.append(modelsEl('p', 'mdl-ctrl-desc', row.line));
   ident.append(copy);
 
@@ -2395,6 +2404,7 @@ function modelsAddonRow(row, plan, opts = {}) {
   title.append(modelsEl('strong', 'mdl-ctrl-name', row.name));
   if (row.pro) title.append(modelsProTag(row));
   copy.append(title);
+  modelsSourceHint(copy, row);
   if (row.line) copy.append(modelsEl('p', 'mdl-ctrl-desc', row.line));
   if (row.kind === 'community') {
     const credit = modelsEl('p', 'mdl-model', T('models.community_credit', 'by {author} · {licence}', {author: row.author, licence: row.licence}) + ' · ');

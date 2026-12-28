@@ -439,41 +439,19 @@ def fetch_bg(
             with step_ctx():
                 if callable(check_disk):
                     check_disk()
-                fetch_time_table(spec["time_table"], d / TABLE_NAME, urlopen)
+                from scripts import hf_source
+                hf_source.retry_addon(lambda: fetch_time_table(spec["time_table"], d / TABLE_NAME, urlopen))
         if not (dest.is_file() and dest.stat().st_size == want):
             push_log(f"[h3:drafts] fetching the draft add-on from {a['repo']} @ {str(a['revision'])[:7]} "
                      f"(~{total_mb} MB, MiniMax H3 Community License)")
-            have = part.stat().st_size if part.exists() else 0
-            if have > want:
-                part.unlink()
-                have = 0
-            if callable(on_progress):
-                on_progress(have, want, packing=False)
-            if have < want:
-                with step_ctx():
-                    if callable(check_disk):
-                        check_disk()
-                    req = urllib.request.Request(_url(a), headers={"User-Agent": "Phosphene"})
-                    if have:
-                        req.add_header("Range", f"bytes={have}-")
-                    r = urlopen(req, timeout=60)
-                with r:
-                    resumed = bool(have) and getattr(r, "status", 200) == 206
-                    if not resumed:
-                        have = 0
-                    with open(part, "ab" if resumed else "wb") as fh:
-                        while True:
-                            with step_ctx():
-                                if callable(check_disk):
-                                    check_disk()
-                                b = r.read(1 << 20)
-                                if not b:
-                                    break
-                                fh.write(b)
-                                have += len(b)
-                            _set(status="downloading", mb=have >> 20, total_mb=total_mb)
-                            if callable(on_progress):
-                                on_progress(have, want, packing=False)
+            from scripts import hf_source
+
+            def progress(have):
+                _set(status="downloading", mb=have >> 20, total_mb=total_mb)
+                if callable(on_progress):
+                    on_progress(have, want, packing=False)
+
+            hf_source.download_part(_url(a), part, want, urlopen, step_ctx, check_disk, progress)
             if part.stat().st_size != want:
                 raise RuntimeError(f"download stopped at {part.stat().st_size} of {want} bytes")
             h = hashlib.sha256()

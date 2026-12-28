@@ -33,29 +33,21 @@ import os
 import re
 import struct
 import sys
-import urllib.request
 from pathlib import Path
 
 
-def _hf_urlopen(req, timeout=60):
-    """urllib.request.urlopen for a pinned-checksum Hugging Face download, with the China
-    mirror rule (scripts/hf_source.py, 5.0.76): the mirror when huggingface.co cannot be
-    reached, never a login sent there. Plain urlopen when the helper is missing."""
+def _hf_source():
+    """Use the shared verified download path in both Studio and standalone runs."""
     import importlib
-    import os as _os
-    import sys as _sys
     try:
-        hs = importlib.import_module("scripts.hf_source")
+        return importlib.import_module("scripts.hf_source")
     except ImportError:
-        d = _os.path.dirname(_os.path.abspath(__file__))
-        d = d if _os.path.basename(d) == "scripts" else _os.path.join(d, "scripts")
-        if d not in _sys.path:
-            _sys.path.append(d)
-        try:
-            hs = importlib.import_module("hf_source")
-        except ImportError:
-            return urllib.request.urlopen(req, timeout=timeout)
-    return hs.urlopen(req, timeout)
+        d = os.path.dirname(os.path.abspath(__file__))
+        d = d if os.path.basename(d) == "scripts" else os.path.join(d, "scripts")
+        if d not in sys.path:
+            sys.path.append(d)
+        return importlib.import_module("hf_source")
+
 
 
 # ---- upstream release (fetched, never re-hosted) ----------------------------
@@ -279,42 +271,21 @@ def _download(url: str, dest: Path, want_bytes: int | None, want_sha: str, label
         dest.unlink()
         have = 0
     if want_bytes is None or have < want_bytes:
-        headers = {"User-Agent": "Phosphene"}
-        token = (os.environ.get("HF_TOKEN") or "").strip()
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
         if have:
-            headers["Range"] = f"bytes={have}-"
             print(f"resuming {label} at {have // (1 << 20)} MB", flush=True)
         else:
             size = f" (~{want_bytes // (1 << 20)} MB)" if want_bytes else ""
             print(f"downloading {label} from {SOURCE_REPO}{size}", flush=True)
-        req = urllib.request.Request(url, headers=headers)
-        written = have
+
+        def report(written):
+            print(f"PROGRESS {written} {want_bytes}", flush=True)
+
         try:
-            with _hf_urlopen(req, 60) as resp, open(dest, "ab" if have else "wb") as fh:
-                if have and resp.status != 206:
-                    fh.seek(0)
-                    fh.truncate()
-                    written = 0
-                step = 64 << 20
-                mark = written + step
-                while True:
-                    chunk = resp.read(1 << 20)
-                    if not chunk:
-                        break
-                    fh.write(chunk)
-                    written += len(chunk)
-                    if want_bytes and written >= mark:
-                        print(f"PROGRESS {written} {want_bytes}", flush=True)
-                        mark += step
+            _hf_source().download_addon(url, dest, want_bytes, report)
         except Exception as exc:  # noqa: BLE001
+            written = dest.stat().st_size if dest.is_file() else 0
             print(f"REMAKE FETCH FAILED ({label}) at {written // (1 << 20)} MB: {_plain(exc)} "
                   "(partial kept for resume; the panel offers a retry)", file=sys.stderr)
-            return 1
-        if want_bytes is not None and written != want_bytes:
-            print(f"REMAKE FETCH INCOMPLETE ({label}): {written} of {want_bytes} bytes "
-                  "(partial kept for resume)", file=sys.stderr)
             return 1
     if file_sha256(dest) != want_sha:
         dest.unlink()

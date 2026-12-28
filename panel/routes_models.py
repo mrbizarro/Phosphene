@@ -712,6 +712,46 @@ def post_h3_rewriter_install(h, path, qs, ctype) -> None:
     # The download runs beside renders; the MLX conversion waits its turn on the GPU gate.
     code, payload = P.h3_rewriter.fetch_start(push=P.push, gpu=(_gpu_take, _gpu_give))
     h._json(payload, code); return
+
+
+def _download_hints(plan):
+    from scripts import hf_source
+    source = hf_source.mode()
+    if source not in ("mirror", "modelscope"):
+        return
+
+    def hint(row, repo):
+        if not repo or row.get("complete") or row.get("installed") or row.get("state") == "installed":
+            return
+        status = hf_source.repo_source_status(repo, source, background=True)
+        if status["pending"]:
+            plan["checking_source"] = True
+        if status["hf_required"]:
+            row["hf_required"] = status["reason"]
+
+    registry = {r["key"]: r for r in P._repos()}
+    for row in plan.get("library", []):
+        repo = registry.get(row["key"], {})
+        if (repo.get("mirror") or {}).get("kind") != "github-release":
+            hint(row, repo.get("repo_id"))
+    for row in plan.get("cards", []):
+        key = row["id"]
+        if key in ("ltx", "ltx_q8"):
+            for repo in model_choices._video_repos(P, key):
+                if (repo.get("mirror") or {}).get("kind") != "github-release":
+                    hint(row, repo.get("repo_id"))
+        elif key == "flux2":
+            hint(row, model_choices._flux2_repo_id(P))
+        elif key == "z_image":
+            hint(row, model_choices._z_image_repo_id(P))
+    for row in plan.get("features", []):
+        if row["id"] == "feature:ming":
+            hint(row, P.MING_REPO)
+            hint(row, P.MING_UPSTREAM_REPO)
+        elif row.get("hub"):
+            hint(row, model_center.hub_catalog(P)[row["id"][4:]]["repo"])
+
+
 @get("/models/choices")
 def get_model_choices(h, parsed):
     selected = parse_qs(parsed.query).get("selected", [""])[0]
@@ -721,6 +761,7 @@ def get_model_choices(h, parsed):
         plan = model_choices.quote(P, selected.split(",") if selected else [], h3_option=h3_option)
         if parse_qs(parsed.query).get("center") == ["1"]:
             plan = model_center.inventory(P, plan)
+            _download_hints(plan)
         else:
             # The first-run chooser: was Hailuo H3 offered here (once per offer, not per tick).
             model_choices.shown_event(P, plan)

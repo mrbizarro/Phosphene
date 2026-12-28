@@ -8200,6 +8200,15 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
         that downloaded incomplete.
       </div>
       <div class="settings-row">
+        <label for="downloadSource" data-i18n="settings.download_source">Download source</label>
+        <select id="downloadSource">
+          <option value="auto" data-i18n="settings.source_auto">Auto</option>
+          <option value="hf">Hugging Face</option>
+          <option value="mirror" data-i18n="settings.source_mirror">China mirror (hf-mirror.com)</option>
+          <option value="modelscope" data-i18n="settings.source_modelscope">ModelScope (modelscope.cn)</option>
+        </select>
+      </div>
+      <div class="settings-row">
         <button type="button" class="primary-btn" onclick="openModelsModal();" data-i18n="settingsModal.manage_models">Manage models</button>
 
       </div>

@@ -25,7 +25,7 @@ THE RULES (security review of 20 Nov 2026)
     mirror); `hf_only_reason()` says so in plain words.
 
 Switches (support and test rooms; nothing a user has to set):
-  PHOSPHENE_HF_SOURCE        auto (default) | hf (never the mirror) | mirror (always the mirror)
+  PHOSPHENE_HF_SOURCE        auto (default) | hf (never the mirror) | mirror | modelscope
   PHOSPHENE_HF_MIRROR        replaces the mirror base; empty turns the mirror off. Only https://,
                              or http:// on this Mac (127.0.0.1 / localhost) for test rooms.
   PHOSPHENE_HF_PROBE_URL     replaces the probe address (test rooms)
@@ -40,7 +40,9 @@ scripts, before anything optional is installed.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import http.client
 import json
 import os
 import sys
@@ -53,6 +55,9 @@ from pathlib import Path
 
 HF = "https://huggingface.co"
 MIRROR = "https://hf-mirror.com"
+MODELSCOPE = "https://www.modelscope.cn/models"
+MODES = ("auto", "hf", "mirror", "modelscope")
+_ADDON_LOCK = threading.Lock()
 #: What the install logs say when the session uses the mirror (owner's wording, 20 Nov 2026).
 MIRROR_LINE = "Hugging Face unreachable, using the China mirror (hf-mirror.com)"
 PROBE_URL = HF + "/api/models?limit=1"
@@ -90,6 +95,8 @@ def _allowed_base(url: str) -> bool:
 
 def mirror_base() -> str:
     """The mirror's base URL, or "" when the mirror is off."""
+    if mode() == "modelscope":
+        return MODELSCOPE
     env = os.environ.get("PHOSPHENE_HF_MIRROR")
     if env is None:
         return MIRROR
@@ -99,7 +106,7 @@ def mirror_base() -> str:
 
 def mode() -> str:
     m = (os.environ.get("PHOSPHENE_HF_SOURCE") or "auto").strip().lower()
-    return m if m in ("auto", "hf", "mirror") else "auto"
+    return m if m in MODES else "auto"
 
 
 def _cache_file() -> Path:
@@ -193,7 +200,7 @@ def use_mirror() -> bool:
     if not mirror_base():
         return False
     m = mode()
-    if m == "mirror":
+    if m in ("mirror", "modelscope"):
         return True
     if m == "hf":
         return False
@@ -206,7 +213,9 @@ def announce(log=None) -> None:
     if _ANNOUNCED:
         return
     _ANNOUNCED = True
-    (log or (lambda s: print(s, flush=True)))(MIRROR_LINE)
+    line = {"modelscope": "Using ModelScope (modelscope.cn)",
+            "mirror": "Using the China mirror (hf-mirror.com)"}.get(mode(), MIRROR_LINE)
+    (log or (lambda s: print(s, flush=True)))(line)
 
 
 def base() -> str:
@@ -221,7 +230,11 @@ def to_mirror(url: str) -> "str | None":
         return None
     for prefix in (HF + "/", "http://huggingface.co/"):
         if url.startswith(prefix):
-            return mb + "/" + url[len(prefix):]
+            path = url[len(prefix):]
+            repo, sep, _ = path.partition("/resolve/")
+            if sep and repo in (load_catalog().get("hf_only") or {}):
+                return None
+            return mb + "/" + path
     return None
 
 
@@ -237,8 +250,12 @@ def resolve(url: str, log=None) -> str:
 
 
 def is_mirror_url(url: str) -> bool:
+    if not isinstance(url, str):
+        return False
+    host = (urllib.parse.urlsplit(url).hostname or "").rstrip(".")
     mb = mirror_base()
-    return bool(mb) and isinstance(url, str) and url.startswith(mb + "/")
+    return (host in ("hf-mirror.com", "modelscope.cn") or host.endswith((".modelscope.cn", ".hf-mirror.com"))
+            or bool(mb and url.startswith(mb + "/")))
 
 
 def connect_failure(exc: BaseException) -> bool:
@@ -336,17 +353,18 @@ def _switch_after(exc: BaseException) -> bool:
 
 def open_request(req, timeout: float = 60.0, log=None):
     """Open a urllib Request for a huggingface.co file, for a caller that checks the bytes
-    against a pinned SHA-256 before using them. When Hugging Face answers, this is plain
-    urllib.request.urlopen, exactly as before. The mirror is used when this session cannot
+    against a pinned SHA-256 before using them. The mirror is used when this session cannot
     reach Hugging Face, or when this very request fails to connect; a mirror request never
     carries the caller's Authorization/Cookie header. Range and other headers are kept."""
     url = req.full_url
+    if is_mirror_url(url):
+        return _open_on_mirror(req, url, timeout)
     alt = to_mirror(url)
     if alt and use_mirror():
         announce(log)
         return _open_on_mirror(req, alt, timeout)
     try:
-        return urllib.request.urlopen(req, timeout=timeout)
+        return opener().open(req, timeout=timeout)
     except Exception as e:  # noqa: BLE001
         if alt and _switch_after(e):
             announce(log)
@@ -360,12 +378,96 @@ def urlopen(req, timeout: float = 60.0):
     url = req.full_url if hasattr(req, "full_url") else str(req)
     if not hasattr(req, "full_url"):
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    if to_mirror(url) is None:
+    if not is_mirror_url(url) and not url.startswith((HF + "/", "http://huggingface.co/")):
         return urllib.request.urlopen(req, timeout=timeout)
     return open_request(req, timeout)
 
 
 # ---- verified download ---------------------------------------------------------------------
+
+@contextlib.contextmanager
+def _addon_slot():
+    """The panel and standalone Pro fetchers share one China transfer slot."""
+    if not use_mirror():
+        yield
+        return
+    import fcntl
+    lock = _cache_file().with_suffix(".addon.lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with _ADDON_LOCK, lock.open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
+
+
+def _retryable(exc):
+    return (connect_failure(exc) or isinstance(exc, http.client.IncompleteRead)
+            or isinstance(exc, urllib.error.HTTPError) and exc.code == 429)
+
+
+def retry_addon(transfer):
+    """Retry the whole stream, reopening the partial file at its actual length."""
+    with _addon_slot():
+        for attempt in range(4):
+            try:
+                return transfer()
+            except (OSError, http.client.IncompleteRead) as exc:
+                if attempt == 3 or not _retryable(exc):
+                    raise
+                time.sleep(2 ** (attempt + 1))
+
+
+def download_part(url, part, size, open_fn, step, check_disk, progress, *, token=None):
+    """Stream a Pro file. The caller verifies SHA-256 before packing or renaming."""
+    def transfer():
+        have = part.stat().st_size if part.exists() else 0
+        if size is not None and have > size:
+            part.unlink()
+            have = 0
+        progress(have)
+        if have == size:
+            return
+        with step():
+            if callable(check_disk):
+                check_disk()
+            req = urllib.request.Request(url, headers=request_headers(url, token))
+            if have:
+                req.add_header("Range", f"bytes={have}-")
+            response = open_fn(req, timeout=60)
+        with response:
+            if getattr(response, "status", 200) != 206:
+                have = 0
+            with open(part, "ab" if have else "wb") as out:
+                while True:
+                    with step():
+                        if callable(check_disk):
+                            check_disk()
+                        chunk = response.read(CHUNK)
+                        if not chunk:
+                            break
+                        if size is not None and have + len(chunk) > size:
+                            raise Rejected("download exceeds pinned size")
+                        out.write(chunk)
+                        have += len(chunk)
+                    progress(have)
+        if size is not None and have < size:
+            raise http.client.IncompleteRead(b"", size - have)
+
+    retry_addon(transfer)
+
+
+def download_addon(url, dest, size, report, *, open_fn=None):
+    """Standalone fetchers check the digest and convert the source after this returns."""
+    mark = 0
+
+    def progress(have):
+        nonlocal mark
+        if size and have >= mark:
+            report(have)
+            mark = have + (64 << 20)
+
+    download_part(url, dest, size, open_fn or urlopen, contextlib.nullcontext, None, progress,
+                  token=(os.environ.get("HF_TOKEN") or "").strip())
+
 
 def file_digest(path: Path, kind: str = "sha256", size: "int | None" = None) -> str:
     """sha256 of the bytes, or (kind "git") the git blob id the HF API lists for small files."""
@@ -430,9 +532,7 @@ def fetch_verified(url: str, dest: Path, size: int, sha256: str, *, part: "Path 
                                 raise InterruptedError("paused")
             got = part.stat().st_size if part.exists() else 0
             if got < size:
-                last = IOError(f"download interrupted at {got} of {size} bytes; kept for resume")
-                time.sleep(min(10, 2 * attempt))
-                continue
+                raise http.client.IncompleteRead(b"", size - got)
             if got != size or file_digest(part) != sha256:
                 part.unlink(missing_ok=True)
                 raise Rejected(f"{dest.name} did not match its pinned size and checksum")
@@ -441,12 +541,13 @@ def fetch_verified(url: str, dest: Path, size: int, sha256: str, *, part: "Path 
         except (Rejected, InterruptedError):
             raise
         except urllib.error.HTTPError as e:
-            if e.code in (401, 403, 404, 410, 429):
+            if e.code in (401, 403, 404, 410):
                 raise
             last = e
         except Exception as e:  # noqa: BLE001 - network: retry, resuming
             last = e
-        time.sleep(min(10, 2 * attempt))
+        if attempt < attempts:
+            time.sleep(min(10, 2 ** attempt))
     raise last or IOError(f"could not download {dest.name}")
 
 
@@ -475,6 +576,69 @@ def hf_only_reason(repo_id: str, catalog: "dict | None" = None) -> "str | None":
         return None
     why = (cat.get("hf_only") or {}).get(str(repo_id))
     return why or "it is not on Phosphene's list of checked mirror downloads"
+
+
+_STATUS = {}
+_STATUS_LOCK = threading.Lock()
+_PROBES = threading.Semaphore(2)
+
+
+class _SourceProbe(_SafeRedirect):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlsplit(newurl).hostname in ("huggingface.co", "www.huggingface.co"):
+            raise urllib.error.HTTPError(newurl, 404, "redirected to Hugging Face", headers, fp)
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new:
+            new.method = "HEAD"
+        return new
+
+
+def repo_source_status(repo_id, selected_source, *, background=False):
+    """Check a pinned file without fetching weights. Unknown connectivity is not HF-only."""
+    def result(reason=None, available=None, pending=False):
+        return dict(hf_required=bool(reason), reason=reason or "", available=False if reason else available,
+                    pending=pending)
+
+    if selected_source not in ("mirror", "modelscope"):
+        return result()
+    catalog = load_catalog()
+    why = hf_only_reason(repo_id, catalog)
+    if why:
+        return result(why)
+    base_url = MODELSCOPE if selected_source == "modelscope" else MIRROR
+    entry = catalog_repo(repo_id, catalog)
+    path = max(entry["files"], key=lambda f: f["size"])["path"]
+    url = f"{base_url}/{repo_id}/resolve/{entry['revision']}/{urllib.parse.quote(path)}"
+
+    def check():
+        status = result()
+        try:
+            with _PROBES:
+                req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": USER_AGENT})
+                with urllib.request.build_opener(_SourceProbe()).open(req, timeout=PROBE_TIMEOUT_S):
+                    status = result(available=True)
+        except urllib.error.HTTPError as exc:
+            if exc.code in (401, 403, 404, 410):
+                status = result("This source does not offer the required file without a Hugging Face login."
+                                if exc.code in (401, 403) else "This source does not host the required model version.")
+            exc.close()
+        except (OSError, http.client.HTTPException, ValueError):
+            pass
+        finally:
+            with _STATUS_LOCK:
+                _STATUS[url] = (time.monotonic(), status)
+        return status
+
+    with _STATUS_LOCK:
+        cached = _STATUS.get(url)
+        if cached and time.monotonic() - cached[0] < CACHE_TTL_S:
+            return cached[1]
+        if background:
+            pending = result(pending=True)
+            _STATUS[url] = (time.monotonic(), pending)
+            threading.Thread(target=check, daemon=True).start()
+            return pending
+    return check()
 
 
 def _repo_dir(hub_root: Path, repo_id: str) -> Path:
@@ -808,17 +972,34 @@ def seed_hub_cache(repo_id: str, hub_root: Path, *, log=None, catalog: "dict | N
     return True
 
 
+def fetch_local(repo, name, directory):
+    """A registry file downloaded to the panel's model folder instead of the hub cache."""
+    entry = catalog_repo(repo)
+    spec = next((f for f in (entry or {}).get("files", []) if f["path"] == name), None)
+    if not spec or not _safe_rel(name):
+        raise Rejected("No pinned checksum for this model file")
+    url = f"{base()}/{repo}/resolve/{entry['revision']}/{urllib.parse.quote(name)}"
+    fetch_verified(url, Path(directory) / name, int(spec["size"]), spec["sha256"])
+
+
 def main(argv=None) -> int:
     import argparse
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=("probe", "seed", "check"))
+    ap.add_argument("cmd", choices=("probe", "seed", "check", "file"))
     ap.add_argument("repo", nargs="?")
     ap.add_argument("--hub", type=Path)
+    ap.add_argument("--dest", type=Path)
+    ap.add_argument("--name")
     ap.add_argument("--force", action="store_true", help="probe again even if remembered")
     a = ap.parse_args(argv)
     if a.cmd == "probe":
         ok = hf_reachable(force=a.force)
         print(json.dumps({"hf_reachable": ok, "source": base(), "mode": mode()}))
+        return 0
+    if a.cmd == "file":
+        if not a.repo or not a.dest or not a.name:
+            ap.error("file needs a repo, --dest and --name")
+        fetch_local(a.repo, a.name, a.dest)
         return 0
     if not a.repo or not a.hub:
         ap.error("seed/check need a repo and --hub")

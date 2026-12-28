@@ -1323,6 +1323,22 @@ async function openSettingsModal() {
     return;
   }
   const cur = _settingsCache.settings;
+  const source = document.getElementById('downloadSource');
+  source.value = cur.download_source || 'auto';
+  source.onchange = async () => {
+    source.disabled = true;
+    try {
+      const body = new URLSearchParams({download_source: source.value});
+      const response = await fetch('/settings', {method: 'POST', body});
+      if (!response.ok) throw new Error();
+      cur.download_source = source.value;
+    } catch {
+      source.value = cur.download_source || 'auto';
+      document.getElementById('settingsStatus').textContent = T('settings.update_choice_not_saved', 'Could not save this choice. Try again.');
+    } finally {
+      source.disabled = false;
+    }
+  };
   const presets = _settingsCache.presets;
   try { window._settingsVersionState = await (await fetch('/version')).json(); } catch (e) {}
   renderAutomaticUpdates(cur);

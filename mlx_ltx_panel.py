@@ -1725,6 +1725,7 @@ def _settings_defaults() -> dict:
         # would mean asking someone to log into GitHub inside a local video
         # panel to suppress a prompt. Clicking through, or saying you already
         # starred, sets this once and the ask never returns on this install.
+        "download_source": "auto",
         "update_automatically": True,
         "update_banner_dismissed": "",
         "star_prompt_done": False,
@@ -2092,6 +2093,12 @@ def _validate_settings_patch(patch: dict) -> tuple[dict, str | None]:
     # accepted here — they're panel bookkeeping written via
     # _settings_set_internal(), and a form must not be able to set the
     # install id (that would let a page correlate installs).
+    if "download_source" in patch:
+        from scripts import hf_source
+        if patch["download_source"] not in hf_source.MODES:
+            return {}, "Unknown download source"
+        out["download_source"] = patch["download_source"]
+
     if "update_automatically" in patch:
         v = patch["update_automatically"]
         if isinstance(v, bool):
@@ -2238,6 +2245,7 @@ def get_settings_public() -> dict:
         "h3_pack": str(s.get("h3_pack", "auto") or "auto"),
         "h3_vae_fp16": bool(s.get("h3_vae_fp16", True)),
         "h3_image_natural_skin": bool(s.get("h3_image_natural_skin", False)),
+        "download_source": os.environ.get("PHOSPHENE_HF_SOURCE", "auto"),
         "update_automatically": bool(s.get("update_automatically", True)),
         "update_banner_dismissed": str(s.get("update_banner_dismissed", "") or ""),
         "star_prompt_done": bool(s.get("star_prompt_done", False)),
@@ -2259,6 +2267,8 @@ def get_settings_public() -> dict:
 
 
 _SETTINGS = _load_settings()
+# Child fetchers (including isolated Python) inherit the panel selection.
+os.environ.setdefault("PHOSPHENE_HF_SOURCE", str(_SETTINGS.get("download_source", "auto")))
 
 
 def _settings_file_stamp() -> tuple[int, int] | None:
@@ -2324,6 +2334,8 @@ def _settings_write_delta(delta: dict) -> None:
         _settings_reload_if_changed(force=lock_fh is not None)
         _SETTINGS.update(delta)
         _save_settings(_SETTINGS)
+        if "download_source" in delta:
+            os.environ["PHOSPHENE_HF_SOURCE"] = delta["download_source"]
         _SETTINGS_STAMP = _settings_file_stamp()
     finally:
         if lock_fh is not None:
@@ -8532,7 +8544,17 @@ def _download_thread(repo: dict, only_files: list[str] | None = None) -> str:
     env["LTX_MODELS_DIR"] = str(MODELS_DIR)
 
     only = list(dict.fromkeys(str(f) for f in (only_files or ()) if f))
-    if is_release_mirror:
+    # The HF CLI cannot verify China responses against our catalog. Keep it on
+    # Hugging Face for unpinned repos, even with an explicit China selection.
+    hs = _hf_source()
+    names = only or repo.get("files") or []
+    if (not is_release_mirror and hs and hs.mode() in ("mirror", "modelscope")
+            and len(names) == 1 and any(f["path"] == names[0]
+                                        for f in (hs.catalog_repo(repo_id) or {}).get("files", []))):
+        dl_tag = hs.mode()
+        cmd = [sys.executable, str(ROOT / "scripts" / "hf_source.py"), "file", repo_id,
+               "--dest", str(target), "--name", names[0]]
+    elif is_release_mirror:
         # sys.executable, not HF_BIN: the fetcher is stdlib-only and runs under
         # the panel's own interpreter. No hf, no token, no Hub. It shards, it
         # resumes, and it refuses to rename a file into place until the
@@ -20579,67 +20601,73 @@ def _h3_tristep_download_bg(
             _set_h3_tristep_dl(status="done", mb=total_mb, total_mb=total_mb,
                                error=None)
             return True
-        h = hashlib.sha256()
-        have = 0
-        if tmp.is_file():
-            have = tmp.stat().st_size
-            if have > total:
-                tmp.unlink()
-                have = 0
+        from scripts import hf_source
+
+        def transfer():
+            h = hashlib.sha256()
+            have = 0
+            if tmp.is_file():
+                have = tmp.stat().st_size
+                if have > total:
+                    tmp.unlink()
+                    have = 0
+                else:
+                    with open(tmp, "rb") as fh:
+                        while True:
+                            with step_ctx():
+                                chunk = fh.read(1 << 20)
+                                if not chunk:
+                                    break
+                                h.update(chunk)
+            headers = {"User-Agent": "Phosphene"}
+            if have:
+                headers["Range"] = f"bytes={have}-"
+                push_log(f"[h3:tristep] resuming {asset['file']} at "
+                         f"{have // (1 << 20)} / {total_mb} MB…")
             else:
-                with open(tmp, "rb") as fh:
-                    while True:
+                push_log(f"[h3:tristep] downloading {asset['file']} (~{total_mb} MB, "
+                         f"{H3_TRISTEP_REPO} @ {H3_TRISTEP_REVISION[:7]}, "
+                         f"{H3_TRISTEP_LICENSE})…")
+            written = have
+            if callable(on_progress):
+                on_progress(written, total, packing=False)
+            last_log = 0.0
+            # A .partial that is already whole (killed between the last byte and
+            # the rename) needs no request at all — a Range past the end is a 416.
+            with (opener(urllib.request.Request(asset["url"], headers=headers),
+                         timeout=60) if have < total else contextlib.nullcontext()) as resp:
+                status = int(getattr(resp, "status", 200) or 200)
+                mode = "ab"
+                if resp is not None and have and status != 206:
+                    # The server sent the whole file: start over, never append it.
+                    push_log("[h3:tristep] server ignored the resume — restarting")
+                    h = hashlib.sha256()
+                    written = 0
+                    mode = "wb"
+                with open(tmp, mode) as fh:
+                    while resp is not None:
                         with step_ctx():
-                            chunk = fh.read(1 << 20)
+                            if callable(check_disk):
+                                check_disk()
+                            chunk = resp.read(1 << 20)
                             if not chunk:
                                 break
+                            fh.write(chunk)
                             h.update(chunk)
-        headers = {"User-Agent": "Phosphene"}
-        if have:
-            headers["Range"] = f"bytes={have}-"
-            push_log(f"[h3:tristep] resuming {asset['file']} at "
-                     f"{have // (1 << 20)} / {total_mb} MB…")
-        else:
-            push_log(f"[h3:tristep] downloading {asset['file']} (~{total_mb} MB, "
-                     f"{H3_TRISTEP_REPO} @ {H3_TRISTEP_REVISION[:7]}, "
-                     f"{H3_TRISTEP_LICENSE})…")
-        written = have
-        if callable(on_progress):
-            on_progress(written, total, packing=False)
-        last_log = 0.0
-        # A .partial that is already whole (killed between the last byte and
-        # the rename) needs no request at all — a Range past the end is a 416.
-        with (opener(urllib.request.Request(asset["url"], headers=headers),
-                     timeout=60) if have < total else contextlib.nullcontext()) as resp:
-            status = int(getattr(resp, "status", 200) or 200)
-            mode = "ab"
-            if resp is not None and have and status != 206:
-                # The server sent the whole file: start over, never append it.
-                push_log("[h3:tristep] server ignored the resume — restarting")
-                h = hashlib.sha256()
-                written = 0
-                mode = "wb"
-            with open(tmp, mode) as fh:
-                while resp is not None:
-                    with step_ctx():
-                        if callable(check_disk):
-                            check_disk()
-                        chunk = resp.read(1 << 20)
-                        if not chunk:
-                            break
-                        fh.write(chunk)
-                        h.update(chunk)
-                        written += len(chunk)
-                    if callable(on_progress):
-                        on_progress(written, total, packing=False)
-                    now = time.time()
-                    if now - last_log > 2.5:
-                        _set_h3_tristep_dl(status="downloading",
-                                           mb=written // (1 << 20),
-                                           total_mb=total_mb, error=None)
-                        push_log(f"[h3:tristep] {written // (1 << 20)} / "
-                                 f"{total_mb} MB")
-                        last_log = now
+                            written += len(chunk)
+                        if callable(on_progress):
+                            on_progress(written, total, packing=False)
+                        now = time.time()
+                        if now - last_log > 2.5:
+                            _set_h3_tristep_dl(status="downloading",
+                                               mb=written // (1 << 20),
+                                               total_mb=total_mb, error=None)
+                            push_log(f"[h3:tristep] {written // (1 << 20)} / "
+                                     f"{total_mb} MB")
+                            last_log = now
+            return written, h
+
+        written, h = hf_source.retry_addon(transfer)
         if written != total:
             raise RuntimeError(f"size mismatch: got {written}, expected {total}"
                                " — press the pill again to resume")
@@ -21034,36 +21062,15 @@ def _h3_flex_turbo_fetch_bg(
         target_dir.mkdir(parents=True, exist_ok=True)
         push_log(f"[h3:flex-turbo] fetching {spec['source_file']} from {spec['repo']} @ "
                  f"{str(spec['revision'])[:7]} (~{total_mb} MB, {H3_FLEX_LICENSE})")
-        have = part.stat().st_size if part.exists() else 0
-        if have > want_bytes:
-            part.unlink()
-            have = 0
-        if callable(on_progress):
-            on_progress(have, want_bytes, packing=False)
-        if have < want_bytes:
-            with step_ctx():
-                if callable(check_disk):
-                    check_disk()
-                req = urllib.request.Request(url, headers={"User-Agent": "Phosphene"})
-                if have:
-                    req.add_header("Range", f"bytes={have}-")
-                r = (opener or _hf_urlopen)(req, timeout=60)
-            with r, open(part, "ab" if have and getattr(r, "status", 200) == 206 else "wb") as fh:
-                if not (have and getattr(r, "status", 200) == 206):
-                    have = 0
-                while True:
-                    with step_ctx():
-                        if callable(check_disk):
-                            check_disk()
-                        b = r.read(1 << 20)
-                        if not b:
-                            break
-                        fh.write(b)
-                        have += len(b)
-                    with _h3_flex_turbo_dl_lock:
-                        _h3_flex_turbo_dl_state.update(status="downloading", mb=have >> 20, total_mb=total_mb, error=None)
-                    if callable(on_progress):
-                        on_progress(have, want_bytes, packing=False)
+        from scripts import hf_source
+
+        def progress(have):
+            with _h3_flex_turbo_dl_lock:
+                _h3_flex_turbo_dl_state.update(status="downloading", mb=have >> 20, total_mb=total_mb, error=None)
+            if callable(on_progress):
+                on_progress(have, want_bytes, packing=False)
+
+        hf_source.download_part(url, part, want_bytes, opener or _hf_urlopen, step_ctx, check_disk, progress)
         if part.stat().st_size != want_bytes:
             raise RuntimeError(f"download stopped at {part.stat().st_size} of {want_bytes} bytes")
         h = hashlib.sha256()
@@ -38512,7 +38519,7 @@ def _pro_lane_hf_blocked():
         hs = _hf_source()
         if hs is None:
             return None
-        if hs.mode() == "mirror":
+        if hs.mode() in ("mirror", "modelscope"):
             return True
         got = hs._read_cache()
         return None if got is None else (not bool(got))
@@ -40116,39 +40123,15 @@ def _crisper_detail_fetch_bg(
             check_disk()
         target_dir.mkdir(parents=True, exist_ok=True)
         push_log(f"[crisper-detail] fetching the adapter (~{total_mb} MB, {spec.get('license') or 'open licence'})")
-        have = part.stat().st_size if part.exists() else 0
-        if have > want_bytes:
-            part.unlink()
-            have = 0
-        if callable(on_progress):
-            on_progress(have, want_bytes, packing=False)
-        if have < want_bytes:
-            with step_ctx():
-                if callable(check_disk):
-                    check_disk()
-                req = urllib.request.Request(url, headers={"User-Agent": "Phosphene"})
-                if have:
-                    req.add_header("Range", f"bytes={have}-")
-                r = (opener or _hf_urlopen)(req, timeout=60)
-            with r:
-                resumed = bool(have and getattr(r, "status", 200) == 206)
-                if not resumed:
-                    have = 0
-                with open(part, "ab" if resumed else "wb") as fh:
-                    while True:
-                        with step_ctx():
-                            if callable(check_disk):
-                                check_disk()
-                            b = r.read(1 << 20)
-                            if not b:
-                                break
-                            fh.write(b)
-                            have += len(b)
-                        with _crisper_dl_lock:
-                            _crisper_dl_state.update(status="downloading", mb=have >> 20,
-                                                     total_mb=total_mb, error=None)
-                        if callable(on_progress):
-                            on_progress(have, want_bytes, packing=False)
+        from scripts import hf_source
+
+        def progress(have):
+            with _crisper_dl_lock:
+                _crisper_dl_state.update(status="downloading", mb=have >> 20, total_mb=total_mb, error=None)
+            if callable(on_progress):
+                on_progress(have, want_bytes, packing=False)
+
+        hf_source.download_part(url, part, want_bytes, opener or _hf_urlopen, step_ctx, check_disk, progress)
         if part.stat().st_size != want_bytes:
             raise RuntimeError(f"download stopped at {part.stat().st_size} of {want_bytes} bytes")
         h = hashlib.sha256()
