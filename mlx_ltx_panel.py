@@ -22449,10 +22449,10 @@ def _ph3image_available() -> bool:
 
 
 def _ph3image_fetch_bg(target_dir, push_log, runner=None) -> None:
-    """Run the engine's scripts/fetch_ph3_image.py in the H3 interpreter: pinned downloads,
-    upstream LICENSE + NOTICE beside them, decoder conversion. Resumable; it owns every digest."""
+    """Use Studio's selected source while the H3 engine handles decoder conversion."""
     py = _h3_python()
-    cmd = [str(py), str(_ph3image_fetch_script()), "--dir", str(target_dir), "--accepted"]
+    cmd = [str(py), str(ROOT / "scripts" / "fetch_ph3_image.py"), str(_ph3image_fetch_script()),
+           "--dir", str(target_dir), "--accepted"]
     try:
         push_log(f"[image:p-h3-image] fetching {PH3IMAGE_REPO} @ {PH3IMAGE_REVISION[:7]} "
                  f"(~{PH3IMAGE_DOWNLOAD_GB:g} GB, {PH3IMAGE_LICENSE})")

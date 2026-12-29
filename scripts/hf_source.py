@@ -237,6 +237,7 @@ _MODELSCOPE_PACKS = {
     "inclusionAI/Ming-Image-0.2-Design", "amarck/Ming-Image-0.2-Design-MLX",
     "Ouinche/Ideogram-4.6-dev-MLX-4bit", "lightx2v/Minimax-h3-Turbo",
     "larryvrh/MiniMax-H3-Turbo-Lora", "Kijai/MiniMax-H3_comfy", "Pika-Labs/Pika-H3-Flex",
+    "PrunaAI/P-H3-Image", "PrunaAI/P-H3-Image-Comfy",
     "witcherderivia/minimax-h3-image-restyle",
     "ddalcu/MiniMax-H3-FL2VA-MLX-Serve-8bit",
 }
