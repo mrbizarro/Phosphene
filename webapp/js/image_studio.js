@@ -3612,6 +3612,18 @@ function is2RenderRefsPanel() {
   });
 }
 
+// Replacing rows can clamp the list scroll. Opening a version also resets
+// the document before the final UI sync, so capture again at click time.
+function _is2CaptureVersionScroll(list) {
+  const rail = _is2$('is2RightRail');
+  const top = list.scrollTop;
+  const railTop = rail?.scrollTop;
+  return () => {
+    list.scrollTop = top;
+    if (rail) rail.scrollTop = railTop;
+  };
+}
+
 function is2RenderRightRail() {
   const treeEl = _is2$('is2TreeList');
   const tCnt = _is2$('is2TreeCount');
@@ -3621,6 +3633,7 @@ function is2RenderRightRail() {
   if (reopenLbl) reopenLbl.textContent = nodes.length ? T('is2.right.short_n', 'Versions ({n})', { n: nodes.length }) : T('is2.js.right_short', 'Versions');
 
   if (treeEl) {
+    const restoreScroll = _is2CaptureVersionScroll(treeEl);
     if (!nodes.length) {
       treeEl.innerHTML = `<div class="is2-empty-note">${_is2Esc(T('is2.tree.empty', 'Your non-destructive edit tree and branches appear here once you generate or open a photo.'))}</div>`;
     } else {
@@ -3647,11 +3660,12 @@ function is2RenderRightRail() {
       `;
       }).join('');
       treeEl.querySelectorAll('.is2-tree-node').forEach(el => {
-        el.addEventListener('click', (e) => {
+        el.addEventListener('click', async (e) => {
           if (e.target.closest('[data-is2-cmpnode], [data-is2-forknode]')) return;
           const n = nodes.find(x => x.id === el.dataset.is2Nid);
           if (!n) return;
-          is2OpenProject(IS2.tree, n.id);
+          const restoreSelectionScroll = _is2CaptureVersionScroll(treeEl);
+          if (await is2OpenProject(IS2.tree, n.id)) restoreSelectionScroll();
         });
       });
       treeEl.querySelectorAll('[data-is2-forknode]').forEach(btn => {
@@ -3670,6 +3684,7 @@ function is2RenderRightRail() {
         });
       });
     }
+    restoreScroll();
   }
 
   const takesGrid = _is2$('is2TakesGrid');
