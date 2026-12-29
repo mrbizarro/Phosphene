@@ -8105,7 +8105,12 @@ function buildViewerBar(video) {
     const d = video.duration;
     if (isFinite(d) && d > 0) video.currentTime = d * (parseFloat(seek.value) / 1000);
   });
-  seek.addEventListener('change', () => { seeking = false; });
+  const endSeek = () => { seeking = false; };
+  seek.addEventListener('change', endSeek);
+  seek.addEventListener('pointerup', endSeek);
+  seek.addEventListener('pointercancel', endSeek);
+  seek.addEventListener('blur', endSeek);
+  bar.addEventListener('click', (e) => e.stopPropagation());
   mute.addEventListener('click', () => {
     viewerBarMute(video);
     vol.classList.add('open');
@@ -8136,6 +8141,21 @@ function attachStageViewerBar(video) {
   const bar = buildViewerBar(video);
   bar.classList.add('vbar-stage');
   video.insertAdjacentElement('afterend', bar);
+  let ro = null;
+  const syncCompact = () => {
+    if (!bar.isConnected) {
+      if (ro) ro.disconnect();
+      return;
+    }
+    const w = bar.clientWidth;
+    if (w > 0) bar.classList.toggle('is-compact', w < 340);
+  };
+  if (typeof ResizeObserver === 'function') {
+    ro = new ResizeObserver(syncCompact);
+    ro.observe(bar);
+  }
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(syncCompact);
+  else syncCompact();
   return bar;
 }
 // The full-screen viewer: the picture and the bar are one column.

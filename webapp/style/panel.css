@@ -15702,7 +15702,7 @@ html[data-pro]:not([data-pro=""]) #starCard .pro-free-only { display: none; }
 }
 .vb-btn:hover, .vb-btn:focus-visible { background: rgba(255,255,255,.14); outline: none; }
 .vb-btn .ph { width: 18px; height: 18px; fill: currentColor; }
-.vb-seek { flex: 1 1 auto; min-width: 40px; accent-color: #8b7bff; cursor: pointer; }
+.vb-seek { flex: 1 1 auto; min-width: 40px; height: 22px; margin: 0; accent-color: #8b7bff; cursor: pointer; }
 .vb-time { flex: 0 0 auto; color: #c3cadb; white-space: nowrap; }
 .vb-vol { display: inline-flex; align-items: center; flex: 0 0 auto; }
 .vb-volume {
@@ -15713,6 +15713,71 @@ html[data-pro]:not([data-pro=""]) #starCard .pro-free-only { display: none; }
   width: 84px; opacity: 1; margin: 0 4px 0 2px;
 }
 .vb-vol.is-muted .vb-mute { color: #ff9a9a; }
+
+/* Portrait or narrow stage player: wrap into two rows so the scrub bar spans
+   the full player width and the mute button never clips at the right edge.
+   The volume slider opens leftward over the time readout instead of pushing
+   the mute button sideways. */
+.player-surface[data-orient="vertical"] .vbar-stage,
+.vbar-stage.is-compact {
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  padding: 16px 8px 6px;
+}
+.player-surface[data-orient="vertical"] .vbar-stage .vb-seek,
+.vbar-stage.is-compact .vb-seek {
+  order: -1;
+  flex: 1 0 100%;
+  width: 100%;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+}
+.player-surface[data-orient="vertical"] .vbar-stage .vb-time,
+.vbar-stage.is-compact .vb-time {
+  flex: 1 1 0%;
+  min-width: 0;
+  text-align: center;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player-surface[data-orient="vertical"] .vbar-stage .vb-vol,
+.vbar-stage.is-compact .vb-vol {
+  position: relative;
+}
+.player-surface[data-orient="vertical"] .vbar-stage .vb-volume,
+.vbar-stage.is-compact .vb-volume {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: rgba(12, 14, 22, 0.92);
+  border: 1px solid transparent;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  visibility: hidden;
+}
+.player-surface[data-orient="vertical"] .vbar-stage .vb-vol:hover .vb-volume,
+.player-surface[data-orient="vertical"] .vbar-stage .vb-vol:focus-within .vb-volume,
+.player-surface[data-orient="vertical"] .vbar-stage .vb-vol.open .vb-volume,
+.vbar-stage.is-compact .vb-vol:hover .vb-volume,
+.vbar-stage.is-compact .vb-vol:focus-within .vb-volume,
+.vbar-stage.is-compact .vb-vol.open .vb-volume {
+  width: 84px;
+  margin: 0 2px 0 0;
+  padding: 0 6px;
+  border-color: rgba(255, 255, 255, 0.14);
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+}
 
 /* The small "Pro" mark on the Remote Control item for a Free Mac (owner, 6 Nov): it
    shows once /pro/status has answered Free (data-pro="" ; absent until then, so a
@@ -16176,6 +16241,18 @@ html[data-theme="light"] .wn-ram-chip { border-color: rgba(0, 110, 140, .34); ba
   .player-surface:has(> .pro-hint-slot:not([hidden])) .vbar-stage .vb-seek { height: 24px; padding: 0; }
   .player-surface:has(.vbar-stage) > .pro-hint-slot { bottom: 42px; }
 }
+.player-surface[data-orient="vertical"]:has(> .pro-hint-slot:not([hidden])) .vbar-stage,
+.player-surface:has(> .pro-hint-slot:not([hidden])) .vbar-stage.is-compact {
+  padding: 6px 8px;
+  gap: 2px 6px;
+}
+.player-surface[data-orient="vertical"]:has(> .pro-hint-slot:not([hidden])) .vbar-stage .vb-seek,
+.player-surface:has(> .pro-hint-slot:not([hidden])) .vbar-stage.is-compact .vb-seek {
+  height: 20px;
+  padding: 0;
+}
+.player-surface[data-orient="vertical"]:has(.vbar-stage) > .pro-hint-slot,
+.player-surface:has(.vbar-stage.is-compact) > .pro-hint-slot { bottom: 64px; }
 @media (max-width: 900px) {
   body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]) {
     height: auto; overflow-y: auto;
