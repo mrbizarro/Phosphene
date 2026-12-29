@@ -20821,11 +20821,12 @@ html[data-theme="light"] .is2-pin-sz.on {
   color: var(--text);
   font-size: 13.5px;
   line-height: 1.4;
-  resize: none;
+  resize: vertical;
+  overflow-y: auto;
   outline: none;
   box-shadow: none;
   min-height: 22px;
-  max-height: 74px;
+  max-height: min(220px, 30vh);
   padding: 1px 0;
   user-select: text;
 }

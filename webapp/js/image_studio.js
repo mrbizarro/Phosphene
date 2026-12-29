@@ -2772,6 +2772,9 @@ async function is2OpenProject(tree, versionId = '') {
     const pm = _is2$('is2ProjectsModal');
     if (pm) pm.hidden = true;
     await is2RestoreLayeredDocument(node);
+    // Imported and older versions may lack a prompt. Keep the current draft in that case.
+    const input = _is2$('is2PromptInput');
+    if (input && typeof node.prompt === 'string' && node.prompt.trim()) input.value = node.prompt;
     is2SyncUI();
     return true;
   } catch (e) {
