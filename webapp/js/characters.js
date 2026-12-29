@@ -807,10 +807,11 @@ function audioStudioDurationFromFile() {
   if (AUDIO_STUDIO.audioDuration != null) {
     const slider = document.getElementById('audioStudioDuration');
     if (slider) {
-      // floor(len + 0.25): a 12.9 s file defaults to 13 s (0.1 s of tail,
-      // under the silent-tail threshold below), a 12.6 s file to 12 s —
-      // never a whole extra second of silence (4.17.0 render check).
-      const target = Math.max(1, Math.min(30, Math.floor(AUDIO_STUDIO.audioDuration + 0.25)));
+      // ceil(len - 0.05): never cut off the last word of a spoken clip
+      // (floor(len + 0.25) used to chop up to 0.749 s off — e.g. 4.7 s -> 4 s).
+      // H3 clamps delivery to the real audio length server-side (0 s tail);
+      // 0.05 s cushion avoids bumping an exact whole-second container (4.04 s -> 4 s).
+      const target = Math.max(1, Math.min(30, Math.ceil(Math.max(0, AUDIO_STUDIO.audioDuration - 0.05))));
       slider.value = String(target);
     }
   }
@@ -1118,9 +1119,12 @@ function audioStudioDurationChanged(val) {
   }
   if (AUDIO_STUDIO.audioDuration != null) {
     const fileLen = AUDIO_STUDIO.audioDuration;
-    // Under a quarter second of tail is the rounding of a whole-second
-    // slider, not a clip that "renders against silence".
-    if (startSec + sec > fileLen + 0.25) {
+    const isH3 = typeof a2vEngineActive === 'function' && a2vEngineActive() === 'h3';
+    // H3 clamps delivery to the file's real length server-side, so a rounded-up
+    // whole-second slider never renders silence. LTX defaults up to
+    // ceil(len - 0.05) so speech is never cut off (up to ~0.95 s tail), so
+    // only warn once the slider goes past that whole-second rounding cushion.
+    if (!isH3 && startSec + sec > fileLen + 1.0) {
       const silentTail = (startSec + sec - fileLen).toFixed(1);
       warn.style.display = '';
       warn.innerHTML = 'The last <b>' + silentTail + ' s</b> of this clip render '
