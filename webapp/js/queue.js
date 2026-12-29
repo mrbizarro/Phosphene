@@ -3808,7 +3808,6 @@ function _pxSetStart(path) {
   if (focus) focus.value = '0.5';
   if (path && currentMode !== 'i2v') setMode('i2v');
   if (typeof pickerSetImage === 'function') pickerSetImage('image', path);
-  if (!path && currentMode === 'i2v') setMode('t2v');
 }
 function _pxFill(target, path) {
   if (!target || !path) return;
