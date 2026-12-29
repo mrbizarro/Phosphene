@@ -1602,6 +1602,8 @@ def progress_items(p, state, parts):
                           total=total, speed=int(speed) if speed else None,
                           eta=int((total - done) / speed) if speed and status == "downloading" else None,
                           drive=drive))
+        if action == "pictures" and status == "failed":
+            items[-1]["error"] = getattr(p, "_h3image_dl_state", {}).get("error")
     return items
 
 

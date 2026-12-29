@@ -721,7 +721,11 @@ def _gb(n: int) -> str:
 def _url(spec, base: str | None = None) -> str:
     if _is_small(spec):
         return _small_url(spec)
-    return f"{base or _SOURCE['base']}/{spec[0]}/resolve/{spec[1]}/{spec[2]}"
+    source = base or _SOURCE["base"]
+    m = _hf_source()
+    if m is not None:
+        return m.file_url(source, *spec[:3])
+    return f"{source}/{spec[0]}/resolve/{spec[1]}/{spec[2]}"
 
 
 def _candidate_specs(spec) -> tuple:
@@ -837,6 +841,12 @@ def fetch_one(root: Path, spec, tries: int = 6) -> str | None:
             cur_spec = specs[src_idx]
             if big:
                 print(f"Downloading {cur_spec[2]} ({_gb(size)})" + (f", resuming at {_gb(have)}" if have else ""), flush=True)
+            # curl -L would follow a mirror redirect into a blocked HF connection
+            # and retry for minutes before the picture installer could explain it.
+            if _SOURCE["base"] == "https://hf-mirror.com" and cur_spec[0] in (_Q8_REPO, _META_REPO):
+                m = _hf_source()
+                if m and m.repo_source_status(cur_spec[0], "mirror", _url(cur_spec))["reason"] == m.MIRROR_REDIRECT:
+                    return m.MIRROR_REDIRECT
             rc = _curl(_url(cur_spec), part)
             if rc != 0 and _size(part) < size:
                 if rc == 22 and src_idx + 1 < len(specs):

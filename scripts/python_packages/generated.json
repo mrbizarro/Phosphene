@@ -72,7 +72,7 @@
   "sources": {
     "install_qwen.js": "da81382ae2b8d5f24f87383ca7e9d56fabd6a7af37aaad7d0ed8b32522d3da73",
     "install_sharp.js": "b1ae706d688abad7c2cec0be05e64bf8f128d523198960faf1ec28959496ed43",
-    "mlx_ltx_panel.py": "bf0adb2fd5c6d339f45128c6b955fb1462269f06ac634bb3c1ec172226a178aa",
+    "mlx_ltx_panel.py": "65704936b63ab55fd5ef3f4e4c2566418290adf6b00c07dc55f457a828be63a6",
     "scripts/pinokio/a2v_stems_deps.sh": "bd7cb19d6d4b4c4c14213c303b9b641b31642935dcd7edce2a6a9bf6ae1b6619",
     "scripts/pinokio/flux3_env.py": "4ee3c6a63fcfb5e960acc3d2a3fa46099e23d82f79a1c202363e88b240b18c0e",
     "scripts/pinokio/h3_checkout.sh": "14bccf4b4b71accb6df51b8cc87839ee748a129900cdb288856196a5dde93dd1",

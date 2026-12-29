@@ -3,6 +3,11 @@ from __future__ import annotations
 
 import math
 
+try:
+    from scripts import hf_source
+except ImportError:  # standalone engine with scripts/ on sys.path
+    import hf_source
+
 MODEL_NAME = "Ideogram 4.6 Dev"
 UPSTREAM_GITHUB = "https://github.com/ideogram-oss/ideogram4.6"
 UPSTREAM_CODE_COMMIT = "41d339d945eccbbd50c0044b204895c411607fe3"
@@ -255,7 +260,7 @@ DISK_NEED_GB = max(16.0, round(DOWNLOAD_GB + 0.6, 1))
 
 def file_url(source_key: str, rel_path: str) -> str:
     src = SOURCES[source_key]
-    return f"https://huggingface.co/{src['repo']}/resolve/{src['revision']}/{rel_path}"
+    return hf_source.official_url(src["repo"], src["revision"], rel_path)
 
 
 def check_image_size(name: str, width: int, height: int) -> None:

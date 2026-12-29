@@ -5,20 +5,25 @@ The Hugging Face repo this came from (madebyollin/taeh3) was deleted in
 September 2026 and every H3 install/update died at this step with
 "Repository Not Found" (Pinokio report by @macstephen, who also found the
 file in the author's GitHub repo). The same bytes live at a PINNED commit
-of github.com/madebyollin/taehv (MIT); we fetch from there first, verify
+of github.com/madebyollin/taehv (MIT); by default we fetch there first, verify
 the sha256 against the copy that shipped for months, and only then place
-it. HF stays as a fallback in case GitHub is unreachable.
+it. Explicit mirror selections try the mirrored copy before GitHub.
 
 Usage: h3_fetch_tae.py <target-path>
 Exit 0 = the file is in place and verified. Non-zero = nothing placed.
 """
+import contextlib
 import hashlib
 import os
 import re
 import sys
-import tempfile
+from pathlib import Path
+import urllib.parse
 import urllib.request
 
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts import hf_source
 
 
 def _plain(text) -> str:
@@ -37,36 +42,17 @@ SOURCES = [
     ("github.com/madebyollin/taehv @ 62f7591 (MIT)",
      "https://github.com/madebyollin/taehv/raw/62f7591f59dfbb4c3c02b7a621d180a9eeaba26c/safetensors/taeh3.safetensors"),
     ("huggingface.co/madebyollin/taeh3 (original, may be gone)",
-     "https://huggingface.co/madebyollin/taeh3/resolve/main/taeh3.safetensors"),
+     hf_source.HF + "/madebyollin/taeh3/resolve/main/taeh3.safetensors"),
 ]
 
 
-def _hf_source():
-    """scripts/hf_source.py (the China mirror rule), or None when missing."""
-    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    if here not in sys.path:
-        sys.path.insert(0, here)
-    try:
-        import hf_source
-        return hf_source
-    except ImportError:
-        return None
-
-
 def _sources():
-    """SOURCES, with the China mirror's copy of the Hugging Face file in its place when this
-    session cannot reach Hugging Face (5.0.76). A real answer from Hugging Face (404, 403...)
-    is not a reason to ask the mirror; a failure to connect is (see main). The size and
-    sha256 check is the same for every source."""
-    hs = _hf_source()
-    if hs is None or not hs.mirror_base() or hs.mode() == "hf" or not hs.use_mirror():
-        return list(SOURCES)
-    hs.announce()
-    out = []
-    for label, url in SOURCES:
-        alt = hs.to_mirror(url)
-        out.append(("hf-mirror.com (China mirror of huggingface.co/madebyollin/taeh3)", alt) if alt else (label, url))
-    return out
+    sources = [(label, hf_source.resolve(url) if url.startswith(hf_source.HF + "/") else url)
+               for label, url in SOURCES]
+    if hf_source.mode() in ("modelscope", "mirror"):
+        sources.sort(key=lambda item: not hf_source.is_mirror_url(item[1]))
+    return [(urllib.parse.urlsplit(url).hostname if hf_source.is_mirror_url(url) else label, url)
+            for label, url in sources]
 
 
 def main() -> int:
@@ -76,7 +62,7 @@ def main() -> int:
     target = sys.argv[1]
     if os.path.isfile(target):
         with open(target, "rb") as f:
-            if hashlib.sha256(f.read()).hexdigest() == EXPECTED_SHA256:
+            if os.fstat(f.fileno()).st_size == EXPECTED_BYTES and hashlib.sha256(f.read()).hexdigest() == EXPECTED_SHA256:
                 print("TAE draft decoder already in place (verified)")
                 return 0
         print("existing TAE file does not match the known hash - refetching")
@@ -84,37 +70,18 @@ def main() -> int:
     for label, url in _sources():
         print(f"fetching TAE draft decoder from {label} ...")
         try:
-            hs = _hf_source()
-            if hs is not None and hs.is_mirror_url(url):
-                r, _ = hs.open_url(url, 0, timeout=120)      # no login, HTTPS-only redirects
-            else:
-                r = urllib.request.urlopen(url, timeout=120)
-            with r:
-                data = r.read()
-        except Exception as exc:                                  # noqa: BLE001
+            part = Path(target + ".part")
+            if part.is_symlink():
+                raise ValueError("Invalid decoder partial file")
+            hf_source.download_part(url, part, EXPECTED_BYTES, hf_source.open_public,
+                                    contextlib.nullcontext, None, lambda _: None)
+            if hf_source.file_digest(part) != EXPECTED_SHA256:
+                part.unlink()
+                raise ValueError("decoder checksum mismatch")
+            part.replace(target)
+        except Exception as exc:
             print(f"  failed: {_plain(exc)}")
-            hs = _hf_source()
-            alt = hs.to_mirror(url) if hs is not None else None
-            if alt and not hs.is_mirror_url(url) and hs._switch_after(exc):
-                hs.announce()
-                try:
-                    r, _ = hs.open_url(alt, 0, timeout=120)
-                    with r:
-                        data = r.read()
-                except Exception as exc2:                         # noqa: BLE001
-                    print(f"  failed: {_plain(exc2)}")
-                    continue
-            else:
-                continue
-        digest = hashlib.sha256(data).hexdigest()
-        if len(data) != EXPECTED_BYTES or digest != EXPECTED_SHA256:
-            print(f"  rejected: {len(data)} bytes, sha256 {digest[:16]}... (expected "
-                  f"{EXPECTED_BYTES} bytes, {EXPECTED_SHA256[:16]}...)")
             continue
-        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(target) or ".", suffix=".part")
-        with os.fdopen(fd, "wb") as f:
-            f.write(data)
-        os.replace(tmp, target)
         print("TAE draft decoder ready (verified sha256)")
         return 0
     # "WARN:", not "ERROR:": Pinokio 8.2 stops an install on /error:/i in a

@@ -3,6 +3,11 @@ from __future__ import annotations
 
 import math
 
+try:
+    from scripts import hf_source
+except ImportError:  # standalone engine with scripts/ on sys.path
+    import hf_source
+
 MODEL_NAME = "Ming-Image 0.2 Design"
 UPSTREAM_REPO = "inclusionAI/Ming-Image-0.2-Design"
 UPSTREAM_REVISION = "3538f4c311cf8f5256d631ddb7f47793f741aa2e"
@@ -339,8 +344,8 @@ def resolve_canvas(
 
 
 def file_url(rel_path: str) -> str:
-    return f"https://huggingface.co/{WEIGHTS_REPO}/resolve/{WEIGHTS_REVISION}/{rel_path}"
+    return hf_source.official_url(WEIGHTS_REPO, WEIGHTS_REVISION, rel_path)
 
 
 def upstream_file_url(rel_path: str) -> str:
-    return f"https://huggingface.co/{UPSTREAM_REPO}/resolve/{UPSTREAM_REVISION}/{rel_path}"
+    return hf_source.official_url(UPSTREAM_REPO, UPSTREAM_REVISION, rel_path)

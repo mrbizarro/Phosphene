@@ -4585,18 +4585,9 @@ function _queueAddNote(res) {
 }
 
 async function api(path, method = 'GET', body = null) {
-  // The second argument is a METHOD STRING, not a fetch options object — and
-  // that is a genuinely surprising signature, because everything else in the
-  // browser takes `{method, body}`. Both of v4.0's new actions (Stop early,
-  // Storage → Remove) were written against the shape everyone expects, and
-  // `fetch(path, {method: {method:'POST'}})` THROWS before the request leaves
-  // the page: "'[object Object]' is not a valid HTTP method." Two headline
-  // features were dead in the UI while both servers behaved perfectly, because
-  // each was proved with curl instead of with the button.
-  //
-  // So the helper now accepts either shape. This is not politeness towards a
-  // typo: the options-object form is the conventional one, and a helper that
-  // silently throws on it will keep collecting this bug forever.
+  // Support both a method string and the conventional fetch options object.
+  // Passing an object straight through as the method broke Stop early and
+  // Remove before either request reached the server.
   if (method && typeof method === 'object') {
     body = (method.body != null) ? method.body : body;
     method = method.method || 'GET';
@@ -4620,6 +4611,15 @@ async function api(path, method = 'GET', body = null) {
     err.code = code;
     err.body = body;
     throw err;
+  }
+  // The download endpoint explains how to resolve a conflict. Other callers
+  // rely on the literal 'busy' sentinel to decide when to retry.
+  if (r.status === 409 && path === '/models/download') {
+    const conflict = await r.json().catch(() => null);
+    if (typeof conflict?.error === 'string' && conflict.error.trim()) return conflict;
+    return {
+      error: T('choose.busy', 'Your earlier choices are still downloading. Wait for them to finish.')
+    };
   }
   return r.status === 409 ? { error: 'busy' } : r.json().catch(() => ({}));
 }

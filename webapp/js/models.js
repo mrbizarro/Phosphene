@@ -1635,7 +1635,7 @@ function modelsItemLine(item) {
     return parts.join(' · ');
   }
   if (item.state === 'paused') return T('choose.item_paused', 'Paused at {done} of {total}', {done: modelChoiceBytes(item.done), total: modelChoiceBytes(item.total)});
-  if (item.state === 'failed') return T('choose.item_failed', 'Stopped at {done} of {total}. Files kept.', {done: modelChoiceBytes(item.done), total: modelChoiceBytes(item.total)});
+  if (item.state === 'failed') return item.error || T('choose.item_failed', 'Stopped at {done} of {total}. Files kept.', {done: modelChoiceBytes(item.done), total: modelChoiceBytes(item.total)});
   return T('choose.item_waiting', 'Waiting its turn · {total}', {total: modelChoiceBytes(item.total)});
 }
 function modelsItemActions(item) {
@@ -2567,7 +2567,7 @@ function modelsStateLine(row, st, state) {
     box.classList.add('is-' + state);
     box.textContent = state === 'paused' && item && item.total
       ? T('choose.item_paused', 'Paused at {done} of {total}', {done: modelChoiceBytes(item.done), total: modelChoiceBytes(item.total)})
-      : modelCenterState(state);
+      : state === 'failed' && item?.error ? item.error : modelCenterState(state);
     return box;
   }
   // Cannot run here: the Memory column already shows what it needs, in the warning colour;

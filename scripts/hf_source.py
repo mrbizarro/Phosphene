@@ -56,6 +56,14 @@ from pathlib import Path
 HF = "https://huggingface.co"
 MIRROR = "https://hf-mirror.com"
 MODELSCOPE = "https://www.modelscope.cn/models"
+MODELSCOPE_REPO_ALIASES = {
+    "ACE-Music/ACE-Music-V1-Flash": "acemusic/ACE-Music-V1-Flash",
+    "akhaliq/Pika-H3-Flex-Turbo-LoRA": "Pika-Labs/Pika-H3-Flex-Turbo-LoRA",
+    "MiniMaxAI/MiniMax-H3-Image": "MiniMax/MiniMax-H3-Image",
+    "MiniMaxAI/MiniMax-H3": "MiniMax/MiniMax-H3",
+}
+MIRROR_REDIRECT = ("hf-mirror.com redirects this model to Hugging Face. "
+                   "Try ModelScope or use a Hugging Face connection.")
 MODES = ("auto", "hf", "mirror", "modelscope")
 _ADDON_LOCK = threading.Lock()
 #: What the install logs say when the session uses the mirror (owner's wording, 20 Nov 2026).
@@ -223,6 +231,32 @@ def base() -> str:
     return mirror_base() if use_mirror() else HF
 
 
+# Only digest-verified packs may use ModelScope's independent default branch.
+_MODELSCOPE_PACKS = {
+    "facebook/sam2.1-hiera-small", "madebyollin/taeh3",
+    "inclusionAI/Ming-Image-0.2-Design", "amarck/Ming-Image-0.2-Design-MLX",
+    "Ouinche/Ideogram-4.6-dev-MLX-4bit", "lightx2v/Minimax-h3-Turbo",
+    "larryvrh/MiniMax-H3-Turbo-Lora", "Kijai/MiniMax-H3_comfy", "Pika-Labs/Pika-H3-Flex",
+    "witcherderivia/minimax-h3-image-restyle",
+    "ddalcu/MiniMax-H3-FL2VA-MLX-Serve-8bit",
+}
+
+
+def file_url(source, repo, revision, quoted_path):
+    if source == MODELSCOPE and (repo in MODELSCOPE_REPO_ALIASES or repo in _MODELSCOPE_PACKS):
+        repo = MODELSCOPE_REPO_ALIASES.get(repo, repo)
+        # This snapshot matches all 20 ACE pins. Master changed README.md,
+        # which would reject the install even with all model weights intact.
+        revision = ("1e90e904ffef719ddf16e489a4983189c93ff1f6"
+                    if repo == "acemusic/ACE-Music-V1-Flash" else "master")
+    return f"{source}/{repo}/resolve/{revision}/{quoted_path}"
+
+
+def official_url(repo, revision, path):
+    """Resolve at download time so changing Settings works without restarting."""
+    return resolve(file_url(HF, repo, revision, path))
+
+
 def to_mirror(url: str) -> "str | None":
     """The same file on the mirror, or None for anything that is not a huggingface.co URL."""
     mb = mirror_base()
@@ -231,9 +265,11 @@ def to_mirror(url: str) -> "str | None":
     for prefix in (HF + "/", "http://huggingface.co/"):
         if url.startswith(prefix):
             path = url[len(prefix):]
-            repo, sep, _ = path.partition("/resolve/")
+            repo, sep, suffix = path.partition("/resolve/")
             if sep and repo in (load_catalog().get("hf_only") or {}):
                 return None
+            if sep and "/" in suffix:
+                return file_url(mb, repo, *suffix.split("/", 1))
             return mb + "/" + path
     return None
 
@@ -292,6 +328,9 @@ class _SafeRedirect(urllib.request.HTTPRedirectHandler):
         return self.http_error_302(req, fp, code, msg, headers)
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if (urllib.parse.urlsplit(req.full_url).hostname == "hf-mirror.com" and
+                urllib.parse.urlsplit(newurl).hostname in ("huggingface.co", "www.huggingface.co")):
+            raise urllib.error.HTTPError(newurl, code, MIRROR_REDIRECT, headers, fp)
         if code == 308:
             code = 307
         newurl = urllib.parse.urljoin(req.full_url, newurl)
@@ -316,6 +355,20 @@ def opener():
     return urllib.request.build_opener(_SafeRedirect())
 
 
+def _open_download(req, timeout):
+    response = opener().open(req, timeout=timeout)
+    # ModelScope can return HTTP 200 with only the requested bytes. Treat it as
+    # partial only when the server confirms the exact starting offset. A plain
+    # 200 is still a full restart, otherwise a resume would corrupt the file.
+    requested = req.get_header("Range", "")
+    if requested.startswith("bytes=") and getattr(response, "status", None) == 200:
+        start = requested[6:].partition("-")[0]
+        content_range = getattr(response, "headers", {}).get("Content-Range", "")
+        if start.isdigit() and content_range.startswith(f"bytes {start}-"):
+            response.status = 206
+    return response
+
+
 def open_url(url: str, offset: int = 0, timeout: float = 60.0, token: "str | None" = None):
     """Open `url` for reading from byte `offset`. A mirror URL gets no token and the safe
     redirect rule. Returns (response, resumed)."""
@@ -323,7 +376,7 @@ def open_url(url: str, offset: int = 0, timeout: float = 60.0, token: "str | Non
     if offset:
         headers["Range"] = f"bytes={offset}-"
     req = urllib.request.Request(url, headers=headers)
-    resp = opener().open(req, timeout=timeout)
+    resp = _open_download(req, timeout)
     resumed = bool(offset) and getattr(resp, "status", 200) == 206
     return resp, resumed
 
@@ -339,7 +392,7 @@ def _open_on_mirror(req, alt: str, timeout: float):
     h = {k: v for k, v in req.headers.items() if k.lower() in _MIRROR_HEADERS}
     if not any(k.lower() == "user-agent" for k in h):
         h["User-Agent"] = USER_AGENT
-    return opener().open(urllib.request.Request(alt, headers=h), timeout=timeout)
+    return _open_download(urllib.request.Request(alt, headers=h), timeout)
 
 
 def _switch_after(exc: BaseException) -> bool:
@@ -349,6 +402,16 @@ def _switch_after(exc: BaseException) -> bool:
     if mode() == "hf" or not mirror_base() or not connect_failure(exc):
         return False
     return not hf_reachable(force=True)
+
+
+_stdlib_urlopen = urllib.request.urlopen
+
+
+def open_public(req, timeout=60):
+    """Open public files with safe redirects, preserving an injected offline transport."""
+    if mode() == "hf" and urllib.request.urlopen is not _stdlib_urlopen:
+        return urllib.request.urlopen(req, timeout=timeout)
+    return open_request(req, timeout)
 
 
 def open_request(req, timeout: float = 60.0, log=None):
@@ -541,7 +604,7 @@ def fetch_verified(url: str, dest: Path, size: int, sha256: str, *, part: "Path 
         except (Rejected, InterruptedError):
             raise
         except urllib.error.HTTPError as e:
-            if e.code in (401, 403, 404, 410):
+            if e.code in (301, 302, 307, 308, 401, 403, 404, 410):
                 raise
             last = e
         except Exception as e:  # noqa: BLE001 - network: retry, resuming
@@ -586,14 +649,15 @@ _PROBES = threading.Semaphore(2)
 class _SourceProbe(_SafeRedirect):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if urllib.parse.urlsplit(newurl).hostname in ("huggingface.co", "www.huggingface.co"):
-            raise urllib.error.HTTPError(newurl, 404, "redirected to Hugging Face", headers, fp)
+            reason = MIRROR_REDIRECT if req.full_url.startswith(MIRROR + "/") else "ModelScope redirects to Hugging Face."
+            raise urllib.error.HTTPError(newurl, code, reason, headers, fp)
         new = super().redirect_request(req, fp, code, msg, headers, newurl)
         if new:
             new.method = "HEAD"
         return new
 
 
-def repo_source_status(repo_id, selected_source, *, background=False):
+def repo_source_status(repo_id, selected_source, requested_url=None, *, background=False):
     """Check a pinned file without fetching weights. Unknown connectivity is not HF-only."""
     def result(reason=None, available=None, pending=False):
         return dict(hf_required=bool(reason), reason=reason or "", available=False if reason else available,
@@ -601,14 +665,24 @@ def repo_source_status(repo_id, selected_source, *, background=False):
 
     if selected_source not in ("mirror", "modelscope"):
         return result()
-    catalog = load_catalog()
-    why = hf_only_reason(repo_id, catalog)
-    if why:
-        return result(why)
-    base_url = MODELSCOPE if selected_source == "modelscope" else MIRROR
-    entry = catalog_repo(repo_id, catalog)
-    path = max(entry["files"], key=lambda f: f["size"])["path"]
-    url = f"{base_url}/{repo_id}/resolve/{entry['revision']}/{urllib.parse.quote(path)}"
+    # A mirror can redirect the encoder while still serving the tokenizer.
+    # Only the general availability hint uses a representative shard.
+    url = requested_url
+    if url is None:
+        catalog = load_catalog()
+        base_url = MODELSCOPE if selected_source == "modelscope" else MIRROR
+        if repo_id == "MiniMaxAI/MiniMax-H3-Image":
+            # The engine owns the image manifest, outside the hub catalog.
+            revision = "6534ea1c979a5f8cb00c2bd1025d5ca4ee8d8901"
+            path = "transformer/model-00001-of-00012.safetensors"
+        else:
+            why = hf_only_reason(repo_id, catalog)
+            if why:
+                return result(why)
+            entry = catalog_repo(repo_id, catalog)
+            revision = entry["revision"]
+            path = max(entry["files"], key=lambda f: f["size"])["path"]
+        url = file_url(base_url, repo_id, revision, urllib.parse.quote(path))
 
     def check():
         status = result()
@@ -618,7 +692,10 @@ def repo_source_status(repo_id, selected_source, *, background=False):
                 with urllib.request.build_opener(_SourceProbe()).open(req, timeout=PROBE_TIMEOUT_S):
                     status = result(available=True)
         except urllib.error.HTTPError as exc:
-            if exc.code in (401, 403, 404, 410):
+            if exc.code in (301, 302, 307, 308) and urllib.parse.urlsplit(
+                    (exc.headers or {}).get("Location") or exc.url).hostname in ("huggingface.co", "www.huggingface.co"):
+                status = result(MIRROR_REDIRECT if selected_source == "mirror" else "ModelScope redirects to Hugging Face.")
+            elif exc.code in (401, 403, 404, 410):
                 status = result("This source does not offer the required file without a Hugging Face login."
                                 if exc.code in (401, 403) else "This source does not host the required model version.")
             exc.close()
@@ -918,7 +995,7 @@ def seed_hub_cache(repo_id: str, hub_root: Path, *, log=None, catalog: "dict | N
             if not _blob_ok(blob, size, sha, record):
                 if blob.exists() or blob.is_symlink():
                     blob.unlink()                   # wrong bytes under a checksum name: never keep
-                url = f"{src}/{repo_id}/resolve/{rev}/{urllib.parse.quote(path)}"
+                url = file_url(src, repo_id, rev, urllib.parse.quote(path))
                 if size > 50 * 10 ** 6:
                     log(f"Downloading {repo_id}/{path} ({size / 1e9:.1f} GB)")
                 part = blob.with_name(blob_name + ".phosphene-mirror-part")
@@ -932,7 +1009,7 @@ def seed_hub_cache(repo_id: str, hub_root: Path, *, log=None, catalog: "dict | N
                     if src == HF and _switch_after(e):
                         src = mirror_base()
                         announce(log)
-                        url = f"{src}/{repo_id}/resolve/{rev}/{urllib.parse.quote(path)}"
+                        url = file_url(src, repo_id, rev, urllib.parse.quote(path))
                         fetch_verified(url, blob, size, sha, part=part,
                                        progress=(lambda h, s, d=done: progress(d + h, total)) if progress else None,
                                        stop_event=stop_event)
@@ -978,7 +1055,7 @@ def fetch_local(repo, name, directory):
     spec = next((f for f in (entry or {}).get("files", []) if f["path"] == name), None)
     if not spec or not _safe_rel(name):
         raise Rejected("No pinned checksum for this model file")
-    url = f"{base()}/{repo}/resolve/{entry['revision']}/{urllib.parse.quote(name)}"
+    url = file_url(base(), repo, entry["revision"], urllib.parse.quote(name))
     fetch_verified(url, Path(directory) / name, int(spec["size"]), spec["sha256"])
 
 

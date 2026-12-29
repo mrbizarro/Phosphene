@@ -742,6 +742,8 @@ def _download_hints(plan):
                     hint(row, repo.get("repo_id"))
         elif key == "flux2":
             hint(row, model_choices._flux2_repo_id(P))
+        elif key == "pictures":
+            hint(row, P.H3IMAGE_REPO)
         elif key == "z_image":
             hint(row, model_choices._z_image_repo_id(P))
     for row in plan.get("features", []):

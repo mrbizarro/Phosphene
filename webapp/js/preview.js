@@ -1992,8 +1992,8 @@ async function startDownload(key) {
     alert(T('preview.download_failed_to_start', 'Download failed to start: ') + (e?.message || e));
     return;
   }
-  // The api() helper coerces 409 (busy) to { error: 'busy' } — surface that
-  // to the user instead of silently no-op'ing the click.
+  // A download conflict can name the active pack or explain that this model
+  // is already downloading in the background. Show the full server message.
   if (res && res.error) {
     alert(`Can't start download: ${res.error}`);
   } else if (res && (res.queued || res.already) && res.note) {

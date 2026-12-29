@@ -1168,6 +1168,8 @@
     }
   },
   "hf_only": {
+    "ideogram-ai/Ideogram-4.6-dev": "it needs a Hugging Face login (gated)",
+    "ideogram-ai/Ideogram-4.6-dev-fp8": "it needs a Hugging Face login (gated)",
     "Lightricks/LTX-2.3": "it needs a Hugging Face login (the official LTX file is gated)",
     "Lightricks/LTX-2": "it needs a Hugging Face login (gated)",
     "black-forest-labs/FLUX.1-Krea-dev": "it needs a Hugging Face login (gated)",

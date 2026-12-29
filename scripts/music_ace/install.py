@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
 
+from scripts import hf_source
 import install_components
 import model_licences
 from music_ace.ace_music_mlx import MODEL, REVISION
@@ -44,7 +45,7 @@ def local_listing():
 
 LISTED = local_listing()
 FILES = install_components.component("ace_music")["files"]
-BASE = f"https://huggingface.co/{MODEL}/resolve/{REVISION}/"
+BASE = f"{hf_source.HF}/{MODEL}/resolve/{REVISION}/"
 ENGINE = ROOT / "music_ace"
 PYTHON = ENGINE / ".venv/bin/python"
 
@@ -150,15 +151,22 @@ def fetch_file(path, name, spec):
         offset = 0
     headers = {"Range": f"bytes={offset}-"} if offset else {}
     req = urllib.request.Request(BASE + name, headers=headers)
-    with urllib.request.urlopen(req, timeout=90) as response:
+    with hf_source.open_public(req, timeout=90) as response:
         append = response.status == 206
         if append and not response.headers.get("Content-Range", "").startswith(f"bytes {offset}-"):
             raise ValueError("The download did not resume correctly. Try again.")
         if not append and response.status != 200:
             raise ValueError("The download was interrupted. Try again.")
         with part.open("ab" if append else "wb") as out:
-            shutil.copyfileobj(response, out, 1024 * 1024)
+            while chunk := response.read(1024 * 1024):
+                if out.tell() + len(chunk) > spec["bytes"]:
+                    part.unlink()
+                    raise ValueError(f"Could not verify {name}. Retry setup.")
+                out.write(chunk)
+    if part.stat().st_size < spec["bytes"]:
+        raise http.client.IncompleteRead(b"", spec["bytes"] - part.stat().st_size)
     if not verified(part, spec):
+        part.unlink()
         raise ValueError(f"Could not verify {name}. Retry setup.")
     part.replace(path)
 
@@ -210,7 +218,7 @@ def install(state, default, folder=None):
         if not listed(state):
             raise ValueError("Choose a folder containing the complete model.")
         print("Downloading " + name, flush=True)
-        fetch_file(target / name, name, FILES[name])
+        hf_source.retry_addon(lambda: fetch_file(target / name, name, FILES[name]))
         stamps[name] = stamp(target / name)
     model_licences._atomic_write(state / "ace_music.json",
         dict(folder=str(target), external=external, revision=REVISION, files=stamps))

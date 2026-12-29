@@ -2268,7 +2268,14 @@ def get_settings_public() -> dict:
 
 _SETTINGS = _load_settings()
 # Child fetchers (including isolated Python) inherit the panel selection.
-os.environ.setdefault("PHOSPHENE_HF_SOURCE", str(_SETTINGS.get("download_source", "auto")))
+def _effective_download_source():
+    override = os.environ.get("PHOSPHENE_HF_SOURCE", "").strip().lower()
+    if override in ("hf", "mirror", "modelscope"):
+        return override
+    return str(_SETTINGS.get("download_source") or "auto")
+
+
+os.environ["PHOSPHENE_HF_SOURCE"] = _effective_download_source()
 
 
 def _settings_file_stamp() -> tuple[int, int] | None:
@@ -23288,7 +23295,8 @@ def _h3image_fetch_bg(target_dir, push_log, runner=None) -> None:
     (revision, bytes, sha256 each), upstream LICENSE + NOTICE beside them, shard-by-shard
     conversion. Resumable; it owns every digest and deletes each source shard once converted."""
     py = _h3_python()
-    cmd = [str(py), str(_h3image_fetch_script()), "--dir", str(target_dir), "--accepted"]
+    cmd = [str(py), str(ROOT / "scripts" / "fetch_h3_image.py"), str(_h3image_fetch_script()),
+           "--dir", str(target_dir), "--accepted"]
     try:
         push_log(f"[image:h3-image] fetching {H3IMAGE_REPO} @ {H3IMAGE_REVISION[:7]} "
                  f"(~{H3IMAGE_DOWNLOAD_GB:g} GB, {H3IMAGE_LICENSE})")
@@ -23309,7 +23317,9 @@ def _h3image_fetch_bg(target_dir, push_log, runner=None) -> None:
                         status="building" if m.group(3) == "converted" else "downloading")
         rc = proc.wait()
         if rc != 0:
-            raise RuntimeError(" | ".join(tail) or f"fetch exited with {rc}")
+            # Progress can fill the 400-character UI limit before the final error.
+            failure = next((line for line in reversed(tail) if line.startswith("H3 Image download failed:")), None)
+            raise RuntimeError(failure or " | ".join(tail) or f"fetch exited with {rc}")
         _h3image_dl_state.clear()
         _h3image_dl_state.update(status="done", error=None)
         push_log("[image:h3-image] downloaded and ready")
@@ -23699,46 +23709,41 @@ def _h3restyle_sidecar_credit() -> dict:
 
 def _h3restyle_download_bg(target_dir, push_log, opener=None) -> None:
     """Stream the digest-pinned adapter into the H3 pack (size and sha256 checked, atomic rename)."""
-    import hashlib
-    import urllib.request
+    import http.client
     total_mb = H3RESTYLE_BYTES // (1 << 20)
     tmp = None
     try:
         target_dir.mkdir(parents=True, exist_ok=True)
         target = target_dir / H3RESTYLE_FILE
-        tmp = target.with_suffix(target.suffix + ".partial")
+        tmp = target.with_suffix(target.suffix + ".part")
         push_log(f"[image:restyle] downloading {H3RESTYLE_FILE} from {H3RESTYLE_REPO} @ {H3RESTYLE_REVISION[:7]} (~{total_mb} MB)")
-        req = urllib.request.Request(H3RESTYLE_URL, headers={"User-Agent": "Phosphene"})
-        h = hashlib.sha256()
-        written = 0
+        from scripts import hf_source
+        import contextlib
         last_log = 0.0
-        with (opener or _hf_urlopen)(req, timeout=60) as resp, open(tmp, "wb") as fh:
-            while True:
-                chunk = resp.read(1 << 20)
-                if not chunk:
-                    break
-                fh.write(chunk)
-                h.update(chunk)
-                written += len(chunk)
-                now = time.time()
-                if now - last_log > 2.5:
-                    _h3restyle_dl_state.update(status="downloading", mb=written // (1 << 20), total_mb=total_mb, error=None)
-                    push_log(f"[image:restyle] {written // (1 << 20)} / {total_mb} MB")
-                    last_log = now
-        if written != H3RESTYLE_BYTES:
-            raise RuntimeError(f"size mismatch: got {written}, expected {H3RESTYLE_BYTES}; please retry")
-        if h.hexdigest() != H3RESTYLE_SHA256:
+
+        def progress(written):
+            nonlocal last_log
+            now = time.time()
+            if now - last_log > 2.5:
+                _h3restyle_dl_state.update(status="downloading", mb=written // (1 << 20), total_mb=total_mb, error=None)
+                push_log(f"[image:restyle] {written // (1 << 20)} / {total_mb} MB")
+                last_log = now
+
+        if tmp.is_symlink():
+            raise ValueError("Invalid adapter partial file")
+        try:
+            hf_source.download_part(H3RESTYLE_URL, tmp, H3RESTYLE_BYTES, opener or _hf_urlopen,
+                                    contextlib.nullcontext, None, progress)
+        except http.client.IncompleteRead as exc:
+            raise RuntimeError("size mismatch; please retry") from exc
+        if hf_source.file_digest(tmp) != H3RESTYLE_SHA256:
+            tmp.unlink()
             raise RuntimeError("checksum mismatch (download corrupt); please retry")
         tmp.replace(target)
         _h3restyle_dl_state.clear()
         _h3restyle_dl_state.update(status="done", mb=total_mb, total_mb=total_mb, error=None)
         push_log(f"[image:restyle] adapter installed -> {target}")
     except Exception as exc:                                       # noqa: BLE001
-        if tmp is not None:
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
         _h3restyle_dl_state.clear()
         _h3restyle_dl_state.update(status="error", mb=0, total_mb=total_mb, error=str(exc)[:200])
         push_log(f"[image:restyle] download failed: {exc}")
@@ -25030,6 +25035,9 @@ def _h3_v13_fetch_env() -> dict:
     strips (SSL_*), and nothing that changes Python's own behaviour."""
     env = {k: v for k, v in os.environ.items()
            if k not in ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP")}
+    # An inherited auto can mask the saved mirror, but an explicit launch
+    # override must still select the same host as the panel's download hints.
+    env["PHOSPHENE_HF_SOURCE"] = _effective_download_source()
     env["PYTHONUNBUFFERED"] = "1"
     try:
         import certifi  # noqa: PLC0415
@@ -27998,6 +28006,7 @@ def _music_install_env() -> dict:
     started outside Pinokio's shell has no `uv` on PATH at all."""
     env = {k: v for k, v in os.environ.items()
            if k not in ("VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "__PYVENV_LAUNCHER__")}
+    env["PHOSPHENE_HF_SOURCE"] = _effective_download_source()
     home = (Path(os.environ["PINOKIO_HOME"]).expanduser() if os.environ.get("PINOKIO_HOME")
             else ROOT.parent.parent if ROOT.parent.name == "api" else None)
     pinokio_bins = [home / d for d in ("bin/bluefairy/shims", "bin/miniforge/bin",
