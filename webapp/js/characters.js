@@ -517,12 +517,23 @@ function openLipSyncEntry() {
 // of free Width × Height, and the LTX-only conditioning knob folds away.
 const A2V_ENGINE_KEY = 'phos_a2v_engine';
 const A2V_H3_QUALITY_KEY = 'phos_a2v_h3_quality';
+const A2V_H3_ORIENTATION_KEY = 'phos_a2v_h3_orientation';
 globalThis.A2V_ENGINE = (() => {
   try { return localStorage.getItem(A2V_ENGINE_KEY) === 'h3' ? 'h3' : 'ltx'; } catch (e) { return 'ltx'; }
 })();
 globalThis.A2V_H3_QUALITY = (() => {
   try { return localStorage.getItem(A2V_H3_QUALITY_KEY) || 'high'; } catch (e) { return 'high'; }
 })();
+globalThis.A2V_H3_ORIENTATION = (() => {
+  try { return localStorage.getItem(A2V_H3_ORIENTATION_KEY) === 'portrait' ? 'portrait' : 'landscape'; } catch (e) { return 'landscape'; }
+})();
+
+function setA2vH3Orientation(orient) {
+  A2V_H3_ORIENTATION = (orient === 'portrait') ? 'portrait' : 'landscape';
+  try { localStorage.setItem(A2V_H3_ORIENTATION_KEY, A2V_H3_ORIENTATION); } catch (e) {}
+  renderA2vEngineRow();
+  if (typeof audioStudioDurationChanged === 'function') audioStudioDurationChanged();
+}
 
 function a2vH3Offered() {
   return typeof h3CanServe === 'function' && h3CanServe('a2v');
@@ -588,6 +599,18 @@ function renderA2vEngineRow() {
       const high = usable.find(q => q.key === 'high');
       A2V_H3_QUALITY = (high || usable[Math.min(2, usable.length - 1)]).key;
     }
+    const orient = (typeof A2V_H3_ORIENTATION !== 'undefined' && A2V_H3_ORIENTATION === 'portrait') ? 'portrait' : 'landscape';
+    document.querySelectorAll('#a2vH3OrientationGroup [data-a2v-h3-orientation]').forEach(b => {
+      const on = b.dataset.a2vH3Orientation === orient;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    const _swapCanvas = (c) => {
+      const s = String(c || '');
+      if (orient !== 'portrait') return s;
+      const m = s.match(/^(\d+)([×x])(\d+)$/);
+      return m ? `${m[3]}${m[2]}${m[1]}` : s;
+    };
     const addonTip = T('a2v.h3_draft_addon_needed', 'Get this draft add-on first: Video, Hailuo H3, Quality.');
     qg.innerHTML = qs.map(q => {
       const off = _a2vH3NeedsAddon(q);
@@ -595,7 +618,7 @@ function renderA2vEngineRow() {
       return `<button type="button" class="pill-btn${on ? ' active' : ''}" role="radio" aria-checked="${on}"`
         + (off ? ` disabled aria-disabled="true" title="${escapeHtml(addonTip)}"`
                : ` onclick="setA2vH3Quality('${escapeHtml(q.key)}')"`)
-        + `>${escapeHtml(q.label)}<span class="sub">${escapeHtml(q.canvas || '')}</span></button>`;
+        + `>${escapeHtml(q.label)}<span class="sub">${escapeHtml(_swapCanvas(q.canvas))}</span></button>`;
     }).join('');
   }
 }
@@ -1056,8 +1079,11 @@ function audioStudioDurationChanged(val) {
     const el = document.getElementById('audioStudioEstimate');
     const m = a2vH3EstimateMin(sec);
     const cell = (typeof h3CellFor === 'function') ? h3CellFor(A2V_H3_QUALITY, '5s') : null;
+    const port = (typeof A2V_H3_ORIENTATION !== 'undefined' && A2V_H3_ORIENTATION === 'portrait');
+    const cw = cell ? (port ? cell.height : cell.width) : 0;
+    const ch = cell ? (port ? cell.width : cell.height) : 0;
     if (el) el.textContent = cell
-      ? `Hailuo H3 · ${cell.width}×${cell.height}` + (m ? ` · about ${typeof h3FmtEtaMin === 'function' ? h3FmtEtaMin(m) : Math.round(m) + ' min'} on this Mac` : '')
+      ? `Hailuo H3 · ${cw}×${ch}` + (m ? ` · about ${typeof h3FmtEtaMin === 'function' ? h3FmtEtaMin(m) : Math.round(m) + ' min'} on this Mac` : '')
       : 'Hailuo H3';
   } else if (typeof a2vUpdateEstimate === 'function') a2vUpdateEstimate(frames, w, h);
   const warn = document.getElementById('audioStudioDurationWarn');
@@ -1397,6 +1423,9 @@ function a2vLoadParams(p) {
     if (p.h3_quality) {
       A2V_H3_QUALITY = String(p.h3_quality);
       try { localStorage.setItem(A2V_H3_QUALITY_KEY, A2V_H3_QUALITY); } catch (e) {}
+    }
+    if (p.h3_orientation && typeof setA2vH3Orientation === 'function') {
+      setA2vH3Orientation(p.h3_orientation === 'portrait' ? 'portrait' : 'landscape');
     }
     if (typeof setA2vEngine === 'function') setA2vEngine('h3');
     const f24 = parseInt(p.h3_a2v_frames || p.frames, 10);
@@ -1780,6 +1809,7 @@ async function audioStudioGenerate(opts) {
       // seconds asked for (24 fps, H3's own clock — not LTX's 8k+1 grid).
       fd.set('engine', 'h3');
       fd.set('h3_quality', A2V_H3_QUALITY);
+      fd.set('h3_orientation', (typeof A2V_H3_ORIENTATION !== 'undefined' && A2V_H3_ORIENTATION === 'portrait') ? 'portrait' : 'landscape');
       fd.set('h3_length', '5s');
       if (_h3TrimConfirmed) fd.set('h3_audio_trim_confirmed', '1');
     }

@@ -105,7 +105,8 @@ def get_status(h, parsed) -> None:
             "history": P.STATE["history"][:P.HISTORY_API_LIMIT], "log": P.STATE["log"],
             "pid": P.STATE["pid"], "pgid": P.STATE["pgid"],
         })
-        hidden_count = len(P.HIDDEN_PATHS)
+        hidden_set = set(P.HIDDEN_PATHS)
+        hidden_count = len(hidden_set)
     # Human title per job, derived at read time (old history included).
     for _j in ([payload["current"]] if payload.get("current") else []) + \
             list(payload.get("queue") or []) + list(payload.get("history") or []):
@@ -114,6 +115,17 @@ def get_status(h, parsed) -> None:
             _j["title"] = P.clip_title.display_title(_p.get("prompt"), _p.get("label") or _j.get("label"))
         except Exception:
             pass
+    # Flag hidden / deleted outputs on done history rows so the UI skips them cleanly.
+    for _j in payload.get("history") or ():
+        if isinstance(_j, dict) and _j.get("status") == "done" and _j.get("output_path"):
+            _op = str(_j.get("output_path") or "")
+            if _op in hidden_set:
+                _j["output_hidden"] = True
+            try:
+                if not P.Path(_op).exists():
+                    _j["output_missing"] = True
+            except OSError:
+                pass
     # Polling fast path — newest 60 only. outputs_total tells the
     # carousel header "X older outputs not shown" so the "Show all"
     # button can surface them via the /outputs endpoint.

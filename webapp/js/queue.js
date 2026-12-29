@@ -2777,6 +2777,9 @@ function snapA2VSizeToImage(path) {
     const snap32 = (v) => Math.max(256, Math.min(1920, Math.round(v / 32) * 32));
     wEl.value = String(snap32(newW));
     hEl.value = String(snap32(newH));
+    if (typeof setA2vH3Orientation === 'function') {
+      try { setA2vH3Orientation(probe.naturalHeight > probe.naturalWidth ? 'portrait' : 'landscape'); } catch (e) {}
+    }
     if (typeof audioStudioDurationChanged === 'function') {
       try { audioStudioDurationChanged(); } catch (e) {}
     }
@@ -6468,7 +6471,10 @@ async function poll() {
   const hl = document.getElementById('historyList');
   // Apply the All / Videos / Photos filter (set by setRecentFilter).
   const filterPhotos = (window.recentFilter || 'all');
+  const _showingHidden = (typeof filterMode !== 'undefined' && filterMode === 'hidden');
   const filtered = s.history.filter(j => {
+    if (j && j.status === 'done' && j.output_missing) return false;
+    if (j && j.status === 'done' && j.output_hidden && !_showingHidden) return false;
     if (filterPhotos === 'all') return true;
     const isPhoto = (j.params && j.params.mode === 'image');
     const isSong = !!(j.params && j.params.engine === 'music');
@@ -6482,8 +6488,8 @@ async function poll() {
   // NOTE: this block is INLINE IN poll(), not a function — an early return
   // here would abort the whole poll (outputs, version, banners). Guard, never
   // return, exactly like the queue memo above.
-  const hSig = filterPhotos + '|' + filtered.slice(0, 20)
-    .map(j => j.id + '|' + j.status + '|' + (j.output_path || '') + '|' + (j.warning || '') + '|' + (j.pro_hint ? (j.pro_hint.lane || '1') : '')).join(';');
+  const hSig = filterPhotos + '|' + (_showingHidden ? '1' : '0') + '|' + filtered.slice(0, 20)
+    .map(j => j.id + '|' + j.status + '|' + (j.output_path || '') + '|' + (j.output_hidden ? 'h' : '') + (j.output_missing ? 'm' : '') + '|' + (j.warning || '') + '|' + (j.pro_hint ? (j.pro_hint.lane || '1') : '')).join(';');
   if (window._lastHistorySig !== hSig) {
   window._lastHistorySig = hSig;
   if (!filtered.length) {
@@ -6616,9 +6622,14 @@ async function poll() {
     // the live stage, not an output, owns the player. Let renderLiveStage()
     // below perform its preview-backed handoff; auto-selecting here would
     // destroy the last estimate one line before the seamless swap can use it.
-    if (stageMayAutoSelectOutput()) {
+    if (activePath && typeof findOutputByPath === 'function' && !findOutputByPath(activePath) && !window._liveStageOwnsPlayer) {
       const visible = filteredMainOutputs();
       if (visible.length) selectOutput(visible[0].path, { autoplay: false });
+      else if (typeof clearPlayerToEmpty === 'function') clearPlayerToEmpty();
+    } else if (stageMayAutoSelectOutput()) {
+      const visible = filteredMainOutputs();
+      if (visible.length) selectOutput(visible[0].path, { autoplay: false });
+      else if (typeof clearPlayerToEmpty === 'function') clearPlayerToEmpty();
     }
     // If the saved filter (from localStorage) selects a kind that's not
     // in /status's top-60, the carousel is empty on boot and the user
@@ -9256,8 +9267,35 @@ function editPhotoActive() {
 // way (the file never moves), but the UI now says so and gives Undo right
 // where the click happened, plus a "Hidden" toggle in the Outputs filters
 // (see setHiddenFilter) for anyone who dismissed the toast.
+function clearPlayerToEmpty() {
+  activePath = null;
+  const wrap = document.getElementById('playerWrap');
+  if (wrap) {
+    wrap.classList.add('empty');
+    wrap.innerHTML =
+      '<div class="ps-empty">' +
+        '<div class="ps-empty-icon" aria-hidden="true">' +
+          '<svg width="56" height="56" viewBox="0 0 56 56" fill="none">' +
+            '<circle cx="28" cy="28" r="22" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.35"/>' +
+            '<path d="M23 19 L37 28 L23 37 Z" fill="currentColor" fill-opacity="0.45"/>' +
+          '</svg>' +
+        '</div>' +
+        '<div class="ps-empty-title" data-i18n="playerWrap.no_outputs_yet">' + escapeHtml(T('playerWrap.no_outputs_yet', 'No outputs yet')) + '</div>' +
+        '<div class="ps-empty-sub" data-i18n="playerWrap.generate_something_on_the">' + escapeHtml(T('playerWrap.generate_something_on_the', 'Generate something on the left and the result lands here.')) + '</div>' +
+      '</div>';
+  }
+  const ovTop = document.getElementById('playerOverlayTop');
+  if (ovTop) ovTop.style.display = 'none';
+  const ovAct = document.getElementById('playerOverlayActions');
+  if (ovAct) ovAct.style.display = 'none';
+  if (typeof updateModelCredit === 'function') { try { updateModelCredit(''); } catch (e) {} }
+}
+
 async function hide(path) {
   await fetch('/output/hide?path='+encodeURIComponent(path),{method:'POST'});
+  if (typeof activePath !== 'undefined' && activePath === path && !(typeof filterMode !== 'undefined' && filterMode === 'hidden') && typeof clearPlayerToEmpty === 'function') {
+    clearPlayerToEmpty();
+  }
   outputsCacheMutated([path]); currentOutputs = []; poll();
   const name = String(path).split('/').pop();
   const el = phosToast(T('queue.hidden', 'Hidden · ') + name, { kind: 'success', duration: 7000 });
@@ -9302,6 +9340,7 @@ async function deleteOutput(path) {
       if (lb && lb.style.display === 'flex' && typeof closeExpandLightbox === 'function') {
         closeExpandLightbox();
       }
+      if (typeof clearPlayerToEmpty === 'function') clearPlayerToEmpty();
     }
     // The Show-all cache too, or filteredMainOutputs() resurrects it (UI-06).
     outputsCacheMutated([path]);
