@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
-from scripts.image_weights import ESRGAN, tools_dir
+from scripts.image_weights import ESRGAN, ONE_AT_A_TIME, tools_dir
 
 MAX_OUTPUT_SIDE = 4096
 
@@ -118,10 +118,15 @@ def _tiled_rrdb_upscale(
     pad: int = 24,
 ) -> tuple[Image.Image, str]:
     """Run memory-safe tiled RRDBNet inference on Apple Silicon MPS (or CPU fallback)."""
-    import torch  # noqa: PLC0415
-
     _check_size(rgb.size, scale, MAX_OUTPUT_SIDE)
     weight_path = ESRGAN.ensure(root)
+    with ONE_AT_A_TIME:
+        return _upscaled(rgb, weight_path, scale, tile, pad)
+
+
+def _upscaled(rgb: Image.Image, weight_path: Path, scale: int, tile: int, pad: int) -> tuple[Image.Image, str]:
+    import torch  # noqa: PLC0415
+
     device = torch.device("mps") if torch.backends.mps.is_available() else torch.device("cpu")
     ckpt = torch.load(str(weight_path), map_location="cpu", weights_only=True)
     state = ckpt.get("params_ema") or ckpt.get("params") or ckpt
@@ -233,3 +238,68 @@ def upscale_image(
         scale=s,
         method="detail_lanczos",
     )
+
+
+def upscale_seedvr2_4k(
+    image: Image.Image,
+    *,
+    target_long_edge: int = 3840,
+    root: str | Path | None = None,
+) -> UpscaleResult:
+    """4K Diffusion Upscaler via local MLX SeedVR2-3B (Apache-2.0) with neural Real-ESRGAN fallback."""
+    import tempfile  # noqa: PLC0415
+
+    w, h = image.size
+    long_edge = max(1, max(w, h))
+    max_edge = min(MAX_OUTPUT_SIDE, max(target_long_edge, long_edge * 2))
+    scale_f = max_edge / float(long_edge)
+    tw = max(16, int(round(w * scale_f)))
+    th = max(16, int(round(h * scale_f)))
+    # Round to multiples of 8 for clean diffusion tiling
+    tw = max(16, (tw // 8) * 8)
+    th = max(16, (th // 8) * 8)
+
+    has_alpha = image.mode == "RGBA"
+    alpha_up = image.split()[-1].resize((tw, th), Image.Resampling.LANCZOS) if has_alpha else None
+
+    # Only invoke SeedVR2 when weights are already cached locally (never surprise-download during tests/offline use)
+    hf_hub = Path.home() / ".cache" / "huggingface" / "hub"
+    seedvr_cached = any(
+        (hf_hub / name / "snapshots").is_dir() and any((hf_hub / name / "snapshots").iterdir())
+        for name in ("models--numz--SeedVR2_comfyUI", "models--mlx-community--SeedVR2-3B-mlx-int8")
+    )
+    if seedvr_cached:
+        try:
+            from mflux.models.seedvr2.variants.upscale.seedvr2 import SeedVR2  # noqa: PLC0415
+            from mflux.models.common.config.model_config import ModelConfig  # noqa: PLC0415
+
+            with tempfile.TemporaryDirectory(prefix="phos_seedvr2_") as td:
+                in_p = Path(td) / "in.png"
+                image.convert("RGB").save(in_p, format="PNG")
+                short_target = min(tw, th)
+                vr = SeedVR2(model_config=ModelConfig.seedvr2_3b(), quantize=8)
+                gen = vr.generate_image(
+                    seed=42,
+                    image_path=str(in_p),
+                    resolution=short_target,
+                    softness=0.0,
+                )
+                out_rgb = gen.image.convert("RGB")
+                if out_rgb.size != (tw, th):
+                    out_rgb = out_rgb.resize((tw, th), Image.Resampling.LANCZOS)
+                if has_alpha and alpha_up is not None:
+                    out_rgb = out_rgb.convert("RGBA")
+                    out_rgb.putalpha(alpha_up)
+                return UpscaleResult(image=out_rgb, width=out_rgb.width, height=out_rgb.height, scale=4, method="seedvr2_mlx")
+        except Exception:
+            pass
+
+    # Fallback: 2x Real-ESRGAN MPS (or detail Lanczos) -> clean 4K finish
+    up2 = upscale_image(image, scale=2, max_side=MAX_OUTPUT_SIDE, root=root)
+    if max(up2.width, up2.height) < max_edge:
+        out_final = _detail_lanczos_upscale(up2.image, tw, th)
+        method = f"{up2.method}+4k"
+    else:
+        out_final = up2.image
+        method = up2.method
+    return UpscaleResult(image=out_final, width=out_final.width, height=out_final.height, scale=4, method=method)

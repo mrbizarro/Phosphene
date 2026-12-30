@@ -202,7 +202,6 @@
    "other modes": 1
   },
   "health.js": {
-   "(prefers-reduced-motion: reduce)": 1,
    "A note from Phosphene": 1,
    "A render is running — stop it first.": 1,
    "Restart Phosphene": 1,
@@ -221,6 +220,14 @@
    "the newest version": 1,
    "unknown error": 1,
    "your build": 2
+  },
+  "image_studio.js": {
+   "Everybody else listens.": 1,
+   "The person": 1,
+   "The person in focus": 1,
+   "The person in the middle": 1,
+   "The person on the left": 1,
+   "The person on the right": 1
   },
   "licences.js": {
    "Accept": 1,
@@ -303,7 +310,6 @@
    "the Hailuo H3 pack’s loras/ folder": 1
   },
   "queue.js": {
-   "(prefers-reduced-motion: reduce)": 1,
    "Could not add the clip.": 1,
    "Could not continue the song": 1,
    "Could not grab the last frame.": 1,
@@ -375,7 +381,6 @@
    "(not yet generated)": 1,
    "(path copied to clipboard)": 1,
    "(prefers-color-scheme: light)": 2,
-   "(prefers-reduced-motion: reduce)": 1,
    "Check models": 1,
    "Connecting": 4,
    "Could not turn it on.": 1,
@@ -490,7 +495,6 @@
    "— nobody —": 1
   },
   "whats_new.js": {
-   "(prefers-reduced-motion: reduce)": 1,
    "How it works": 1
   }
  }

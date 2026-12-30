@@ -226,6 +226,18 @@ def announce(log=None) -> None:
     (log or (lambda s: print(s, flush=True)))(line)
 
 
+def source_name() -> str:
+    """The source that was really asked, for a sentence a person reads. With ModelScope chosen every failure
+    was blamed on hf-mirror.com, and the person switched away from the wrong one (29 Dec 2026)."""
+    return "ModelScope (modelscope.cn)" if mode() == "modelscope" else "the China mirror (hf-mirror.com)"
+
+
+def not_there_line(repo_id: str) -> str:
+    """A model off the checked list. Only Auto has tried Hugging Face; with a source picked by hand it was never asked."""
+    blocked = "Hugging Face cannot be reached and " if mode() == "auto" else ""
+    return f"{blocked}{repo_id} cannot come from {source_name()}: {hf_only_reason(repo_id)}."
+
+
 def base() -> str:
     """The base URL this session downloads Hugging Face files from."""
     return mirror_base() if use_mirror() else HF

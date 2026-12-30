@@ -74,6 +74,9 @@ Every button is always there. When it cannot act, it is greyed out and its toolt
 | **Clear points** | deletes the level points (the dots on the yellow line) from the selected strips. Fades are left alone | the sound has no level points |
 | **Lock** / **Unlock** | pins a shot to its place — everything else flows around it, and it cannot be dragged or trimmed | nothing is selected |
 | **Face Fix ×2** (Upscale & Face Fix) | queues a 2× re-render of the clip that keeps the face and the sound. When it lands, a line above the timeline offers **Swap it in** (same cut, same in and out points) or **Keep the old one**; the original file is not changed | nothing, several clips, a still or black is selected |
+[[studio:grade]]
+| **Grade** (Phosphene Pro) | opens this shot in [Grade](#docs/grade): color, matching, film grain. When you export it there, **Put it in the film** swaps the graded copy in: same cut, same in and out points | nothing, several clips, a still or black is selected |
+[[/studio:grade]]
 
 When the pane is too narrow, the last buttons move into **More ▾**. **Right-click** a clip for the same actions at the pointer; right-click a hole for **Close this hole** and **Generate a shot here…**.
 

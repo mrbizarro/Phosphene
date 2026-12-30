@@ -2,6 +2,10 @@
 
 Storyboard plans a whole film from one idea, renders every shot, lets you grade them, and hands the keepers to the Editor. Its steps run across the top: **1 Plan**, **2 Shots**, **3 Edit**, **4 Film**.
 
+[[studio:agent]]
+To make a film by talking instead, with an agent that plans, checks continuity between shots and fixes what is wrong, see [Agent mode](#docs/agent-mode).
+[[/studio:agent]]
+
 ## 1 · The brief {#brief}
 
 - **Concept** — the film in a sentence or two.

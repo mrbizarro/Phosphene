@@ -5194,12 +5194,13 @@ function voicesLabel(v) {
 function voicesPickList() {
   const library = (voicesData.voices || []).map(v => ({id: v.id, ready: v.training === 'ready',
     label: v.training === 'ready' ? voicesLabel(v) : `${voicesLabel(v)} · ${T('voices.still_training', 'still training')}`}));
-  const characters = (voicesData.character_voices || []).map(v => ({id: v.id, ready: true, label: voicesLabel(v)}));
+  const characters = (voicesData.character_voices || []).map(v => ({id: v.id, ready: true, label: voicesLabel(v), noClip: !v.has_sample}));
   return [...library, ...characters];
 }
-function voicesOptions(selected = 'inherit', inherit = true) {
+function voicesOptions(selected = 'inherit', inherit = true, includeCharacterVoices = false) {
   const options = inherit ? `<option value="inherit">${T('voices.dynamic_from_character', 'From the character')}</option>` : '';
-  const list = inherit ? voicesPickList() : (voicesData.voices || []).map(v => ({id: v.id, label: voicesLabel(v), ready: true}));
+  // A new character takes a copy of the voice's clip: a trained voice whose clip is gone cannot be lent (saving refuses it).
+  const list = inherit ? voicesPickList() : includeCharacterVoices ? voicesPickList().filter(v => !v.noClip) : (voicesData.voices || []).map(v => ({id: v.id, label: voicesLabel(v), ready: true}));
   return options + `<option value="${inherit ? 'default' : ''}"${selected === '' || selected === 'default' ? ' selected' : ''}>${inherit ? T('voices.model_voice', 'The model’s own voice') : T('voices.none', 'No saved voice')}</option>` + list.map(v =>
     `<option value="${charactersEscapeAttr(v.id)}"${v.id === selected ? ' selected' : ''}>${charactersEscapeHtml(v.label)}</option>`).join('');
 }
@@ -5427,6 +5428,9 @@ async function voicesUpload() {
   finally { button.disabled = false; }
 }
 
+// The saved voice this character speaks with, or '' when none is assigned.
+function voicesAssigned(characterId) { return (voicesData.assignments || {})[characterId] || ''; }
+
 function voicesCharacterField(characterId) {
   const selected = voicesData.assignments[characterId] || '';
   return `<label class="cm-voice-field">${T('voices.dynamic_voice', 'Voice')}<select data-voice-character="${charactersEscapeAttr(characterId)}" onchange="voicesAssign(this)">${voicesOptions(selected, false)}</select></label>`;
@@ -5456,7 +5460,7 @@ async function voicesRemove(id, button) {
   } catch (e) { message.textContent = e.message; button.disabled = false; }
 }
 
-Object.assign(globalThis, {voicesInit, voicesOpen, voicesClose, voicesRecord, voicesUpload, voicesRefresh, voicesCharacterField, voicesAssign, voicesPickList, voicesRemove});
+Object.assign(globalThis, {voicesInit, voicesOpen, voicesClose, voicesRecord, voicesUpload, voicesRefresh, voicesCharacterField, voicesAssign, voicesAssigned, voicesPickList, voicesRemove});
 
 async function voicesTrain(id) {
   const message = document.getElementById('voiceMessage');
@@ -5519,6 +5523,7 @@ function voicesJobLabel(mode) {
   if (mode === 'voice_train') return T('voices.training_job', 'Training voice');
   if (mode === 'revoice_detect') return T('voices.revoice_find_job', 'Re-voice · finding the lines');
   if (mode === 'revoice') return T('voices.revoice_job', 'Re-voice');
+  if (mode === 'grade_export') return T('grade.job', 'Grade export');
   return '';
 }
 Object.assign(globalThis, {voicesJobLabel});
@@ -5780,7 +5785,7 @@ async function newCharacterOpen() {
   document.getElementById('newCharacterMessage').textContent = '';
   try {
     await voicesRefresh();
-    document.getElementById('newCharacterVoice').innerHTML = voicesOptions('', false);
+    document.getElementById('newCharacterVoice').innerHTML = voicesOptions('', false, true);
   } catch (e) { document.getElementById('newCharacterMessage').textContent = e.message; }
   document.getElementById('newCharacterName').focus();
 }
@@ -5808,7 +5813,7 @@ async function newCharacterSave() {
       // If saving pictures fails, retry uses this saved voice without
       // importing the same clip and scheduling training a second time.
       await voicesRefresh();
-      document.getElementById('newCharacterVoice').innerHTML = voicesOptions(voice, false);
+      document.getElementById('newCharacterVoice').innerHTML = voicesOptions(voice, false, true);
       document.getElementById('newCharacterClip').value = '';
     }
     const body = new FormData(); body.append('name', name); body.append('voice_id', voice);
@@ -5867,4 +5872,4 @@ function characterSyncReferences() {
   _h3RefsUpdate();
   if (typeof voicesSyncRenderField === "function") voicesSyncRenderField();
 }
-Object.assign(globalThis, {characterSyncReferences});
+Object.assign(globalThis, {characterSyncReferences, setA2vH3Orientation});

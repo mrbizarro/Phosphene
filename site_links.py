@@ -53,12 +53,14 @@ CAMPAIGNS = (
     "home", "website", "benchmarks", "acceptable-use", "privacy",
     # GitHub only (readme / release templates)
     "install", "release-body", "mac-guide",
+    # the windows of the three Pro studios (webapp/js/pro_door.js); the pricing page opens on that studio
+    "door-grade", "door-cinema", "door-agent",
 )
 
 _NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 UTM_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_content")
 #: Links that also carry the install source (is= / iv=): these campaigns, or any /pricing path.
-PRO_CAMPAIGNS = ("get-pro", "upgrade", "pricing")
+PRO_CAMPAIGNS = ("get-pro", "upgrade", "pricing", "door-grade", "door-cinema", "door-agent")
 INSTALL_KEYS = ("is", "iv")
 INSTALL_VIAS = ("site-match", "pinokio-list", "no-match", "before-tracking")
 _INSTALL_SLUG_RE = re.compile(r"^[a-z0-9_.~-]{1,40}$")

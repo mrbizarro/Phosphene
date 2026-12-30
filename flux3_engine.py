@@ -381,13 +381,12 @@ def _mirror_seed(pack, env, on_log):
     hub = cache_root(env)
     entry = hs.catalog_repo(pack["repo"])
     if not entry or entry.get("revision") != pack["revision"]:
-        say(f"Hugging Face cannot be reached and {pack['repo']} cannot come from the China "
-            f"mirror ({hs.hf_only_reason(pack['repo'])}).")
+        say(hs.not_there_line(pack["repo"]))
         return
     try:
         hs.seed_hub_cache(pack["repo"], hub, log=say, pinned=True)   # the worker loads this exact revision
     except Exception as exc:  # noqa: BLE001
-        raise RuntimeError(f"FLUX 3 could not download from the China mirror (hf-mirror.com): "
+        raise RuntimeError(f"FLUX 3 could not download from {hs.source_name()}: "
                            f"{str(exc)[:200]}. What is downloaded is kept; retry to continue.") from exc
     env["HF_HUB_OFFLINE"] = "1"
 

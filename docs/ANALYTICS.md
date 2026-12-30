@@ -16,7 +16,7 @@ character names.
 | | |
 |---|---|
 | **What identifies you** | One random UUID, generated on your Mac, tied to nothing |
-| **How often** | Once ever when the install is new, once per panel start, plus once per finished render, and Phosphene Bench results only when you press Submit ([`bench_result`](#bench_result)). One daily Remote pairing count |
+| **How often** | Once ever when the install is new, once per panel start, plus once per finished render, and Phosphene Bench results only when you press Submit ([`bench_result`](#bench_result)). One daily Remote pairing count. Also the actions below, including agent decisions when used. No heartbeats |
 | **Where it goes** | PostHog (`us.i.posthog.com`), or a self-hosted endpoint you choose |
 | **Location** | None sent. Country and city are *derived* from the address your computer connects from, and kept — [details](#location) |
 | **How to turn it off** | Settings → *Anonymous usage analytics* → **Turn off**, or `PHOSPHENE_ANALYTICS_DISABLED=1` |
@@ -392,7 +392,7 @@ The surfaces render events cannot see. One event per action, no free text.
 
 | prop | type | example | why |
 |---|---|---|---|
-| `feature` | string | `"storyboard_plan"` | **Closed vocabulary**: `images_beta` (5.2.18: one press of an Images Beta tool, sent by the page; `detail` is one of `open` (the Images tab opened, once per page load), `select`, `cut_out`, `split_layers`, `extract`, `erase`, `upscale`, `generate`, `add` (pins), `expand`, `retry`, `text`, `save`, `animate`, `community`; never the picture, prompt, path or model), `storyboard_plan`, `storyboard_export`, `editor_open`, `editor_export`, `civitai_download`, `sample_character`, `train_start`, `enhance_prompt`, `train_refused`, `first_clip` (18 Nov 2026: the first-run starter card's one-click first video; `detail` is `shown` once it has stayed on screen for two seconds, `pressed`, `dismissed` (its X), `done`, sent by the server when the starter's render finishes, `h3_next` (6 Dec 2026: Try Hailuo H3 pressed on the first video's ready card) or `h3_toast` (Try it pressed on the one-time "Hailuo H3 is ready" toast); each at most once per install, and nothing is spent or sent with analytics off), `h3_write` (5.0.78: H3's Write it for me produced a prompt; `detail` is the clip length such as `5s`, never the prompt), `enhance_prompt` is sent by the server when an Enhance succeeds, with the mode (`t2v`, `i2v`, `a2v`) as `detail` (from 2026-10-19; before that nothing sent it, so earlier zeros mean unmeasured, not unused). `share` (the clip toolbar's Share: a caption with the Phosphene link copied and the file selected in Finder; only that the button was used is sent, never which clip). Unknown names are dropped locally, never sent. `train_start` fires only past `/train/start`'s RAM refusal (SYS-41) — a refused click counts as `train_refused` with `detail: "ram"` instead, or (4.19.17+) `detail: "models"` when the LTX-2.3 training weights are not downloaded |
+| `feature` | string | `"storyboard_plan"` | **Closed vocabulary**: `images_beta` (5.2.18: one press of an Images Beta tool, sent by the page; `detail` is one of `open` (the Images tab opened, once per page load), `select`, `cut_out`, `split_layers`, `extract`, `erase`, `magic_erase`, `upscale`, `generate`, `add` (pins), `expand`, `retry`, `text`, `save`, `animate`, `community`, `export_psd`; the 3D Cinema Stage of Phosphene Pro has a closed list of its own buttons, sent the same way; never the picture, prompt, path or model), `storyboard_plan`, `storyboard_export`, `editor_open`, `editor_export`, `civitai_download`, `sample_character`, `train_start`, `enhance_prompt`, `train_refused`, `first_clip` (18 Nov 2026: the first-run starter card's one-click first video; `detail` is `shown` once it has stayed on screen for two seconds, `pressed`, `dismissed` (its X), `done`, sent by the server when the starter's render finishes, `h3_next` (6 Dec 2026: Try Hailuo H3 pressed on the first video's ready card) or `h3_toast` (Try it pressed on the one-time "Hailuo H3 is ready" toast); each at most once per install, and nothing is spent or sent with analytics off), `h3_write` (5.0.78: H3's Write it for me produced a prompt; `detail` is the clip length such as `5s`, never the prompt), `enhance_prompt` is sent by the server when an Enhance succeeds, with the mode (`t2v`, `i2v`, `a2v`) as `detail` (from 2026-10-19; before that nothing sent it, so earlier zeros mean unmeasured, not unused). `share` (the clip toolbar's Share: a caption with the Phosphene link copied and the file selected in Finder; only that the button was used is sent, never which clip). Unknown names are dropped locally, never sent. `train_start` fires only past `/train/start`'s RAM refusal (SYS-41) — a refused click counts as `train_refused` with `detail: "ram"` instead, or (4.19.17+) `detail: "models"` when the LTX-2.3 training weights are not downloaded |
 | `detail` | string | `"nle"` | Optional, lowercase `[a-z0-9_.-]` only, ≤32 chars — a sub-choice within the feature |
 | `version` | string | `"4.9.7"` | As on `app_boot` |
 
@@ -758,6 +758,35 @@ the median of each install's median, and how many installs; never an install
 id. The renders a Bench run makes are ordinary renders and send their own
 `render_completed` with `source: "bench"`.
 
+### Agent counts
+
+These events use the same switch, local log, random installation ID, timestamps and super properties described above.
+With analytics off or on a marked test rig, there are no agent counts or rating question.
+Each event is one occurrence. All six shared fields and the fields on its row are required.
+Each value must match one of the listed words exactly. Extra fields invalidate the event.
+
+* `build_tag` is the instruction revision. New work uses `a32`. Decisions about older work retain `a31`, `a30`, `a29`, `a27`, `a25`, `a23`, `a21`, `a20`, `a17`, `a15`, `a13`, `a11`, `a9`, `a7` or `a4`. `brief_kind` is `stock` or `edited`.
+* `agent_kind` is `app`, `api`, `local` or `unknown`. `model_class` is `cloud`, `local`, `custom` or `unknown`.
+* `run_style` is `vibe` or `plan`. `pass_kind` is `draft` or `final`.
+
+| Event | When | Additional fields and allowed values |
+|---|---|---|
+| `agent_plan` | New plan, explicit edit, accepted job or removal before start | origin (agent, person), route (waiting, immediate), step (proposed, changed, started, dropped), revision (none, person, agent, both), actor (agent, person, system) |
+| `agent_tool` | Completed operation | family (picture, clip, sound, board, plan, look), result (ok, refused, failed) |
+| `agent_problem` | Unsuccessful operation, render or chat error | source (tool, render, chat), result (refused, failed), reason (memory, input, unavailable, dependency, lost, other) |
+| `agent_shot` | First use of a shot in a cut, changed words or replacement picture requested | step (first, again, reworded, picture_redo), actor (agent, person) |
+| `agent_retake` | Another clip requested in the same pass | actor (agent, person) |
+| `agent_check` | Picture assessment or replacement requested after a flag | step (clear, flagged, redo) |
+| `agent_quality` | Timed options offered on screen or final plans made | step (offered, accepted), choice (none, quick, sharper, largest), actor (person, agent) |
+| `agent_schedule` | Scheduled start booked or resolved | step (waiting, sent, cancelled, changed, missed, blocked, interrupted) |
+| `agent_cut` | First board cut per project and first move from drafts to all final | stage (draft, mixed, final, converted), elapsed (under10m, 10to59m, 1to5h, 6hplus, unknown) since first message, unknown on conversion |
+| `agent_rating` | Question issued once per project, answered or dismissed | vote (shown, up, down, dismissed) |
+| `agent_reason` | Optional selection after a negative rating | reason (story, characters, instructions, slow, other) |
+
+The agent counts never include chat, instructions, names, prompts, seeds, files, media, exact model,
+account, error text, scheduled time or project identifiers. The conversation goes to the agent you choose.
+The rating has no text field. Inspect the `agent_` lines in `state/usage-log.jsonl` to see the local copy.
+
 ### `engine_selected` — not implemented, on purpose
 
 The obvious way to count engine-picker usage is a ping per click. That adds a
@@ -1052,7 +1081,7 @@ inside the Pro window. Closed fields only:
 
 | prop | type | values | why |
 |---|---|---|---|
-| `where` | string | `topbar`, `remote_hint`, `remote_panel`, `pro_modal`, `star_card`, `speedup_line`, `fast_draft_line`, `pro_hint`, `vertical_hint`, `feature_gate`, `settings`, `whats_new`, `whats_new_speed`, `how_take`, `your_pro`, `china_renew`, `ming_speed`, `models_tag`, `models_row` | The surface. On `action: open` it is the door the window was opened from: `topbar` (the header Pro button), `remote_hint` (Remote Control's "Open Pro settings"), `your_pro` (Your Pro's "Your licence" button), `feature_gate` (a locked Pro feature, e.g. AI fill or a Pro engine answering 402), `models_tag` (30 Nov 2026: a Pro add-on's "Pro" tag on the Models page; the window opens at that feature), `models_row` (the same row's "See what Pro adds", where it used to say Pro is not switched on). Inside the window it is `pro_modal`. Every `/pricing/` entrance reports `action: get`: `remote_panel`, `star_card`, `pro_hint` (post-render Pro speed-up line; also carries `lane`; legacy `fast_draft_line` kept accepted), `vertical_hint` (Make it vertical), `whats_new`, `whats_new_speed`, `how_take`, `your_pro` and `china_renew` |
+| `where` | string | `topbar`, `remote_hint`, `remote_panel`, `pro_modal`, `star_card`, `speedup_line`, `fast_draft_line`, `pro_hint`, `vertical_hint`, `feature_gate`, `settings`, `whats_new`, `whats_new_speed`, `how_take`, `your_pro`, `china_renew`, `ming_speed`, `models_tag`, `models_row`, `grade_page`, `door_grade`, `door_cinema`, `door_agent` | The surface. On `action: open` it is the door the window was opened from: `topbar` (the header Pro button), `remote_hint` (Remote Control's "Open Pro settings"), `your_pro` (Your Pro's "Your licence" button), `feature_gate` (a locked Pro feature, e.g. AI fill or a Pro engine answering 402), `models_tag` (30 Nov 2026: a Pro add-on's "Pro" tag on the Models page; the window opens at that feature), `models_row` (the same row's "See what Pro adds", where it used to say Pro is not switched on). Inside the window it is `pro_modal`. Every `/pricing/` entrance reports `action: get`: `remote_panel`, `star_card`, `pro_hint` (post-render Pro speed-up line; also carries `lane`; legacy `fast_draft_line` kept accepted), `vertical_hint` (Make it vertical), `whats_new`, `whats_new_speed`, `how_take`, `your_pro` and `china_renew` |
 | `action` | string | `open`, `get`, `restore`, `key`, `close`, `expand`, `licence`, `activated` | `open`: the Pro window opened (once per opening). `get`: a Get Pro / See Pro / plan link was pressed. 5.0.24, Pro window only: `restore` (the Restore Pro link), `key` (a licence key was submitted; the key itself never leaves the Mac, and nothing says whether it worked), `close` (the window closed by its X, Close, Escape or a click outside). Short window (29 Nov 2026), `where: pro_modal`: `expand` (See everything Pro does was pressed; the long part opened), `licence` (the top bar's "I have a licence" link), `activated` (a submitted key turned Pro on; carries `from`) |
 | `lane` | string | closed `pro_moment.LANE_IDS` (see `pro_hint` below) | Only on `where: pro_hint` with `action: get`: which measured post-render speed-up lane led to the click |
 | `from` | string | `row`, `topbar`, `entry`, `paste` | 29 Nov 2026. Only on `action: activated`: how the key reached the field. `row` typed into the licence row under the plans, `topbar` after the "I have a licence" link, `entry` the window opened straight on the licence row (a licence door or a stopped key), `paste` a key pasted anywhere in the window. Together with `open` (its `where` is the door, `settings` = Settings → Pro) and `expand` these answer "does anyone read the long part" |
@@ -1224,6 +1253,28 @@ Closed event-specific vocabulary:
 | `h3_offered` | boolean (29 Nov 2026: the H3 card could be ticked) |
 | `h3_recommended` | boolean (29 Nov 2026: the chooser pre-ticked H3) |
 | `choice_fast_first` | boolean (6 Dec 2026: LTX-2.5 and Hailuo H3 both chosen; LTX-2.5 downloads before H3, after any small picture model) |
+
+### The windows of the Pro studios (29 December 2026)
+
+Grade, the 3D Cinema Stage and the Agent each have one window for somebody without Pro. It opens only when its button is
+pressed. Two events, for the three together:
+
+- `pro_door_open`: the window opened, once per opening.
+- `pro_door_cta`: its **Get Pro** was pressed.
+
+Both carry only this:
+
+| prop | type | values |
+|---|---|---|
+| `feature` | string | `grade`, `cinema`, `agent` |
+| `ram_class` | string | closed Mac memory bucket, as in `first_start_card` below |
+| `version` | string | the Studio's version |
+
+The same press also sends `pro_click` with `where: door_<feature>`, `action: get`, so that count stays every Get Pro press in
+the app. Do not add the two together. The link opens `/pricing/` with `from=door-<feature>`, `utm_campaign=door-<feature>` and
+`pro_door=door-<feature>`; with statistics off it carries none of them and no event is sent. A member never sees the window, so
+is never counted. `grade_open` (a `feature_used` value) is a member opening Grade itself. A studio that is not out yet
+(`pro_doors.json`) shows no button and sends nothing.
 
 ### First-start cards and refusal choices (14 December 2026)
 

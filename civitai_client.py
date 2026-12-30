@@ -19,6 +19,7 @@ import os
 import re
 import threading
 import time
+import urllib.error
 
 P = None  # the running mlx_ltx_panel module; assigned at wiring time
 
@@ -260,12 +261,32 @@ def _civitai_search(query: str = "", nsfw: bool = False,
         # pages with SDXL LoRAs and the base filter leaves nothing).
         _hints = ([_hint_words.get(fam, "")] if fam
                   else [_hint_words.get(k, "") for k in (_fam_map or {}).keys()] or [""])
-        params.pop("baseModels", None)
-        params["limit"] = 50
         _want = {bm.lower() for bm in base_models_filter}
         raw_items: list[dict] = []
         _seen: set = set()
         raw = {}
+        # 18 Dec 2026: the text search now DOES honour `baseModels` for most
+        # words (probed: query=crayon + baseModels=MiniMax H3 returns the one
+        # crayon LoRA, while the hinted search below returns unrelated rows
+        # for it). So ask that way first and keep what it gives; the hinted
+        # search still runs after it, for the words it finds and this misses.
+        if not cursor:
+            try:
+                _direct = P._civitai_request("/models", params={**params, "query": q})
+            except Exception as exc:                           # noqa: BLE001
+                # CivitAI cannot be reached at all (three tries of 20 s each): the hinted search would wait as
+                # long again for the same answer, so say it now (28 Dec 2026). An answer it did give, a 503 too,
+                # is about this one question, and the hinted search still runs.
+                if isinstance(exc.__cause__, OSError) and not isinstance(exc.__cause__, urllib.error.HTTPError):
+                    raise
+                _direct = {}
+            for m in (_direct.get("items") or []):
+                _bm = str(((m.get("modelVersions") or [{}])[0]).get("baseModel") or "").lower()
+                if _bm in _want and m.get("id") not in _seen:
+                    _seen.add(m.get("id"))
+                    raw_items.append(m)
+        params.pop("baseModels", None)
+        params["limit"] = 50
         for _hint in _hints:
             _p = dict(params)
             _p["query"] = (f"{_hint} {q}" if _hint and _hint not in q.lower() else q)

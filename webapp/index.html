@@ -7,6 +7,8 @@
   <!-- The build this PROCESS is serving, not the one in the working tree.
        Server-rendered, so it answers before a byte of JS runs and survives
        a page saved to disk. See build_stamp_text(). -->
+  <!-- A member who left the Studio in Agent mode comes back to it: Manual stays out of sight until agent_door.js decides. -->
+  <script src="/webapp/js/first_paint.js"></script>
   <meta name="phosphene-build" content="__BUILD_STAMP__">
   <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon-64.png">
   <link rel="icon" type="image/png" sizes="256x256" href="/assets/favicon.png">
@@ -16,6 +18,9 @@
        used to do when the CSS was embedded here). New styles go in that file,
        never in this string. See docs/ARCHITECTURE.md. -->
   <link rel="stylesheet" href="/webapp/style/panel.css">
+  <link rel="stylesheet" href="/webapp/style/agent-door.css">
+  <link rel="stylesheet" href="/webapp/style/cinema-door.css">
+  <link rel="stylesheet" href="/webapp/style/pro-door.css">
   <link rel="stylesheet" href="/webapp/style/themes.css">
 </head>
 <!-- data-cap-tier is set at request time by page() from _resolve_cap_tier() —
@@ -49,6 +54,8 @@
 <symbol id="ph-check-bold" viewBox="0 0 256 256"><polyline points="40 144 96 200 224 72" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="24"/></symbol>
 <symbol id="ph-download-simple" viewBox="0 0 256 256"><line x1="128" y1="144" x2="128" y2="32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><polyline points="216 144 216 208 40 208 40 144" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><polyline points="168 104 128 144 88 104" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></symbol>
 <symbol id="ph-film-slate" viewBox="0 0 256 256"><path d="M216,112H40a8,8,0,0,0-8,8v88a8,8,0,0,0,8,8H216a8,8,0,0,0,8-8V120A8,8,0,0,0,216,112Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><path d="M32,112,50.6,44.7a8,8,0,0,1,9.8-5.6L213.3,80.4a8,8,0,0,1,5.6,9.8L213,112" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="110.1" y1="59.5" x2="83.2" y2="112" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="163.9" y1="74" x2="137" y2="112" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></symbol>
+<symbol id="ph-cube" viewBox="0 0 256 256"><path fill="currentColor" d="M223.7 66.2 135.7 18a15.9 15.9 0 0 0-15.4 0l-88 48.2a16 16 0 0 0-8.3 14v95.6a16 16 0 0 0 8.3 14l88 48.2a15.9 15.9 0 0 0 15.4 0l88-48.2a16 16 0 0 0 8.3-14V80.2a16 16 0 0 0-8.3-14ZM128 32l80.3 44L128 120 47.7 76ZM40 90l80 43.8v85.8l-80-43.8Zm96 129.6v-85.8L216 90v85.8Z"/></symbol>
+<symbol id="ph-grade" viewBox="0 0 256 256"><path d="M203 155A84 84 0 1 1 154 48M124 128l40-34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><circle cx="186" cy="78" r="24" fill="none" stroke="currentColor" stroke-width="16"/></symbol>
 <symbol id="ph-remote" viewBox="0 0 256 256"><rect x="84" y="24" width="88" height="208" rx="28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><circle cx="128" cy="78" r="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="108" y1="136" x2="148" y2="136" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="16"/><line x1="108" y1="172" x2="148" y2="172" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="16"/><path d="M40 92a96 96 0 0 0 0 72M216 92a96 96 0 0 1 0 72" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="16"/></symbol>
 <symbol id="ph-film-strip" viewBox="0 0 256 256"><rect x="32" y="48" width="192" height="160" rx="8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="128" y1="48" x2="128" y2="208" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="32" y1="80" x2="224" y2="80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="32" y1="176" x2="224" y2="176" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="80" y1="48" x2="80" y2="80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="176" y1="48" x2="176" y2="80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="80" y1="176" x2="80" y2="208" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="176" y1="176" x2="176" y2="208" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></symbol>
 <symbol id="ph-scissors" viewBox="0 0 256 256"><circle cx="76" cy="68" r="28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><circle cx="76" cy="188" r="28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="96.9" y1="86.6" x2="200" y2="200" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="96.9" y1="169.4" x2="200" y2="56" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></symbol>
@@ -193,6 +200,13 @@
        health cluster needed, on the machines where the cluster was
        already truncating. -->
   __PROFILE_BADGE__
+  <!-- AGENT MODE: one switch for the whole layout, in the top bar's own segmented form. Manual is today's
+       Studio, untouched; Agent swaps in the chat, which ships in the Pro pack (the door: webapp/js/agent_door.js).
+       The choice is remembered. The icons follow the top bar's own line icons (topbar.js); the Pro tag is the house .pro-tag. -->
+  <div class="mode-switch" id="modeSwitch" data-pro-studio="agent" role="group" aria-label="Studio mode" data-i18n-aria-label="modeSwitch.aria-label.studio_mode">
+    <button type="button" class="ms-btn on" data-mode="manual" aria-pressed="true"><svg class="tb-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2" class="tb-ic-accent"/></svg><span data-i18n="modeSwitch.manual">Manual</span></button>
+    <button type="button" class="ms-btn" data-mode="agent" aria-pressed="false"><svg class="tb-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 18.5 3.5 21l3-1.2A9 9 0 1 0 3 12a8.9 8.9 0 0 0 1.5 5"/><path d="M8.5 10.5h7M8.5 14h4.5" class="tb-ic-accent"/></svg><span data-i18n="modeSwitch.agent">Agent</span><span class="pro-tag ms-pro" id="modeSwitchPro">Pro</span></button>
+  </div>
   <!-- THE MODEL PICKER, small, in the header (owner, 22 Nov 2026: "back in the header, small, as it
        used to be ... it must stop pushing the form down"). Same element and ids as before:
        renderEngineSwitch() fills it from the ENGINES registry on every surface with more than one
@@ -338,6 +352,25 @@
   </a>
 </header>
 
+<!-- Agent mode: Phosphor icons (MIT, same library and format as the sprite at the top) that the sprite above does
+     not carry yet. Referenced the same way: <svg class="ph"><use href="#ph-NAME"/></svg>. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="ph-stop-fill" viewBox="0 0 256 256"><rect x="52" y="52" width="152" height="152" rx="16" fill="currentColor"/></symbol>
+<symbol id="ph-keyboard" viewBox="0 0 256 256"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><rect x="24" y="56" width="208" height="144" rx="8"/><line x1="64" y1="96" x2="192" y2="96"/><line x1="64" y1="128" x2="192" y2="128"/><line x1="64" y1="160" x2="72" y2="160"/><line x1="104" y1="160" x2="152" y2="160"/><line x1="184" y1="160" x2="192" y2="160"/></g></symbol>
+<symbol id="ph-lightning" viewBox="0 0 256 256"><polygon points="96 240 112 160 48 136 160 16 144 96 208 120 96 240" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></symbol>
+<symbol id="ph-list-checks" viewBox="0 0 256 256"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><line x1="128" y1="64" x2="216" y2="64"/><line x1="128" y1="128" x2="216" y2="128"/><line x1="128" y1="192" x2="216" y2="192"/><polyline points="92 48 57.3 80 40 64"/><polyline points="92 112 57.3 144 40 128"/><polyline points="92 176 57.3 208 40 192"/></g></symbol>
+<symbol id="ph-sidebar-simple" viewBox="0 0 256 256"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><rect x="32" y="48" width="192" height="160" rx="8"/><line x1="152" y1="48" x2="152" y2="208"/></g></symbol>
+<symbol id="ph-desktop" viewBox="0 0 256 256"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><rect x="32" y="48" width="192" height="144" rx="16"/><line x1="160" y1="224" x2="96" y2="224"/><line x1="128" y1="192" x2="128" y2="224"/></g></symbol>
+<symbol id="ph-cloud" viewBox="0 0 256 256"><path d="M88,128a72,72,0,1,1,72,72H76a44,44,0,1,1,13.4-85.9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></symbol>
+<symbol id="ph-chat-circle-text" viewBox="0 0 256 256"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><path d="M45.4,177A95.9,95.9,0,1,1,79,210.6L45.8,220a7.9,7.9,0,0,1-9.8-9.8Z"/><line x1="96" y1="112" x2="160" y2="112"/><line x1="96" y1="144" x2="160" y2="144"/></g></symbol>
+<symbol id="ph-clock" viewBox="0 0 256 256"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><circle cx="128" cy="128" r="96"/><polyline points="128 72 128 128 184 128"/></g></symbol>
+<symbol id="ph-plugs-connected" viewBox="0 0 256 256"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><rect x="63.4" y="76.1" width="129.1" height="103.8" rx="40" transform="translate(-53 128) rotate(-45)"/><line x1="88" y1="88" x2="168" y2="168"/><line x1="232" y1="24" x2="180" y2="76"/><line x1="76" y1="180" x2="24" y2="232"/><line x1="96" y1="128" x2="72" y2="152"/><line x1="128" y1="160" x2="104" y2="184"/></g></symbol>
+<symbol id="ph-caret-right" viewBox="0 0 256 256"><polyline points="96 48 176 128 96 208" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></symbol>
+<symbol id="ph-arrow-down" viewBox="0 0 256 256"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><line x1="128" y1="40" x2="128" y2="216"/><polyline points="56 144 128 216 200 144"/></g></symbol>
+<symbol id="ph-push-pin" viewBox="0 0 256 256"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><line x1="90.5" y1="165.5" x2="48" y2="208"/><path d="M154.3,29.7,93.7,90.3s-27.8-13.9-57.5,10.1a8,8,0,0,0-.6,11.9L143.4,220.1a8,8,0,0,0,12-.8c8.4-11.2,21.6-34.1,10.3-56.7l60.6-60.6a7.9,7.9,0,0,0,0-11.3L165.7,29.7A8,8,0,0,0,154.3,29.7Z"/></g></symbol>
+</defs></svg>
+<section id="agentMode" class="agent-mode" hidden aria-label="Agent mode" data-i18n-aria-label="agentMode.aria-label.agent_mode"></section>
+
 <main class="layout">
 
   <!-- THE TOOL RAIL (redesign v2.1). The studio's places, as an app holds
@@ -377,6 +410,7 @@
            with no board, on clips from any engine, and it stays open while
            you go and look at something else. -->
       <button data-workflow="editor" role="tab" aria-selected="false" data-i18n="workflowTabs.editor"><svg class="ph wf-icon" aria-hidden="true"><use href="#ph-scissors"/></svg>Editor</button>
+      <button data-workflow="grade" data-pro-studio="grade" role="tab" aria-selected="false" data-i18n="workflowTabs.grade_new_pro"><svg class="ph wf-icon" aria-hidden="true"><use href="#ph-grade"/></svg>Grade<span class="new-badge">NEW</span><span class="rail-pro pro-tag" data-pro-feature="grade">Pro</span></button>
       <button data-workflow="audio" role="tab" aria-selected="false" data-i18n="workflowTabs.audio_new"><svg class="ph wf-icon" aria-hidden="true"><use href="#ph-music-notes"/></svg>Audio<span class="new-badge">NEW</span></button>
       <button data-workflow="train" role="tab" aria-selected="false" data-i18n="workflowTabs.train_character"><svg class="ph wf-icon" aria-hidden="true"><use href="#ph-user-plus"/></svg>Train Character</button>
       <button type="button" onclick="voicesOpen()" data-i18n="voices.nav"><svg class="ph wf-icon" aria-hidden="true"><use href="#ph-microphone"/></svg>Voices</button>
@@ -414,6 +448,14 @@
 
 
   <!-- ============== REMOTE CONTROL PAGE ============== -->
+  <!-- GRADE: color for any finished clip or film. The screen itself is the Pro pack's (panel/routes_grade.py) and
+       opens in the frame below. Without Pro there is no page: the buttons open the window of webapp/js/pro_door.js. -->
+  <section class="grade-page" id="gradeSection" aria-label="Grade" data-i18n-aria-label="gradeSection.aria-label.grade" hidden>
+    <iframe id="gradeFrame" title="Grade" data-i18n-title="gradeSection.aria-label.grade" allow="fullscreen" hidden></iframe>
+    <!-- Shown while Grade opens or a member's Pro parts are still on their way (pro_door.js, proDoorWait). -->
+    <div class="gd-wait" id="gradeWait" hidden></div>
+  </section>
+
   <section class="remote-page" id="remoteSection" aria-labelledby="rmTitle" hidden>
     <div class="rm-wrap">
       <header class="rm-head">
@@ -628,7 +670,7 @@
         <div class="is2-sec-head">
           <span class="is2-sec-lbl"><span data-i18n="is2.layers.heading">Layers</span> <span class="is2-count" id="is2LayerCount">0</span></span>
           <div class="is2-mini-acts">
-            <button type="button" class="is2-mini-btn" id="is2LayersSplitBtn" title="Split photo into separate RGBA layers (Apple Vision)" data-i18n-title="is2.layers.split_title" data-i18n="is2.layers.split">Split</button>
+            <button type="button" class="is2-mini-btn" id="is2LayersSplitBtn" title="Put every person and thing in the photo on its own layer" data-i18n-title="is2.layers.split_title" data-i18n="is2.layers.split">Split</button>
             <button type="button" class="is2-mini-btn" id="is2AddTextBtn" title="Add text layer" data-i18n-title="is2.layers.add_text_title" data-i18n="is2.layers.add_text">+ Text</button>
             <button type="button" class="is2-mini-btn" id="is2AddImgBtn" title="Add photo layer" data-i18n-title="is2.layers.add_photo_title" data-i18n="is2.layers.add_photo">+ Photo</button>
           </div>
@@ -691,7 +733,7 @@
             </div>
           </div>
           <div class="is2-insp-row" id="is2HdCleanBgRow" hidden>
-            <button type="button" class="is2-mini-btn is2-hd-bg-btn" id="is2HdCleanBgBtn" title="Rebuild a zero-smear photorealistic clean background behind moved subjects" data-i18n-title="is2.layers.hd_bg_title" data-i18n="is2.layers.hd_bg">HD Clean BG</button>
+            <button type="button" class="is2-mini-btn is2-hd-bg-btn" id="is2HdCleanBgBtn" title="The place behind the people who were cut out, sharp and in full detail" data-i18n-title="is2.layers.hd_bg_title" data-i18n="is2.layers.hd_bg">Draw what is behind</button>
           </div>
           <div class="is2-text-inspector" id="is2TextInspector" hidden>
             <input type="text" id="is2TextLayerInput" class="is2-text-input" placeholder="Layer words…" data-i18n-placeholder="is2.layers.text_placeholder">
@@ -723,7 +765,7 @@
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           <span data-i18n="is2.refs.drop_label">Drop photo → Ref or Canvas</span>
         </div>
-        <input type="file" id="is2FileInput" accept="image/png,image/jpeg,image/webp" multiple hidden>
+        <input type="file" id="is2FileInput" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,image/avif,.heic,.heif,.avif" multiple hidden>
 
         <div class="is2-attached-refs" id="is2AttachedRefs"></div>
 
@@ -760,15 +802,22 @@
       <!-- Floating Top Tool Pill + Contextual Sub-Pill + Stacked Toasts (Zero Overlap) -->
       <div class="is2-top-stack" id="is2TopStack">
         <div class="is2-tool-pill" id="is2ToolPill" role="toolbar" aria-label="Canvas editing tools" data-i18n-aria-label="is2.aria.toolbar">
+          <button type="button" class="is2-tool-btn is2-undo-btn" id="is2UndoBtn" disabled title="Undo (⌘Z)" data-i18n-title="is2.undo.title" aria-label="Undo" data-i18n-aria-label="is2.undo.lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+          <button type="button" class="is2-tool-btn is2-undo-btn" id="is2RedoBtn" disabled title="Redo (⇧⌘Z)" data-i18n-title="is2.redo.title" aria-label="Redo" data-i18n-aria-label="is2.redo.lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+          <span class="is2-tool-sep"></span>
           <button type="button" class="is2-tool-btn active" data-is2-tool="move" title="Move, Arrange &amp; Layers (V)" data-i18n-title="is2.tool.move_title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 9-6.5 1.5L9 20 5 3z"/></svg>
             <span data-i18n="is2.tool.move">Move</span><span class="is2-kbd">V</span>
           </button>
-          <button type="button" class="is2-tool-btn" data-is2-tool="brush" title="Brush Mask Inpaint (B / E Eraser)" data-i18n-title="is2.tool.mask_title">
+          <button type="button" class="is2-tool-btn" data-is2-tool="brush" title="Paint over what should change (B)" data-i18n-title="is2.tool.mask_title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/></svg>
             <span data-i18n="is2.tool.mask">Mask</span><span class="is2-kbd">B</span>
           </button>
-          <button type="button" class="is2-tool-btn" data-is2-tool="select" title="1-Click Auto-Select Subject or Background (A)" data-i18n-title="is2.tool.select_title">
+          <button type="button" class="is2-tool-btn" data-is2-tool="erase" title="1-Stroke Magic Eraser — paint over anything to erase instantly (X)" data-i18n-title="is2.tool.magic_erase_title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+            <span data-i18n="is2.tool.magic_erase">Erase</span><span class="is2-kbd">X</span>
+          </button>
+          <button type="button" class="is2-tool-btn" data-is2-tool="select" title="Pick the person, the background or a thing (A)" data-i18n-title="is2.tool.select_title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2z"/><path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9L19 15z"/></svg>
             <span data-i18n="is2.tool.auto_select">Auto-Select</span><span class="is2-kbd">A</span>
           </button>
@@ -776,7 +825,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
             <span data-i18n="is2.tool.pin">Pin Edit</span><span class="is2-kbd">P</span>
           </button>
-          <button type="button" class="is2-tool-btn" data-is2-tool="expand" title="Drag-Edge Outpaint / Expand Frame (C)" data-i18n-title="is2.tool.expand_title">
+          <button type="button" class="is2-tool-btn" data-is2-tool="expand" title="Make the picture larger on any side (C)" data-i18n-title="is2.tool.expand_title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
             <span data-i18n="is2.tool.expand">Expand</span><span class="is2-kbd">C</span>
           </button>
@@ -803,8 +852,8 @@
           </div>
           <label class="is2-slider-lbl"><span data-i18n="is2.brush.size">Size</span><input type="range" id="is2BrushSize" min="8" max="140" value="44"><span class="is2-mono-val" id="is2BrushSizeVal">44</span></label>
           <label class="is2-slider-lbl"><span data-i18n="is2.brush.feather">Feather</span><input type="range" id="is2BrushFeather" min="0" max="64" value="20"><span class="is2-mono-val" id="is2BrushFeatherVal">20</span></label>
-          <button type="button" class="is2-ctx-btn is2-ctx-accent" id="is2EraseObjBtn" title="Instantly erase masked region with LaMa neural fill" data-i18n-title="is2.brush.erase_obj_title" data-i18n="is2.brush.erase_obj">Erase Object</button>
-          <button type="button" class="is2-ctx-btn" id="is2MaskExtractBtn" title="Pop masked object into its own draggable RGBA layer" data-i18n-title="is2.brush.extract_title" data-i18n="is2.brush.extract">Extract Layer</button>
+          <button type="button" class="is2-ctx-btn is2-ctx-accent" id="is2EraseObjBtn" title="Erase what is marked and fill in what was behind it" data-i18n-title="is2.brush.erase_obj_title" data-i18n="is2.brush.erase_obj">Erase Object</button>
+          <button type="button" class="is2-ctx-btn" id="is2MaskExtractBtn" title="Lift what is marked onto its own layer" data-i18n-title="is2.brush.extract_title" data-i18n="is2.brush.extract">Extract Layer</button>
           <button type="button" class="is2-ctx-btn" id="is2InvertMaskBtn" data-i18n="is2.brush.invert">Invert</button>
           <button type="button" class="is2-ctx-btn" id="is2ClearMaskBtn" data-i18n="is2.brush.clear">Clear</button>
         </div>
@@ -827,10 +876,10 @@
             </div>
             <button type="button" class="is2-ctx-btn" id="is2AutoSubjBtn2" title="Select the entire main person or subject in one click" data-i18n-title="is2.select.whole_subj_title" data-i18n="is2.select.whole_subj">✨ Subject</button>
             <span class="is2-sub-sep"></span>
-            <button type="button" class="is2-ctx-btn is2-ctx-primary" id="is2ExtractLayerBtn" title="Lift selected object onto a movable RGBA layer and fill background cleanly" data-i18n-title="is2.select.extract_title" data-i18n="is2.select.cut_move">✂ Cut &amp; Move</button>
+            <button type="button" class="is2-ctx-btn is2-ctx-primary" id="is2ExtractLayerBtn" title="Lift it onto its own layer and fill in what was behind it" data-i18n-title="is2.select.extract_title" data-i18n="is2.select.cut_move">✂ Cut &amp; Move</button>
             <button type="button" class="is2-ctx-btn" id="is2SelEraseBtn" title="Delete / erase selected object and fill background cleanly (Delete / Backspace)" data-i18n-title="is2.select.erase_title" data-i18n="is2.select.erase">Erase ⌫</button>
             <button type="button" class="is2-ctx-btn" id="is2SelInpaintBtn" title="Describe what to replace the selected region with" data-i18n-title="is2.select.inpaint_title" data-i18n="is2.select.inpaint">Inpaint</button>
-            <button type="button" class="is2-ctx-btn" id="is2AutoRgbaBtn" title="Save selection as a transparent RGBA PNG" data-i18n-title="is2.select.rgba_title" data-i18n="is2.select.cutout_rgba">PNG</button>
+            <button type="button" class="is2-ctx-btn" id="is2AutoRgbaBtn" title="Save it with a transparent background" data-i18n-title="is2.select.rgba_title" data-i18n="is2.select.cutout_rgba">PNG</button>
             <button type="button" class="is2-ctx-btn" id="is2SelInvertBtn" title="Invert selection" data-i18n-title="is2.select.invert_title" data-i18n="is2.select.invert">Invert</button>
             <button type="button" class="is2-ctx-btn" id="is2ClearSegPtsBtn" title="Clear selection without erasing (Esc)" data-i18n-title="is2.select.clear_title" data-i18n="is2.select.clear">Clear</button>
           </div>
@@ -839,7 +888,8 @@
         <!-- Contextual Sub-Pill: Drag-Edge Outpaint -->
         <div class="is2-subpill" id="is2ExpandSub" hidden>
           <span data-i18n="is2.expand.hint">Drag handles or snap:</span>
-          <button type="button" class="is2-ctx-btn is2-ctx-accent" data-is2-expand="16:9">→ 16:9</button>
+          <button type="button" class="is2-ctx-btn" data-is2-expand="21:9">→ 21:9</button>
+          <button type="button" class="is2-ctx-btn" data-is2-expand="16:9">→ 16:9</button>
           <button type="button" class="is2-ctx-btn" data-is2-expand="9:16">→ 9:16</button>
           <button type="button" class="is2-ctx-btn" data-is2-expand="all25" data-i18n="is2.expand.all_25">+25% All</button>
           <button type="button" class="is2-ctx-btn" data-is2-expand="reset" data-i18n="is2.expand.reset">Reset</button>
@@ -848,6 +898,12 @@
         <!-- Contextual Sub-Pill: Compare Wipe -->
         <div class="is2-subpill" id="is2CompareSub" hidden>
           <span id="is2CompareMeta" data-i18n="is2.compare.hint">Drag divider or hold \ anytime to peek Original</span>
+        </div>
+
+        <!-- Contextual Sub-Pill: 1-Stroke Magic Eraser -->
+        <div class="is2-subpill" id="is2EraseSub" hidden>
+          <span data-i18n="is2.magic_erase.hint">Paint over anything. It is gone when you let go.</span>
+          <label class="is2-slider-lbl"><span data-i18n="is2.brush.size">Size</span><input type="range" id="is2EraseSize" min="10" max="160" value="44"><span class="is2-mono-val" id="is2EraseSizeVal">44</span></label>
         </div>
 
         <!-- Drag-in PNG Metadata Recall Toast (stacked cleanly inside top-stack, zero overlap) -->
@@ -863,6 +919,7 @@
         <div class="is2-status-toast" id="is2StatusToast" hidden role="status" aria-live="polite">
           <span class="is2-spin" id="is2StatusSpin"></span>
           <span id="is2StatusText"></span>
+          <button type="button" class="is2-ctx-btn is2-ctx-accent" id="is2StatusGo" hidden></button>
         </div>
       </div>
 
@@ -876,7 +933,6 @@
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-4 4-2-2-7 7"/></svg>
           </div>
           <h2 class="is2-empty-title" data-i18n="is2.empty.title">Describe an image, or drop a photo to edit</h2>
-          <p class="is2-empty-sub" data-i18n="is2.empty.sub">One universal canvas across every modern model — layers, brush masks, 1-click cutouts, drag-edge outpaint, and pin edits.</p>
           <div class="is2-empty-chips">
             <button type="button" class="is2-starter" data-is2-starter="cinematic" data-i18n="is2.starter.cinematic">Cinematic 16:9 still</button>
             <button type="button" class="is2-starter" data-is2-starter="poster" data-i18n="is2.starter.poster">Poster with exact text</button>
@@ -902,16 +958,15 @@
             <div class="is2-art-clip" id="is2ArtClip">
               <canvas id="is2StageCanvas"></canvas>
               <canvas id="is2MaskCanvas"></canvas>
+              <!-- Figma-Style Smart Alignment Guides -->
+              <div class="is2-smart-guides" id="is2SmartGuides" aria-hidden="true">
+                <span class="is2-guide-line is2-guide-v" id="is2GuideV" hidden></span>
+                <span class="is2-guide-line is2-guide-h" id="is2GuideH" hidden></span>
+              </div>
               <!-- Live Brush Diameter + Feather Cursor Ring -->
               <div class="is2-brush-cursor" id="is2BrushCursor" hidden></div>
               <!-- Multi-Point Auto-Select Refine Markers -->
               <div class="is2-seg-pts" id="is2SegPtsLayer"></div>
-              <!-- Selected Layer Bounding Handles (Tight Alpha Bounds + Name Tag) -->
-              <div class="is2-sel-box" id="is2SelBox" hidden>
-                <span class="is2-sel-tag" id="is2SelTag"></span>
-                <i data-is2-handle="nw"></i><i data-is2-handle="ne"></i>
-                <i data-is2-handle="sw"></i><i data-is2-handle="se"></i>
-              </div>
               <!-- Interactive Before / After Wipe -->
               <div class="is2-compare-layer" id="is2CompareLayer" hidden>
                 <div class="is2-compare-clip" id="is2CompareClip">
@@ -927,21 +982,45 @@
               </div>
             </div>
 
+
+            <div class="is2-lens-space" id="is2LensSpace">
+            <!-- Selected Layer Bounding Box + On-Canvas Spin/Rotate Handle -->
+            <!-- Under the hand: who that is, before anything is pressed -->
+            <div class="is2-hover-tag" id="is2HoverTag" hidden aria-hidden="true"><span translate="no"></span></div>
+            <div class="is2-sel-box" id="is2SelBox" hidden>
+              <span class="is2-sel-tag" id="is2SelTag"></span>
+              <span class="is2-rot-stem" id="is2RotStem"></span>
+              <button type="button" class="is2-rot-handle" id="is2RotHandle" data-is2-handle="rot" title="Drag to spin layer (hold Shift for 15° snap · double-click to reset)" data-i18n-title="is2.sel.rot_title" aria-label="Spin layer" data-i18n-aria-label="is2.sel.rot_aria">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+              </button>
+              <span class="is2-rot-hud" id="is2RotHud" hidden>0°</span>
+              <i data-is2-handle="nw"></i><i data-is2-handle="ne"></i>
+              <i data-is2-handle="sw"></i><i data-is2-handle="se"></i>
+            </div>
+
+
+
+            </div>
+
+
             <!-- Click-to-Pin Quick Edit Overlay -->
             <div class="is2-pin-layer" id="is2PinLayer"></div>
 
             <!-- Floating Contextual Layer Action Bar (Shown on Left-Click of any Layer) -->
             <div class="is2-layer-qbar" id="is2LayerQuickBar" hidden role="toolbar" aria-label="Selected layer actions" data-i18n-aria-label="is2.qbar.aria">
+              <button type="button" class="is2-qb-btn is2-qb-accent is2-qb-unlock" id="is2QbUnlockBtn" title="Locked: it can not be moved by accident" data-i18n-title="is2.lock.title" data-i18n="is2.ctx.unlock2_btn">Unlock</button>
               <button type="button" class="is2-qb-btn is2-qb-accent" id="is2QbCutoutBtn" title="Remove background on this layer" data-i18n-title="is2.qbar.cutout_title" data-i18n="is2.qbar.cutout">Remove BG</button>
               <button type="button" class="is2-qb-btn" id="is2QbDupBtn" title="Duplicate layer (⌘D)" data-i18n-title="is2.qbar.dup_title" data-i18n="is2.qbar.dup">Duplicate</button>
               <button type="button" class="is2-qb-btn is2-qb-ic" id="is2QbUpBtn" title="Bring Forward (⌘])" data-i18n-title="is2.qbar.up_title">↑</button>
               <button type="button" class="is2-qb-btn is2-qb-ic" id="is2QbDownBtn" title="Send Backward (⌘[)" data-i18n-title="is2.qbar.down_title">↓</button>
               <button type="button" class="is2-qb-btn is2-qb-ic" id="is2QbFlipBtn" title="Flip Horizontal" data-i18n-title="is2.qbar.flip_title">⇄</button>
               <button type="button" class="is2-qb-btn is2-qb-ic" id="is2QbMoreBtn" title="More layer options (or right-click)" data-i18n-title="is2.qbar.more_title">⋯</button>
-              <button type="button" class="is2-qb-btn is2-qb-ic is2-qb-del" id="is2QbDelBtn" title="Delete layer (Delete / Backspace)" data-i18n-title="is2.qbar.del_title">✕</button>
+              <button type="button" class="is2-qb-btn is2-qb-ic is2-qb-del" id="is2QbDelBtn" title="Delete layer (Delete / Backspace)" data-i18n-title="is2.qbar.del_title" aria-label="Delete" data-i18n-aria-label="is2.ctx.delete2_btn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
             </div>
           </div>
         </div>
+
+
 
         <!-- Live Developing Preview HUD (Sibling of Empty State + Active Artboard so always visible!) -->
         <div class="is2-live-hud" id="is2LiveHud" hidden>
@@ -953,7 +1032,7 @@
             </div>
             <div class="is2-live-bar"><i id="is2LiveFill" style="width:6%"></i></div>
             <div class="is2-live-foot">
-              <span id="is2LiveSub" data-i18n="is2.live.sub">Apple Silicon local MLX</span>
+              <span id="is2LiveSub" data-i18n="is2.live.sub">On this Mac</span>
               <button type="button" class="is2-ctx-btn" id="is2LiveStopBtn" data-i18n="is2.live.stop">Stop</button>
             </div>
           </div>
@@ -963,29 +1042,35 @@
       <!-- FLOATING BOTTOM STACK: 1-CLICK FINISHING BAR + PROMPT CAPSULE -->
       <div class="is2-bottom-stack">
         <div class="is2-finish-bar" id="is2FinishBar" hidden aria-label="1-Click Finishing Bar" data-i18n-aria-label="is2.aria.finishing">
-          <button type="button" class="is2-fin-btn is2-fin-cutout" id="is2FinCutoutSubjBtn" title="1-click cut out main character into a movable layer + clean background" data-i18n-title="is2.fin.cutout_subj_title">
+          <button type="button" class="is2-fin-btn is2-fin-cutout" id="is2FinCutoutSubjBtn" title="Cut the people out of the photo and fill in what was behind them" data-i18n-title="is2.fin.cutout_subj_title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
-            <span data-i18n="is2.fin.cutout_subj">Cut Out Subject</span>
+            <span data-i18n="is2.fin.cutout_subj">Cut Out</span>
           </button>
           <button type="button" class="is2-fin-btn" id="is2FinCompareBtn" title="Before / After wipe (\)" data-i18n-title="is2.fin.compare_title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
-            <span data-i18n="is2.fin.compare">Before / After</span>
+            <span data-i18n="is2.fin.compare">Compare</span>
           </button>
           <button type="button" class="is2-fin-btn" id="is2FinRemoveBgBtn" title="Remove background from selected layer (or canvas)" data-i18n-title="is2.fin.remove_bg_title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18" opacity=".45"/></svg>
             <span data-i18n="is2.fin.remove_bg">Remove BG</span>
           </button>
-          <button type="button" class="is2-fin-btn" id="is2FinUpscale2xBtn" title="Fast local 2× upscale (Free)" data-i18n-title="is2.fin.upscale_2x_title">
+          <button type="button" class="is2-fin-btn" id="is2FinUpscale2xBtn" title="Twice the size, on this Mac" data-i18n-title="is2.fin.upscale_2x_title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
-            <span data-i18n="is2.fin.upscale_2x">Upscale 2×</span>
+            <span data-i18n="is2.fin.upscale_2x">2× HD</span>
           </button>
-          <button type="button" class="is2-fin-btn is2-animate-cta" id="is2FinAnimateBtn" title="1-click handoff to Phosphene Video with sound" data-i18n-title="is2.fin.animate_title">
+          <button type="button" class="is2-fin-btn" id="is2FinUpscale4kBtn" title="Upscale to 4K on this Mac" data-i18n-title="is2.fin.upscale_4k_title">
+            <span data-i18n="is2.fin.upscale_4k">4K HD</span>
+          </button>
+          <button type="button" class="is2-fin-btn is2-animate-cta" id="is2FinAnimateBtn" title="Take this picture to Video and bring it to life" data-i18n-title="is2.fin.animate_title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-            <span data-i18n="is2.fin.animate">Animate → Video</span>
+            <span data-i18n="is2.fin.animate">Animate</span>
           </button>
-          <button type="button" class="is2-fin-btn" id="is2FinSaveBtn" title="Save full composited image (all layers, text &amp; adjustments) as PNG" data-i18n-title="is2.fin.save_title">
+          <button type="button" class="is2-fin-btn" id="is2FinSaveBtn" title="Save the whole picture as PNG" data-i18n-title="is2.fin.save_title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span data-i18n="is2.fin.save">Save</span>
+          </button>
+          <button type="button" class="is2-fin-btn" id="is2FinPsdBtn" title="Photoshop file with every layer in it" data-i18n-title="is2.fin.psd_title">
+            <span data-i18n="is2.fin.psd">PSD</span>
           </button>
         </div>
 
@@ -1065,8 +1150,8 @@
               <input type="number" id="is2AdvSeed" class="is2-adv-input mono" value="-1">
             </div>
             <div class="is2-adv-row">
-              <div><div class="is2-adv-lbl" data-i18n="is2.adv.snapback">Universal Snapback + Lab</div><div class="is2-adv-desc" data-i18n="is2.adv.snapback_desc">Keep untouched pixels &amp; tint exact</div></div>
-              <button type="button" class="is2-switch on" id="is2AdvSnapback" aria-pressed="true" aria-label="Universal Snapback" data-i18n-aria-label="is2.adv.snapback_aria"></button>
+              <div><div class="is2-adv-lbl" data-i18n="is2.adv.snapback">Leave the rest untouched</div><div class="is2-adv-desc" data-i18n="is2.adv.snapback_desc">Only what you mark changes, down to the pixel</div></div>
+              <button type="button" class="is2-switch on" id="is2AdvSnapback" aria-pressed="true" aria-label="Leave the rest untouched" data-i18n-aria-label="is2.adv.snapback_aria"></button>
             </div>
             <div class="is2-adv-row" id="is2AdvRowMagic">
               <div><div class="is2-adv-lbl" data-i18n="is2.adv.magic">Magic Prompt</div><div class="is2-adv-desc" data-i18n="is2.adv.magic_desc">Local Qwen3-VL prompt expansion</div></div>
@@ -1154,9 +1239,9 @@
               <svg class="is2-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div class="is2-ctrl-spacer"></div>
-            <span class="is2-snap-pill" id="is2SnapPill" title="Universal Snapback + Lab color calibration active" data-i18n-title="is2.snap.title">
+            <span class="is2-snap-pill" id="is2SnapPill" title="Only what you mark changes, down to the pixel" data-i18n-title="is2.snap.title">
               <span class="is2-snap-dot"></span>
-              <span data-i18n="is2.snap.label">Snapback</span>
+              <span data-i18n="is2.snap.label">Rest untouched</span>
             </span>
             <button type="button" class="is2-adv-btn" id="is2AdvBtn" title="Advanced" data-i18n-title="is2.adv.title">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
@@ -1176,6 +1261,7 @@
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
         </button>
       </div>
+
 
       <!-- Non-Destructive Visual History & Forks -->
       <section class="is2-rail-sec is2-tree-sec">
@@ -1204,7 +1290,9 @@
 
     </div><!-- /.is2-body -->
 
-    <!-- Visual Projects Gallery Modal (Switch, Create, Fork, Rename, Delete Projects) -->
+
+
+
     <div class="is2-modal-ov" id="is2ProjectsModal" hidden role="dialog" aria-modal="true" aria-label="Image Projects" data-i18n-aria-label="is2.proj.modal_aria">
       <div class="is2-modal-card is2-proj-modal-card">
         <div class="is2-modal-head">
@@ -1282,22 +1370,28 @@
         <!-- Tab 1: Visual Human Guide -->
         <div class="is2-guide-body" id="is2GuidePane">
           <div class="is2-guide-grid">
-            <div class="is2-guide-tile">
-              <div class="is2-guide-tile-top">
-                <span class="is2-guide-badge">V</span>
-                <strong data-i18n="is2.guide.c1_title">Select, Move &amp; Multi-Layers</strong>
-              </div>
-              <p data-i18n="is2.guide.c1_desc">Click any visible object to select and drag it — transparent cutout edges click straight through to layers underneath. Hold <strong>Shift + Click</strong> to select multiple layers together. Click any layer for its quick action bar, or <strong>Right-Click</strong> (or <strong>⋯</strong>) to pick buried layers, reorder, flip, lock, or delete.</p>
-              <button type="button" class="is2-ctx-btn" data-is2-try="move" data-i18n="is2.guide.try_move">Use Move (V)</button>
-            </div>
+
 
             <div class="is2-guide-tile">
               <div class="is2-guide-tile-top">
                 <span class="is2-guide-badge">✂</span>
-                <strong data-i18n="is2.guide.c2_title">1-Click Cut Out Subject</strong>
+                <strong data-i18n="is2.guide.c2_title">Cut out everybody</strong>
               </div>
-              <p data-i18n="is2.guide.c2_desc">Hit <strong>Cut Out Subject</strong> in the bottom canvas bar to automatically lift the main character onto its own movable RGBA layer AND fill in a clean background behind them so you can drag them freely.</p>
-              <button type="button" class="is2-ctx-btn is2-ctx-accent" data-is2-try="cutout" data-i18n="is2.guide.try_cutout">Cut Out Subject Now</button>
+              <p data-i18n="is2.guide.c2_desc">Press <strong>Cut Out</strong>. Everybody in the photo gets a layer of their own, with their hair, their hat and what they hold. What was behind them is drawn, so you can move them freely.</p>
+              <button type="button" class="is2-ctx-btn is2-ctx-accent" data-is2-try="cutout" data-i18n="is2.guide.try_cutout">Cut out now</button>
+            </div>
+
+
+
+
+
+            <div class="is2-guide-tile">
+              <div class="is2-guide-tile-top">
+                <span class="is2-guide-badge">V</span>
+                <strong data-i18n="is2.guide.c1_title">Select and arrange</strong>
+              </div>
+              <p data-i18n="is2.guide.c1_desc">Click anything to select it and drag it. Hold <strong>Shift + Click</strong> to select several layers. <strong>Right-Click</strong> (or <strong>⋯</strong>) shows what lies underneath, and lets you reorder, flip, lock or delete.</p>
+              <button type="button" class="is2-ctx-btn" data-is2-try="move" data-i18n="is2.guide.try_move2">Try Move</button>
             </div>
 
             <div class="is2-guide-tile">
@@ -1323,7 +1417,7 @@
                 <span class="is2-guide-badge">B · C</span>
                 <strong data-i18n="is2.guide.c5_title">Brush Mask, Erase &amp; Expand</strong>
               </div>
-              <p data-i18n="is2.guide.c5_desc">Paint with <strong>Mask (B)</strong> and hit <strong>Erase Object</strong> to cleanly remove unwanted items, or type a prompt to inpaint. Switch to <strong>Expand (C)</strong> and drag any edge handle to outpaint from 1:1 to 16:9 or 9:16.</p>
+              <p data-i18n="is2.guide.c5_desc">Paint with <strong>Mask (B)</strong> and hit <strong>Erase Object</strong> to remove things cleanly, or type what should be there instead. Switch to <strong>Expand (C)</strong> and drag an edge to make the picture larger, from 1:1 to 16:9 or 9:16.</p>
               <button type="button" class="is2-ctx-btn" data-is2-try="brush" data-i18n="is2.guide.try_brush">Try Mask (B)</button>
             </div>
 
@@ -1345,10 +1439,10 @@
               <div class="is2-keys-group-lbl" data-i18n="is2.keys.grp_tools">Tools</div>
               <div class="is2-key-row"><span data-i18n="is2.keys.move">Move &amp; Arrange Layers</span><kbd>V</kbd></div>
               <div class="is2-key-row"><span data-i18n="is2.keys.select">Auto-Select Object (SAM 2.1)</span><kbd>A</kbd></div>
-              <div class="is2-key-row"><span data-i18n="is2.keys.brush">Brush Mask Inpaint</span><kbd>B</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.brush">Mark with the Brush</span><kbd>B</kbd></div>
               <div class="is2-key-row"><span data-i18n="is2.keys.eraser">Mask Eraser</span><kbd>E</kbd></div>
               <div class="is2-key-row"><span data-i18n="is2.keys.pin">Pin-to-Layer Quick Edit</span><kbd>P</kbd></div>
-              <div class="is2-key-row"><span data-i18n="is2.keys.expand">Expand / Outpaint Frame</span><kbd>C</kbd></div>
+              <div class="is2-key-row"><span data-i18n="is2.keys.expand">Expand the Picture</span><kbd>C</kbd></div>
               <div class="is2-key-row"><span data-i18n="is2.keys.add_text">Add Text Layer</span><kbd>T</kbd></div>
               <div class="is2-keys-group-lbl" data-i18n="is2.keys.grp_canvas">Canvas &amp; View</div>
               <div class="is2-key-row"><span data-i18n="is2.keys.compare">Hold to Peek Before / After</span><kbd>\</kbd></div>
@@ -2875,6 +2969,14 @@
                   <span class="cz-label-hint" id="h3CleanSoundHint" data-i18n="h3CleanSoundHint.clearer_voices_same_picture">clearer voices, same picture</span></span>
               </label>
             </div>
+            <!-- Fix small faces (Pro, on by default): the last stage of an H3 render redraws faces that came out
+                 small or far away. A panel setting, so an agent's and a storyboard's shots follow it too. -->
+            <label class="check h3-clean-sound" id="h3FixFacesRow" data-h3-only hidden
+                   title="When a face comes out small or far away, Hailuo H3 redraws it up close and puts it back before the clip is saved. The rest of the picture and the sound stay as they are. Clips without small faces take no extra time." data-i18n-title="h3FixFacesRow.title">
+              <input type="checkbox" id="h3FixFaces" onchange="setH3FixFaces(this.checked)">
+              <span><b data-i18n="h3FixFacesRow.fix_small_faces">Fix small faces</b> <span class="pro-tag" data-pro-feature="h3-small-faces">Pro</span>
+                <span class="cz-label-hint" id="h3FixFacesHint"></span></span>
+            </label>
             <!-- Speed — the LTX-2.5 distilled lane's REAL speed control
                  (v4.0.5), replacing the dead one above. "Fast draft" selects
                  the engine's named `fast` schedule preset: 5+2 forwards vs
@@ -4343,6 +4445,7 @@ The same wizard walks out of frame. Audio: footsteps on leaves." data-i18n-place
                 <option value="1:1">1:1 — 1024×1024</option>
                 <option value="9:16">9:16 — 720×1280</option>
                 <option value="3:4">3:4 — 768×1024</option>
+                <option value="4:5">4:5 — 896×1120</option>
                 <option value="21:9">21:9 — 1280×544</option>
                 <option value="3:2">3:2 — 1248×832</option>
                 <option value="2:3">2:3 — 832×1248</option>
@@ -5839,7 +5942,7 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
             <button type="button" class="pill-btn" role="radio" aria-checked="false" data-a2v-engine="h3" onclick="setA2vEngine('h3')" data-i18n="a2vEngineGroup.hailuo_h3_performs_it">Hailuo H3<span class="sub">performs it — face, body and room</span></button>
           </div>
           <div class="pill-group cols-3 a2v-h3-only" id="a2vH3QualityGroup" role="radiogroup" aria-label="Hailuo H3 canvas" data-i18n-aria-label="a2vH3QualityGroup.aria-label.hailuo_h3_canvas"></div>
-          <div class="pill-group cols-2 a2v-h3-only" id="a2vH3OrientationGroup" role="radiogroup" aria-label="Hailuo H3 orientation" style="margin-top:6px;">
+          <div class="pill-group cols-2 a2v-h3-only" id="a2vH3OrientationGroup" role="radiogroup" aria-label="Hailuo H3 orientation" data-i18n-aria-label="a2vH3OrientationGroup.aria-label.hailuo_h3_orientation" style="margin-top:6px;">
             <button type="button" class="pill-btn active" role="radio" aria-checked="true" data-a2v-h3-orientation="landscape" onclick="setA2vH3Orientation('landscape')"><span data-i18n="h3OrientationGroup.landscape">Landscape</span></button>
             <button type="button" class="pill-btn" role="radio" aria-checked="false" data-a2v-h3-orientation="portrait" onclick="setA2vH3Orientation('portrait')"><span data-i18n="h3OrientationGroup.portrait">Portrait</span></button>
           </div>
@@ -6494,10 +6597,20 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2 L9.6 6.4 L14 8 L9.6 9.6 L8 14 L6.4 9.6 L2 8 L6.4 6.4 Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" fill="none"/></svg>
               Sharp export
             </button>
+            <button type="button" role="menuitem" id="gradeMenuBtn" data-pro-studio="grade" onclick="kebabToggle('playerMorePop',false);gradeOpen(activePath)"
+                    title="Take the AI look off this clip and grade it. A new copy lands next to it." data-i18n-title="playerMorePop.title.grade" data-i18n="playerMorePop.grade">
+              <svg width="14" height="14" viewBox="0 0 256 256" aria-hidden="true"><use href="#ph-grade"/></svg>
+              Grade <span class="pro-tag" data-pro-feature="grade">Pro</span>
+            </button>
             <button type="button" role="menuitem" id="revoiceMenuBtn" onclick="kebabToggle('playerMorePop',false);revoiceOpen(activePath)"
                     title="Give any line in this clip a different saved voice. A new copy lands next to it." data-i18n-title="playerMorePop.title.revoice" data-i18n="playerMorePop.revoice">
               <svg width="14" height="14" viewBox="0 0 256 256" aria-hidden="true"><use href="#ph-microphone"/></svg>
               Re-voice <span class="pro-tag" data-pro-feature="revoice">Pro</span>
+            </button>
+            <button type="button" role="menuitem" onclick="kebabToggle('playerMorePop',false);h3FaceActive()"
+                    title="Hailuo H3 redraws each small face up close and puts it back. The rest of the picture and the sound stay as they are. Each face can take longer than making the clip did. Part of Phosphene Pro." data-i18n-title="playerMorePop.title.fix_small_faces" data-i18n="playerMorePop.fix_small_faces">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.4" stroke="currentColor" stroke-width="1.2"/><path d="M6.2 6.6 V7.2 M9.8 6.6 V7.2 M5.8 9.6 C6.8 10.9 9.2 10.9 10.2 9.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              Fix small faces <span class="pro-tag" data-pro-feature="h3-small-faces">Pro</span>
             </button>
             <button type="button" role="menuitem" onclick="kebabToggle('playerMorePop',false);verticalExportActive('9:16')"
                     title="Make a 9:16 copy of this clip: the whole picture in the middle, a blurred fill above and below. Free, takes seconds." data-i18n-title="playerMorePop.title.make_a_9_16" data-i18n="playerMorePop.make_it_vertical">
@@ -7667,6 +7780,8 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
           <svg class="sbe-cbar-i"><use href="#ic-facefix"/></svg><b data-i18n="sbeCbFaceFix.face_fix_2">Face Fix ×2</b></button>
         <button type="button" class="sbe-cbar-btn" id="sbeCbRetake" onclick="sbeRetakeSel()" aria-label="Retake" data-i18n-aria-label="sbeCbRetake.aria-label.retake">
           <svg class="sbe-cbar-i"><use href="#ic-history"/></svg><b data-i18n="sbeCbRetake.retake">Retake</b></button>
+        <button type="button" class="sbe-cbar-btn" id="sbeCbGrade" onclick="sbeGradeOpen()" data-pro-studio="grade" aria-label="Grade" data-i18n-aria-label="sbeCbGrade.aria-label.grade">
+          <svg class="sbe-cbar-i"><use href="#ph-grade"/></svg><b data-i18n="sbeCbGrade.grade">Grade</b></button>
         <!-- OVERFLOW, NOT A DRAWER. Whatever the row cannot fit at this width
              moves into it, in reverse priority order, and moves back out when
              the pane is widened. At the Editor's normal width it is not even
@@ -9634,6 +9749,7 @@ const BOOT = __BOOTSTRAP__;</script>
 <script type="module" src="/webapp/js/topbar.js"></script>
 <script type="module" src="/webapp/js/licences.js"></script>
 <script type="module" src="/webapp/js/boot.js"></script>
+<script type="module" src="/webapp/js/pro_door.js"></script>
 <script type="module" src="/webapp/js/music.js"></script>
 <script type="module" src="/webapp/js/speech.js"></script>
 <script type="module" src="/webapp/js/shortcuts.js"></script>
@@ -9652,12 +9768,15 @@ const BOOT = __BOOTSTRAP__;</script>
 <script type="module" src="/webapp/js/health.js"></script>
 <script type="module" src="/webapp/js/whats_new.js"></script>
 <script type="module" src="/webapp/js/storyboard.js"></script>
+<script type="module" src="/webapp/js/cinema_door.js"></script>
 <script type="module" src="/webapp/js/image_studio.js"></script>
 <script type="module" src="/webapp/js/editor.js"></script>
 <script type="module" src="/webapp/js/remote.js"></script>
+<script type="module" src="/webapp/js/grade.js"></script>
 <script type="module" src="/webapp/js/oneshot.js"></script>
 <script type="module" src="/webapp/js/bench.js"></script>
 <script type="module" src="/webapp/js/remake.js"></script>
+<script type="module" src="/webapp/js/agent_door.js"></script>
 <script type="module" src="/webapp/js/main.js"></script>
 <div class="phos-toast-container" id="phosToast" aria-live="polite" aria-atomic="false"></div>
 <!-- A picked character's voice menu (feedback 4): opened from the mic / "no voice yet" mark on its chip

@@ -2553,15 +2553,37 @@ def edit_from_cut(spec, durations: dict, *, board_id: str = "") -> dict:
                    "film_start": at, "film_end": endf, "source": "human"}
             if isinstance(o.get("style"), dict):
                 row["style"] = dict(o["style"])
+            if isinstance(o.get("fx"), dict):       # a title fades like a still does
+                row["fx"] = dict(o["fx"])
             ovs.append(row)
             continue
         path = str(o.get("path") or "")
+        kind = overlay_kind({"path": path, "kind": o.get("kind")})
         dur = _f(durations.get(path))
-        if not path or dur <= 0:
+        if not path:
+            errors.append(f"overlay {j + 1}: it has no picture or clip")
+            continue
+        if kind == "still":
+            if path not in durations and not Path(path).is_file():
+                errors.append(f"overlay {j + 1}: {Path(path).name} could not be read")
+                continue
+            if endf is None:
+                endf = snap(at + 3.0)
+            if endf <= at:
+                errors.append(f"overlay {j + 1}: a still overlay needs an end after its start")
+                continue
+            row = {"id": f"ov{j + 1}", "kind": "still", "path": path,
+                   "film_start": at, "film_end": endf,
+                   "start": 0.0, "end": round(endf - at, 6),
+                   "source": "human", "locked": False}
+            if isinstance(o.get("fx"), dict):
+                row["fx"] = dict(o["fx"])
+            ovs.append(row)
+            continue
+        if dur <= 0:
             errors.append(f"overlay {j + 1}: {Path(path).name or 'no file'} "
                           f"could not be read")
             continue
-        kind = overlay_kind({"path": path, "kind": o.get("kind")})
         t_in = max(0.0, _f(o.get("in")))
         if endf is None:
             endf = snap(at + max(frame, dur - t_in))
@@ -2595,9 +2617,21 @@ def edit_from_cut(spec, durations: dict, *, board_id: str = "") -> dict:
         if abs(g - 1.0) > 1e-6:
             s2["gain"] = round(max(0.0, min(1.0, g)), 6)
         strips.append(s2)
-    if strips:
-        edit["audio_tracks"] = [{"id": "trk_cut", "name": "Sounds",
-                                 "strips": strips}]
+    # One track plays one sound at a time, and a cut handed in by an agent crossfades its score by half a second like
+    # anyone would (23 Dec 2026: the film file was refused for it). Each sound takes the first track that is free.
+    tracks: list[dict] = []
+    for s2 in sorted(strips, key=lambda x: x["film_start"]):
+        t = next((t for t in tracks if t["strips"][-1]["film_start"]
+                  + t["strips"][-1]["end"] - t["strips"][-1]["start"]
+                  <= s2["film_start"] + TOUCH_TOLERANCE), None)
+        if t is None:
+            n = len(tracks) + 1
+            t = {"id": "trk_cut" if n == 1 else f"trk_cut{n}",
+                 "name": "Sounds" if n == 1 else f"Sounds {n}", "strips": []}
+            tracks.append(t)
+        t["strips"].append(s2)
+    if tracks:
+        edit["audio_tracks"] = tracks
     edit["duration"] = round(max([c["film_end"] for c in clips] or [0.0]), 6)
     return {"edit": edit if not errors else None, "notes": notes,
             "errors": errors}
@@ -3459,7 +3493,7 @@ _DIGEST_SKIP_DOC = ("revision", "updated_at", "origin", "duration",
                     "archived_at", "label", "backup_of", "backed_up_at",
                     "backup_revision", "session", "session_at")
 _DIGEST_SKIP_CLIP = ("proxy", "analysis", "has_audio", "n", "title",
-                     "placed", "duration")
+                     "placed", "duration", "extensions")
 
 
 def _digest_clip(c) -> dict:
@@ -3745,6 +3779,47 @@ def repair_audio_overlaps(edit: dict) -> int:
     return fixed
 
 
+# WHAT A PART BESIDE THE STUDIO KEEPS WITH A SHOT: `extensions`, one box per
+# owner ({"phosphene.grade": {...}}). The Studio carries a box and never looks
+# into it for anything but the one word below, so a film made with an add-on
+# opens, saves, copies and splits here without losing what the add-on wrote,
+# whether or not the add-on is installed. Carried does not mean endless: a few
+# owners, a few KB each.
+#
+# THE ONE WORD: `film_grain: true` with `file`, the name of the file it speaks
+# of. That picture has its grain already, so the delivery adds none on top.
+# Bound to the file, because a shot given another take keeps its boxes. The
+# Studio writes `of` beside it itself when a graded copy comes back into the
+# film (editor.js sbeGradeReturn): the file the shot had before.
+EXT_KEY = re.compile(r"[a-z][a-z0-9_-]{0,31}(\.[a-z0-9_-]{1,32}){1,3}")
+EXT_OWNERS = 8
+EXT_BYTES = 4096
+
+
+def clip_extensions(holder) -> dict:
+    """The boxes a shot (or the film itself) carries, as they were written."""
+    ext = holder.get("extensions") if isinstance(holder, dict) else None
+    out: dict = {}
+    for key in sorted(k for k in ext if isinstance(k, str)) if isinstance(ext, dict) else ():
+        box = ext[key]
+        if len(out) >= EXT_OWNERS or not EXT_KEY.fullmatch(key) or not isinstance(box, dict):
+            continue
+        try:
+            small = len(json.dumps(box, allow_nan=False).encode("utf-8")) <= EXT_BYTES
+        except (TypeError, ValueError, RecursionError):
+            small = False
+        if small:
+            out[key] = box
+    return out
+
+
+def clip_film_grain(clip) -> bool:
+    """The file this shot plays has film grain in its picture, says the add-on that made it."""
+    name = Path(str((clip or {}).get("path") or "")).name
+    return bool(name) and any(box.get("film_grain") is True and box.get("file") == name
+                              for box in clip_extensions(clip).values())
+
+
 def normalise_edit(edit: dict) -> dict:
     """Sort by film position, round, fill in what can be derived. No policy.
 
@@ -3878,6 +3953,10 @@ def normalise_edit(edit: dict) -> dict:
                 c["adjust"] = dict(rest, brightness=round(b, 6)) if abs(b) >= 1e-9 else rest
         elif adj is not None:
             c.pop("adjust", None)
+        if "extensions" in c:
+            c["extensions"] = clip_extensions(c)
+            if not c["extensions"]:
+                del c["extensions"]
         if not c.get("id"):
             c["id"] = _clip_id(c.get("path"), _f(c.get("start")),
                                _f(c.get("film_start")))
@@ -3885,6 +3964,10 @@ def normalise_edit(edit: dict) -> dict:
             c["source"] = "auto"
         c["locked"] = bool(c.get("locked", False))
     out["clips"] = clips
+    if "extensions" in out:
+        out["extensions"] = clip_extensions(out)
+        if not out["extensions"]:
+            del out["extensions"]
     # THE OVERLAY LANE. Same discipline as the clips: rounded, sorted, derived
     # where it can be derived, and NOTHING invented. An empty lane is an absent
     # key, so a timeline that has never had an overlay is byte-identical to one
@@ -5012,6 +5095,8 @@ def edit_to_cuts(edit: dict) -> list[dict]:
             entry["adjust"] = adj_out
         if kind != "slug" and not clip_frame_is_neutral(c):
             entry["frame"] = clip_frame(c)
+        if kind != "slug" and clip_film_grain(c):
+            entry["film_grain"] = True
         if kind == "video":
             w = clip_audio(c)
             # Only a SPLIT clip says anything here, so a plan of ordinary cuts

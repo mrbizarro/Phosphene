@@ -397,10 +397,11 @@ function wnNpHero(d) {
   if (!wnNpHeroOk(d)) return '';
   const h = d.hero;
   const play = wnReduced() ? ' controls preload="none"' : ' muted autoplay loop playsinline preload="auto"';
-  return `<figure class="wn-np-hero" role="button" tabindex="0" onclick="wnNpSound(this)" aria-label="${wnEsc(h.title || '')}">`
+  // hero.silent: the video has no sound, so nothing offers to play it. hero.pro: a Pro feature is never called free.
+  return `<figure class="wn-np-hero"${h.silent ? '' : ' role="button" tabindex="0" onclick="wnNpSound(this)"'} aria-label="${wnEsc(h.title || '')}">`
     + `<div class="wn-np-hero-v"><video src="${wnEsc(h.video)}"${h.poster ? ` poster="${wnEsc(h.poster)}"` : ''}${play}></video>`
-    + '<span class="wn-np-clip-k" aria-hidden="true">🔊</span>'
-    + `<span class="wn-np-hero-tag"><span class="wn-np-hero-k">${T('whatsnew.new_for_everyone', 'New for everyone')}</span>`
+    + (h.silent ? '' : '<span class="wn-np-clip-k" aria-hidden="true">🔊</span>')
+    + `<span class="wn-np-hero-tag"><span class="wn-np-hero-k">${h.pro ? T('whatsnew.new_in_pro', 'New in Pro') : T('whatsnew.new_for_everyone', 'New for everyone')}</span>`
     + (h.title ? `<strong>${wnEsc(h.title)}</strong>` : '') + '</span></div>'
     + (h.caption ? `<figcaption>${wnEsc(h.caption)}</figcaption>` : '') + '</figure>';
 }

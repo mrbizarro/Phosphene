@@ -2,7 +2,7 @@
 
 Image Studio 2.0 turns Phosphene's **Images** tab into a canvas-first local creative studio for Apple Silicon — combining universal multi-layer compositing, 1-click subject separation, SAM 2.1 click-anything selection, Pin-to-Layer quick edits, Brush Mask inpaint/erase, Drag-Edge outpaint, non-destructive branching Projects, and 1-click **Animate → Video** handoff.
 
-Everything runs **100% locally on your Mac** with zero cloud subscriptions or telemetry.
+Everything is drawn **on your Mac**. No cloud and no subscription is needed for it.
 
 ---
 
@@ -18,7 +18,7 @@ Everything runs **100% locally on your Mac** with zero cloud subscriptions or te
 - **Center Interactive Canvas**:
   - Zoom with scroll wheel (`0` Fit · `1` 100%) and pan with `Space + drag`.
   - **Top Floating Tool Pill**: `Move (V)` · `Mask (B)` · `Auto-Select (A)` · `Pin Edit (P)` · `Expand (C)` · `Compare (\)` · `Fit · 100%` · `? Guide`.
-  - **1-Click Finishing Bar**: `Cut Out Subject` · `Before / After` · `Remove BG` · `Upscale 2×` · `4K (Pro)` · `Animate → Video` · `Save`.
+  - **1-Click Finishing Bar**: `Cut Out` · `Compare` · `Remove BG` · `2× HD` · `4K HD` · `Animate` · `Save` · `PSD`.
   - **Floating Prompt & Model Capsule**: Natural-language prompt (`Enter` or `⌘↵` to submit), job-based Model Picker (Official + Community/Unofficial HF MLX Browser), Aspect, Quality (`Draft / Standard / High`), Count, LoRAs, Snapback status, and the quiet `Advanced` popover.
 - **Right Rail (Versions & Takes)** — Drag the left border to resize (`220–400 px`). Click any version node in **History & Forks** to restore its exact layer stack, or browse **Takes** (`G` opens full Contact Sheet).
 
@@ -36,12 +36,18 @@ Everything runs **100% locally on your Mac** with zero cloud subscriptions or te
 
 ---
 
-## 3. 1-Click Cut Out Subject & Split Layers
+## 3. Cut Out
 
-Click **Cut Out Subject** on the bottom Finishing Bar (or **Split** in the Layers rail / context menu):
-1. Separates the foreground subject(s) with Apple Vision Neural Engine matting + color decontamination.
-2. Reconstructs the background cleanly behind the subject using local Apache-2.0 **LaMa MPS** (optional 1-click **HD Clean BG** upgrades the backdrop further).
-3. Switches straight to **Move (`V`)** with the subject selected and ready to drag, resize, flip, or delete.
+The user-facing description is in the in-app manual (`webapp/docs/images.md`: *Cut people out*). This is how it works underneath.
+
+### Cut Out (`scripts/image_segment.py`, `scripts/vision_seg.swift`)
+
+- The Mac's own detectors find everybody: `scripts/bin/vision_seg split` (built by `scripts/build_vision_seg.sh`; **run it after every change to the Swift source**) gives the crisp foreground cut-outs, the rougher person outlines, faces, joints, bodies and arms. SAM 2.1 (installed with the image tools) draws rough outlines again exactly, and finds crowns, hats and what hangs from a hand.
+- **Where the photo ends, a cut-out ends sharply** (`image_segment._to_the_edge`): the Mac's outlines of things fade over the last pixels at the edge of a photo (253, 243, 213, 151 at the bottom, up to eight pixels at the sides), as if nothing went on beyond it. It looked like haze under a coat, and an astronaut whose last row was one percent too narrow counted as somebody with an end there: no legs were drawn, and she was filmed as a bust. Shoes that end above the edge are left alone. The page asks the last two rows (`_is2EnsureAlphaCache`), for cut-outs made before.
+- **People who stand small are looked at again from closer** (`image_segment._closer`, `_farther`): under about half the photo's height, or in a very wide photo, the Mac outlines nobody and sees no face, though it still reports their bodies. Round each body the photo is looked at again (0.7 s each, three at a time, nine at most), and the finer outline takes the place of the coarse one. Bodies that nobody could be cut out of make the answer `far`, and the row of the stage says so. After any change here check empty rooms: nobody may be found in them.
+- What goes with a person: loose hair, the shadow under their shoes (`_with_foot_shadow`), their mirror image on the floor (`_with_mirror_image`), the smeared rim of somebody out of focus (`_with_blurred_rim`).
+- An outline without a face, joints or a body counts as somebody only when something stands out in the photo and it fills a quarter of the box around it (`_somebody`). In an empty restaurant the Mac saw a person: scraps of three red armchairs, a twelfth of their box.
+- The hole is filled softly by LaMa at once; without the optional tools OpenCV does it.
 
 ---
 
@@ -76,7 +82,7 @@ Drop a Pin anywhere on the canvas, choose **S / M / L** target size, optionally 
 ## 6. Brush Mask (`B`), Erase, Expand (`C`) & Finishing
 
 - **Mask (`B`) & Eraser (`E`)**: Paint with live diameter & feather preview. Hit **Erase Object** for LaMa removal, **Extract Layer** (with SAM 2.1 Smart Snap), or type a prompt to inpaint with **Universal Snapback + CIE-Lab Color Calibration** (zero drift on untouched pixels).
-- **Expand (`C`)**: Drag edge handles or click `→ 16:9`, `→ 9:16`, or `+25% All` to outpaint seamlessly.
+- **Expand (`C`)**: Drag edge handles or click `→ 16:9`, `→ 21:9`, `→ 9:16`, or `+25% All` to outpaint seamlessly. Only the place is drawn; people and titles on the stage keep their place and size.
 - **Upscale 2×**: Fast local Real-ESRGAN MPS upscaling (BSD-3, Free).
 - **Animate → Video**: Sends your active canvas composition straight into Phosphene Video with sound.
 - **PNG Metadata Recall**: Drop any Phosphene PNG onto the canvas to reload its prompt, seed, and settings or add it as a layer.

@@ -10,11 +10,14 @@
 // The words live in webapp/docs/*.md — plain Markdown an engineer edits
 // without a build step — and this file renders them with a small renderer
 // that knows exactly what the pages use: headings (with {#anchor}), lists,
-// tables, notes (>), code, links, and three directives:
+// tables, notes (>), code, links, pictures, and three directives:
 //
 //   [[shortcuts]] / [[shortcuts:editor,editor-mouse]]   the registry's table
 //   [[sc:editor.split]]                                 one shortcut's keys
 //   [[icon:ph-trash-simple]]                            a panel icon
+//
+// A picture is a line of its own: ![what it shows](/webapp/media/<folder>/<file>.webp). Only files the panel
+// serves itself from webapp/media are drawn (no network, no CDN); any other address renders as its words.
 //
 // Served from /webapp/docs/ by the panel itself: no network, no CDN.
 
@@ -26,11 +29,14 @@ const DOCS_SECTIONS = [
   { id: 'one-shot', title: T('docs.one_shot', 'One Shot'), group: T('docs.make', 'Make'), file: 'one-shot.md' },
   { id: 'remix', title: T('docs.remix', 'Remix'), group: T('docs.make', 'Make'), file: 'remix.md' },
   { id: 'images', title: T('docs.images', 'Images'), group: T('docs.make', 'Make'), file: 'images.md' },
+  { id: 'cinema-stage', studio: 'cinema', title: T('cinema.name', '3D Cinema Stage'), group: T('docs.make', 'Make'), file: 'cinema-stage.md' },
   { id: 'storyboard', title: T('docs.storyboard', 'Storyboard'), group: T('docs.make', 'Make'), file: 'storyboard.md' },
+  { id: 'agent-mode', studio: 'agent', title: T('docs.agent_mode', 'Agent mode'), group: T('docs.make', 'Make'), file: 'agent-mode.md' },
   { id: 'audio', title: T('docs.audio', 'Audio'), group: T('docs.make', 'Make'), file: 'audio.md' },
   { id: 'music', title: T('docs.music_studio', 'Music Studio'), group: T('docs.make', 'Make'), file: 'music.md' },
   { id: 'speech', title: T('docs.speech', 'Speech'), group: T('docs.make', 'Make'), file: 'speech.md' },
   { id: 'editor', title: T('docs.editor', 'Editor'), group: T('docs.cut', 'Cut'), file: 'editor.md' },
+  { id: 'grade', studio: 'grade', title: T('docs.grade', 'Grade'), group: T('docs.cut', 'Cut'), file: 'grade.md' },
   { id: 'train-character', title: T('docs.train_character', 'Train Character'), group: T('docs.characters', 'Characters'), file: 'train-character.md' },
   { id: 'voices', title: T('docs.voices', 'Voices and characters'), group: T('docs.characters', 'Characters'), file: 'voices.md' },
   { id: 'loras', title: 'LoRAs', group: T('docs.characters', 'Characters'), file: 'loras.md' },
@@ -39,7 +45,7 @@ const DOCS_SECTIONS = [
   { id: 'shortcuts', title: T('docs.keyboard_shortcuts', 'Keyboard shortcuts'), group: T('docs.reference', 'Reference'), file: 'shortcuts.md' },
   { id: 'buttons', title: T('docs.buttons_and_icons', 'Buttons and icons'), group: T('docs.reference', 'Reference'), file: 'buttons.md' },
   { id: 'troubleshooting', title: T('docs.troubleshooting', 'Troubleshooting'), group: T('docs.reference', 'Reference'), file: 'troubleshooting.md' },
-];
+].filter(s => !s.studio || typeof proDoorShown !== 'function' || proDoorShown(s.studio));      // a Pro studio that is not out has no page
 
 const DOCS = {
   md: {}, rendered: {}, index: [], loading: null,
@@ -83,6 +89,7 @@ function docsPlain(t) {
   return String(t)
     .replace(/\[\[sc:([\w.-]+)\]\]/g, (m, id) => (typeof shortcutHint === 'function' ? shortcutHint(id) : ''))
     .replace(/\[\[[^\]]*\]\]/g, '')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/<\/?kbd>/g, '')
     .replace(/[`*]/g, '')
@@ -125,6 +132,9 @@ function docsTable(rows) {
 }
 
 const DOCS_HEADING = /^(#{1,3})\s+(.*?)(?:\s+\{#([\w-]+)\})?\s*$/;
+// A picture on a line of its own. Only the panel's own media folder: nothing is fetched from anywhere else.
+const DOCS_PICTURE = /^!\[([^\]]*)\]\(([^)\s]+)\)\s*$/;
+const DOCS_PICTURE_SRC = /^\/webapp\/media\/[\w-]+(?:\/[\w-]+)*\/[\w-]+\.(?:webp|jpg|png)$/;
 const DOCS_SC_BLOCK = /^\[\[shortcuts(?::([\w,-]+))?\]\]\s*$/;
 
 // md → { html, headings: [{level, text, anchor}] }. Pure: the tests run it.
@@ -166,6 +176,14 @@ function docsRender(md, sectionId) {
         out.push('<h' + level + ' id="docs-' + sectionId + '-' + anchor + '">' + docsInline(text) +
           '<a class="docs-anchor" href="#docs/' + sectionId + '/' + anchor + '" aria-label="Link to this part">#</a></h' + level + '>');
       }
+      i++; continue;
+    }
+    if ((m = line.match(DOCS_PICTURE))) {
+      flushPara(); flushList();
+      const alt = docsEsc(m[1]);
+      out.push(DOCS_PICTURE_SRC.test(m[2])
+        ? '<figure class="docs-fig"><img src="' + docsEsc(m[2]) + '" alt="' + alt + '" loading="lazy"><figcaption>' + alt + '</figcaption></figure>'
+        : '<p>' + alt + '</p>');
       i++; continue;
     }
     if ((m = line.match(DOCS_SC_BLOCK))) {

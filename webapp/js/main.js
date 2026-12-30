@@ -252,6 +252,7 @@ document.querySelectorAll('#modeGroup .pill-btn').forEach(b => b.addEventListene
       if (r.ok) globalThis._settingsCache = await r.json();
     }
     if (typeof h3ImageSkinSyncFromSettings === 'function') h3ImageSkinSyncFromSettings(globalThis._settingsCache);
+    if (typeof _h3SyncFixFaces === 'function') _h3SyncFixFaces();
   } catch (e) {}
 })();
 
@@ -277,7 +278,9 @@ try { armFirstRunPrefillTag(); } catch (e) {}
   let id = '';
   try { id = new URLSearchParams(window.location.search).get('open_film') || ''; } catch (e) {}
   if (!/^sb_[A-Za-z0-9_-]{1,100}$/.test(id)) return;
-  const go = () => { try { if (typeof edOpenBoard === 'function') edOpenBoard(id); } catch (e) {} };
+  // Remember it first: entering the Editor tab restores the remembered film, and that load would otherwise land
+  // after this one and replace it.
+  const go = () => { try { if (typeof edRemember === 'function') edRemember(id); if (typeof edOpenBoard === 'function') edOpenBoard(id); } catch (e) {} };
   if (document.readyState === 'complete') setTimeout(go, 0);
   else window.addEventListener('load', go, { once: true });
 })();

@@ -4,6 +4,81 @@
   "pro_url": "https://phosphene.video/pricing/",
   "perks": [
     {
+      "id": "grade",
+      "kind": "feature",
+      "name": "Grade",
+      "now": "Grade: one press takes the AI look off a finished clip or film, matches the shots to each other and adds film grain. Then make it yours with color wheels, curves, 16 looks or your own words.",
+      "gain": "finished color in one press",
+      "where": "Grade, in the left bar",
+      "ram_range": [
+        8,
+        null
+      ],
+      "i18n": {
+        "de": {
+          "name": "Grading",
+          "now": "Grading: Ein Klick nimmt einem fertigen Clip oder Film den KI-Look, gleicht die Einstellungen an und fügt Filmkorn hinzu. Danach machst du es zu deinem: Farbräder, Kurven, 16 Looks, eigene Worte.",
+          "gain": "fertige Farbe mit einem Klick"
+        },
+        "es": {
+          "name": "Etalonaje",
+          "now": "Etalonaje: un clic quita el aspecto de IA a un clip o película terminados, iguala los planos y añade grano de película. Luego hazlo tuyo con ruedas de color, curvas, 16 looks o tus palabras.",
+          "gain": "color terminado con un clic"
+        },
+        "fr": {
+          "name": "Étalonnage",
+          "now": "Étalonnage : un clic retire le rendu IA d'un clip ou d'un film fini, raccorde les plans et ajoute du grain. À vous ensuite de l'affiner : roues, courbes, 16 looks ou vos propres mots.",
+          "gain": "des couleurs finies en un clic"
+        },
+        "it": {
+          "name": "Color grading",
+          "now": "Color grading: un clic toglie il look IA da una clip o un film finito, abbina le inquadrature tra loro e aggiunge grana pellicola. Poi fallo tuo con ruote colore, curve, 16 look o parole tue.",
+          "gain": "colore finito in un clic"
+        },
+        "ja": {
+          "name": "カラーグレーディング",
+          "now": "カラーグレーディング：ワンクリックで完成したクリップや作品のAIっぽさを取り除き、ショット同士の色を合わせて、フィルムグレインを加えます。あとはカラーホイール、カーブ、16種のルック、または言葉で自分らしく。",
+          "gain": "ワンクリックで完成した色に"
+        },
+        "ko": {
+          "name": "색보정",
+          "now": "색보정: 한 번의 클릭으로 완성된 클립이나 영화의 AI 티를 지우고, 샷끼리 색을 맞추고, 필름 그레인을 더해요. 그다음은 컬러 휠, 커브, 16가지 룩, 또는 직접 쓴 말로 내 스타일을 만드세요.",
+          "gain": "클릭 한 번에 완성된 색"
+        },
+        "pt": {
+          "name": "Correção de cor",
+          "now": "Correção de cor: um clique tira a cara de IA de um clipe ou filme pronto, iguala os planos e adiciona grão de filme. Depois deixe do seu jeito com rodas de cor, curvas, 16 looks ou suas palavras.",
+          "gain": "cor pronta em um clique"
+        },
+        "ru": {
+          "name": "Цветокоррекция",
+          "now": "Цветокоррекция: одно нажатие убирает ИИ-вид из готового клипа или фильма, согласует кадры и добавляет зерно плёнки. Дальше всё по-своему: цветовые круги, кривые, 16 образов или ваши слова.",
+          "gain": "готовый цвет одним нажатием"
+        },
+        "zh-Hans": {
+          "name": "调色",
+          "now": "调色：点一下即可去掉成片或影片的 AI 感，让各镜头彼此匹配，并加上胶片颗粒。再用色轮、曲线、16 种风格或你自己的话，调出你的味道。",
+          "gain": "点一下完成成片色彩"
+        },
+        "ar": {
+          "name": "تدريج الألوان",
+          "now": "تدريج الألوان: ضغطة واحدة تزيل طابع الذكاء الاصطناعي من مقطع أو فيلم جاهز، وتطابق اللقطات وتضيف حبيبات الفيلم. ثم اجعله على ذوقك بعجلات الألوان أو المنحنيات أو 16 مظهرًا أو بكلماتك.",
+          "gain": "ألوان جاهزة بضغطة واحدة"
+        },
+        "tr": {
+          "name": "Renk Düzeltme",
+          "now": "Renk Düzeltme: tek tık bitmiş klip ya da filmden yapay zekâ havasını siler, çekimleri eşleştirir, film greni ekler. Sonra renk tekerlekleri, eğriler, 16 görünüm ya da kendi sözlerinle senin olsun.",
+          "gain": "tek tıkla bitmiş renk"
+        },
+        "zh-Hant": {
+          "name": "調色",
+          "now": "調色：按一下即可去除完成片段或影片的 AI 感，讓各鏡頭彼此匹配，並加上底片顆粒。再用色輪、曲線、16 種風格或你自己的話，調出你的味道。",
+          "gain": "按一下完成成片色彩"
+        }
+      },
+      "since": "5.3.0"
+    },
+    {
       "id": "smart-captions",
       "kind": "feature",
       "name": "Smart captions",
@@ -2965,6 +3040,148 @@
           "name": "Faster H3 High 720p",
           "now": "Faster H3 High 720p：圖生或文生 5 秒原生 720p 片段，24 GB 直向需完整 H3 下載（在限制為 24 GB 的 M4 Max 上實測；較小晶片耗時更長）。",
           "gain": "原生 720p（5 秒）"
+        }
+      }
+    },
+    {
+      "id": "agent-mode",
+      "kind": "feature",
+      "name": "Phosphene Agent",
+      "now": "Phosphene Agent: say what you want in a chat, and your agent makes the pictures, clips, voices and music and puts the film together.",
+      "gain": "a film from a chat",
+      "where": "The Agent switch at the top",
+      "since": null,
+      "i18n": {
+        "ar": {
+          "name": "Phosphene Agent",
+          "now": "Phosphene Agent: قل ما تريد في محادثة، فينشئ وكيلك الصور والمقاطع والأصوات والموسيقى ويجمع الفيلم.",
+          "gain": "فيلم من محادثة"
+        },
+        "de": {
+          "name": "Phosphene Agent",
+          "now": "Phosphene Agent: Sag im Chat, was du willst, und dein Agent macht Bilder, Clips, Stimmen und Musik und setzt den Film zusammen.",
+          "gain": "ein Film aus dem Chat"
+        },
+        "es": {
+          "name": "Phosphene Agent",
+          "now": "Phosphene Agent: di lo que quieres en un chat y tu agente hace las imágenes, los clips, las voces y la música, y monta la película.",
+          "gain": "una película desde un chat"
+        },
+        "fr": {
+          "name": "Phosphene Agent",
+          "now": "Phosphene Agent : dites ce que vous voulez dans un chat, et votre agent fait les images, les clips, les voix et la musique, puis assemble le film.",
+          "gain": "un film depuis un chat"
+        },
+        "it": {
+          "name": "Phosphene Agent",
+          "now": "Phosphene Agent: di' cosa vuoi in una chat e il tuo agente crea immagini, clip, voci e musica e monta il film.",
+          "gain": "un film da una chat"
+        },
+        "ja": {
+          "name": "Phosphene Agent",
+          "now": "Phosphene Agent：チャットで作りたいものを伝えると、エージェントが画像、クリップ、声、音楽を作り、映画にまとめます。",
+          "gain": "チャットから映画"
+        },
+        "ko": {
+          "name": "Phosphene Agent",
+          "now": "Phosphene Agent: 채팅으로 원하는 걸 말하면 에이전트가 이미지, 클립, 목소리, 음악을 만들고 영화로 엮어요.",
+          "gain": "채팅으로 만드는 영화"
+        },
+        "pt": {
+          "name": "Phosphene Agent",
+          "now": "Phosphene Agent: diga o que quer em um chat e seu agente faz as imagens, os clipes, as vozes e a música e monta o filme.",
+          "gain": "um filme a partir de um chat"
+        },
+        "ru": {
+          "name": "Phosphene Agent",
+          "now": "Phosphene Agent: напишите в чате, что вам нужно, и агент сделает картинки, клипы, голоса и музыку и соберёт фильм.",
+          "gain": "фильм из чата"
+        },
+        "tr": {
+          "name": "Phosphene Agent",
+          "now": "Phosphene Agent: ne istediğini sohbette söyle; ajanın görselleri, klipleri, sesleri ve müziği yapıp filmi bir araya getirsin.",
+          "gain": "sohbetten film"
+        },
+        "zh-Hans": {
+          "name": "Phosphene Agent",
+          "now": "Phosphene Agent：在聊天里说出你想要的，智能体就会制作图片、片段、人声和音乐，并把影片拼好。",
+          "gain": "从聊天到影片"
+        },
+        "zh-Hant": {
+          "name": "Phosphene Agent",
+          "now": "Phosphene Agent：在聊天裡說出你想要的，AI 代理就會製作圖片、片段、人聲和音樂，並把影片組合好。",
+          "gain": "從聊天到影片"
+        }
+      }
+    },
+    {
+      "id": "h3-small-faces",
+      "kind": "feature",
+      "name": "Fix small faces",
+      "now": "Fix small faces: a face that comes out small or far away is redrawn up close by Hailuo H3 and put back before the clip is saved.",
+      "gain": "clear faces at a distance",
+      "where": "Hailuo H3, every quality except the drafts; or More, on any finished clip",
+      "since": null,
+      "i18n": {
+        "ar": {
+          "name": "إصلاح الوجوه الصغيرة",
+          "now": "إصلاح الوجوه الصغيرة: الوجه الذي يظهر صغيرًا أو بعيدًا يعيد Hailuo H3 رسمه عن قرب ثم يعيده إلى مكانه قبل حفظ المقطع.",
+          "gain": "وجوه واضحة من بعيد"
+        },
+        "de": {
+          "name": "Kleine Gesichter korrigieren",
+          "now": "Kleine Gesichter korrigieren: Wird ein Gesicht klein oder weit weg, zeichnet Hailuo H3 es aus der Nähe neu und setzt es wieder ein, bevor der Clip gespeichert wird.",
+          "gain": "klare Gesichter auch in der Ferne"
+        },
+        "es": {
+          "name": "Corregir caras pequeñas",
+          "now": "Corregir caras pequeñas: Hailuo H3 redibuja de cerca las caras pequeñas o lejanas y las vuelve a colocar antes de guardar el clip.",
+          "gain": "caras nítidas a distancia"
+        },
+        "fr": {
+          "name": "Corriger les petits visages",
+          "now": "Corriger les petits visages : Hailuo H3 redessine de près un visage petit ou lointain et le remet en place avant l'enregistrement du clip.",
+          "gain": "des visages nets même de loin"
+        },
+        "it": {
+          "name": "Correggi volti piccoli",
+          "now": "Correggi volti piccoli: Hailuo H3 ridisegna da vicino un volto piccolo o lontano e lo rimette al suo posto prima di salvare la clip.",
+          "gain": "volti nitidi anche da lontano"
+        },
+        "ja": {
+          "name": "小さい顔を補正",
+          "now": "小さい顔を補正：小さく、または遠くに写った顔を Hailuo H3 がアップで描き直し、クリップを保存する前に元の位置に戻します。",
+          "gain": "遠くの顔もくっきり"
+        },
+        "ko": {
+          "name": "작은 얼굴 보정",
+          "now": "작은 얼굴 보정: 작거나 멀리 나온 얼굴을 Hailuo H3가 가까이에서 다시 그려, 클립을 저장하기 전에 제자리에 넣어요.",
+          "gain": "멀리서도 선명한 얼굴"
+        },
+        "pt": {
+          "name": "Corrigir rostos pequenos",
+          "now": "Corrigir rostos pequenos: o Hailuo H3 redesenha de perto um rosto pequeno ou distante e o coloca de volta antes de salvar o clipe.",
+          "gain": "rostos nítidos à distância"
+        },
+        "ru": {
+          "name": "Исправить мелкие лица",
+          "now": "Исправить мелкие лица: мелкое или далёкое лицо Hailuo H3 перерисовывает крупно и возвращает на место, прежде чем клип сохранится.",
+          "gain": "чёткие лица издалека"
+        },
+        "tr": {
+          "name": "Küçük yüzleri düzelt",
+          "now": "Küçük yüzleri düzelt: Hailuo H3 küçük ya da uzakta kalan yüzü yakından yeniden çizer ve klip kaydedilmeden önce yerine koyar.",
+          "gain": "uzaktan da net yüzler"
+        },
+        "zh-Hans": {
+          "name": "修复过小的人脸",
+          "now": "修复过小的人脸：太小或太远的人脸，Hailuo H3 会在保存片段前放大重绘，再放回原处。",
+          "gain": "远处的人脸也清晰"
+        },
+        "zh-Hant": {
+          "name": "修復過小的臉部",
+          "now": "修復過小的臉部：太小或太遠的臉部，Hailuo H3 會在儲存片段前放大重繪，再放回原處。",
+          "gain": "遠處的臉部也清晰"
         }
       }
     }

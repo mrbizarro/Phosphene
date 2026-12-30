@@ -16,10 +16,11 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Iterable
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageFilter
 
 DEFAULT_CHANGE_THRESHOLD = 15.0
 DEFAULT_BLUR = 6.0
@@ -130,7 +131,7 @@ def calibrate_color_lab(
     cv2 = _try_cv2()
     core = mask_u8 > 0
     core_frac = float(core.mean())
-    if not core.any() or core_frac > 0.65:
+    if not core.any() or core_frac > 0.88:
         return edited
 
     # Compute the untouched outer border ring around the edit region
@@ -261,6 +262,8 @@ def apply_universal_snapback(
             if n_cc > 1:
                 touched = set(np.unique(cc_labels[core_u8 > 0]).tolist()) - {0}
                 expanded = np.isin(cc_labels, list(touched)).astype(np.uint8)
+                if change_reference is not None:
+                    expanded = np.maximum(expanded, _all_of_it(core_u8, d_map, max(18.0, float(change_thr))))
                 if expanded.any():
                     core_u8 = cv2.morphologyEx(
                         expanded, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
@@ -335,6 +338,30 @@ def apply_universal_snapback(
     return result
 
 
+def _all_of_it(core: np.ndarray, change: np.ndarray, least: float) -> np.ndarray:
+    """Something new came to a marked spot, and it is larger than the spot: a boat lost its bow at the edge of the area. All that
+    hangs together with it comes along, however far it reaches; thin lines do not count, or the shelves of a library would hang
+    together with everything. If more than three times the spot would come, the whole picture is different: then none of it."""
+    import cv2  # noqa: PLC0415
+    r = max(3, round(min(core.shape) * 0.008))
+    disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+    there = (change >= least).astype(np.uint8)
+    body = cv2.dilate(cv2.morphologyEx(there, cv2.MORPH_OPEN, disc), disc) & there
+    _n, part = cv2.connectedComponents(np.maximum(body, core), connectivity=8)
+    whole = np.isin(part, np.unique(part[core > 0])).astype(np.uint8)
+    return whole if 0 < whole.sum() <= 4 * core.sum() else np.zeros_like(core)
+
+
+def came_back(picture: str | Path, was: str | Path) -> bool:
+    """Whether an edit gave its picture back as it was, to the last pixel: the model did not follow the words, and all it had
+    done was too faint to keep. "New prompts have no effect", and nobody was told (27 Dec 2026)."""
+    try:
+        with Image.open(picture) as a, Image.open(was) as b:
+            return a.size == b.size and ImageChops.difference(a.convert("RGB"), b.convert("RGB")).getbbox() is None
+    except OSError:
+        return False
+
+
 def prepare_outpaint_canvas(
     image: Image.Image,
     *,
@@ -382,6 +409,52 @@ def prepare_outpaint_canvas(
     return expanded, Image.fromarray(mask_arr, mode="L")
 
 
+#: The shapes every picture model draws in.
+OUTPAINT_SHAPES = {"21:9": 1280 / 544, "16:9": 16 / 9, "3:2": 1.5, "4:3": 4 / 3, "1:1": 1.0, "3:4": 0.75, "2:3": 2 / 3, "9:16": 9 / 16}
+
+
+def outpaint_plan(width: int, height: int, *, left: int = 0, top: int = 0, right: int = 0, bottom: int = 0) -> dict:
+    """How a wider picture is asked for. The models draw in a few fixed shapes, and a picture widened to 21:9 but drawn as 16:9
+    came back squeezed. So it is asked for in the shape that is nearest, on a canvas with a little more room on two sides, and
+    cut to what was wanted afterwards.
+
+    `aspect`: the shape; `margins`: for `prepare_outpaint_canvas`; `crop`: the wanted picture on that canvas."""
+    left, top, right, bottom = (max(0, int(v)) for v in (left, top, right, bottom))
+    w, h = width + left + right, height + top + bottom
+    aspect, shape = min(OUTPAINT_SHAPES.items(), key=lambda kv: abs(math.log(kv[1] * h / w)))
+    more_w, more_h = max(0, round(h * shape) - w), max(0, round(w / shape) - h)
+    x, y = more_w // 2, more_h // 2
+    return {"aspect": aspect, "crop": (x, y, x + w, y + h),
+            "margins": {"left": left + x, "top": top + y, "right": right + more_w - x, "bottom": bottom + more_h - y}}
+
+
+def hold_plan(width: int, height: int, *, left: int = 0, top: int = 0, right: int = 0, bottom: int = 0, area: int = 1_150_000) -> dict:
+    """The same for a model that draws around the photo and keeps it in its place (scripts/flux2_hold.py). It needs no fixed
+    shape, only whole tiles of 16 pixels, for the drawing and for the photo in it. `area`: with it a square picture is no
+    larger than the one an ordinary change of a square picture draws and reads.
+
+    `draw`: the size to draw in; `seen`, `at`: the photo in it; `margins` and `crop` as in `outpaint_plan`."""
+    want = [max(0, int(v)) for v in (left, top, right, bottom)]
+    k = math.sqrt(area / ((width + want[0] + want[2]) * (height + want[1] + want[3])))
+    cols, rows = max(1, round(width * k / 16)), max(1, round(height * k / 16))
+    kx, ky = cols * 16 / width, rows * 16 / height                              # the two differ by less than a tile
+    more = [math.ceil(v * s / 16 - 1e-6) for v, s in zip(want, (kx, ky, kx, ky))]
+    room = [round(n * 16 / s) for n, s in zip(more, (kx, ky, kx, ky))]
+    x, y = max(0, room[0] - want[0]), max(0, room[1] - want[1])
+    return {"draw": (16 * (more[0] + cols + more[2]), 16 * (more[1] + rows + more[3])), "seen": (16 * cols, 16 * rows),
+            "at": (16 * more[0], 16 * more[1]), "margins": dict(zip(("left", "top", "right", "bottom"), room)),
+            "crop": (x, y, x + width + want[0] + want[2], y + height + want[1] + want[3])}
+
+
+#: The shapes the stage offers (IS2_ASPECTS in image_studio.js).
+SHAPES = ("16:9", "1:1", "4:5", "9:16", "3:2", "2:3", "4:3", "3:4", "21:9")
+
+
+def nearest_shape(width: int, height: int) -> str:
+    """The one of our shapes a picture has, or is nearest to."""
+    return min(SHAPES, key=lambda s: abs(math.log(width / height * int(s.split(":")[1]) / int(s.split(":")[0]))))
+
+
 def _region_label(x_pct: float, y_pct: float) -> str:
     horiz = "left" if x_pct < 33.3 else ("right" if x_pct > 66.6 else "center")
     vert = "upper" if y_pct < 33.3 else ("lower" if y_pct > 66.6 else "middle")
@@ -398,19 +471,40 @@ _INPAINT_MODIFY_RE = re.compile(
 )
 
 
-def is_replacement_inpaint_prompt(prompt: str) -> bool:
+#: "A knight", "two deer", "there should be a door here", "une porte rouge": something new comes there.
+_INPAINT_NEW_RE = re.compile(
+    r"^\s*(?:(?:now\s+)?there(?:'s|\s+(?:is|are|was|were|should\s+be|could\s+be|must\s+be|will\s+be))\s+|il\s+y\s+a\s+|hay\s+|now\s+)?"
+    r"(?:an?|another|some|one|two|three|four|five|six|\d+|une?|des|eine?[nmr]?|una|unos|unas|uno|uma?)\s+\S", re.IGNORECASE)
+#: "Nothing here", "there is no lamp", "the sofa should be gone": what is there goes.
+_INPAINT_GONE_RE = re.compile(
+    r"^\s*(?:there\s+(?:is|are|should\s+be)\s+)?(?:nothing|no|empty)\b|\b(?:gone|vanish\w*|disappears?|removed?|erased?|delete[ds]?)\b", re.IGNORECASE)
+#: "The frame is silver", "it looks burnt": something about what is there. Said of it, in the first few words: of "a knight who is holding a
+#: sword" and "an old door that looks burnt" nothing is there yet.
+_INPAINT_STATE_RE = re.compile(
+    r"^(?:(?!\b(?:who|that|which|whose|where|with|qui|que|che)\b)[^,.;:]){0,60}?"
+    r"\b(is|are|was|has|have|looks?|becomes?|gets?|should|now|wears|ist|sind|hat|trägt|est|sont|está|están|lleva|tiene|são)\b",
+    re.IGNORECASE,
+)
+
+
+def is_replacement_inpaint_prompt(prompt: str, *, change: bool = False) -> bool:
     """Return True when a masked inpaint prompt introduces a new replacement subject
     (e.g. 'A humanoid monkey', 'replace with a knight') rather than tweaking attributes
-    of the existing subject ('make her coat red', 'change hair to blonde').
+    of the existing subject ('make her coat red', 'the frame is polished silver').
+
+    What was marked is wiped away before a replacement is drawn, and of a mirror that was wiped away no frame can be
+    silver. `change`: whoever asks has said that it is one, so words that could be either ('green', 'broken') are.
     """
     p = (prompt or "").strip()
     if not p:
         return False
-    if re.search(r"\b(replace|instead of|swap|remove and add)\b", p, re.IGNORECASE):
+    if re.search(r"\b(replaced?|instead|swap|remove and add)\b", p, re.IGNORECASE):
         return True
     if _INPAINT_MODIFY_RE.search(p):
         return False
-    return True
+    if _INPAINT_NEW_RE.match(p) or _INPAINT_GONE_RE.search(p):
+        return True
+    return not (change or _INPAINT_STATE_RE.match(p))
 
 
 def compose_mask_inpaint_prompt(
@@ -515,6 +609,15 @@ def translate_ref_mentions(
     return out
 
 
+def pin_at(pin: dict) -> tuple[float, float]:
+    """Where a pin is, in percent of the picture. It may be given in percent (the page) or from 0 to 1 (a script or an agent)."""
+    out = []
+    for key in ("x", "y"):
+        v = float(pin.get(key, 50.0))
+        out.append(max(0.0, min(100.0, v if v > 1.0 else v * 100.0)))
+    return out[0], out[1]
+
+
 def compose_pin_prompt(base_prompt: str, pins: Iterable[dict] | None) -> str:
     """Merge Click-to-Pin (1) markers (with optional 1-3 picture character references)
     into a clean, model-agnostic localized edit instruction.
@@ -544,8 +647,7 @@ def compose_pin_prompt(base_prompt: str, pins: Iterable[dict] | None) -> str:
     any_ref = False
     for idx, p in enumerate(pin_list, 1):
         try:
-            x = max(0.0, min(100.0, float(p.get("x", 50.0))))
-            y = max(0.0, min(100.0, float(p.get("y", 50.0))))
+            x, y = pin_at(p)
         except (TypeError, ValueError):
             x, y = 50.0, 50.0
         txt = str(p.get("text") or "").strip()
@@ -624,10 +726,10 @@ def build_pin_prior_mask(
     rad = max(24.0, min(w, h) * float(radius_frac))
     for p in pins:
         try:
-            cx = max(0.0, min(100.0, float(p.get("x", 50.0)))) * 0.01 * w
-            cy = max(0.0, min(100.0, float(p.get("y", 50.0)))) * 0.01 * h
+            px, py = pin_at(p)
         except (TypeError, ValueError):
             continue
+        cx, cy = px * 0.01 * w, py * 0.01 * h
         r_local = max(20.0, float(p.get("radius_frac", radius_frac)) * min(w, h))
         dist = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
         blob = np.clip(1.0 - dist / max(1.0, r_local), 0.0, 1.0)
@@ -696,14 +798,11 @@ def prepare_pin_roi_crop(
     pys: list[float] = []
     for p in pin_list:
         try:
-            rx = float(p.get("x", 50.0))
-            ry = float(p.get("y", 50.0))
+            nx, ny = pin_at(p)
         except (TypeError, ValueError):
             continue
-        nx = rx / 100.0 if rx > 1.0 else rx
-        ny = ry / 100.0 if ry > 1.0 else ry
-        pxs.append(max(0.0, min(1.0, nx)) * fw)
-        pys.append(max(0.0, min(1.0, ny)) * fh)
+        pxs.append(nx * 0.01 * fw)
+        pys.append(ny * 0.01 * fh)
     if not pxs:
         return None
 
@@ -777,16 +876,13 @@ def prepare_pin_roi_crop(
     remapped: list[dict] = []
     for p in pin_list:
         try:
-            rx = float(p.get("x", 50.0))
-            ry = float(p.get("y", 50.0))
+            nx, ny = pin_at(p)
         except (TypeError, ValueError):
             continue
-        nx = rx / 100.0 if rx > 1.0 else rx
-        ny = ry / 100.0 if ry > 1.0 else ry
-        px = max(0.0, min(1.0, nx)) * fw
-        py = max(0.0, min(1.0, ny)) * fh
-        lx = max(1.0, min(99.0, ((px - x0) / max(1.0, float(cw))) * 100.0))
-        ly = max(1.0, min(99.0, ((py - y0) / max(1.0, float(ch))) * 100.0))
+        px, py = nx * 0.01 * fw, ny * 0.01 * fh
+        # Never down to 1: up to there a number is a share of the picture (`pin_at`).
+        lx = max(2.0, min(98.0, ((px - x0) / max(1.0, float(cw))) * 100.0))
+        ly = max(2.0, min(98.0, ((py - y0) / max(1.0, float(ch))) * 100.0))
         remapped.append({**p, "x": round(lx, 2), "y": round(ly, 2)})
 
     return PinRoiCrop(

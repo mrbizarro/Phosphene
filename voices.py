@@ -121,7 +121,9 @@ class VoiceLibrary:
             self.save(record)
             return record
 
-    def import_clip(self, source: Path, name: str) -> dict:
+    def import_clip(self, source: Path, name: str, *, trained: bool = False) -> dict:
+        """Keep a clip as a voice. Ten to sixty seconds, because it is trained afterwards. `trained`: the clip of a voice
+        that is trained already (a character's own, 5 seconds is fine there), so its length is no reason to refuse it."""
         name = str(name).strip()
         if not name or len(name) > 100:
             raise ValueError("Give the voice a name (up to 100 characters)")
@@ -141,7 +143,7 @@ class VoiceLibrary:
         if raw_duration in (None, "N/A"):
             raw_duration = media.get("format", {}).get("duration")
         duration = float(raw_duration) if raw_duration not in (None, "N/A") else None
-        if duration is not None and (not math.isfinite(duration) or not 10 <= duration <= 60.1):
+        if duration is not None and (not math.isfinite(duration) or not (trained or 10 <= duration <= 60.1)):
             raise ValueError("Choose 10–60 seconds of talking")
         voice_id = "voice_" + uuid.uuid4().hex[:16]
         folder = self.folder(voice_id)
@@ -149,14 +151,14 @@ class VoiceLibrary:
         try:
             subprocess.run([
                 "ffmpeg", "-v", "error", "-nostdin", "-y", "-i", str(source),
-                "-map", "0:a:0", "-vn", "-t", "61", "-ac", "1", "-ar", "24000",
+                "-map", "0:a:0", "-vn", "-t", "60" if trained else "61", "-ac", "1", "-ar", "24000",
                 "-af", "highpass=f=65,alimiter=limit=0.95", str(folder / "sample.wav")],
                 capture_output=True, check=True, timeout=120)
             # MediaRecorder WebM has no duration until decoded. Measure the
             # bounded PCM output rather than rejecting a valid browser recording.
             with wave.open(str(folder / "sample.wav"), "rb") as decoded:
                 duration = decoded.getnframes() / decoded.getframerate()
-            if not 10 <= duration <= 60.1:
+            if not (1 if trained else 10) <= duration <= 60.1:
                 raise ValueError("Choose 10–60 seconds of talking")
             record = {"id": voice_id, "name": name, "seconds": min(duration, 60),
                       "cleaning": "filtered", "training": "untrained"}

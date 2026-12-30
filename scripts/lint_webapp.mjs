@@ -106,7 +106,7 @@ const BROWSER = Object.fromEntries(
    "structuredClone globalThis queueMicrotask CustomEvent Event " +
    "KeyboardEvent PointerEvent HTMLElement HTMLVideoElement Element Node " +
    "NodeList screen matchMedia scrollTo innerWidth innerHeight " +
-   "devicePixelRatio CSS getSelection").split(" ").map((k) => [k, "readonly"]));
+   "devicePixelRatio CSS getSelection createImageBitmap Path2D").split(" ").map((k) => [k, "readonly"]));
 // The one template seam page() substitutes inside the inline block.
 BROWSER.__BOOTSTRAP__ = "readonly";
 

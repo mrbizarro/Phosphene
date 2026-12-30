@@ -331,8 +331,7 @@ def mirror_seed_hub(repo_id, env: dict, on_log=None) -> bool:
                 pass
 
     if not hs.catalog_repo(repo_id):
-        say(f"Hugging Face cannot be reached and {repo_id} cannot come from the China "
-            f"mirror ({hs.hf_only_reason(repo_id)}).")
+        say(hs.not_there_line(repo_id))
         return False
     # Always through the seed: it checks every blob's bytes once (also blobs already in the
     # cache) and downloads only what is missing or wrong.
@@ -342,12 +341,12 @@ def mirror_seed_hub(repo_id, env: dict, on_log=None) -> bool:
         pct = int(done * 100 / max(1, total))
         if pct >= last["pct"] + 10:
             last["pct"] = pct
-            say(f"{repo_id}: {done / 1e9:.1f} of {total / 1e9:.1f} GB from the China mirror")
+            say(f"{repo_id}: {done / 1e9:.1f} of {total / 1e9:.1f} GB from {hs.source_name()}")
     try:
         hs.seed_hub_cache(repo_id, hub, log=say, progress=prog)
     except Exception as e:  # noqa: BLE001
         raise RuntimeError(
-            f"Phosphene could not download {repo_id} from the China mirror (hf-mirror.com): "
+            f"Phosphene could not download {repo_id} from {hs.source_name()}: "
             f"{str(e)[:200]}. What is downloaded is kept; Generate again to continue.") from e
     say(f"{repo_id}: every file checked against Hugging Face's checksums.")
     env["HF_HUB_OFFLINE"] = "1"
@@ -423,6 +422,20 @@ class ImageJobCancelled(RuntimeError):
 # Set by the panel: "has Stop been pressed for the queue job this thread is
 # running?" None outside the panel (tests, scripts) = never cancelled.
 _CANCEL_CHECK = None
+# Set by the panel. CLOSING: the app is quitting, so no new picture process may outlive it. _PROC_WATCH(procs) is told
+# every time a picture process starts or ends, so the panel can leave the note its next start cleans up from.
+CLOSING = False
+_PROC_WATCH = None
+
+
+def _tell_proc_watch() -> None:
+    watch = _PROC_WATCH
+    if watch is None:
+        return
+    try:
+        watch(snapshot_active_image_procs())
+    except Exception:        # noqa: BLE001 - bookkeeping never breaks a render
+        pass
 
 
 def _register_active_proc(proc) -> None:
@@ -437,11 +450,15 @@ def _register_active_proc(proc) -> None:
     process to kill, and the engine started anyway and published its image."""
     with _ACTIVE_PROC_LOCK:
         _ACTIVE_PROCS.add(proc)
+    _tell_proc_watch()
     check = _CANCEL_CHECK
     try:
         cancelled = bool(check and check())
     except Exception:        # noqa: BLE001
         cancelled = False
+    # 23 Dec: a picture that started in the second Phosphene was closing was missed by the exit hook, kept 29 GB with
+    # nobody waiting for it, and swap filled the disk. Registered first, read second: one of the two always sees it.
+    cancelled = cancelled or CLOSING
     if cancelled:
         import os
         import signal
@@ -463,6 +480,7 @@ def _register_active_proc(proc) -> None:
 def _unregister_active_proc(proc) -> None:
     with _ACTIVE_PROC_LOCK:
         _ACTIVE_PROCS.discard(proc)
+    _tell_proc_watch()
 
 
 def _consume_stopped_pid(pid: int | None) -> bool:
@@ -660,6 +678,7 @@ class ImageEngineConfig:
     h3image_text_dir: str = ""       # the H3 video lane's text-encoder folder (ddalcu-q8)
     h3image_text_config: str = ""    # upstream-meta/FL2VA/text_encoder/config.json
     h3image_mp: float = 8.0
+    h3image_draft_mp: int = 0  # optional canvas only. Keep all Draft memory checks at 4 MP.
     # Low-memory mode (engine runner with --memory/--budget-gb; empty = the runner's default, the
     # resident path). The panel sets "auto" and the memory this picture may use right now; the
     # runner then picks the fastest setting that fits (streamed text encoder / DiT on small Macs).
@@ -780,6 +799,7 @@ ASPECT_DIMS = {
     "21:9":  (1280, 544),
     "3:2":   (1248, 832),
     "2:3":   (832, 1248),
+    "4:5":   (896, 1120),      # offered on the stage; without it here a 4:5 came out as 16:9
     # Small variants (value suffixed "s") — ~1/3–1/4 the pixels so weaker
     # Apple GPUs render fast and stay under the Metal watchdog. The client
     # CSS ratio uses parseFloat, which reads "9s" as 9, so the stage still
@@ -866,13 +886,32 @@ def _ensure_dir_ready(target: Path, label: str = "Image output folder") -> Path:
     return target
 
 
+def _as_seen(path: str, output_dir: Path, number: int) -> str:
+    """A picture to go by without what was cut out of it: see `h3_refs.without_the_cut_away`. One with nothing cut out is handed over as it is."""
+    try:
+        from PIL import Image, ImageOps
+        from h3_refs import without_the_cut_away
+        with Image.open(path) as im:
+            if getattr(im, "n_frames", 1) > 1 or not ("A" in im.getbands() or "transparency" in im.info):
+                return path
+            seen = without_the_cut_away(ImageOps.exif_transpose(im))
+        if seen.mode != "RGB":
+            return path
+        plain = Path(output_dir) / f"_given_{number}.png"
+        seen.save(plain)
+        return str(plain)
+    except (ImportError, OSError, ValueError, SyntaxError):      # what cannot be read is refused by the model itself, in its own words
+        return path
+
+
 def generate(*, prompt: str, n: int, output_dir: Path,
              aspect: str = "16:9",
              base_seed: int | None = None,
              refs: list[str] | None = None,
              config: ImageEngineConfig,
              on_log: "callable | None" = None,
-             diagnostic=None, install_env: dict | None = None) -> list[dict]:
+             diagnostic=None, install_env: dict | None = None, hold: dict | None = None, size: tuple[int, int] | None = None,
+             read: list[int] | None = None) -> list[dict]:
     """Generate `n` candidate images for one shot. Saves under `output_dir`.
 
     Args:
@@ -899,6 +938,12 @@ def generate(*, prompt: str, n: int, output_dir: Path,
             stdout/stderr line emitted by the underlying engine. Lets the
             panel surface live mflux progress (e.g., tqdm `[12/30]` step
             lines) instead of waiting silently. None = discard log lines.
+        hold: the first ref stays where it is and the rest is drawn around it (only where `can_hold`; with "keep": False the drawing only
+              begins with it and all of it is drawn anew, everybody where they were):
+            {"draw": (w, h), "seen": (w, h), "at": (x, y)} from image_polish.hold_plan, instead of `aspect`. Without "draw" it is `size`.
+        size: the drawing's own (w, h) instead of the one of `aspect`, for a model that draws in any (`can_hold`).
+        read: how large each ref is looked at, its longest side in pixels, instead of as large as the drawing: a large drawing then
+              takes less than half as long, in the engine's low-memory way (only where `can_hold`).
 
     Returns a list of `{png_path, seed, engine, width, height, ...}`
     dicts in submission order.
@@ -906,7 +951,7 @@ def generate(*, prompt: str, n: int, output_dir: Path,
     import ph3_image_service
     ph3_image_service.evict(keep=config.kind)
     output_dir = _ensure_dir_ready(Path(output_dir), "Image output folder")
-    width, height = ASPECT_DIMS.get(aspect, ASPECT_DIMS["16:9"])
+    width, height = (hold or {}).get("draw") or size or ASPECT_DIMS.get(aspect, ASPECT_DIMS["16:9"])
 
     refs = list(refs or [])
     # Validate ref paths up-front so we fail fast — Qwen-Edit-2509 supports
@@ -933,6 +978,7 @@ def generate(*, prompt: str, n: int, output_dir: Path,
         for r in refs:
             if not Path(r).is_file():
                 raise FileNotFoundError(f"ref image not found: {r}")
+        refs = [_as_seen(str(r), output_dir, i + 1) for i, r in enumerate(refs)]
 
     if config.kind == "flux3":
         import flux3_engine
@@ -948,7 +994,8 @@ def generate(*, prompt: str, n: int, output_dir: Path,
                 pass
         image_diagnostics.attempt(diagnostic, "prepare", prompt, refs, width, height)
         try:
-            return _generate_mflux(prompt, n, width, height, output_dir, base_seed, config, refs=refs, on_log=on_log, diagnostic=diagnostic)
+            return _generate_mflux(prompt, n, width, height, output_dir, base_seed, config, refs=refs, on_log=on_log, diagnostic=diagnostic,
+                                   **({"hold": hold} if hold else {}), **({"read": read} if read else {}))
         except ImageJobCancelled:
             image_diagnostics.attempt(diagnostic, "finish", "cancelled")
             raise
@@ -1170,6 +1217,28 @@ def _resolve_mflux_family(config: ImageEngineConfig) -> str:
     if fam == "auto" or fam not in MFLUX_FAMILY_BIN:
         return _infer_mflux_family(config.mflux_model)
     return fam
+
+
+def mflux_for_refs(config: ImageEngineConfig, refs) -> ImageEngineConfig:
+    """The config a request with pictures really runs on.
+
+    FLUX.2 [klein] draws from words and edits pictures with the same files, but mflux has a program for each, and the one
+    for words has no place for a picture. It was dropped without a word (only "refs_ignored" in the sidecar): "the same man
+    in a red coat" came back as somebody else, although the manual promises edits from photos. A request with a picture
+    takes the editing program (27 Dec 2026); where that one is not installed, as before."""
+    if config.kind != "mflux" or not refs or _resolve_mflux_family(config) != "flux2":
+        return config
+    edit = ImageEngineConfig(**{**config.__dict__, "mflux_family": "flux2_edit", "mflux_python_path": ""})
+    return edit if _resolve_mflux_bin(edit) else config
+
+
+def can_hold(config: ImageEngineConfig, refs) -> bool:
+    """Whether this model can draw around a photo that stays in its place (`hold` of `generate`, scripts/flux2_hold.py).
+
+    FLUX.2 [klein] can, with its editing program; so can one that is only put on this Mac with its first picture."""
+    if config.kind != "mflux" or not refs or _resolve_mflux_family(config) not in ("flux2", "flux2_edit"):
+        return False
+    return _resolve_mflux_family(mflux_for_refs(config, refs)) == "flux2_edit" or (MFLUX_AUTOINSTALL is not None and not _resolve_mflux_bin(config))
 
 
 #: The Mac app only (set by the studio's __main__, never on import, so a test
@@ -1714,7 +1783,7 @@ def _generate_mflux(prompt: str, n: int, width: int, height: int,
                     output_dir: Path, base_seed: int | None,
                     config: ImageEngineConfig,
                     refs: list[str] | None = None,
-                    on_log: "callable | None" = None, diagnostic=None) -> list[dict]:
+                    on_log: "callable | None" = None, diagnostic=None, hold: dict | None = None, read: list[int] | None = None) -> list[dict]:
     """Subprocess the right `mflux-generate-*` binary ONCE for all `n` seeds.
 
     Pre-2026-05-08 this spawned one subprocess per candidate, paying the
@@ -1754,6 +1823,7 @@ def _generate_mflux(prompt: str, n: int, width: int, height: int,
     import subprocess
     import sys  # sys.executable used by the TeaCache wrap fallback below
 
+    config = mflux_for_refs(config, refs)
     bin_path = _resolve_mflux_bin(config)
     fam = _resolve_mflux_family(config)
     bin_name = MFLUX_FAMILY_BIN.get(fam, "mflux-generate")
@@ -1767,10 +1837,15 @@ def _generate_mflux(prompt: str, n: int, width: int, height: int,
             install_problem = MFLUX_AUTOINSTALL(on_log)
         except Exception as exc:                                  # noqa: BLE001
             install_problem = f"the install could not run: {exc}"
+        # The program for pictures came with it: the first picture somebody ever gave was dropped like all of them had been.
+        config = mflux_for_refs(config, refs)
         bin_path = _resolve_mflux_bin(config)
+        fam = _resolve_mflux_family(config)
+        bin_name = MFLUX_FAMILY_BIN.get(fam, "mflux-generate")
+        fam_defaults = MFLUX_FAMILY_DEFAULTS.get(fam, MFLUX_FAMILY_DEFAULTS["flux1"])
 
-    if not bin_path:
-        raise RuntimeError(mflux_missing_message(bin_name, fam, install_problem))
+    if not bin_path or (hold and fam != "flux2_edit"):
+        raise RuntimeError(mflux_missing_message(MFLUX_FAMILY_BIN["flux2_edit"] if hold else bin_name, "flux2_edit" if hold else fam, install_problem))
 
     # 4.19.6: a Pillow the engine cannot import stops HERE, in a second, with
     # the way out - not 30 s later as an ImportError from inside mflux.
@@ -2140,6 +2215,22 @@ def _generate_mflux(prompt: str, n: int, width: int, height: int,
                 try: on_log(f"[mflux-teacache] wrap on (thresh={env.get('MFLUX_TC_FLUX_THRESH')})")
                 except Exception:  # noqa: BLE001
                     pass
+
+    # mflux's own program, started by ours: it looks at every picture in its own shape, and a photo that is made larger stays
+    # in its place while the rest is drawn (Expand).
+    if fam == "flux2_edit":
+        homes = (Path(bin_path).parent, Path(bin_path).resolve().parent)
+        venv_py = next((p for home in homes for p in (home / "python3", home / "python") if p.is_file()), None)
+        if venv_py or hold:
+            cmd[:1] = [str(venv_py or sys.executable), str(Path(__file__).resolve().parent / "scripts" / "flux2_hold.py")]
+        env.pop("PHOS_FLUX2_HOLD", None)
+        env.pop("PHOS_FLUX2_READ", None)
+        if read:
+            env["PHOS_FLUX2_READ"] = json.dumps([int(v) for v in read])
+            cmd.append("--low-ram")
+    if hold:
+        cmd[cmd.index("--steps") + 1] = str(eff_steps + 1)      # it begins with the second one
+        env["PHOS_FLUX2_HOLD"] = json.dumps({"seen": list(hold["seen"]), "at": list(hold["at"]), **({"keep": False} if hold.get("keep") is False else {})})
 
     # Switched to Popen + line-streaming so the panel can surface mflux's
     # tqdm progress bars (`[12/30]`-style step lines) and weight-download
@@ -2967,7 +3058,7 @@ def _generate_hidream(prompt: str, n: int, width: int, height: int,
 # ---------------------------------------------------------------------------------------------
 
 # Aspect keys of the Image Studio -> the seven ratios the model was trained at.
-PH3IMAGE_RATIOS = {"1:1": "1:1", "4:3": "4:3", "3:4": "3:4", "3:2": "3:2", "2:3": "2:3",
+PH3IMAGE_RATIOS = {"1:1": "1:1", "4:3": "4:3", "3:4": "3:4", "4:5": "3:4", "3:2": "3:2", "2:3": "2:3",
                    "16:9": "16:9", "9:16": "9:16"}
 PH3IMAGE_ADAPTER = "loras/p-h3-image_lora_bf16.safetensors"
 # Megapixel tiers: Draft (2), Standard (4), High (8). Below 8 the author warns of more artifacts.
@@ -3250,7 +3341,7 @@ def _generate_ph3image(prompt: str, n: int, aspect: str, output_dir: Path, base_
 
 # Aspect keys of the Image Studio -> the ratios the runner takes. The "s" (small) variants are
 # the same shape: the megapixel tier, not the aspect key, sets the size.
-H3IMAGE_RATIOS = {"1:1": "1:1", "4:3": "4:3", "3:4": "3:4", "3:2": "3:2", "2:3": "2:3",
+H3IMAGE_RATIOS = {"1:1": "1:1", "4:3": "4:3", "3:4": "3:4", "4:5": "3:4", "3:2": "3:2", "2:3": "2:3",
                   "16:9": "16:9", "9:16": "9:16", "21:9": "21:9",
                   "16:9s": "16:9", "1:1s": "1:1", "9:16s": "9:16"}
 # Megapixel tiers: Draft (4, the model's floor), Standard (8), High (16).
@@ -3342,6 +3433,24 @@ def h3image_resident_headroom_gb(config: ImageEngineConfig) -> float:
     return max(ram_limit("h3image.reuse_min"), min(ram_limit("h3image.reuse_max"), work))
 
 
+# A DRAFT picture's references: the short edge of each reference's picture copy and of its copy inside the
+# text, in px. The engine's own are 1024 and 1024. Measured 18 Dec 2026 (M4 Max 64 GB, 1376x768, three
+# references, same request and seed): 274 s at the engine's sizes, 138 s at these, the people and the saved
+# object holding by eye; two references 124 s, one 103 s. Only where the draft canvas applies (h3_draft_mp),
+# so a Standard or High picture reads its references whole. PHOSPHENE_H3IMAGE_DRAFT_REFS=0 turns it off.
+H3IMAGE_DRAFT_REF_EDGES = (768, 512)
+
+
+def h3image_draft_ref_edges(config, refs, draft_canvas: bool):
+    """(picture copy edge, reader copy edge) for this picture, or None for the engine's own sizes."""
+    import os
+    if not refs or not draft_canvas:
+        return None
+    if os.environ.get("PHOSPHENE_H3IMAGE_DRAFT_REFS", "1").strip().lower() in ("0", "off", "false", "no"):
+        return None
+    return H3IMAGE_DRAFT_REF_EDGES
+
+
 def h3image_cmd(config: ImageEngineConfig, script: str, *args) -> list:
     """[H3 interpreter, (small pack launcher...), script, args...]: the one way a MiniMax-H3-Image
     runner is started (per picture, batch, or the resident worker)."""
@@ -3398,9 +3507,64 @@ def _run_h3image_cli(cmd: list, on_log, allow_rc=(), config=None) -> int:
     return rc
 
 
+# A picture made from SEVERAL reference pictures (a scene: the place and the people) takes each one at this
+# short edge. The engine reads a reference at 1024 to 2048 px on its short edge (h3_image.VAE_SHORT_EDGE) and
+# every 32x32 px of it is one more row in every step, so three 4 MP portraits were 12,210 of a scene's 20,688
+# rows: 118 s a step, 12 minutes a picture, measured 11 Dec 2026 on the M4 Max 64 GB. 1024 is the engine's own
+# floor, so nothing below what the model was built for. A single reference (an edit of Picture 1) stays whole.
+# PHOSPHENE_H3IMAGE_FULL_REFS=1 turns it off (for a side by side).
+H3IMAGE_MULTI_REF_SHORT_EDGE = 1024
+
+
+def _h3image_light_refs(refs: list, short_edge: int, folder: Path, on_log=None) -> list:
+    """Copies of `refs` at `short_edge` px on the short side (a picture already that small is passed as is)."""
+    from PIL import Image, ImageOps
+
+    out = []
+    for i, ref in enumerate(refs):
+        try:
+            with Image.open(ref) as src:
+                im = ImageOps.exif_transpose(src).convert("RGB")
+            w, h = im.size
+            if min(w, h) <= short_edge:
+                out.append(ref)
+                continue
+            k = short_edge / float(min(w, h))
+            size = (max(32, int(round(w * k / 16)) * 16), max(32, int(round(h * k / 16)) * 16))
+            small = folder / f"ref_{i + 1}.png"
+            im.resize(size, Image.LANCZOS).save(small)
+            out.append(str(small))
+        except Exception as e:            # a reference that cannot be read small goes in as it is
+            if on_log:
+                on_log(f"[h3-image] reference {i + 1} kept at full size ({type(e).__name__})")
+            out.append(ref)
+    if on_log and out != list(refs):
+        on_log(f"[h3-image] {len(refs)} reference pictures read at {short_edge} px on the short side (several "
+               "references: a scene)")
+    return out
+
+
 def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_seed: int | None,
                       config: ImageEngineConfig, refs: list[str] | None = None,
                       on_log: "callable | None" = None) -> list[dict]:
+    import os
+    import shutil
+    import tempfile
+
+    refs = list(refs or [])
+    if len(refs) < 2 or os.environ.get("PHOSPHENE_H3IMAGE_FULL_REFS") == "1":
+        return _generate_h3image_run(prompt, n, aspect, output_dir, base_seed, config, refs, on_log)
+    folder = Path(tempfile.mkdtemp(prefix="phos-h3image-refs-"))
+    try:
+        light = _h3image_light_refs(refs, H3IMAGE_MULTI_REF_SHORT_EDGE, folder, on_log)
+        return _generate_h3image_run(prompt, n, aspect, output_dir, base_seed, config, light, on_log)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def _generate_h3image_run(prompt: str, n: int, aspect: str, output_dir: Path, base_seed: int | None,
+                          config: ImageEngineConfig, refs: list[str] | None = None,
+                          on_log: "callable | None" = None) -> list[dict]:
     import json as _json
     import os
     import random
@@ -3420,6 +3584,16 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
         # Free path ceiling (L30): never ask the open runner for > 16 MP.
         mp = min(mp, H3IMAGE_FREE_MAX_MP)
     ratio = _h3image_aspect(aspect)
+    canvas_args, canvas = [], {}
+    if mp == 4 and config.h3image_draft_mp in (1, 2):
+        mp = config.h3image_draft_mp
+        canvas_args = ["--no-canvas"]
+        canvas = {"no_canvas": True}
+        if ratio == "16:9" and not match:
+            w, h = (1376, 768) if mp == 1 else (1920, 1088)
+            canvas.update(width=w, height=h)
+            canvas_args += ["--width", str(w), "--height", str(h)]
+    draft_refs = h3image_draft_ref_edges(config, refs, bool(canvas_args))
     skin_pass = h3image_skin_fix_active(config, mp, refs)
     if refs and on_log:
         on_log(f"[h3-image] editing with {len(refs)} reference picture{'s' if len(refs) != 1 else ''}"
@@ -3512,7 +3686,7 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
                 on_log(f"[h3-image] image {job['i'] + 1}/{n}: {shape} at {mp:g} MP, seed {job['seed']} (models kept loaded)")
             request = {"prompt": prompt, "output": str(job["png"]), "metrics": str(job["metrics"]),
                        "seed": job["seed"], "aspect": ratio, "mp": mp,
-                       "references": [str(r) for r in refs], "match_reference": match}
+                       "references": [str(r) for r in refs], "match_reference": match, **canvas}
             if skin_pass:
                 request["init_pass"] = True
             try:
@@ -3548,6 +3722,7 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
                           "--text-config", config.h3image_text_config,
                           "--aspect", ratio, "--mp", f"{mp:g}", "--seeds", ",".join(map(str, seeds)),
                           "--metrics", str(metrics))
+        cmd += canvas_args
         for ref in refs:
             cmd += ["--reference", str(ref)]
         if match:
@@ -3585,6 +3760,7 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
                           "--text-config", config.h3image_text_config,
                           "--aspect", ratio, "--mp", f"{mp:g}", "--seed", str(job["seed"]),
                           "--metrics", str(job["metrics"]))
+        cmd += canvas_args
         for ref in refs:
             cmd += ["--reference", str(ref)]
         if match:
@@ -3597,6 +3773,12 @@ def _generate_h3image(prompt: str, n: int, aspect: str, output_dir: Path, base_s
                 cmd += ["--budget-gb", f"{config.h3image_budget_gb:.1f}"]
         if skin_pass:
             cmd.append("--init-pass")
+        if draft_refs:
+            # A draft's references are read smaller (scripts/h3_image_draft_run.py has the measured table);
+            # the engine's own runner still makes the picture.
+            at = cmd.index(config.h3image_script_path)
+            cmd[at:at + 1] = [str(Path(__file__).resolve().parent / "scripts" / "h3_image_draft_run.py"),
+                              config.h3image_script_path, str(draft_refs[0]), str(draft_refs[1])]
         _run_h3image_cli(cmd, on_log, config=config)
         if not job["png"].exists():
             raise RuntimeError(f"MiniMax-H3-Image finished but no PNG at {job['png']}")

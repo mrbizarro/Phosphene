@@ -13,6 +13,7 @@
     phosphene image-meta IMAGE
     phosphene image-tools [--download lama|sam2|realesrgan_x2]
     phosphene community-models [QUERY] [--family all|flux2|flux1|z_image_turbo|qwen|fibo] [--limit 20]
+    phosphene stage [NAME] [--args JSON]
     phosphene speech "Hello there." [--voice ryan] [--wait] [--out DIR]
     phosphene music "warm lo-fi piano, rain" [--lyrics FILE] [--seconds 60] [--wait] [--out DIR]
     phosphene jobs                           running, queued and recent jobs
@@ -340,6 +341,30 @@ def cmd_community_models(args, ph: Phosphene) -> int:
     return 0 if doc.get("ok", True) else 1
 
 
+def stage_is_out() -> bool:
+    """The Studio's own switch (pro_doors.json): the 3D Cinema Stage is a command once it is out."""
+    try:
+        return json.loads((Path(__file__).resolve().parent.parent / "pro_doors.json").read_text(encoding="utf-8")).get("cinema") == "released"
+    except (OSError, ValueError):
+        return False
+
+
+def cmd_stage(args, ph: Phosphene) -> int:
+    if not args.what:
+        doc = ph.stage_tools()
+        _print(args, doc, "\n".join(f"  {t.get('name')}  {t.get('description')}" for t in doc.get("tools") or []) or "nothing offered")
+        return 0
+    try:
+        given = json.loads(args.args) if args.args else {}
+    except ValueError:
+        given = None
+    if not isinstance(given, dict):
+        raise PhospheneError("--args takes a JSON object.", 400)
+    doc = ph.stage_do(args.what, given)
+    _print(args, doc, json.dumps(doc, indent=2, ensure_ascii=False))
+    return 0 if doc.get("ok", True) and not doc.get("error") else 1
+
+
 def cmd_speech(args, ph: Phosphene) -> int:
     doc = ph.speech(args.text, voice=args.voice, speed=args.speed, seed=args.seed)
     return _finish(args, ph, doc.get("job_id") or doc.get("id"))
@@ -515,6 +540,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("query", nargs="?", default="")
     p.add_argument("--family", default="all", choices=["all", "flux2", "flux1", "z_image_turbo", "qwen", "fibo"])
     p.add_argument("--limit", type=int, default=20)
+    if stage_is_out():
+        p = make("stage", cmd_stage, "the 3D Cinema Stage (Phosphene Pro, beta): list what it offers, or use one of them")
+        p.add_argument("what", nargs="?", help="a name from the list")
+        p.add_argument("--args", help="JSON object with that tool's arguments")
     p = make("speech", cmd_speech, "text to speech")
     p.add_argument("text")
     p.add_argument("--voice")

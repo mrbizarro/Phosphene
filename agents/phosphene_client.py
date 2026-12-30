@@ -578,6 +578,14 @@ class Phosphene:
             doc["disclaimer"] = COMMUNITY_MODELS_NOTICE
         return doc
 
+    def stage_tools(self) -> dict:
+        """What the 3D Cinema Stage (part of Phosphene Pro, in beta) offers to programs on this Mac: {"tools": [...]}."""
+        return self.get("/cinema/tools")
+
+    def stage_do(self, what: str, args: dict | None = None) -> dict:
+        """Use one of the tools stage_tools() lists."""
+        return self.post_json("/cinema/do", {"what": str(what), "args": dict(args or {})}, timeout=30)
+
     def image_agent(self, spec: dict, *, timeout: float | None = None) -> dict:
         """POST JSON to /image/agent (Ideogram 4 layout or Ideogram 4.6 Dev prompt/layout/edit)."""
         wait_on = spec.get("wait", True) and not spec.get("validate_only", False)

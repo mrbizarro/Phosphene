@@ -5732,6 +5732,10 @@ async function poll() {
     _STATUS_TAGS = tags || null;
     _pollAppliedSerial = requestSerial;
     notifyJobsDone(s);
+    // Pro came or went since the page was drawn (a late licence answer, a renewed pass): ask once, then the page follows.
+    // A member who waits for a new pass is looked at once a minute: the wait can end either way.
+    const proAskAfter = typeof s.pro_active !== 'boolean' ? 0 : s.pro_active !== !!document.documentElement.dataset.pro ? 10000 : document.documentElement.dataset.proWait ? 60000 : 0;
+    if (proAskAfter && Date.now() - (globalThis._proAskedAt || 0) > proAskAfter && typeof proStatusRefresh === 'function') { globalThis._proAskedAt = Date.now(); proStatusRefresh(); }
     if (typeof starCardPoll === 'function') { try { starCardPoll(s); } catch (_) {} }
     _POLL_FAILS = 0;
     _setOfflineBanner(false);
@@ -6448,7 +6452,7 @@ async function poll() {
       // batch/One-Shot/image/music/upscale row stays view-only rather than
       // silently mis-restoring into the wrong tab.
       const editable = !j.params.take && j.params.engine !== 'music'
-        && !['image', 'train', 'upscale', 'sharp_export', 'vertical_export'].includes(j.params.mode);
+        && !['image', 'train', 'upscale', 'sharp_export', 'vertical_export', 'h3_face', 'grade_export'].includes(j.params.mode);
       return `
       <li data-job-id="${escapeHtml(j.id)}"${editable ? ` class="q-row-editable" onclick="editQueuedJob('${j.id}')" title="Click to edit this queued job"` : ''}>
         <span class="pos">#${i+1}</span>
@@ -7671,13 +7675,41 @@ function animateFromPhoto(payload) {
   // Use the existing image picker helper so the preview tile updates
   // alongside the hidden form field. Pass snapAspect:false to keep
   // whatever aspect the user already had selected (matches loadParams).
+  // A framed shot from Image Studio brings its own shape: nothing is cropped.
   if (typeof pickerSetImage === 'function') {
-    pickerSetImage('image', payload.path, { snapAspect: false });
+    pickerSetImage('image', payload.path, { snapAspect: payload.framed === true });
   } else {
     document.getElementById('image').value = payload.path;
   }
-  if (payload.prompt) {
-    document.getElementById('prompt').value = payload.prompt;
+  // `ownWords`: the words belong to this picture, even when there are none. The last shot's line stayed under the next one.
+  if (payload.prompt || payload.ownWords) {
+    document.getElementById('prompt').value = payload.prompt || '';
+  }
+  // Automatically carry over placed Image Studio 2.0 character(s) & connected voice
+  // so characters like Bizarro immediately speak in their own voice (no manual Re-Voice!).
+  const castIds = Array.isArray(payload.character_ids) && payload.character_ids.length
+    ? payload.character_ids
+    : (payload.character_id ? [payload.character_id] : []);
+  if (castIds.length) {
+    if (typeof applyCharacterSelections === 'function') {
+      applyCharacterSelections(castIds);
+    } else if (typeof selectManualCharacter === 'function' && payload.character_id) {
+      selectManualCharacter(payload.character_id);
+    }
+  }
+  if (payload.voice_id || castIds.length) {
+    const noVoice = document.getElementById('noVoice');
+    if (noVoice) noVoice.checked = false;
+    const renderVoice = document.getElementById('renderVoice');
+    if (renderVoice) {
+      const targetVoice = payload.voice_id || 'inherit';
+      if (Array.from(renderVoice.options || []).some(o => o.value === targetVoice)) {
+        renderVoice.value = targetVoice;
+      } else {
+        renderVoice.value = 'inherit';
+      }
+    }
+    if (typeof voicesSyncRenderField === 'function') voicesSyncRenderField();
   }
   // Scroll the form pane to the top so the image picker + prompt are
   // immediately visible.
@@ -8508,7 +8540,7 @@ function selectOutput(path, options) {
   const overlayActions = document.getElementById('playerOverlayActions');
   if (overlayTop) {
     overlayTop.style.display = '';
-    const _fallbackName = _pathStr.split('/').pop() || '';
+    const _fallbackName = (_pathStr.split('/').pop() || '').replace(/^\d{13}_/, '');       // an upload carries the moment it came in; people know it by its name
     document.getElementById('playerOverlayName').textContent = o ? o.name : _fallbackName;
     const rel = o ? _relTimeFromMtime(o.mtime) : '';
     const sizeLbl = o ? `${o.size_mb.toFixed(1)} MB` : '';
@@ -9057,6 +9089,8 @@ function openExpandLightbox() {
   if (actions) {
     actions.innerHTML = (!isPhoto && !isAudio) ? `
       <button type="button" class="ghost-btn" onclick="revoiceOpen(${escapeHtml(JSON.stringify(o.path))})">${T('queue.revoice_action', 'Re-voice')} <span class="pro-tag${!!document.documentElement.dataset.pro ? ' pro-on' : ''}">${!!document.documentElement.dataset.pro ? 'Pro ✓' : 'Pro'}</span></button>
+      <button type="button" class="ghost-btn" data-pro-studio="grade" onclick="gradeOpen(${escapeHtml(JSON.stringify(o.path))})">${T('grade.action', 'Grade')} <span class="pro-tag" data-pro-feature="grade">Pro</span></button>
+      <button type="button" class="ghost-btn" onclick="h3FaceActive()" title="${TA('queue.h3_face_hint', 'Hailuo H3 redraws each small face up close and puts it back. The rest of the picture and the sound stay as they are. Each face takes a little over 4 minutes for a 5-second clip on an M4 Max.')}">${T('queue.h3_face', 'Fix small faces')} <span class="pro-tag" data-pro-feature="h3-small-faces">Pro</span></button>
       <button type="button" class="ghost-btn" onclick="sharpExportActive()">${T('queue.sharp_export', 'Sharp export')}</button>
       <button type="button" class="ghost-btn" onclick="verticalExportActive('9:16')" title="${TA('queue.a_9_16_copy_with', 'A 9:16 copy with a blurred fill above and below')}">${T('queue.make_it_vertical', 'Make it vertical')}</button>
       <button type="button" class="ghost-btn" onclick="verticalExportActive('4:5')" title="${TA('queue.a_4_5_copy_with', 'A 4:5 copy with a blurred fill above and below')}">4:5</button>
@@ -9106,7 +9140,7 @@ function closeExpandLightbox() {
     // output over the timeline), and with ⌘ / ⌃ / ⌥ held they are somebody
     // else's chord — ⌘F is Find.
     if (e.key !== 'Escape' && (e.metaKey || e.ctrlKey || e.altKey
-        || document.body.dataset.workflow === 'editor')) return;
+        || document.body.dataset.workflow === 'editor' || (document.body.dataset.workflow === 'studio' && !isOpen))) return;
     if (e.key === 'Escape' && isOpen) {
       closeExpandLightbox();
       e.preventDefault();
@@ -9299,8 +9333,8 @@ function clearPlayerToEmpty() {
             '<path d="M23 19 L37 28 L23 37 Z" fill="currentColor" fill-opacity="0.45"/>' +
           '</svg>' +
         '</div>' +
-        '<div class="ps-empty-title" data-i18n="playerWrap.no_outputs_yet">' + escapeHtml(T('playerWrap.no_outputs_yet', 'No outputs yet')) + '</div>' +
-        '<div class="ps-empty-sub" data-i18n="playerWrap.generate_something_on_the">' + escapeHtml(T('playerWrap.generate_something_on_the', 'Generate something on the left and the result lands here.')) + '</div>' +
+        '<div class="ps-empty-title">' + escapeHtml(T('queue.empty_no_outputs', 'No outputs yet')) + '</div>' +
+        '<div class="ps-empty-sub">' + escapeHtml(T('queue.empty_generate_sub', 'Generate something on the left and the result lands here.')) + '</div>' +
       '</div>';
   }
   const ovTop = document.getElementById('playerOverlayTop');
@@ -9868,6 +9902,26 @@ function faceFixActive() {
   return faceFixClip(activePath, { btnId: 'faceFixBtn' });
 }
 
+// Fix small faces (Pro): Hailuo H3 redraws each small face of the clip up close and puts it back. A new file; the rest of
+// the picture and the sound stay as they are.
+async function h3FaceClip(path) {
+  if (!path) { phosToast(T('queue.pick_a_clip_first', 'Pick a clip first.'), {}); return null; }
+  if (!document.documentElement.dataset.pro) { openProModal(null, 'feature_gate', null, 'chip.h3-small-faces'); return null; }
+  let r;
+  try { r = await (await fetch('/queue/h3_face', { method: 'POST', body: new URLSearchParams({ path }) })).json(); }
+  catch (e) { r = { ok: false, error: String(e) }; }
+  if (r && r.pro_required) { openProModal(null, 'feature_gate', null, 'chip.h3-small-faces'); return r; }
+  if (!r || !r.ok) {
+    phosToast((r && r.error) || T('queue.h3_face_failed', 'Fix small faces could not be queued.'), { kind: 'danger', duration: 9000 });
+    return r;
+  }
+  phosToast(r.duplicate ? T('queue.h3_face_twice', 'Fix small faces is already queued for this clip.')
+    : T('queue.h3_face_queued', 'Fix small faces is queued. A new clip lands next to this one. Each face takes a little over 4 minutes for a 5-second clip on an M4 Max.'), { kind: 'success', duration: 6000 });
+  try { poll(); } catch (e) {}
+  return r;
+}
+function h3FaceActive() { return h3FaceClip(activePath); }
+
 // ---- VC-18/37: the clip toolbar's "More" menu ------------------------------
 // Sharp export, Use last frame, Open in Editor, Reveal in Finder — four
 // actions that don't earn a permanent icon slot next to Params/Extend/
@@ -10084,11 +10138,15 @@ function shareActive() {
 
 async function openClipInEditor(path) {
   if (!path) { phosToast(T('queue.pick_a_clip_first', 'Pick a clip first.'), {}); return; }
-  if (!(typeof SB !== 'undefined' && SB.boards && SB.boards.length)) {
-    phosToast(T('queue.create_a_film_in_storyboard', 'Create a film in Storyboard first — then a clip can join it in the Editor.'), {});
-    return;
+  // The film that is open in the Editor takes it, else the newest one. With no film yet the clip starts one, the same empty
+  // one the Editor itself opens with.
+  const open = typeof SBE !== 'undefined' && SBE.open ? SBE.id : '';
+  if (open && (SBE.pool || []).some(row => row.path === path)) { edOpenBoard(open); return; }      // it is in that film already
+  let id = open || (typeof SB !== 'undefined' && SB.boards && SB.boards.length ? (SB.boards[0] || {}).id : '');
+  if (!id) {
+    try { id = (await (await fetch('/storyboard/new-sequence', { method: 'POST', body: new URLSearchParams() })).json()).id; } catch (_) { id = ''; }
+    if (!id) { phosToast(T('agentMode.door.no_answer', 'Phosphene did not answer. Try again in a moment. If it stays like this, quit and reopen Phosphene.'), { kind: 'danger' }); return; }
   }
-  const id = (SB.boards[0] || {}).id;
   const fd = new URLSearchParams();
   fd.set('id', id); fd.set('path', path);
   let r;
@@ -10791,6 +10849,11 @@ async function loadParams(recipe) {
   // rendered on Anchor clears a leftover Inspire.
   if (typeof setI2vRefMode === 'function') {
     try { setI2vRefMode(p.i2v_reference_mode || 'anchor'); } catch (e) {}
+    // Crisper detail too: "Update job" posts the whole form, and a clip queued with it came out without it.
+    try {
+      const crisper = document.getElementById('crisperToggle');
+      if (_queueEdit && _recipeEngine !== 'h3' && crisper) { crisper.checked = !!p.crisper_detail; globalThis.crisperRender?.(true); }
+    } catch (e) {}
   }
   // SLIDING WINDOWS ARE STORED AS long_mode (LTX-05). make_job turns the
   // form's temporal_mode=windows into long_mode=windows + temporal_mode=native,
@@ -11422,6 +11485,7 @@ function renderOutputInfoBody(path, data) {
     keyframe: keyframeModeLabel,
     extend: T('queue.extend', 'Extend'),
     upscale: FACE_FIX_NAME,
+    h3_face: T('queue.h3_face', 'Fix small faces'),
     restore: T('queue.colorize', 'Colorize'),
     control: T('queue.motion_control', 'Motion Control'),
     ingredients: T('queue.ingredients', 'Ingredients'),
@@ -11781,6 +11845,7 @@ function cancelEditingQueuedJob() {
   _editingQueuedJobId = null;
   const banner = document.getElementById('queueEditBanner');
   if (banner) banner.hidden = true;
+  globalThis.crisperRender?.();                         // the form goes back to the person's own switch
 }
 async function updateQueuedJob() {
   if (!_editingQueuedJobId) return;
@@ -12742,6 +12807,7 @@ async function _draftDropIfMissing(path, stillSet, clear, what) {
   if (!d || d.exists !== false || !stillSet()) return;
   clear();
   const name = String(path).split('/').pop();
+  if (document.body?.dataset?.workflow === 'studio') return;
   phosToast(`${name} from your draft is no longer on disk — pick the ${what} again.`, { kind: 'warning' });
 }
 function saveDraftNow() {
@@ -12832,7 +12898,8 @@ function restoreDraftOnBoot() {
     if (typeof _syncSeedLockChip === 'function') { try { _syncSeedLockChip(); } catch (e) {} }
     if (typeof updateCustomizeSummary === 'function') { try { updateCustomizeSummary(); } catch (e) {} }
     if (typeof updateDerived === 'function') { try { updateDerived(); } catch (e) {} }
-    phosToast(T('queue.restored_your_draft_prompt_and', 'Restored your draft prompt and settings from last time.'), { kind: 'success', duration: 5000 });
+    // It is about the Video tab: over the Images tab it lies on the controls of a stage.
+    if (document.body.dataset.workflow !== 'studio') phosToast(T('queue.restored_your_draft_prompt_and', 'Restored your draft prompt and settings from last time.'), { kind: 'success', duration: 5000 });
   } catch (e) { /* a half-applied restore is still better than a thrown boot */ }
 }
 function clearDraftForm() {
@@ -12900,7 +12967,7 @@ Object.assign(globalThis, {
   audioUseTargets, audioUseApply, useAudioAsSoundtrack, openAudioUseMenu, closeAudioUseMenu,
   animateActive, editPhotoActive, hide, unhide, openOutputsFolder, hideActive, deleteActive, restoreDeleted,
   useAsExtendSource, useAsAddSoundSource, addSoundOffer, addSoundFromCard, syncPlayerSoundOffer, useAsUpscaleSource, useAsUpscaleSourcePath, setUpscalePreset,
-  faceFixClip, faceFixActive, isUpscaledPath, loadParams, _flashActionDone, closeOutputInfoModal,
+  faceFixClip, faceFixActive, isUpscaledPath, h3FaceClip, h3FaceActive, loadParams, _flashActionDone, closeOutputInfoModal,
   queueSharpExport, sharpExportActive, queueVerticalExport, verticalExportActive, verticalHintDismiss, useLastFramePath, useLastFrameActive,
   revealClipInFinder, revealActive, shareClip, shareActive, openClipInEditor, openActiveInEditor, kebabToggle,
   reorderQueuedJob, editQueuedJob, cancelEditingQueuedJob, updateQueuedJob, fmtEtaCompact,

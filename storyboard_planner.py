@@ -870,16 +870,25 @@ def _build_screenplay_prompt(concept: str, n_shots: int, style: str,
 # locations actually carry views — a plan with none must read exactly as it did
 # before this pass existed.
 _GEOGRAPHY_LAWS = """\
-  GEOGRAPHY - the scene happens in a space, and the space does not move.
+  GEOGRAPHY - the scene happens in a lived-in physical space, and the space does not move.
   Every shot in a place that has views sets "view" to one of the view ids above, and
   "eyeline" to "left", "right" or "lens".
   "eyeline" is where the person LOOKS as the audience sees it: "right" means their eyes go
   off past the right edge of the frame, "left" past the left edge, "lens" straight down the
   barrel at the audience. Use "lens" only for a piece to camera.
   THE 180-DEGREE RULE. Two people talking keep the same sides of the screen for the whole
-  conversation. If he looks frame-RIGHT at her, then in her shot she looks frame-LEFT back
-  at him. Two shots that cut between them may NEVER claim the same eyeline - that is the
-  cut where the audience watches both of them turn and stare at the same wall.
+  conversation (Actor A ALWAYS screen-left looking frame-RIGHT; Actor B ALWAYS screen-right
+  looking frame-LEFT). Two shots that cut between them may NEVER claim the same eyeline -
+  that is the cut where the audience watches both of them turn and stare at the same wall.
+  MASTER / ESTABLISHING TWO-SHOTS. When two people talk in an establishing shot, they face
+  EACH OTHER across real furniture or props in a lived-in room (never lined up side-by-side
+  staring awkwardly straight into the camera in an empty room).
+  TRUE OVER-THE-SHOULDER (OTS) & REVERSE-OTS PAIRS. For dialogue coverage, place the camera
+  over the listener's blurred foreground shoulder on one edge (e.g. Actor B's right shoulder
+  on screen-right framing Actor A sharp on screen-left looking right), then swing 180 degrees
+  to look over Actor A's blurred left shoulder on screen-left framing Actor B sharp on
+  screen-right looking left. Keep each actor's SAME background wall across their OTS and
+  their tight close-up so the room never teleports between cuts.
   A shot on a reverse view must not mention anything that view says is not in it. If the
   view says "no car in frame", the shot has no car in it, in any words.
   Never put a character's own body in the view behind them: what the camera sees over his
@@ -892,9 +901,12 @@ everything IS, and then you describe the place from each direction the camera wi
 
 Work in two steps.
 
-STEP 1 - THE FLOOR PLAN. One paragraph, present tense. Say where each person stands or
-sits, where the key objects are, and where the light comes from. Say what is BEHIND each
-person, because that is what the camera sees when it looks at them. Do not describe shots.
+STEP 1 - THE FLOOR PLAN. One paragraph, present tense. Dress the room as a believable,
+lived-in space with concrete furniture and props (tables, chairs, lamps, windows, shelves —
+never an empty void). Say where each person stands or sits facing each other, where the key
+objects are, and where the light comes from. Say what is BEHIND each person (e.g. windows
+behind Actor A on the West wall, bookshelves behind Actor B on the East wall), because that
+is the exact wall the camera sees in their OTS and close-up. Do not describe shots.
 
 STEP 2 - THE VIEWS. Turn the floor plan into 2 to 4 camera directions and describe what
 each one SEES. Rules that are not negotiable:

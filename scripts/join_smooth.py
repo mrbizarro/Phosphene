@@ -126,16 +126,22 @@ def main():
             fc += "".join(f"[f{i}]" for i in range(len(parts))) + f"concat=n={len(parts)}:v=0:a=1[aout]"
             subprocess.run([FF, "-v", "error", "-y", *ins, "-filter_complex", fc, "-map", "[aout]",
                             "-c:a", "aac", "-b:a", "192k", aud], check=True)
-        enc = subprocess.Popen([FF, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", f"{fps}", "-i", "-",
-                                "-i", aud, "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "17",
-                                "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", "-shortest", out],
-                               stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-        try:
-            for s in seqs: enc.stdin.write(s.tobytes())
-            enc.stdin.close()
-        except BrokenPipeError:
-            pass
-        err = enc.stderr.read().decode(errors="ignore"); enc.wait()
+        err_path = os.path.join(td, "enc.stderr.log")
+        with open(err_path, "wb") as err_fh:
+            enc = subprocess.Popen([FF, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", f"{fps}", "-i", "-",
+                                    "-i", aud, "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "17",
+                                    "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", "-shortest", out],
+                                   stdin=subprocess.PIPE, stderr=err_fh)
+            try:
+                for s in seqs: enc.stdin.write(s.tobytes())
+            except BrokenPipeError:
+                pass
+            finally:
+                try: enc.stdin.close()
+                except OSError: pass
+            enc.wait()
+        with open(err_path, "r", encoding="utf-8", errors="ignore") as err_rf:
+            err = err_rf.read()
         if enc.returncode != 0:
             raise SystemExit(f"encoder failed ({enc.returncode}): {err[-800:]}")
     print("joined", len(parts), "parts ->", out, "| seams smoothed:", len(parts) - 1)

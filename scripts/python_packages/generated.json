@@ -2,15 +2,15 @@
   "sets": {
     "agents": {
       "input_sha256": "0d21b1a35fd4f975d7fd8c71acc58bca252e09894806f2543028d6c3328e0c82",
-      "lock_sha256": "cbe2ba2c37fac7f5944abb86aa30cb494cba6ec5162b5a1a79051087df843463"
+      "lock_sha256": "0ec0816a56d49b973cc5ab1588a74ffec4aed0d036a7eb8d1f86c5bc96fff7bd"
     },
     "certifi": {
       "input_sha256": "7e9518f00a24f5a7ca6613d9828815510997e480072928808f495fbf20c5c6ad",
-      "lock_sha256": "bb6a2789e7c327e7e3bf2c37c383332823623d637fa73bcbaa0cfedaf6448608"
+      "lock_sha256": "1794993623751a8c8c979afa72a1c3a730ef65f772f735e58fac23c97a2172b5"
     },
     "engine-core": {
       "input_sha256": "b91bd057c94c44365bbea9e18a86d7d13132a3b8974b5e60ea77d027786eca47",
-      "lock_sha256": "d5c1de4d92049e157f7ee5d88811ba87faf70ae206bd5568aed9816aeabd4b95"
+      "lock_sha256": "a0e4e79e81dcbf31543ec17c2c7d607ecdbe72cb8fe58de69236d1ae1139acce"
     },
     "face-tools": {
       "input_sha256": "5cd65fa3a1c9542eefd76f068a4bd3343a224ea1d11a940b3a262b536042f8e3",
@@ -26,11 +26,11 @@
     },
     "litellm": {
       "input_sha256": "1e0d0f44e98401389a706d664b959262d63b1e95e449826bdaf8fa92b2f0831e",
-      "lock_sha256": "703098ac9a619679347a088c1670f5ca7a2c777508e6dc73005d441a58654203"
+      "lock_sha256": "9992827ee340a8d88e7750f72e8e45be35086d3f216c641db2cde274e7b870a8"
     },
     "mflux": {
       "input_sha256": "f81412cde2de6cbacc770a1e1dfbae1957b04b57020d4a87bc3edc2e96d1dd53",
-      "lock_sha256": "16cb59387bad997830f61a4c50c111c513e6d4f01739bd2172f9b095aa34e43f"
+      "lock_sha256": "37839c4a5d0a9582c7d5786bd296d9ef1fdcae4b1967a12662cf5dd498fbc7eb"
     },
     "mflux-repair": {
       "input_sha256": "704d5166f7c4d511224cc2e76affc55a6d5e14ca475fed89c89aa18f6a1a0192",
@@ -46,7 +46,7 @@
     },
     "sharp": {
       "input_sha256": "fa2b976aaec64496cc059c82c86a47673899e9452a83966670401f33face5f2a",
-      "lock_sha256": "6a291c45c4a82978670d461172ec3895dc96c3920270ac2231c241f73565948e"
+      "lock_sha256": "d36c3286c58e4670a0a6efdc0f7f6a237eb316b0ff6e440aa1c372546ee32e46"
     },
     "speech": {
       "input_sha256": "ff2722cdd83f175d5ad15fb5e83ad7cf8369d3dd118aff734376460c187e0288",
@@ -62,7 +62,7 @@
     },
     "utilities": {
       "input_sha256": "216a22749b726cf5760358bd3bc7b7e89d54dcf5dc7494e4c2913755a90a6200",
-      "lock_sha256": "a4c068fb15aa3de371d3c309608af17fa9cba6e7a1d038016350193e17872486"
+      "lock_sha256": "623cc4088b464eb4d6ac0b0fbbae63e8c88a30e35dfa9b77547c998af4ed8617"
     },
     "vlm": {
       "input_sha256": "a103456fd3ce5762b77a1975169631cc3fcccb5187bb6f2806333eb33af0a5dd",
@@ -70,16 +70,16 @@
     }
   },
   "sources": {
-    "install_qwen.js": "da81382ae2b8d5f24f87383ca7e9d56fabd6a7af37aaad7d0ed8b32522d3da73",
-    "install_sharp.js": "b1ae706d688abad7c2cec0be05e64bf8f128d523198960faf1ec28959496ed43",
-    "mlx_ltx_panel.py": "65704936b63ab55fd5ef3f4e4c2566418290adf6b00c07dc55f457a828be63a6",
-    "scripts/pinokio/a2v_stems_deps.sh": "bd7cb19d6d4b4c4c14213c303b9b641b31642935dcd7edce2a6a9bf6ae1b6619",
-    "scripts/pinokio/flux3_env.py": "4ee3c6a63fcfb5e960acc3d2a3fa46099e23d82f79a1c202363e88b240b18c0e",
-    "scripts/pinokio/h3_checkout.sh": "14bccf4b4b71accb6df51b8cc87839ee748a129900cdb288856196a5dde93dd1",
-    "scripts/pinokio/h3_deps.sh": "0efed95c2e32c58d51ea93c846413567105066ac7175207f21b3f73bcfa40c9b",
     "scripts/pinokio/ltx_engine_env.sh": "fb6110e0eb9f1dc989bbaf333e4c084b4c0028c4eb8bef7f3bb9a20af61c45b1",
     "scripts/pinokio/mflux_pack.sh": "a0c2b87ffaedde4cc5c2728e3742f38e072035e26dfa581d56c105c19fa9be70",
     "scripts/post_update.sh": "edb7a40fe8bc631077455405a68c2581d6f5ed6f64c99baac89606ebd4b0bd05",
-    "scripts/speech/speech_setup.sh": "203ee8574abb4ea30f124072bae5b6d64604b06ca025e489902b723426275cb4"
+    "install_qwen.js": "da81382ae2b8d5f24f87383ca7e9d56fabd6a7af37aaad7d0ed8b32522d3da73",
+    "install_sharp.js": "b1ae706d688abad7c2cec0be05e64bf8f128d523198960faf1ec28959496ed43",
+    "scripts/pinokio/h3_deps.sh": "0efed95c2e32c58d51ea93c846413567105066ac7175207f21b3f73bcfa40c9b",
+    "scripts/pinokio/h3_checkout.sh": "14bccf4b4b71accb6df51b8cc87839ee748a129900cdb288856196a5dde93dd1",
+    "scripts/pinokio/a2v_stems_deps.sh": "bd7cb19d6d4b4c4c14213c303b9b641b31642935dcd7edce2a6a9bf6ae1b6619",
+    "scripts/pinokio/flux3_env.py": "4ee3c6a63fcfb5e960acc3d2a3fa46099e23d82f79a1c202363e88b240b18c0e",
+    "scripts/speech/speech_setup.sh": "203ee8574abb4ea30f124072bae5b6d64604b06ca025e489902b723426275cb4",
+    "mlx_ltx_panel.py": "3d7179f5d00fb04981e4746e13e728b0bf8f276a24fe0008ee2b9b6fb5b7d106"
   }
 }

@@ -624,7 +624,7 @@ def ui_text_candidates(s: str) -> list[str]:
 
 _SKIP_CALL = re.compile(r"(console\.\w+|querySelector(All)?|getElementById|addEventListener|removeEventListener"
                         r"|classList\.\w+|getAttribute|setAttribute\(\s*['\"](?:data|class|id|role|type)"
-                        r"|matches|closest|import|fetch|dataset|localStorage\.\w+|new RegExp|\.test|\.match"
+                        r"|matches|matchMedia|closest|import|fetch|dataset|localStorage\.\w+|new RegExp|\.test|\.match"
                         r"|\.split|\.replace|\.includes|\.startsWith|\.endsWith|\.indexOf)\s*\(\s*$")
 
 

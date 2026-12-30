@@ -1558,8 +1558,9 @@ async function renderSettingsPro() {
   if (!badge || !text || !btn) return;
   let st = null;
   try { const r = await fetch('/pro/status', { cache: 'no-store' }); if (r.ok) st = await r.json(); } catch (_) { st = null; }
-  const on = !!(st && st.active);
-  badge.textContent = on ? 'ON' : 'FREE';
+  if (!st && badge.textContent) return;      // no answer: what is there stays
+  const on = !!(st && st.active), wait = !!(st && st.renewing);       // wait: a member whose pass ran out offline
+  badge.textContent = on || wait ? 'ON' : 'FREE';
   badge.className = 'spicy-state' + (on ? ' on' : '');
   const caps = Array.isArray(window.__phosNativeCaps) ? window.__phosNativeCaps : [];
   if (isMacApp()) {
@@ -1572,7 +1573,12 @@ async function renderSettingsPro() {
     btn.textContent = on ? T('settings.manage_licence_2', 'Manage licence') : T('settings.enter_licence_key', 'Enter licence key');
     btn.hidden = false;
   }
+  if (wait) {
+    text.textContent = proRenewSay();
+    btn.textContent = isMacApp() ? T('settings.manage_licence', 'Manage licence\u2026') : T('settings.manage_licence_2', 'Manage licence');
+  }
 }
+const proRenewSay = () => T('proDoor.expired', 'Connect to the internet for a moment so Phosphene can renew your Pro pass. Your work is safe.');
 function settingsProOpen(btn) {
   if (isMacApp()) {
     try {
@@ -2286,8 +2292,12 @@ function _proKickerNamed(name) {
 const PRO_KICKERS = {
   'h3-references': () => T('proModal.kicker_references', 'References is part of Pro'),
   'revoice': () => T('proModal.kicker_revoice', 'Re-voice is part of Pro'),
+  'agent-mode': () => _proKickerNamed(T('agentMode.name', 'Phosphene Agent')),
+  'grade': () => _proKickerNamed(T('settings.grade', 'Grade')),
+  'cinema-stage': () => T('cinema.name', '3D Cinema Stage') + ' · ' + T('cinema.label', 'Pro Beta'),
   'ltx-crisper-detail': () => T('proModal.kicker_crisper', 'Crisper detail is part of Pro'),
   'vertical-ai-fill': () => T('proModal.kicker_ai_fill', 'Make it vertical (AI fill) is part of Pro'),
+  'h3-small-faces': () => T('proModal.kicker_h3_face', 'Fix small faces is part of Pro'),
   'h3-image-ultra': () => T('proModal.kicker_h3_image_ultra', 'Ultra pictures (24 MP) is part of Pro'),
   'smart-captions': () => {
     const label = _proCatalogText('pro.showcase.captions_title') || _proCatalogText('captions.smart');
@@ -2347,6 +2357,10 @@ function openProModal(opener = null, where = null, plan = null, door = null, fea
   proReturnFocus = opener || document.activeElement;
   const oid = opener && opener.id;
   if (!PRO_OPEN_WHERE.includes(where)) where = oid === 'proBtn' ? 'topbar' : oid === 'rmWaitSettings' ? 'remote_hint' : oid === 'settingsProBtn' ? 'settings' : 'feature_gate';
+  if (document.documentElement?.dataset.proWait) {        // a member whose pass waits for the internet: their licence, never the plans
+    if (where === 'topbar') where = 'your_pro';
+    if (!PRO_LICENCE_DOORS.includes(where)) { phosToast(proRenewSay(), {}); return; }
+  }
   proDoor = typeof door === 'string' && door.length <= 64 && PRO_DOOR_RE.test(door) ? door
     : where === 'feature_gate' ? 'unknown' : where;
   proUiEvent({where, action: 'open'});
@@ -2549,9 +2563,15 @@ document.addEventListener('paste', e => {
 async function proStatusRefresh() {
   let st = null;
   try { const r = await fetch('/pro/status', { cache: 'no-store' }); if (r.ok) st = await r.json(); } catch (_) { st = null; }
+  if (!st) {      // no answer (the Studio restarts) is not "Free": the page stays as it is and asks again
+    clearTimeout(globalThis._proStatusAgain);
+    globalThis._proStatusAgain = setTimeout(proStatusRefresh, 5000);
+    return null;
+  }
   const mark = document.getElementById('proMark');
-  const active = !!(st && st.active);
+  const active = !!st.active;
   document.documentElement.dataset.pro = active ? (st.plan || 'pro') : '';
+  if (st.renewing) document.documentElement.dataset.proWait = 'expired'; else delete document.documentElement.dataset.proWait;
   if (typeof proHintSyncNow === 'function') proHintSyncNow();
   // The header "Pro" door is for Free in Pinokio only: a Pro member sees the PRO mark by the logo
   // instead, and the Mac app has its own Pro chip in the top bar.
@@ -2585,7 +2605,7 @@ async function proStatusRefresh() {
   proRenewalNoticeRender(globalThis.proRenewalNotice);
   proMarksApply();
   proSpeedRender();
-  crisperRender();
+  crisperRender(document.getElementById('queueEditBanner')?.hidden === false);   // while a waiting job is edited the switch is that job's
   proDraftRender();
   mingSpeedRender();
   if (globalThis.proSpeedStatus && (
@@ -3066,6 +3086,10 @@ function proSpeedChanged() {
 // The Pro window's last GET /pro/window answer (proWindowLoad); null until it opened once.
 let proWindowDoc = null;
 const PRO_FEATURES = [
+  { id: 'agent-mode', name: T('agentMode.name', 'Phosphene Agent'),
+    line: T('settings.agent_mode_line', 'A chat that works Phosphene for you. Say what you want, and your agent makes the pictures, clips, voices and music and puts the film together. Use Claude, Codex, your own API key or a model on this Mac.'),
+    short: T('settings.agent_mode_short', 'say what you want in a chat, and your agent makes the pictures, clips and sound for you.'),
+    where: T('settings.agent_mode_where', 'The Agent switch at the top') },
   { id: 'ltx-crisper-detail', name: T('settings.crisper_detail', 'Crisper detail'),
     line: T('settings.crisper_detail_line', 'Noticeably finer detail on LTX-2.5 clips: skin, hair, fabric and backgrounds, in about the same render time (Quick, Balanced and Standard). Off by default; the take changes when it is on.'),
     short: T('settings.crisper_detail_short', 'noticeably finer detail on LTX-2.5 clips in about the same render time.'),
@@ -3100,6 +3124,18 @@ const PRO_FEATURES = [
     line: T('settings.ai_paints_real_picture_above', 'AI paints real picture above and below, as if the clip was shot tall. For Macs with 48 GB or more.'),
     short: T('settings.ai_paints_real_picture_above_2', 'AI paints real picture above and below. For Macs with 48 GB or more.'),
     where: T('settings.more_on_any_finished_clip', 'More, on any finished clip') },
+  { id: 'grade', name: T('settings.grade', 'Grade'),
+    line: T('settings.grade_line', 'Color grading for any finished clip, film or file from this Mac. One press takes the AI look off and grades every shot; wheels, curves, looks, places, film grain and LUTs take it further. Exports 10-bit MP4 or ProRes at full size; the original is never changed.'),
+    short: T('settings.grade_short', 'take the AI look off a clip and grade it, shot by shot, with film grain and 10-bit export.'),
+    where: T('settings.grade_where', 'Grade, in the left bar; or More, on any finished clip') },
+  { id: 'cinema-stage', name: T('cinema.name', '3D Cinema Stage') + ' · ' + T('cinema.label', 'Pro Beta'),
+    line: T('proDoor.cinema.lead', 'Put your characters in a room, walk the camera around them and keep the shots you like.'),
+    short: T('proDoor.cinema.lead', 'Put your characters in a room, walk the camera around them and keep the shots you like.'),
+    where: T('docs.images', 'Images') + ' › ' + T('proDoor.cinema.button', '3D Stage') },
+  { id: 'h3-small-faces', name: T('queue.h3_face', 'Fix small faces'),
+    line: T('settings.h3_face_line', 'When a face comes out small or far away, Hailuo H3 redraws it up close and puts it back before the clip is saved, also when the camera flies in. On by default for every Hailuo H3 render except drafts, and one press on any finished clip.'),
+    short: T('settings.h3_face_short', 'faces that come out small or far away are redrawn up close by Hailuo H3, by itself, before the clip is saved.'),
+    where: ['Hailuo H3', T('settings.h3_face_where', 'every quality except the drafts; or More, on any finished clip')].join(' › ') },
   { id: 'revoice', name: T('settings.revoice', 'Re-voice'),
     line: T('settings.revoice_line', 'Give any line in a finished video or audio file one of your saved voices. The picture and the rest of the sound stay exactly as they are; a new copy is saved in Outputs.'),
     short: T('settings.revoice_short', 'give any line in a finished clip one of your saved voices.'),
@@ -3108,7 +3144,10 @@ const PRO_FEATURES = [
     line: T('settings.start_and_watch_renders_from', 'Start and watch renders from your iPhone while your Mac does the work. Remote is part of Pro: get the Phosphene Remote app on the App Store and connect it to this Mac.'),
     short: T('settings.start_and_watch_renders_from_2', 'start and watch renders from your iPhone with the Phosphene Remote app.'),
     where: T('settings.remote_control_in_the_left', 'Remote Control, in the left bar') },
-];
+].filter(f => {      // a Pro studio that is not out yet (pro_doors.json) is in no list
+  const studio = { 'grade': 'grade', 'cinema-stage': 'cinema', 'agent-mode': 'agent' }[f.id];
+  return !studio || typeof proDoorShown !== 'function' || proDoorShown(studio);
+});
 // Not a feature with a spot of its own, so only the two lists carry it.
 const PRO_SUPPORT = { name: T('settings.priority_support', 'Priority support'), line: T('settings.pro_questions_and_feature_requests', 'Pro questions and feature requests go to the front of the queue.') };
 const proFeature = id => PRO_FEATURES.find(f => f.id === id) || null;
@@ -3299,6 +3338,12 @@ const PRO_WINDOW_MEDIA = {
     cap: T('pro.media_references', 'Three pictures in, one Hailuo H3 scene out.') },
   'h3-reference-voices': { video: '/assets/pro/window/voices.mp4', poster: '/assets/pro/window/voices.webp', sound: true,
     cap: T('pro.media_voices', 'Two characters, each speaking in a saved voice.') },
+  'grade': { video: '/assets/pro/window/grade.mp4', poster: '/assets/pro/window/grade.webp',
+    cap: T('pro.media_grade', 'The same clip: as it came out, then after one press.') },
+  'cinema-stage': { video: '/assets/pro/window/cinema.mp4', poster: '/assets/pro/window/cinema.webp',
+    cap: T('proDoor.cinema.film', 'Flat photos become a room you can walk around in') },
+  'agent-mode': { video: '/assets/pro/window/agent.mp4', poster: '/assets/pro/window/agent.webp',
+    cap: T('agentMode.sc.video', 'Phosphene driven from a chat') },
   'revoice': { video: '/assets/pro/window/revoice.mp4', poster: '/assets/pro/window/revoice.webp', sound: true,
     cap: T('pro.media_revoice', 'A finished clip, its line in another voice.') },
   'vertical-ai-fill': { video: '/assets/whats_new/vertical_ai.mp4', poster: '/assets/whats_new/vertical_ai.jpg', shape: 'tall',
@@ -3306,7 +3351,7 @@ const PRO_WINDOW_MEDIA = {
   'ltx-crisper-detail': { img: '/assets/pro/window/crisper.webp', shape: 'wide',
     cap: T('pro.media_crisper', 'The same LTX-2.5 shot: Free, then Pro with Crisper detail.') },
 };
-const PRO_WINDOW_ORDER = ['h3-references', 'vertical-ai-fill', 'h3-reference-voices', 'revoice', 'ltx-crisper-detail'];
+const PRO_WINDOW_ORDER = ['h3-references', 'grade', 'cinema-stage', 'agent-mode', 'vertical-ai-fill', 'h3-reference-voices', 'revoice', 'ltx-crisper-detail'];
 function proOnlyListHtml() {
   const isPicture = id => /image/.test(id || '') || /^ph3-/.test(id || '');
   const known = new Set(PRO_FEATURES.map(f => f.id));
