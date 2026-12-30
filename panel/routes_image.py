@@ -10,10 +10,12 @@ from __future__ import annotations
 from functools import wraps
 from uuid import uuid4
 from urllib.parse import parse_qs, quote as _quote
+import json as _json
 import re as _re
 import threading as _threading
 
 from image_history import LibraryError
+from panel import feature_extensions, image_resources
 from panel.routes import get, post
 
 P = None  # the running mlx_ltx_panel module; assigned at wiring time
@@ -25,6 +27,7 @@ _IMG_PROG: dict = {
     "active": False,
     "engine": "",
     "phase": "",
+    "stage": "",
     "step": 0,
     "steps": 0,
     "pct": 0,
@@ -42,13 +45,29 @@ _TQDM_STEP_RE = _re.compile(r"\b(\d+)\s*/\s*(\d+)\s*\[[0-9:]+<([0-9:]+)")
 _IGNORE_PROG_RE = _re.compile(r"\b(?:cached|verified|fetching|checksum|shard|safetensors|tokenizer)\b", _re.I)
 
 
+#: What a drawing is at. The page says it in the person's language by `stage`; `phase` is the same in English for everybody else.
+_STAGES = {"ready": "Getting ready…", "download": "Downloading the model…", "prompt": "Working out the details…", "read": "Reading the picture…",
+           "draw": "Drawing…", "finish": "Finishing the picture…", "lift": "Lifting it onto its own layer…", "set": "Putting it into the picture…"}
+
+
+def _img_at(stage: str, pct: int = 0, eta: int | None = None) -> None:
+    """The drawing is at this stage and at least this far. Called with `_IMG_PROG_LOCK` held."""
+    _IMG_PROG["stage"] = stage
+    st, tot = int(_IMG_PROG.get("step") or 0), int(_IMG_PROG.get("steps") or 0)
+    _IMG_PROG["phase"] = f"Drawing · step {st} of {tot}" if stage == "draw" and tot else _STAGES[stage]
+    _IMG_PROG["pct"] = max(int(_IMG_PROG.get("pct") or 0), pct)
+    if eta is not None:
+        _IMG_PROG["eta_sec"] = eta
+
+
 def _img_prog_start(engine: str) -> None:
     now = P.time.time() if P else 0.0
     with _IMG_PROG_LOCK:
         _IMG_PROG.update({
             "active": True,
             "engine": str(engine or ""),
-            "phase": "Preparing model & encoding prompt…",
+            "phase": _STAGES["ready"],
+            "stage": "ready",
             "step": 0,
             "steps": 0,
             "pct": 4,
@@ -71,8 +90,7 @@ def _img_prog_log(line: str) -> None:
         with _IMG_PROG_LOCK:
             if _IMG_PROG["active"] and int(_IMG_PROG.get("pct") or 0) < 10:
                 if "fetching" in low or "download" in low:
-                    _IMG_PROG["phase"] = "Downloading model weights…"
-                    _IMG_PROG["pct"] = max(int(_IMG_PROG.get("pct") or 0), 6)
+                    _img_at("download", 6)
         return
 
     now = P.time.time() if P else 0.0
@@ -100,14 +118,8 @@ def _img_prog_log(line: str) -> None:
                 _IMG_PROG["last_step_at"] = now
                 # Honest overall pipeline: 16%..82% for denoising steps (leaving 18% for VAE decode + Pin lift/Snapback)
                 step_pct = 16 + int(round((st / float(tot)) * 66.0))
-                _IMG_PROG["pct"] = max(cur_pct, min(82, step_pct))
                 avg_s = float(_IMG_PROG.get("avg_step_sec") or 0.0)
-                if avg_s > 0.05:
-                    rem = max(1, int(round((tot - st) * avg_s + 3.5)))
-                    _IMG_PROG["eta_sec"] = rem
-                    _IMG_PROG["phase"] = f"Denoising · step {st} of {tot} (~{rem}s left)"
-                else:
-                    _IMG_PROG["phase"] = f"Denoising · step {st} of {tot}"
+                _img_at("draw", min(82, step_pct), max(1, int(round((tot - st) * avg_s + 3.5))) if avg_s > 0.05 else None)
         elif tm:
             st = int(tm.group(1) or 0)
             tot = int(tm.group(2) or 0)
@@ -115,35 +127,21 @@ def _img_prog_log(line: str) -> None:
                 _IMG_PROG["step"] = st
                 _IMG_PROG["steps"] = tot
                 step_pct = 16 + int(round((st / float(tot)) * 66.0))
-                _IMG_PROG["pct"] = max(cur_pct, min(82, step_pct))
-                eta_raw = tm.group(3) or ""
-                eta_parts = eta_raw.split(":")
-                if len(eta_parts) == 2 and all(p.isdigit() for p in eta_parts):
-                    rem = int(eta_parts[0]) * 60 + int(eta_parts[1]) + 3
-                    _IMG_PROG["eta_sec"] = rem
-                    _IMG_PROG["phase"] = f"Denoising · step {st} of {tot} (~{rem}s left)"
-                else:
-                    _IMG_PROG["phase"] = f"Denoising · step {st} of {tot}"
+                eta_parts = (tm.group(3) or "").split(":")
+                timed = len(eta_parts) == 2 and all(p.isdigit() for p in eta_parts)
+                _img_at("draw", min(82, step_pct), int(eta_parts[0]) * 60 + int(eta_parts[1]) + 3 if timed else None)
         elif "magic" in low or ("prompt" in low and "expand" in low):
-            _IMG_PROG["phase"] = "Expanding prompt with Magic Prompt…"
-            _IMG_PROG["pct"] = max(cur_pct, 10)
+            _img_at("prompt", 10)
         elif "encode" in low or "conditioning" in low or ("ref" in low and "encod" in low):
-            _IMG_PROG["phase"] = "Encoding prompt & canvas reference…"
-            _IMG_PROG["pct"] = max(cur_pct, 14)
+            _img_at("read", 14)
         elif "snapback" in low:
-            _IMG_PROG["phase"] = "Applying Snapback + Lab calibration…"
-            _IMG_PROG["pct"] = max(cur_pct, 94)
-            _IMG_PROG["eta_sec"] = 2
+            _img_at("set", 94, 2)
         elif "download" in low:
-            _IMG_PROG["phase"] = "Downloading weights…"
-            _IMG_PROG["pct"] = max(cur_pct, 6)
+            _img_at("download", 6)
         elif ("load" in low or "warm" in low) and cur_pct < 16:
-            _IMG_PROG["phase"] = "Loading weights on Apple Silicon…"
-            _IMG_PROG["pct"] = max(cur_pct, 9)
+            _img_at("ready", 9)
         elif ("vae" in low and "decod" in low) or ("decod" in low and cur_pct >= 55):
-            _IMG_PROG["phase"] = "Decoding full-resolution image… (~3s left)"
-            _IMG_PROG["pct"] = max(cur_pct, 86)
-            _IMG_PROG["eta_sec"] = 3
+            _img_at("finish", 86, 3)
 
 
 def _img_prog_finish() -> None:
@@ -151,7 +149,7 @@ def _img_prog_finish() -> None:
         _IMG_PROG["active"] = False
         _IMG_PROG["pct"] = 100
         _IMG_PROG["eta_sec"] = 0
-        _IMG_PROG["phase"] = ""
+        _IMG_PROG["phase"] = _IMG_PROG["stage"] = ""
 
 
 @get("/image/agent/schema")
@@ -1966,18 +1964,57 @@ def _library_errors(fn):
 _INLINE_RENDER = None
 
 
+def _now_drawing(render_id: str) -> None:
+    """What this thread draws from here on, so that Stop finds it (/image/stop). The gate forgets it when it is done."""
+    global _INLINE_RENDER
+    with P.LOCK:
+        _INLINE_RENDER = P._JOB_CTX.job = {"id": render_id}
+
+
+def _patience(h) -> float:
+    """How long this caller stands in line for the graphics chip, in seconds. Nobody at a button does: they are told at
+    once. An agent working on a picture while clips are rendered sends X-Phosphene-Wait and gets the chip between two clips."""
+    try:
+        return max(0.0, min(25.0, float(h.headers.get("X-Phosphene-Wait") or 0)))
+    except (AttributeError, TypeError, ValueError):
+        return 0.0
+
+
+#: Pictures somebody pressed Generate for that wait for a guest on the chip to step aside: {render id: stopped meanwhile?}
+_ON_HOLD: dict[str, bool] = {}
+
+
 def _image_gpu(fn):
     """One gate for preparation, inference and postprocessing, shared with video."""
     @wraps(fn)
     @_library_errors
     def guarded(h, path, qs, ctype):
         global _INLINE_RENDER
-        if not P._GPU_LOCK.acquire(blocking=False):
-            h._json({"error": "A render or training job is running. Try again when it finishes."}, 429)
-            return
+        stopped = False
+        if not P._GPU_LOCK.acquire(timeout=_patience(h)):
+            # Work nobody waits for steps aside for a button the person pressed
+            # (panel/image_resources.py). Everything else is busy.
+            asked = str((getattr(h, "headers", None) or {}).get("X-Render-Id") or "")[:80]
+            if asked:
+                with P.LOCK:
+                    _ON_HOLD[asked] = False
+            try:
+                got = image_resources.guest_wait(given_up=lambda: _ON_HOLD.get(asked, False))
+            finally:
+                with P.LOCK:
+                    stopped = _ON_HOLD.pop(asked, False)
+            if stopped and not got:
+                h._json({"error": "Stopped", "code": "cancelled"}, 409)
+                return
+            if not got:
+                h._json({"error": "A render or training job is running. Try again when it finishes."}, 429)
+                return
         previous = P._thread_job()
         try:
             P.gpu_gate_mark("image")
+            if stopped:                                         # pressed in the moment the guest was done
+                h._json({"error": "Stopped", "code": "cancelled"}, 409)
+                return None
             return fn(h, path, qs, ctype)
         finally:
             with P.LOCK:
@@ -1988,6 +2025,35 @@ def _image_gpu(fn):
             P.gpu_gate_unmark()
             P._GPU_LOCK.release()
     return guarded
+
+
+#: From this much memory on, a small tool runs next to a picture that is being drawn in the background instead of
+#: after it. Measured on 26 Dec 2026: the video helper peaks at 14.6 GiB, the app with the tool's models in it at 4.5 GB.
+BESIDE_GUEST_GB = 32
+#: Cutting somebody out of a photo does not touch the GPU line at all: Apple's own tool and some arithmetic. Measured on
+#: 28 Dec 2026: 0.5 GiB for a photo of 1280 points, 2.8 GiB for one of 4096. With this much free it runs next to any render.
+CUT_OUT_GB = 5.0
+
+
+def _whole_subject(qs) -> bool:
+    """/image/segment?what=subject: everybody in the photo, never a point somebody pressed (that one takes a model on the GPU)."""
+    return isinstance(qs, dict) and qs.get("what") == ["subject"]
+
+
+def _small_tool(fn):
+    """Cutting out, selecting, erasing: seconds of work with small models. Nobody waits a minute for that."""
+    gated, beside = _image_gpu(fn), _library_errors(fn)
+
+    @wraps(fn)
+    def tool(h, path, qs, ctype):
+        problem = image_resources.tools_problem()
+        if problem:
+            h._json({"error": problem[1], "code": problem[0]}, 503)
+            return None
+        free = P._GPU_LOCK.locked() and (float(P.SYSTEM_RAM_GB or 0) >= BESIDE_GUEST_GB and image_resources.guest_running()
+                                         or _whole_subject(qs) and image_resources.memory_free(CUT_OUT_GB))
+        return (beside if free else gated)(h, path, qs, ctype)
+    return tool
 
 
 @post("/image/stop")
@@ -2001,6 +2067,11 @@ def post_image_stop(h, path, qs, ctype):
         if matched:
             job["cancel_requested"] = True
             procs = P.agent_image_engine.snapshot_active_image_procs()
+        waiting = not matched and str(payload.get("render_id") or "") in _ON_HOLD
+        if waiting:
+            _ON_HOLD[str(payload["render_id"])] = True
+    if waiting:
+        h._json({"ok": True, "stopped": True}); return
     if matched:
         P.agent_image_engine.kill_active_image_procs(procs)
         # A busy native kernel may ignore TERM. Never signal a successor.
@@ -2064,10 +2135,8 @@ def post_image_generate(h, path, qs, ctype) -> None:
 
     if not isinstance(payload, dict):
         h._json({"error": "JSON object required"}, 400); return
-    global _INLINE_RENDER
     render_id = str(payload.get("render_id") or uuid4().hex)
-    with P.LOCK:
-        _INLINE_RENDER = P._JOB_CTX.job = {"id": render_id}
+    _now_drawing(render_id)
 
     raw_user_prompt = (payload.get("prompt") or "").strip()
     pins_in = [dict(p) for p in payload.get("pins") if isinstance(p, dict)] if isinstance(payload.get("pins"), list) else []
@@ -2077,6 +2146,8 @@ def post_image_generate(h, path, qs, ctype) -> None:
         or (isinstance(p.get("ref_paths"), list) and any(str(x or "").strip() for x in p.get("ref_paths")))
         for p in pins_in
     )
+    if not raw_user_prompt and not has_pin_content and isinstance(payload.get("outpaint"), dict) and any(payload["outpaint"].values()):
+        raw_user_prompt = "Continue the picture naturally on every side"      # new edges say what is wanted
     if not raw_user_prompt and not has_pin_content:
         h._json({"error": "prompt is required"}, 400); return
 
@@ -2248,33 +2319,9 @@ def post_image_generate(h, path, qs, ctype) -> None:
             h._json({"error": str(exc)}, 400); return
 
     outpaint_in = payload.get("outpaint") if isinstance(payload.get("outpaint"), dict) else None
-    outpaint_base_path: str | None = None
-    if outpaint_in and refs_resolved:
-        from PIL import Image as _PILImage  # noqa: PLC0415
-        from scripts import image_polish as _ipolish  # noqa: PLC0415
-        try:
-            with _PILImage.open(refs_resolved[0]) as _src_im:
-                exp_im, exp_mask = _ipolish.prepare_outpaint_canvas(
-                    _src_im,
-                    left=int(outpaint_in.get("left", 0) or 0),
-                    top=int(outpaint_in.get("top", 0) or 0),
-                    right=int(outpaint_in.get("right", 0) or 0),
-                    bottom=int(outpaint_in.get("bottom", 0) or 0),
-                )
-            _prep_dir = P._make_image_output_dir()
-            _exp_path = _prep_dir / "outpaint_base.png"
-            _msk_path = _prep_dir / "outpaint_mask.png"
-            exp_im.save(_exp_path, format="PNG")
-            exp_mask.save(_msk_path, format="PNG")
-            outpaint_base_path = str(_exp_path)
-            refs_resolved[0] = outpaint_base_path
-            mask_resolved = str(_msk_path)
-        except Exception as exc:
-            h._json({"error": f"outpaint preparation failed: {exc}"}, 400); return
-
     want_snapback = payload.get("snapback")
     if want_snapback is None:
-        want_snapback = bool(refs_resolved or mask_resolved or outpaint_base_path)
+        want_snapback = bool(refs_resolved or mask_resolved)
     else:
         want_snapback = bool(want_snapback)
     want_color_cal = bool(payload.get("color_calibrate", True))
@@ -2311,6 +2358,38 @@ def post_image_generate(h, path, qs, ctype) -> None:
             cfg = P._build_image_engine_config(engine_override, form=payload)
         except ValueError as e:
             h._json({"error": str(e)}, 400); return
+
+    outpaint_base_path: str | None = None
+    outpaint_crop: tuple[int, int, int, int] | None = None
+    gen_hold: dict | None = None
+    held_photo = ""
+    if outpaint_in and refs_resolved:
+        from PIL import Image as _PILImage  # noqa: PLC0415
+        from scripts import image_polish as _ipolish  # noqa: PLC0415
+        try:
+            with _PILImage.open(refs_resolved[0]) as _src_im:
+                # The edges are counted on the canvas. A picture kept in another size gets as much room, in its own pixels.
+                _of = outpaint_in.get("of") if isinstance(outpaint_in.get("of"), list) and len(outpaint_in["of"]) == 2 else _src_im.size
+                _by = [_src_im.size[_i] / max(1.0, float(_of[_i] or 0)) if _of[_i] else 1.0 for _i in (0, 1)]
+                _more = {_k: round(float(outpaint_in.get(_k, 0) or 0) * _by[_i]) for _k, _i in (("left", 0), ("top", 1), ("right", 0), ("bottom", 1))}
+                _plan = _ipolish.outpaint_plan(*_src_im.size, **_more)
+                aspect = _plan["aspect"]
+                if any(_v > 0 for _v in _more.values()) and P.agent_image_engine.can_hold(cfg, refs_resolved):
+                    # FLUX.2 draws around the photo itself, which stays in its place. The blurred edges of a canvas it let stand.
+                    _plan = _ipolish.hold_plan(*_src_im.size, **_more)
+                    gen_hold, held_photo = {_k: _plan[_k] for _k in ("draw", "seen", "at")}, refs_resolved[0]
+                exp_im, exp_mask = _ipolish.prepare_outpaint_canvas(_src_im, **_plan["margins"])
+            outpaint_crop = _plan["crop"]
+            _prep_dir = P._make_image_output_dir()
+            _exp_path = _prep_dir / "outpaint_base.png"
+            _msk_path = _prep_dir / "outpaint_mask.png"
+            exp_im.save(_exp_path, format="PNG")
+            exp_mask.save(_msk_path, format="PNG")
+            outpaint_base_path = str(_exp_path)
+            refs_resolved[0] = outpaint_base_path
+            mask_resolved = str(_msk_path)
+        except Exception as exc:
+            h._json({"error": f"outpaint preparation failed: {exc}"}, 400); return
 
     # Optional Style LoRAs (FLUX / Qwen / Z-Image) from Image Studio 2.0 LoRA popover
     loras_in = payload.get("loras")
@@ -2381,6 +2460,8 @@ def post_image_generate(h, path, qs, ctype) -> None:
     pin_roi = None
     pin_roi_full_orig_path: str | None = None
     gen_refs = list(refs_resolved)
+    if gen_hold:
+        gen_refs[0] = held_photo
     gen_aspect = aspect
     gen_prompt = prompt
     pin_quality = (
@@ -2456,7 +2537,7 @@ def post_image_generate(h, path, qs, ctype) -> None:
                 _mk_l = _mk_im.convert("L")
                 _cov = float((_np.asarray(_mk_l) > 64).mean())
                 _precleared = False
-                if _ipolish.is_replacement_inpaint_prompt(raw_user_prompt) and 0.008 <= _cov <= 0.75:
+                if _ipolish.is_replacement_inpaint_prompt(raw_user_prompt, change=payload.get("mark") == "change") and 0.008 <= _cov <= 0.75:
                     try:
                         from scripts import image_inpaint as _iinp  # noqa: PLC0415
                         _res_pc = _iinp.inpaint_background(_orig_im, _mk_l, dilate_px=19, max_side=1024, root=P.ROOT)
@@ -2475,6 +2556,22 @@ def post_image_generate(h, path, qs, ctype) -> None:
         except Exception:
             pass
 
+    # FLUX.2 draws in any shape: what is changed on the canvas keeps its own. An upright photo came back as 16:9, everybody in it
+    # twice as wide. Somebody who picked another shape for it gets that one.
+    gen_size: tuple[int, int] | None = None
+    if _has_canvas_ref and gen_refs and not gen_hold and P.agent_image_engine.can_hold(cfg, gen_refs):
+        try:
+            from PIL import Image as _PILImage  # noqa: PLC0415
+            from scripts import image_polish as _ipolish  # noqa: PLC0415
+            with _PILImage.open(gen_refs[0]) as _own_im:
+                _own = _own_im.size
+            if mask_resolved or pins_in or aspect.rstrip("s") == _ipolish.nearest_shape(*_own):
+                _dims = P.agent_image_engine.ASPECT_DIMS
+                _w, _h = _dims.get(gen_aspect, _dims["16:9"])
+                gen_size = _ipolish.hold_plan(*_own, area=_w * _h)["draw"]
+        except (OSError, ValueError):
+            pass
+
     # Release idle PyTorch MPS cache from SAM 2.1 / LaMa before diffusion so
     # Ideogram 4.6's warm worker stays hot across consecutive edits.
     try:
@@ -2489,7 +2586,7 @@ def post_image_generate(h, path, qs, ctype) -> None:
             raise P.agent_image_engine.ImageJobCancelled("Stopped")
         if (cfg.kind in ("flux3", "h3image", "h3restyle") or cfg.kind == "mflux"
                 or (cfg.kind == "ph3image" and cfg.ph3image_warm_service)):
-            width, height = P.agent_image_engine.ASPECT_DIMS.get(gen_aspect, (None, None))
+            width, height = gen_hold["draw"] if gen_hold else gen_size or P.agent_image_engine.ASPECT_DIMS.get(gen_aspect, (None, None))
             P._preflight_image_job(cfg, engine_override=engine_override, refs=len(gen_refs),
                                    width=width, height=height)
         if P._image_job_cancelled():
@@ -2507,6 +2604,7 @@ def post_image_generate(h, path, qs, ctype) -> None:
             config=cfg,
             on_log=_on_img_log,
             **({"install_env": P._music_install_env()} if cfg.kind == "flux3" else {}),
+            **({"hold": gen_hold} if gen_hold else {"size": gen_size} if gen_size else {}),
         )
         if P._image_job_cancelled():
             raise P.agent_image_engine.ImageJobCancelled("Stopped")
@@ -2549,9 +2647,7 @@ def post_image_generate(h, path, qs, ctype) -> None:
                 from scripts import image_segment as _iseg  # noqa: PLC0415
                 with _IMG_PROG_LOCK:
                     if _IMG_PROG["active"]:
-                        _IMG_PROG["phase"] = "Lifting Pin Edit to movable RGBA layer… (~2s left)"
-                        _IMG_PROG["pct"] = max(int(_IMG_PROG.get("pct") or 0), 90)
-                        _IMG_PROG["eta_sec"] = 2
+                        _img_at("lift", 90, 2)
                 ed_p = P.Path(str(candidates[0].get("png_path") or ""))
                 if ed_p.is_file():
                     if pin_roi is not None:
@@ -2627,13 +2723,18 @@ def post_image_generate(h, path, qs, ctype) -> None:
             png = c.get("png_path")
             if not png:
                 continue
+            feather = mask_feather
+            if outpaint_crop and P.Path(png).is_file():
+                # The model draws in its own size. Laid over the wider picture in full size, what was there stays as sharp as it was.
+                with _PILImage.open(png) as _out_im, _PILImage.open(outpaint_base_path) as _ref_im:
+                    if _out_im.size != _ref_im.size:
+                        feather *= max(1.0, _ref_im.width / max(1, _out_im.width))
+                        _out_im.convert("RGB").resize(_ref_im.size, _PILImage.Resampling.LANCZOS).save(png, format="PNG")
             if pin_roi is not None and pin_roi_full_orig_path and P.Path(png).is_file() and P.Path(pin_roi_full_orig_path).is_file():
                 try:
                     with _IMG_PROG_LOCK:
                         if _IMG_PROG["active"]:
-                            _IMG_PROG["phase"] = "Compositing onto full-resolution canvas…"
-                            _IMG_PROG["pct"] = max(int(_IMG_PROG.get("pct") or 0), 95)
-                            _IMG_PROG["eta_sec"] = 1
+                            _img_at("set", 95, 1)
                     with _PILImage.open(pin_roi_full_orig_path) as _full_im, _PILImage.open(png) as _crop_out:
                         merged = _ipolish.composite_pin_roi_result(
                             _full_im,
@@ -2669,21 +2770,34 @@ def post_image_generate(h, path, qs, ctype) -> None:
                             _cref_im = None
                             if snap_change_ref_path and P.Path(snap_change_ref_path).is_file():
                                 _cref_im = _PILImage.open(snap_change_ref_path).convert("RGB")
+                            if strict_mask and _ref_im.width * _ref_im.height > _out_im.width * _out_im.height:
+                                # The model draws in its own size. What was not marked keeps its size and stays as sharp as it was.
+                                feather *= max(1.0, _ref_im.width / max(1, _out_im.width))
+                                _out_im = _out_im.convert("RGB").resize(_ref_im.size, _PILImage.Resampling.LANCZOS)
                             polished = _ipolish.apply_universal_snapback(
                                 _out_im,
                                 _ref_im,
                                 mask=_mask_im,
-                                feather=mask_feather,
+                                feather=feather,
                                 color_calibrate=want_color_cal,
                                 strict_mask=strict_mask,
                                 allow_subject_overflow=bool(strict_mask and not outpaint_base_path),
                                 change_reference=_cref_im,
                             )
                             polished.save(png, format="PNG")
+                            c["width"], c["height"] = polished.size
                             c["snapback"] = True
                             c["color_calibrated"] = bool(want_color_cal)
                     except Exception:
                         pass
+            if outpaint_crop and P.Path(png).is_file():
+                with _PILImage.open(png) as _out_im:
+                    _cut_im = _out_im.crop(outpaint_crop)
+                _cut_im.save(png, format="PNG")
+                c["width"], c["height"] = _cut_im.size
+
+            if snap_ref_path and not outpaint_crop and not pin_layers_resp and _ipolish.came_back(png, snap_ref_path):
+                c["unchanged"] = True
 
             # Embed PNG metadata chunk for 1-click drag-in recall
             try:
@@ -2822,7 +2936,7 @@ def _read_json_payload(h, max_bytes: int = 1 * 1024 * 1024) -> dict | None:
 
 
 @post("/image/segment")
-@_image_gpu
+@_small_tool
 def post_image_segment(h, path, qs, ctype) -> None:
     """1-click local Auto-Select Subject / Background / Point & RGBA PNG cutout."""
     payload = _read_json_payload(h)
@@ -2842,7 +2956,7 @@ def post_image_segment(h, path, qs, ctype) -> None:
     except ValueError as exc:
         h._json({"error": str(exc)}, 400); return
 
-    mode = str(payload.get("mode") or "subject").strip().lower()
+    mode = "subject" if _whole_subject(qs) else str(payload.get("mode") or "subject").strip().lower()
     point = None
     if isinstance(payload.get("point"), (list, tuple)) and len(payload["point"]) >= 2:
         try:
@@ -2856,6 +2970,8 @@ def post_image_segment(h, path, qs, ctype) -> None:
     except (TypeError, ValueError):
         feather_px = 2.0
 
+    from pathlib import Path as _Path  # noqa: PLC0415
+    import uuid as _uuid  # noqa: PLC0415
     from urllib.parse import quote as _quote  # noqa: PLC0415
     from PIL import Image as _PILImage  # noqa: PLC0415
     from scripts import image_segment as _iseg  # noqa: PLC0415
@@ -2881,6 +2997,8 @@ def post_image_segment(h, path, qs, ctype) -> None:
             "rgba": True,
             "method": res.method,
         })
+    except _iseg.NothingToCut as exc:
+        h._json({"error": str(exc), "code": "nobody"}, 422); return
     except Exception as exc:
         h._json({"error": f"segmentation failed: {exc}"}, 500); return
 
@@ -2923,7 +3041,7 @@ def post_image_segment(h, path, qs, ctype) -> None:
 
 
 @post("/image/split_layers")
-@_image_gpu
+@_small_tool
 def post_image_split_layers(h, path, qs, ctype) -> None:
     """1-click Layer Split: extract every foreground instance + cleanly inpainted background."""
     payload = _read_json_payload(h)
@@ -2945,6 +3063,7 @@ def post_image_split_layers(h, path, qs, ctype) -> None:
 
     from PIL import Image as _PILImage, ImageFilter as _PILFilter  # noqa: PLC0415
     from scripts import image_segment as _iseg  # noqa: PLC0415
+    import image_history as _ihistory  # noqa: PLC0415
     import numpy as _np  # noqa: PLC0415
 
     t0 = P.time.time()
@@ -2953,14 +3072,18 @@ def post_image_split_layers(h, path, qs, ctype) -> None:
         out_dir = P._make_image_output_dir()
         with _PILImage.open(safe_src) as im:
             src_w, src_h = im.size
-            items, method = _iseg.split_into_layers(im, decontaminate=bool(payload.get("decontaminate", True)))
+            items, method = _iseg.split_into_layers(im, decontaminate=bool(payload.get("decontaminate", True)), people=bool(payload.get("people")))
+        if not items:
+            h._json({"ok": False, "nobody": True, "far": method == "far", "error": "Nobody to cut out was found."}); return
         layers_out = []
         union_mask = _np.zeros((src_h, src_w), dtype=_np.uint8)
         for idx, it in enumerate(items):
             fname = f"layer_{idx:02d}_{it.kind}.png"
             lp = out_dir / fname
-            it.image.save(lp, format="PNG")
-            if it.rgba and it.kind != "background":
+            cut = it.rgba and it.kind != "background"
+            # A cut-out knows its photo and its place in it.
+            it.image.save(lp, format="PNG", pnginfo=_ihistory.png_info({"op": "cut_out", "source_path": safe_src, "at": [it.x, it.y, it.w, it.h]}) if cut else None)
+            if cut:
                 alpha_ch = _np.asarray(it.image.convert("RGBA"), dtype=_np.uint8)[:, :, 3]
                 px0 = max(0, min(src_w, int(round(it.x * src_w))))
                 py0 = max(0, min(src_h, int(round(it.y * src_h))))
@@ -2983,7 +3106,13 @@ def post_image_split_layers(h, path, qs, ctype) -> None:
                 "width": it.image.width,
                 "height": it.image.height,
                 "rgba": it.rgba,
+                "person": it.person,
+                "face": it.face,
+                **({"gloss": it.gloss} if it.gloss else {}),
+                **_home_out(it, out_dir, f"layer_{idx:02d}_home"),
             })
+            if it.hole is not None:
+                union_mask = _np.maximum(union_mask, _np.asarray(it.hole, dtype=_np.uint8))
         if union_mask.any():
             m_im = _PILImage.fromarray(union_mask, mode="L").filter(_PILFilter.MaxFilter(21))
             mp = out_dir / "split_fg_mask.png"
@@ -3003,8 +3132,54 @@ def post_image_split_layers(h, path, qs, ctype) -> None:
     })
 
 
+def _home_out(item, out_dir, name: str) -> dict:
+    """The untouched photo around a cut-out, for as long as it stands where it was cut."""
+    if item.home is None or not item.home_at:
+        return {}
+    p = out_dir / f"{name}.png"
+    item.home.save(p, format="PNG")
+    x, y, w, h = item.home_at
+    return {"home": {"path": str(p), "x": x, "y": y, "w": w, "h": h}}
+
+
+@post("/image/home/cut")
+def post_image_home_cut(h, path, qs, ctype) -> None:
+    """The room behind somebody was changed in one spot (`mask`, white, over the whole picture). The untouched
+    photo around them ({path, x, y, w, h}, see _home_out) lets that spot through and stays as it was elsewhere."""
+    payload = _read_json_payload(h)
+    if payload is None:
+        return
+    import cv2  # noqa: PLC0415
+    import numpy as np  # noqa: PLC0415
+    from PIL import Image as _PILImage  # noqa: PLC0415
+    out = []
+    try:
+        with _PILImage.open(_own_picture(payload.get("mask"))) as im:
+            mask = np.asarray(im.convert("L"))
+        out_dir = P._make_image_output_dir()
+        for i, hm in enumerate((payload.get("homes") or [])[:24]):
+            with _PILImage.open(_own_picture(hm.get("path"))) as im:
+                patch = np.asarray(im.convert("RGBA")).copy()
+            ph, pw = patch.shape[:2]
+            x, y, w, hh = (float(hm[k]) for k in ("x", "y", "w", "h"))
+            # Where the patch lies in the mask, read at the patch's own size.
+            mh, mw = mask.shape[:2]
+            to = np.float32([[w * mw / pw, 0, x * mw], [0, hh * mh / ph, y * mh]])
+            spot = cv2.warpAffine(mask, to, (pw, ph), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
+            r = max(3, round(ph / max(hh, 1e-3) * 0.016))
+            spot = cv2.dilate((spot > 60).astype(np.uint8) * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
+            spot = cv2.GaussianBlur(spot, (0, 0), r / 3).astype(np.float32) / 255
+            patch[..., 3] = np.clip(patch[..., 3] * (1 - spot), 0, 255).astype(np.uint8)
+            p = out_dir / f"home_{i:02d}.png"
+            _PILImage.fromarray(patch).save(p, format="PNG")
+            out.append(str(p))
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        h._json({"error": f"the photo around them could not be kept: {exc}"}, 400); return
+    h._json({"ok": True, "homes": out})
+
+
 @post("/image/extract_layer")
-@_image_gpu
+@_small_tool
 def post_image_extract_layer(h, path, qs, ctype) -> None:
     """Pop any selected/masked object (lamp, lighthouse, prop) into its own RGBA layer + LaMa background."""
     payload = _read_json_payload(h)
@@ -3027,6 +3202,8 @@ def post_image_extract_layer(h, path, qs, ctype) -> None:
     except ValueError as exc:
         h._json({"error": str(exc)}, 400); return
 
+    from pathlib import Path as _Path  # noqa: PLC0415
+    import uuid as _uuid  # noqa: PLC0415
     from urllib.parse import quote as _quote  # noqa: PLC0415
     from PIL import Image as _PILImage  # noqa: PLC0415
     from scripts import image_segment as _iseg  # noqa: PLC0415
@@ -3073,6 +3250,7 @@ def post_image_extract_layer(h, path, qs, ctype) -> None:
             "width": obj_it.image.width,
             "height": obj_it.image.height,
             "rgba": True,
+            **_home_out(obj_it, out_dir, "extracted_home"),
         },
         "elapsed_seconds": round(P.time.time() - t0, 3),
     })
@@ -3086,12 +3264,7 @@ def post_image_upscale(h, path, qs, ctype) -> None:
     if payload is None:
         return
     engine_mode = str(payload.get("mode") or "fast").strip().lower()
-    if engine_mode == "seedvr2_4k":
-        h._json({
-            "ok": False,
-            "code": "phase2_pro_slot",
-            "error": "Only 2x upscaling is available.",
-        }, 501); return
+    is_4k = engine_mode == "seedvr2_4k"
 
     src_raw = str(payload.get("path") or "").strip()
     if not src_raw:
@@ -3107,9 +3280,11 @@ def post_image_upscale(h, path, qs, ctype) -> None:
     except ValueError as exc:
         h._json({"error": str(exc)}, 400); return
 
-    if payload.get("scale", 2) not in (2, "2"):
+    if not is_4k and payload.get("scale", 2) not in (2, "2"):
         h._json({"error": "Only 2x upscaling is available."}, 400); return
 
+    from pathlib import Path as _Path  # noqa: PLC0415
+    import uuid as _uuid  # noqa: PLC0415
     from urllib.parse import quote as _quote  # noqa: PLC0415
     from PIL import Image as _PILImage  # noqa: PLC0415
     from scripts import image_upscale as _iup  # noqa: PLC0415
@@ -3120,8 +3295,9 @@ def post_image_upscale(h, path, qs, ctype) -> None:
         out_dir = P._make_image_output_dir()
         prev_meta = _ihistory.read_png_metadata(safe_src, roots=_metadata_roots())
         with _PILImage.open(safe_src) as im:
-            res = _iup.upscale_image(im)
-        out_path = out_dir / f"upscale_{res.scale}x.png"
+            res = _iup.upscale_seedvr2_4k(im, root=P.ROOT) if is_4k else _iup.upscale_image(im, root=P.ROOT)
+        shot = P.re.sub(r"^\d+_", "", _Path(safe_src).stem)                   # a shot keeps its name when it is made larger
+        out_path = out_dir / (f"{shot}_{'4k' if is_4k else f'{res.scale}x'}.png" if "_Shot_" in shot else "upscale_4k_seedvr2.png" if is_4k else f"upscale_{res.scale}x.png")
         res.image.save(out_path, format="PNG")
         _ihistory.embed_png_metadata(out_path, {
             **(prev_meta if prev_meta.get("found") else {}),
@@ -3177,6 +3353,15 @@ def _metadata_roots():
     return [*_output_roots(), P.UPLOADS, P.STATE_DIR, P._CHARACTERS_CACHE_PATH]
 
 
+def _own_picture(raw) -> P.Path:
+    """A picture the Studio keeps itself, wherever a link leads. Anything else is refused as if it were not there."""
+    _, rp = P._resolve_image_ref_path(str(raw or ""))
+    rp = rp.resolve()
+    if not rp.is_file() or not any(rp.is_relative_to(P.Path(r).resolve()) for r in _metadata_roots()):
+        raise FileNotFoundError(f"image not found: {raw}")
+    return rp
+
+
 @post("/image/metadata")
 def post_image_metadata(h, path, qs, ctype) -> None:
     """Read embedded Phosphene PNG chunk or sidecar metadata for drag-in recall."""
@@ -3215,7 +3400,7 @@ def get_image_tree(h, parsed) -> None:
         tree = store.get_tree(tid)
         if not tree:
             h._json({"error": "tree not found"}, 404); return
-        h._json({"ok": True, "tree": tree}); return
+        h._json({"ok": True, "tree": tree, **feature_extensions.tree_notes(tid)}); return
     try:
         offset = max(0, int(qs.get("offset", ["0"])[0]))
         limit = min(500, max(1, int(qs.get("limit", ["100"])[0])))
@@ -3223,6 +3408,12 @@ def get_image_tree(h, parsed) -> None:
         h._json({"error": "Use whole numbers for offset and limit."}, 400); return
     trees, total = store.page(offset=offset, limit=limit)
     h._json({"ok": True, "trees": trees, "total": total, "offset": offset, "limit": limit})
+
+
+#: What a layer of the Images tab is. Everything else a layer carries belongs to a feature: feature_extensions keeps it.
+_LAYER_FIELDS = frozenset({"type", "name", "isBase", "path", "x", "y", "w", "h", "visible", "rgba",
+                           "opacity", "blend", "text", "font", "size", "color", "rot", "flipX", "flipY",
+                           "locked", "adj"})
 
 
 def _document_layers(payload):
@@ -3233,10 +3424,12 @@ def _document_layers(payload):
         raise ValueError("Could not read the layers. Your project has not been changed.")
     if len(layers) > 256:
         raise ValueError("Too many layers. Reduce this project to 256 layers or fewer before saving.")
-    fields = {"type", "name", "isBase", "path", "x", "y", "w", "h", "visible", "rgba",
-              "opacity", "blend", "text", "font", "size", "color", "rot", "flipX", "flipY",
-              "locked", "adj"}
-    return [{k: v for k, v in item.items() if k in fields} for item in layers]
+    kept = [feature_extensions.kept_layer(item, _LAYER_FIELDS) for item in layers]
+    try:
+        _json.dumps(kept, allow_nan=False)      # no page can read a list of projects with a NaN in it, and then none of them opens
+    except ValueError:
+        raise ValueError("Could not read the layers. Your project has not been changed.") from None
+    return kept
 
 
 @post("/image/tree")
@@ -3273,8 +3466,20 @@ def post_image_tree(h, path, qs, ctype) -> None:
             layers=layers_clean,
             image_path=rp_str or None, width=payload.get("width"), height=payload.get("height"),
             project_name=str(payload.get("project_name") or "").strip() or None,
+            window=str(payload.get("window") or "")[:20],
+            seen=payload["seen"] if isinstance(payload.get("seen"), int) else None,
         )
+        if rec and rec.get("elsewhere"):
+            # Another window has saved into this version since: nobody's work is written over, and this becomes one of its own.
+            was = rec["elsewhere"]
+            rec = store.add_version(
+                image_path=rp_str or str(was.get("path") or ""), label=str(payload.get("label") or "Version"), op="layers",
+                tree_id=upd_tid, parent_id=upd_nid, width=payload.get("width"), height=payload.get("height"),
+                aspect=str(payload.get("aspect") or ""), layers=layers_clean,
+            )
+            h._json({"ok": True, "elsewhere": True, "tree": rec["tree"], "node": rec["node"]}); return
         if rec:
+            _drop_spare_picture(rec.get("spare") or "")
             h._json({"ok": True, "tree": rec["tree"], "node": rec["node"]}); return
         h._json({"error": "This version no longer exists. Save a new version."}, 409); return
 
@@ -3385,7 +3590,7 @@ def post_image_project_delete(h, path, qs, ctype) -> None:
         h._json({"error": "tree_id is required"}, 400); return
     import image_history as _ihistory  # noqa: PLC0415
     store = _ihistory.EditTreeStore(P.STATE_DIR)
-    ok = store.delete_tree(tree_id=tid)
+    ok = store.bring_back_tree(tree_id=tid) if payload.get("back") is True else store.delete_tree(tree_id=tid)
     if not ok:
         h._json({"error": "project not found"}, 404); return
     h._json({"ok": True})
@@ -3404,7 +3609,7 @@ def get_image_progress(h, parsed) -> None:
 
 
 @post("/image/inpaint_fast")
-@_image_gpu
+@_small_tool
 def post_image_inpaint_fast(h, path, qs, ctype) -> None:
     """1-click local neural Erase Object (LaMa Apache-2.0 on Apple MPS)."""
     payload = _read_json_payload(h)
@@ -3427,6 +3632,8 @@ def post_image_inpaint_fast(h, path, qs, ctype) -> None:
     except ValueError as exc:
         h._json({"error": str(exc)}, 400); return
 
+    from pathlib import Path as _Path  # noqa: PLC0415
+    import uuid as _uuid  # noqa: PLC0415
     from urllib.parse import quote as _quote  # noqa: PLC0415
     from PIL import Image as _PILImage  # noqa: PLC0415
     from scripts import image_inpaint as _iinp  # noqa: PLC0415
@@ -3436,9 +3643,12 @@ def post_image_inpaint_fast(h, path, qs, ctype) -> None:
     try:
         out_dir = P._make_image_output_dir()
         with _PILImage.open(safe_src) as im, _PILImage.open(safe_mask) as mk:
-            res = _iinp.inpaint_background(im, mk, dilate_px=21, max_side=1024, root=P.ROOT)
+            had_alpha = im.mode == "RGBA" and (im.getextrema()[3][0] < 250)
+            erase = _iinp.erase_from_cut_out if had_alpha else _iinp.inpaint_background
+            res = erase(im, mk, dilate_px=21, max_side=1024, root=P.ROOT)
+        out_img = res.image
         out_path = out_dir / "erased_object.png"
-        res.image.save(out_path, format="PNG")
+        out_img.save(out_path, format="PNG")
         _ihistory.embed_png_metadata(out_path, {
             "op": "erase_object",
             "source_path": safe_src,
@@ -3549,6 +3759,171 @@ def post_image_tools_download(h, path, qs, ctype) -> None:
         h._json({"error": f"Unknown tool: {tool}"}, 400); return
     except Exception as exc:
         h._json({"error": f"Download failed: {exc}"}, 500); return
+
+
+@post("/image/export_psd")
+def post_image_export_psd(h, path, qs, ctype) -> None:
+    """Export the active multi-layer Image Studio project as a true layered Adobe Photoshop (.psd)."""
+    payload = _read_json_payload(h)
+    if payload is None:
+        return
+    try:
+        W = max(64, min(8192, int(payload.get("width") or 1344)))
+        H = max(64, min(8192, int(payload.get("height") or 768)))
+    except (TypeError, ValueError):
+        h._json({"error": "invalid canvas dimensions"}, 400); return
+    raw_layers = payload.get("layers")
+    if not isinstance(raw_layers, list) or not raw_layers:
+        h._json({"error": "layers array is required"}, 400); return
+
+    from pathlib import Path as _Path  # noqa: PLC0415
+    import uuid as _uuid  # noqa: PLC0415
+    from urllib.parse import quote as _quote  # noqa: PLC0415
+    from PIL import Image as _PILImage, ImageDraw as _ImageDraw, ImageFont as _ImageFont, ImageOps as _ImageOps  # noqa: PLC0415
+    from scripts import psd_export as _psd  # noqa: PLC0415
+
+    def _f(spec_d: dict, key: str, default: float) -> float:
+        v = spec_d.get(key)
+        if v is None:
+            return default
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return default
+
+    t0 = P.time.time()
+    prepared: list[dict] = []
+    for idx, spec in enumerate(raw_layers):
+        if not isinstance(spec, dict):
+            continue
+        ltype = str(spec.get("type") or "img").lower()
+        name = str(spec.get("name") or f"Layer {idx + 1}")[:64]
+        opacity = max(0.0, min(1.0, _f(spec, "opacity", 1.0)))
+        visible = bool(spec.get("visible", True) if spec.get("visible") is not None else True)
+        blend = str(spec.get("blend") or "source-over")
+        x_f = _f(spec, "x", 0.0)
+        y_f = _f(spec, "y", 0.0)
+        w_f = max(0.01, _f(spec, "w", 1.0))
+        h_f = max(0.01, _f(spec, "h", 1.0))
+        rot = _f(spec, "rot", 0.0)
+
+        if ltype == "img":
+            p_raw = str(spec.get("path") or "").strip()
+            if not p_raw:
+                continue
+            try:
+                _, rp = P._resolve_image_ref_path(p_raw)
+                if not rp.is_file():
+                    continue
+                with _PILImage.open(rp) as im0:
+                    im = im0.convert("RGBA")
+            except Exception:
+                continue
+            dw = max(2, int(round(w_f * W)))
+            dh = max(2, int(round(h_f * H)))
+            im = im.resize((dw, dh), _PILImage.Resampling.LANCZOS)
+            if spec.get("flipX"):
+                im = _ImageOps.mirror(im)
+            if spec.get("flipY"):
+                im = _ImageOps.flip(im)
+            cx = (x_f + w_f / 2.0) * W
+            cy = (y_f + h_f / 2.0) * H
+            if abs(rot) >= 0.25:
+                im = im.rotate(-rot, resample=_PILImage.Resampling.BICUBIC, expand=True)
+            lx = int(round(cx - im.width / 2.0))
+            ly = int(round(cy - im.height / 2.0))
+            prepared.append({
+                "image": im, "name": name, "left": lx, "top": ly,
+                "opacity": opacity, "visible": visible, "blend": blend,
+            })
+        elif ltype == "text":
+            txt = str(spec.get("text") or "").strip()
+            if not txt:
+                continue
+            px = max(12, int(round(_f(spec, "size", 0.08) * H)))
+            layer_im = _PILImage.new("RGBA", (W, H), (0, 0, 0, 0))
+            draw = _ImageDraw.Draw(layer_im)
+            font_obj = None
+            for fpath in ("/System/Library/Fonts/SFNS.ttf", "/System/Library/Fonts/Helvetica.ttc"):
+                if P.Path(fpath).is_file():
+                    try:
+                        font_obj = _ImageFont.truetype(fpath, px)
+                        break
+                    except Exception:
+                        pass
+            if font_obj is None:
+                font_obj = _ImageFont.load_default()
+            color = str(spec.get("color") or "#F4F4F5")
+            draw.text((int(round(x_f * W)), int(round(y_f * H))), txt, fill=color, font=font_obj)
+            bbox = layer_im.getbbox()
+            if bbox:
+                crop = layer_im.crop(bbox)
+                if abs(rot) >= 0.25:
+                    crop = crop.rotate(-rot, resample=_PILImage.Resampling.BICUBIC, expand=True)
+                prepared.append({
+                    "image": crop, "name": name or txt[:24],
+                    "left": bbox[0], "top": bbox[1],
+                    "opacity": opacity, "visible": visible, "blend": blend,
+                })
+
+    if not prepared:
+        h._json({"error": "no valid layers could be exported"}, 400); return
+
+    out_dir = P._make_image_output_dir()
+    safe_title = "".join(c for c in str(payload.get("name") or "phosphene_layers") if c.isalnum() or c in "-_ ")[:48].strip().replace(" ", "_") or "phosphene_layers"
+    out_path = out_dir / f"{safe_title}.psd"
+    try:
+        _psd.write_layered_psd(out_path, W, H, prepared)
+    except Exception as exc:
+        h._json({"error": f"PSD export failed: {exc}"}, 500); return
+
+    h._json({
+        "ok": True,
+        "psd_path": str(out_path),
+        "filename": out_path.name,
+        "url": "/image/psd?path=" + _quote(str(out_path), safe=""),
+        "layers": len(prepared),
+        "bytes": out_path.stat().st_size,
+        "elapsed_seconds": round(P.time.time() - t0, 3),
+    })
+
+
+@get("/image/psd")
+def get_image_psd(h, parsed) -> None:
+    """Serve a freshly exported layered .psd file strictly from allowed output roots."""
+    from urllib.parse import parse_qs as _parse_qs  # noqa: PLC0415
+    from panel.routes_files import _output_roots  # noqa: PLC0415
+
+    qdict = _parse_qs(parsed.query or "")
+    raw = (qdict.get("path") or [""])[0].strip()
+    if not raw:
+        h.send_error(400); return
+    try:
+        p = P.Path(raw).resolve()
+    except Exception:
+        h.send_error(400); return
+    roots = [r.resolve() for r in (*_output_roots(), P.UPLOADS, P.STATE_DIR)]
+    if p.suffix.lower() != ".psd" or not any(p.is_relative_to(r) for r in roots) or not p.is_file():
+        h.send_error(404); return
+    data = p.read_bytes()
+    h.send_response(200)
+    h.send_header("Content-Type", "image/vnd.adobe.photoshop")
+    h.send_header("Content-Disposition", f'attachment; filename="{p.name}"')
+    h.send_header("Content-Length", str(len(data)))
+    h.end_headers()
+    h.wfile.write(data)
+
+
+def _drop_spare_picture(path: str) -> None:
+    """The picture of a version as it was one change ago. An evening of moving layers left hundreds of them, two megabytes each."""
+    import re as _re  # noqa: PLC0415
+    from pathlib import Path as _Path  # noqa: PLC0415
+    try:
+        p = _Path(path)
+        if path and _re.fullmatch(r"\d+_is2_composite\.png", p.name) and p.resolve().parent == P.UPLOADS.resolve() and not P.delete_in_use_refusal([p], "picture"):
+            p.unlink(missing_ok=True)
+    except (OSError, AttributeError):
+        pass
 
 
 @get("/image/community_models")

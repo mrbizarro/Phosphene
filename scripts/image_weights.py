@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import shutil
 import tempfile
@@ -14,6 +13,8 @@ from pathlib import Path
 from scripts import hf_source
 
 _INSTALL = threading.RLock()
+#: One small model computes at a time. PyTorch on Apple's GPU is not made for two threads at once: that can bring the whole app down.
+ONE_AT_A_TIME = threading.RLock()
 _APP = Path(__file__).resolve().parent.parent
 
 
@@ -119,8 +120,8 @@ SAM = Weight("sam21_hiera_small/model.safetensors", _SAM_URL + "model.safetensor
              184305280, "0a4067b11ce1e23d5229203f11c718a823060d15a4b23fa2372a7d4b77cbbc60")
 # ModelScope uses its own Git history. Pin the small config from SAM_REVISION
 # as well as the weights before trusting a mirror's copy.
-_SAM_CONFIG = Weight("sam21_hiera_small/config.json", _SAM_URL + "config.json", 5698,
-                     "97ff9f65b76d107acda4247885f0a5555d0048850ae3c5f97183df289aaecde9")
+SAM_CONFIG = Weight("sam21_hiera_small/config.json", _SAM_URL + "config.json", 5698,
+                    "97ff9f65b76d107acda4247885f0a5555d0048850ae3c5f97183df289aaecde9")
 LAMA = Weight("big-lama.pt", "https://github.com/Sanster/models/releases/download/add_big_lama/big-lama.pt",
               205669692, "344c77bbcb158f17dd143070d1e789f38a66c04202311ae3a258ef66667a9ea9")
 ESRGAN = Weight("RealESRGAN_x2plus.pth", "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.1/RealESRGAN_x2plus.pth",
@@ -131,15 +132,14 @@ def ensure_sam():
     with _INSTALL:
         directory = SAM.ensure().parent
         if hf_source.mode() != "hf":
-            _SAM_CONFIG.ensure()
+            SAM_CONFIG.ensure()
             return directory
         # Only Sam2Model is used. Refresh any unpinned legacy config once.
         config = directory / "config.json"
         marker = directory / ".config-revision"
         if (not config.is_file() or config.is_symlink() or not marker.is_file()
                 or marker.read_bytes() != SAM_REVISION.encode()):
-            _fetch(_SAM_URL + "config.json", config,
-                   lambda p: isinstance(json.loads(p.read_bytes()), dict), 2 ** 20)
+            _fetch(SAM_CONFIG.url, config, SAM_CONFIG.verified, SAM_CONFIG.size)
             marker.unlink(missing_ok=True)
             marker.write_text(SAM_REVISION)
         return directory

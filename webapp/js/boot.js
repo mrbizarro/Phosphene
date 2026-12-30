@@ -36,13 +36,14 @@ const SITE_CAMPAIGNS = [
   'whats-new', 'remote', 'changelog', 'star',
   'home', 'website', 'benchmarks', 'acceptable-use', 'privacy',
   'install', 'release-body', 'mac-guide',
+  'door-grade', 'door-cinema', 'door-agent',
 ];
 const SITE_NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // What's new's Pro button (owner, 19 Nov 2026) asks for utm_medium=whats-new and utm_content=<version>: the one
 // medium a link may set for itself, and a release number as its content. Nothing else widens.
 const SITE_MEDIUM_OVERRIDES = ['whats-new'];
 const SITE_VERSION_RE = /^\d+\.\d+\.\d+$/;
-const SITE_PRO_CAMPAIGNS = ['get-pro', 'upgrade', 'pricing'];
+const SITE_PRO_CAMPAIGNS = ['get-pro', 'upgrade', 'pricing', 'door-grade', 'door-cinema', 'door-agent'];
 const SITE_INSTALL_SLUG_RE = /^[a-z0-9_.~-]{1,40}$/;
 const SITE_INSTALL_VIAS = ['site-match', 'pinokio-list', 'no-match', 'before-tracking'];
 // Merge into any query already on the url: an old utm_* is replaced, never
@@ -58,10 +59,10 @@ function siteLink(path, campaign, content, medium, door) {
     throw new Error('only phosphene.video links are tagged');
   }
   ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'pro_door', 'is', 'iv'].forEach(k => u.searchParams.delete(k));
-  if (typeof _settingsCache !== 'undefined' && _settingsCache && _settingsCache.settings
-      && _settingsCache.settings.analytics_enabled === false) {
-    return u.toString();
-  }
+  // Statistics off: no tags. Settings knows the newest answer once it was opened; until then the page's own first word counts.
+  if (typeof BOOT !== 'undefined' && BOOT.analytics_off_env) return u.toString();       // PHOSPHENE_ANALYTICS_DISABLED beats the setting
+  const kept = typeof _settingsCache !== 'undefined' && _settingsCache && _settingsCache.settings;
+  if ((kept ? kept.analytics_enabled : typeof BOOT !== 'undefined' && BOOT.analytics_enabled) === false) return u.toString();
   u.searchParams.set('utm_source', base.source);
   u.searchParams.set('utm_medium', base.medium);
   u.searchParams.set('utm_campaign', campaign);

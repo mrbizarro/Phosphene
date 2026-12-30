@@ -534,7 +534,7 @@ def licence_for_job(params: dict, image_cfg_for=None) -> str | None:
 
 #: Job modes the queue runs on another engine, or with no model at all.
 NOT_LTX_MODES = frozenset({"image", "music", "speech", "train", "sharp_export",
-                           "vertical_export"})
+                           "vertical_export", "grade_export"})
 
 #: A licence the queue worker does not re-check (see the module docstring:
 #: an LTX render already queued or running is never stopped for it).

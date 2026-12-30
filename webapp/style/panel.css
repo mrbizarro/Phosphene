@@ -6481,7 +6481,6 @@
   line-height: 1.1;
 }
 
-
     /* Image preview */
     .img-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
     .img-row input[type="file"] { display: none; }
@@ -8330,7 +8329,6 @@
       width: 28px; height: 28px;
       color: var(--muted); opacity: 0.55;
     }
-
 
     /* ===== BOTTOM TABBED PANE — REDESIGN Y2.001 =====
        Reads as one cohesive footer rather than a bolted-on strip.
@@ -11586,7 +11584,6 @@
     /* === FALLBACK: Hide unwanted inline icons in version pill === */
     body > header > .pill svg, body > header #healthCluster > .pill svg { width: 12px; height: 12px; }
 
-
     /* === PHOSPHOR ICONS (MIT) ============================       Inline SVG symbol library used across the panel. Glyph art is
        from phosphor-icons/core (MIT). `.ph` is the base size + color
        hook; specific call sites can override width/height/color via
@@ -11780,7 +11777,6 @@
       color: var(--muted);
     }
     .h3-winhelp[hidden] { display: none !important; }
-
 
 /* ---- Storyboard: the anchor still on a shot card ---------------------------- */
 .sb-still { position: relative; margin: 6px 0 4px; border-radius: 8px; overflow: hidden;
@@ -12186,6 +12182,12 @@ body[data-workflow="oneshot"] #audioSectionTab { display: none !important; }
       background: var(--accent-dim); border-left: 3px solid var(--accent);
     }
     .docs-note p { margin: 4px 0; }
+    .docs-fig { margin: 16px 0; }
+    .docs-fig img {
+      display: block; max-width: 100%; height: auto;
+      border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg);
+    }
+    .docs-fig figcaption { margin-top: 6px; color: var(--muted); font-size: var(--fs-sm); }
     .docs-muted { color: var(--muted); font-size: var(--fs-sm); margin-top: -2px !important; }
     .docs-table-wrap { overflow-x: auto; margin: 14px 0; border: 1px solid var(--border); border-radius: var(--r-sm); }
     .docs-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5; }
@@ -12505,7 +12507,6 @@ body:not([data-engine="ltx"]) .cz-body > #aspectRow.mode-only.show { display: no
   .loras-summary { padding: 10px; }
   .loras-summary .loras-header-actions { gap: 4px; }
 }
-
 
 /* ============ ONE CONTROL SCALE (2026-09-18) ===================   Owner, with a screenshot of the LoRAs header: "all the buttons are
    different. What the fuck? You need to really clean up the visuals so it looks
@@ -14228,14 +14229,14 @@ html[data-theme="light"] .form-pane .form-action-footer { background: linear-gra
 
 /* The primary action. Deep, lit from above, a hairline of light round it,
    a slow sheen on hover. Never white, never loud. */
-button.primary, button[type="submit"].primary, #genBtn,
+button.primary, button[type="submit"].primary, #genBtn, .dlg a.pd-go,
 #genForm .batch-queue-btn, #genForm .loras-summary .loras-browse-btn:not(.is-ghost) {
   background-color: #4f3191; background-image: var(--v2-action);
   color: #fff; border: 0; border-radius: 6px;
   font-family: var(--sans); font-weight: 600; letter-spacing: .01em;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .16), var(--v2-action-glow);
 }
-button.primary:hover, button[type="submit"].primary:hover, #genBtn:hover:not(:disabled),
+button.primary:hover, button[type="submit"].primary:hover, #genBtn:hover:not(:disabled), .dlg a.pd-go:hover,
 #genForm .batch-queue-btn:hover:not(:disabled), #genForm .loras-summary .loras-browse-btn:not(.is-ghost):hover {
   background-color: #4f3191; background-image: var(--v2-action); color: #fff;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 1px 0 rgba(255, 255, 255, .2), var(--v2-action-glow);
@@ -14670,10 +14671,24 @@ html[data-theme="light"] .tool-rail .workflow-tabs .rail-beta-tag {
 .tool-rail .rail-foot .icon-btn { min-height: 56px; }
 .tool-rail .rail-foot .icon-btn svg { width: 20px; height: 20px; }
 .tool-rail .rail-foot .docs-btn-word, .tool-rail .rail-foot .rail-label { display: block; }
-/* Short windows: the names stay, the rows tighten. */
+/* Short windows: the names stay, the rows tighten. Ten places since Grade, so the first step comes sooner. */
+@media (max-height: 1010px) {
+  .tool-rail .workflow-tabs { gap: 0; }
+  .tool-rail .workflow-tabs button { min-height: 57px; padding: 7px 2px 6px; gap: 4px; }
+}
+@media (max-height: 910px) {
+  .tool-rail .workflow-tabs button { min-height: 47px; padding: 3px 2px; gap: 3px; line-height: 1.08; }
+  .tool-rail .workflow-tabs button svg, .tool-rail .workflow-tabs button img { width: 20px; height: 20px; }
+  .tool-rail .rail-foot { margin-top: 4px; padding-top: 4px; }
+  .tool-rail .rail-foot .icon-btn { min-height: 45px; padding: 3px 2px; gap: 3px; line-height: 1.08; }
+}
 @media (max-height: 760px) {
-  .tool-rail .workflow-tabs button { min-height: 52px; padding: 6px 2px; gap: 4px; }
-  .tool-rail .rail-foot .icon-btn { min-height: 48px; }
+  .tool-rail .workflow-tabs button { min-height: 41px; padding: 2px; gap: 2px; }
+  .tool-rail .workflow-tabs button svg, .tool-rail .workflow-tabs button img { width: 18px; height: 18px; }
+  .tool-rail .rail-foot { gap: 0; }
+  .tool-rail .rail-foot .icon-btn { min-height: 39px; padding: 2px; gap: 2px; }
+  .tool-rail .rail-foot .icon-btn svg { width: 17px; height: 17px; }
+  .tool-rail .workflow-tabs button { line-height: 1; }
 }
 
 /* Mode icons. Drawn as masks so the markup and its labels stay exactly as
@@ -15665,7 +15680,14 @@ html[data-pro]:not([data-pro=""]) #proModal .pro-prices,
 html[data-pro]:not([data-pro=""]) #proModal .pro-compare,
 html[data-pro]:not([data-pro=""]) #proModal .pro-benefits,
 html[data-pro]:not([data-pro=""]) #proModal .pro-free-only,
-html[data-pro]:not([data-pro=""]) #starCard .pro-free-only { display: none; }
+html[data-pro]:not([data-pro=""]) #starCard .pro-free-only,
+html[data-pro-wait] #proModal .lights-on-header,
+html[data-pro-wait] #proModal .pro-prices,
+html[data-pro-wait] #proModal .pro-compare,
+html[data-pro-wait] #proModal .pro-benefits,
+html[data-pro-wait] #proModal .pro-free-only,
+html[data-pro-wait] #starCard .pro-free-only,
+html[data-pro-wait] .pro-tag:not(#whatsNewCard *) { display: none; }
 
 /* ---- THE VIEWER'S OWN PLAY BAR (queue.js buildViewerBar) --------------------
    Owner, 6 Nov: the volume slider sat in the video's top-right corner. The
@@ -15738,7 +15760,7 @@ html[data-pro]:not([data-pro=""]) #starCard .pro-free-only { display: none; }
   flex: 1 1 0%;
   min-width: 0;
   text-align: center;
-  font-size: 11px;
+  font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -15789,7 +15811,7 @@ html[data-pro=""] .tool-rail .workflow-tabs .rail-pro {
      ("Pro") and for a member ("Pro ✓"). */
   display: inline-flex; position: static; pointer-events: auto;
 }
-html[data-pro=""] .tool-rail .workflow-tabs button[data-workflow="remote"] .new-badge { display: none; }
+html[data-pro=""] .tool-rail .workflow-tabs button:is([data-workflow="remote"], [data-workflow="grade"]) .new-badge { display: none; }
 .rm-pro-wait .rm-wait-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .rm-pro-wait .rm-wait-actions .rm-btn { width: auto; }
 
@@ -15821,7 +15843,7 @@ html[data-pro=""] .tool-rail .workflow-tabs button[data-workflow="remote"] .new-
 .dlg-x:focus-visible { outline: none; box-shadow: var(--ring); }
 .dlg-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 20px 24px 24px; }
 .dlg-foot { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 24px; border-top: 1px solid var(--border); background: var(--bg-2); }
-.dlg-foot-r { display: flex; gap: 10px; margin-left: auto; }
+.dlg-foot-r { display: flex; gap: 10px; margin-inline-start: auto; }
 .dlg .ghost-btn, .dlg a.primary, .dlg button.primary {
   display: inline-flex; align-items: center; gap: 6px; width: auto; flex: none; height: var(--ctl-h); padding: 0 14px;
   font: 600 var(--fs-sm)/1 var(--sans); text-decoration: none; white-space: nowrap; cursor: pointer; }
@@ -16254,10 +16276,10 @@ html[data-theme="light"] .wn-ram-chip { border-color: rgba(0, 110, 140, .34); ba
 .player-surface[data-orient="vertical"]:has(.vbar-stage) > .pro-hint-slot,
 .player-surface:has(.vbar-stage.is-compact) > .pro-hint-slot { bottom: 64px; }
 @media (max-width: 900px) {
-  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]) {
+  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]):not([data-workflow="grade"]) {
     height: auto; overflow-y: auto;
   }
-  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]) main.layout {
+  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]):not([data-workflow="grade"]) main.layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto;
     height: auto;
@@ -16265,13 +16287,13 @@ html[data-theme="light"] .wn-ram-chip { border-color: rgba(0, 110, 140, .34); ba
     flex: 0 0 auto;
     overflow: visible;
   }
-  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]) main.layout > .stage-pane {
+  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]):not([data-workflow="grade"]) main.layout > .stage-pane {
     grid-column: 1; grid-row: 1; margin: 8px; padding: 10px; max-height: none; overflow: visible;
   }
-  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]) main.layout > .form-pane {
+  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]):not([data-workflow="grade"]) main.layout > .form-pane {
     grid-column: 1; grid-row: 2; max-height: none; overflow: visible;
   }
-  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]) main.layout > #bottomPane {
+  body:not([data-workflow="editor"]):not([data-workflow="storyboard"]):not([data-workflow="remote"]):not([data-workflow="models"]):not([data-workflow="grade"]) main.layout > #bottomPane {
     grid-column: 1; grid-row: 3;
   }
 }
@@ -16372,9 +16394,6 @@ html[dir="rtl"] .eng-seg, html[dir="rtl"] .eng-trigger { direction: ltr; }
    language: a video runs from 0:00 forwards, like the timeline below it. */
 html[dir="rtl"] .vbar { direction: ltr; }
 html[dir="rtl"] .vb-time, html[dir="rtl"] .vb-seek, html[dir="rtl"] .sbe-time { direction: ltr; unicode-bidi: isolate; }
-/* The Editor's timeline is deliberately left-to-right: time runs left to
-   right, track heads sit on the left, and every editing app reads that way.
-   The labels inside the track heads stay in the page's language. */
 html[dir="rtl"] #sbTimeline, html[dir="rtl"] #sbeTlWrap, html[dir="rtl"] #sbeScroll,
 html[dir="rtl"] .sbe-ruler { direction: ltr; }
 html[dir="rtl"] #sbeGutter { direction: rtl; text-align: right; }
@@ -16532,7 +16551,6 @@ body.h3-refs-on #h3SpeedRow { display: none !important; }
 .revoice-empty { margin: 12px 0; padding: 14px; border: 1px dashed var(--border); border-radius: 12px; }
 .revoice-empty p { margin: 0 0 10px; }
 .revoice-foot { display: flex; justify-content: flex-end; margin-top: 16px; }
-
 
 /* Re-voice as a mode (owner, 20 Nov 2026): its own form in the left column, in place of the video
    form, with its own footer button. Only on the Video tab. */
@@ -17870,6 +17888,7 @@ body[data-workflow="manual"] .form-pane .form-action-footer .dock-menu .h3-facef
 .tool-rail [data-workflow="studio"] > svg { background: url("../icons/left/images.svg") center / contain no-repeat; }
 .tool-rail [data-workflow="storyboard"] > svg { background: url("../icons/left/storyboard.svg") center / contain no-repeat; }
 .tool-rail [data-workflow="editor"] > svg { background: url("../icons/left/editor.svg") center / contain no-repeat; }
+.tool-rail [data-workflow="grade"] > svg { background: url("../icons/left/grade.svg") center / contain no-repeat; }
 .tool-rail [data-workflow="audio"] > svg { background: url("../icons/left/audio.svg") center / contain no-repeat; }
 .tool-rail [data-workflow="train"] > svg { background: url("../icons/left/train-character.svg") center / contain no-repeat; }
 .tool-rail [data-workflow="remote"] > svg { background: url("../icons/left/remote-control.svg") center / contain no-repeat; }
@@ -17881,6 +17900,7 @@ html[data-theme="light"] .tool-rail [data-workflow="oneshot"] > svg { background
 html[data-theme="light"] .tool-rail [data-workflow="studio"] > svg { background: url("../icons/left/light/images.svg") center / contain no-repeat; }
 html[data-theme="light"] .tool-rail [data-workflow="storyboard"] > svg { background: url("../icons/left/light/storyboard.svg") center / contain no-repeat; }
 html[data-theme="light"] .tool-rail [data-workflow="editor"] > svg { background: url("../icons/left/light/editor.svg") center / contain no-repeat; }
+html[data-theme="light"] .tool-rail [data-workflow="grade"] > svg { background: url("../icons/left/light/grade.svg") center / contain no-repeat; }
 html[data-theme="light"] .tool-rail [data-workflow="audio"] > svg { background: url("../icons/left/light/audio.svg") center / contain no-repeat; }
 html[data-theme="light"] .tool-rail [data-workflow="train"] > svg { background: url("../icons/left/light/train-character.svg") center / contain no-repeat; }
 html[data-theme="light"] .tool-rail [data-workflow="remote"] > svg { background: url("../icons/left/light/remote-control.svg") center / contain no-repeat; }
@@ -19293,7 +19313,6 @@ body #healthPop {
 }
 .mdl-pic-go:hover { filter: brightness(1.06); }
 
-
 /* ============================================================================
    IMAGE STUDIO 2.0 — CANVAS-FIRST 3-ZONE STUDIO (Phase 1)
    Replaces the borrowed Video sidebar whenever body[data-workflow="studio"] is
@@ -19418,7 +19437,7 @@ body[data-workflow="studio"] .is2-workspace:not([hidden]) {
 .is2-fork-pop {
   position: absolute;
   top: calc(100% + 6px);
-  right: 0;
+  inset-inline-end: 0;
   width: 280px;
   padding: 6px;
   border-radius: 12px;
@@ -19863,7 +19882,11 @@ html[data-theme="light"] .is2-workspace {
   text-transform: uppercase;
   color: var(--muted);
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+.is2-rail-head > :not(.is2-rail-title) { flex: none; }
 .is2-icon-btn {
   width: 24px;
   height: 24px;
@@ -19992,6 +20015,8 @@ html[data-theme="light"] .is2-mini-btn.is-ready:disabled {
   overflow-y: auto;
   scrollbar-width: thin;
 }
+/* There is more further down: the list fades out there instead of cutting a row in half. */
+.is2-more-below { -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
 .is2-layer-row {
   display: flex;
   align-items: center;
@@ -20145,7 +20170,7 @@ html[data-theme="light"] .is2-mini-btn.is-ready:disabled {
 
 .is2-subtabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, auto);
   gap: 2px;
   padding: 2px;
   border-radius: 8px;
@@ -20156,7 +20181,7 @@ html[data-theme="light"] .is2-mini-btn.is-ready:disabled {
 }
 .is2-subtab {
   height: 24px;
-  padding: 0;
+  padding: 0 5px;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -20196,7 +20221,7 @@ html[data-theme="light"] .is2-mini-btn.is-ready:disabled {
 .is2-asset-thumb {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 11;
+  aspect-ratio: 1;
   overflow: hidden;
   background: var(--bg);
 }
@@ -20237,7 +20262,7 @@ html[data-theme="light"] .is2-mini-btn.is-ready:disabled {
   padding: 5px;
   background: linear-gradient(to top, rgba(8, 8, 10, 0.92) 0%, rgba(8, 8, 10, 0.55) 75%, transparent 100%);
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
   gap: 4px;
   opacity: 0;
   transition: opacity 130ms var(--is2-ease);
@@ -20372,18 +20397,22 @@ html[data-theme="light"] .is2-mini-btn.is-ready:disabled {
 .is2-tool-pill {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 4px 5px;
+  gap: 1px;
+  padding: 3px 4px;
   border-radius: 999px;
   background: var(--is2-glass);
   backdrop-filter: blur(18px) saturate(1.2);
   border: 1px solid var(--border);
   box-shadow: var(--is2-shadow);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.is2-tool-pill::-webkit-scrollbar { display: none; }
 .is2-tool-btn {
-  height: 30px;
+  height: 28px;
   width: auto;
-  padding: 0 10px;
+  padding: 0 7px;
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
@@ -20392,11 +20421,12 @@ html[data-theme="light"] .is2-mini-btn.is-ready:disabled {
   font-weight: 500;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   white-space: nowrap;
+  flex: none;
   cursor: pointer;
 }
-.is2-tool-btn svg { width: 15px; height: 15px; flex: none; }
+.is2-tool-btn svg { width: 13.5px; height: 13.5px; flex: none; }
 .is2-tool-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
 .is2-tool-btn.active {
   color: var(--text);
@@ -20404,13 +20434,13 @@ html[data-theme="light"] .is2-mini-btn.is-ready:disabled {
   border-color: color-mix(in srgb, var(--site-cyan, #5eeaff) 48%, transparent);
 }
 .is2-tool-btn.active svg { color: var(--site-cyan, #5eeaff); }
-.is2-kbd { font-family: var(--mono); font-size: 13px; color: var(--faint, var(--muted)); }
-.is2-tool-btn.active .is2-kbd { color: var(--site-cyan, #5eeaff); }
-.is2-tool-sep { width: 1px; height: 16px; background: var(--border); margin: 0 3px; }
+.is2-kbd { font-family: var(--mono); font-size: 13px; opacity: 0.72; color: var(--faint, var(--muted)); }
+.is2-tool-btn.active .is2-kbd { color: var(--site-cyan, #5eeaff); opacity: 1; }
+.is2-tool-sep { width: 1px; height: 15px; background: var(--border); margin: 0 2px; flex: none; }
 .is2-zoom-btn {
-  height: 28px;
+  height: 26px;
   width: auto;
-  padding: 0 9px;
+  padding: 0 6px;
   border-radius: 999px;
   border: 0;
   background: transparent;
@@ -20539,7 +20569,6 @@ html[data-theme="light"] .is2-mini-btn.is-ready:disabled {
   box-shadow: var(--is2-shadow);
 }
 .is2-empty-title { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; text-transform: none; color: var(--text); }
-.is2-empty-sub { margin: 0; font-size: 13px; color: var(--faint, var(--muted)); max-width: 410px; }
 .is2-empty-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 4px; }
 .is2-starter {
   height: 30px;
@@ -20582,16 +20611,32 @@ html[data-theme="light"] .is2-artboard {
 .is2-art-clip { position: absolute; inset: 0; border-radius: 7px; overflow: hidden; }
 #is2StageCanvas, #is2MaskCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #is2MaskCanvas { pointer-events: none; z-index: 5; }
-.is2-artboard.is2-mode-brush #is2MaskCanvas { pointer-events: auto; cursor: crosshair; }
+.is2-artboard.is2-mode-brush #is2MaskCanvas,
+.is2-artboard.is2-mode-erase #is2MaskCanvas { pointer-events: auto; cursor: crosshair; }
 .is2-artboard.is2-mode-select #is2StageCanvas { cursor: crosshair; }
 
-/* Selected Layer Handles */
+/* Figma-Style Smart Alignment Guides */
+.is2-smart-guides { position: absolute; inset: 0; pointer-events: none; z-index: 7; }
+.is2-guide-line { position: absolute; pointer-events: none; }
+.is2-guide-v {
+  top: 0; bottom: 0; width: 1px;
+  background: linear-gradient(180deg, rgba(255, 46, 159, 0.25), rgba(255, 46, 159, 0.95), rgba(94, 234, 255, 0.85), rgba(255, 46, 159, 0.25));
+  box-shadow: 0 0 6px rgba(255, 46, 159, 0.55);
+}
+.is2-guide-h {
+  left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(255, 46, 159, 0.25), rgba(255, 46, 159, 0.95), rgba(94, 234, 255, 0.85), rgba(255, 46, 159, 0.25));
+  box-shadow: 0 0 6px rgba(255, 46, 159, 0.55);
+}
+
+/* Selected Layer Handles + On-Canvas Spin/Rotate Handle */
 .is2-sel-box {
   position: absolute;
   border: 1.5px solid var(--site-cyan, #5eeaff);
   pointer-events: none;
-  z-index: 6;
+  z-index: 9;
   box-sizing: border-box;
+  transform-origin: center center;
 }
 .is2-sel-box i {
   position: absolute;
@@ -20606,6 +20651,65 @@ html[data-theme="light"] .is2-artboard {
 .is2-sel-box i[data-is2-handle="ne"] { right: -5px; top: -5px; cursor: nesw-resize; }
 .is2-sel-box i[data-is2-handle="sw"] { left: -5px; bottom: -5px; cursor: nesw-resize; }
 .is2-sel-box i[data-is2-handle="se"] { right: -5px; bottom: -5px; cursor: nwse-resize; }
+.is2-rot-stem {
+  position: absolute;
+  left: 50%;
+  top: -24px;
+  width: 1.5px;
+  height: 24px;
+  transform: translateX(-50%);
+  background: var(--site-cyan, #5eeaff);
+  pointer-events: none;
+}
+.is2-rot-handle {
+  position: absolute;
+  left: 50%;
+  top: -42px;
+  translate: -50% 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.5px solid var(--site-cyan, #5eeaff);
+  background: rgba(16, 16, 22, 0.94);
+  color: #f4f4f5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: grab;
+  pointer-events: auto;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.55);
+  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+.is2-rot-handle:hover {
+  transform: scale(1.12);
+  background: linear-gradient(135deg, #ff2e9f, #5eeaff);
+  border-color: #ffffff;
+  color: #09090b;
+}
+.is2-rot-handle:active { cursor: grabbing; }
+.is2-rot-hud {
+  position: absolute;
+  left: 50%;
+  top: -68px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.92);
+  border: 1px solid rgba(94, 234, 255, 0.65);
+  color: #f4f4f5;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+.is2-qb-btn.is-on {
+  border-color: rgba(94, 234, 255, 0.7);
+  color: var(--site-cyan, #5eeaff);
+  background: rgba(94, 234, 255, 0.14);
+}
 
 /* Outpaint Expand Frame */
 .is2-outpaint-frame {
@@ -20705,7 +20809,7 @@ html[data-theme="light"] .is2-artboard {
 }
 
 /* Click-to-Pin Quick Edit Markers */
-.is2-pin-layer { position: absolute; inset: 0; z-index: 16; pointer-events: none; }
+.is2-pin-layer { position: absolute; inset: 0; z-index: 28; pointer-events: none; }
 .is2-artboard.is2-mode-pin .is2-pin-layer { pointer-events: auto; cursor: crosshair; }
 .is2-pin { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; z-index: 18; }
 .is2-pin-ring {
@@ -20770,15 +20874,19 @@ html[data-theme="light"] .is2-pin-sz.on {
   left: 34px;
   top: -10px;
   width: 248px;
+  max-height: min(360px, 70vh);
+  overflow-y: auto;
   padding: 9px 10px;
   border-radius: 11px;
   background: var(--is2-glass-hi);
   backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 46, 159, 0.45);
   box-shadow: var(--is2-pop-shadow);
+  z-index: 32;
 }
 .is2-pin-pop.flip-x { left: auto; right: 34px; }
 .is2-pin-pop.flip-y { top: auto; bottom: -10px; }
+.is2-pin-pop.mid-y { top: 50%; transform: translateY(-50%); }
 .is2-pin-pop-acts { display: flex; align-items: center; gap: 4px; }
 .is2-pin-pop-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; font-size: 13px; font-weight: 600; }
 .is2-pin-pop textarea {
@@ -20806,15 +20914,18 @@ html[data-theme="light"] .is2-pin-sz.on {
   align-items: center;
   gap: 8px;
   z-index: 24;
+  container: is2-stack / inline-size;
 }
 .is2-finish-bar {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 2px 3px;
-  padding: 3px 6px;
-  border-radius: 16px;
+  justify-content: safe center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 1px;
+  padding: 3px 5px;
+  border-radius: 999px;
   background: var(--is2-glass);
   backdrop-filter: blur(16px);
   border: 1px solid var(--border);
@@ -20823,9 +20934,9 @@ html[data-theme="light"] .is2-pin-sz.on {
 }
 .is2-finish-bar::-webkit-scrollbar { display: none; }
 .is2-fin-btn {
-  height: 26px;
+  height: 25px;
   width: auto !important;
-  padding: 0 7px;
+  padding: 0 5px;
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
@@ -20835,11 +20946,12 @@ html[data-theme="light"] .is2-pin-sz.on {
   text-decoration: none;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2.5px;
   white-space: nowrap;
+  flex: none;
   cursor: pointer;
 }
-.is2-fin-btn svg { width: 14px; height: 14px; flex: none; }
+.is2-fin-btn svg { width: 12.5px; height: 12.5px; flex: none; }
 .is2-fin-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
 .is2-fin-btn.active {
   color: var(--site-cyan, #5eeaff);
@@ -21029,7 +21141,7 @@ html[data-theme="light"] .is2-pin-sz.on {
   padding: 10px;
   z-index: 40;
 }
-.is2-model-pop { left: 0; width: min(460px, calc(100vw - 40px)); }
+.is2-model-pop { left: 0; width: min(460px, calc(100vw - 40px)); max-height: min(480px, calc(100vh - 200px)); overflow-y: auto; }
 .is2-model-pop .is2-pop-head { gap: 8px; }
 .is2-model-pop .is2-seg button { white-space: nowrap; padding: 3px 9px; font-size: 13px; }
 .is2-mini-pop { left: 160px; width: 224px; }
@@ -21166,8 +21278,8 @@ html[data-theme="light"] .is2-pin-sz.on {
 .is2-switch.on::after { transform: translateX(15px); background: var(--site-cyan, #5eeaff); }
 
 /* ---- Right Rail: Edit Tree & Takes Contact Strip ---- */
-.is2-tree-sec { flex: 1 1 54%; min-height: 0; overflow: hidden; }
-.is2-tree-list { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; padding-right: 2px; }
+.is2-tree-sec { flex: 1 1 auto; min-height: 96px; overflow: hidden; }       /* always three versions, however many shots there are */
+.is2-tree-list { display: flex; flex-direction: column; gap: 5px; min-height: 110px; overflow-y: auto; padding-right: 2px; }
 .is2-tree-node {
   position: relative;
   display: flex;
@@ -21217,10 +21329,13 @@ html[data-theme="light"] .is2-pin-sz.on {
 .is2-tree-meta { flex: 1 1 auto; min-width: 0; }
 .is2-tree-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .is2-tree-sub { font-size: 13px; color: var(--faint, var(--muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.is2-tree-ver { font-family: var(--mono); font-size: 13px; color: var(--faint, var(--muted)); margin-right: 3px; }
+.is2-tree-ver { font-family: var(--mono); font-size: 13px; color: var(--faint, var(--muted)); margin-inline-end: 3px; }
 .is2-tree-node.active .is2-tree-ver { color: var(--site-cyan, #5eeaff); }
 
 .is2-takes-sec { flex: 0 0 46%; min-height: 0; }
+.is2-takes-sec.is-empty { flex: 0 0 auto; }
+.is2-takes-sec.is-empty .is2-takes-grid,
+.is2-takes-sec.is-empty #is2TakesHint { display: none; }
 .is2-takes-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -21263,10 +21378,102 @@ html[data-theme="light"] .is2-pin-sz.on {
   color: var(--faint, var(--muted));
   flex: none;
 }
+/* Characters from Video stand under a heading of their own */
+.is2-asset-grid > .is2-cast-lbl { grid-column: 1 / -1; margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--text); }
+.is2-cast-lbl small { display: block; font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--muted); }
+.is2-proj-card.is-gone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 150px; padding: 14px; text-align: center; font-size: 14px; color: var(--muted); border-style: dashed; cursor: default; }
+.is2-name-edit { width: 100%; min-width: 0; padding: 2px 5px; border: 1px solid #5eeaff; border-radius: 5px; background: #0b0f18; color: #fff; font: inherit; text-align: inherit; }
 
-@media (max-width: 1340px) {
-  .is2-workspace { --is2-left-w: 204px; --is2-right-w: 220px; }
-  .is2-tool-btn { padding: 0 8px; font-size: 13px; }
+/* Through the lens: thirds, what it is set to, and the way back */
+.is2-lens-space { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.is2-artboard.is2-panning.is2-mode-move #is2StageCanvas { cursor: grabbing; }
+/* Over somebody the hand becomes a finger, with their name and a thin frame: the room turns, people are picked */
+.is2-artboard.is2-over.is2-mode-move #is2StageCanvas { cursor: pointer; }
+.is2-hover-tag { position: absolute; z-index: 5; pointer-events: none; border: 1px solid rgba(94, 234, 255, 0.55); border-radius: 6px; }
+.is2-hover-tag[hidden] { display: none; }
+.is2-hover-tag span { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -5px); padding: 2px 9px; border-radius: 999px; background: rgba(10, 10, 14, 0.82); color: #f4f4f5; font-size: 13px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.is2-hover-tag.is-low span { bottom: auto; top: 6px; transform: translateX(-50%); }
+.is2-undo-btn { padding-inline: 7px; }
+.is2-undo-btn:disabled { opacity: 0.34; cursor: default; pointer-events: none; }
+.is2-layer-qbar .is2-qb-unlock { display: none; }
+.is2-layer-qbar.is-locked .is2-qb-btn { display: none; }
+.is2-layer-qbar.is-locked .is2-qb-unlock { display: inline-flex; }
+
+/* The picture first: with the pointer off the stage, only the shot is left */
+.is2-sel-box { transition: opacity 0.22s ease; }
+.is2-shot-thumb-wrap {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #0a0a0c;
+  overflow: hidden;
+  cursor: pointer;
+}
+.is2-shot-thumb-wrap :is(img, video) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.is2-shot-thumb-wrap video { position: absolute; inset: 0; opacity: 0; }
+.is2-shot-thumb-wrap.is-playing video { opacity: 1; }
+/* On a small screen the rail is narrow: heading and button still share one line. */
+@media (max-width: 1360px) {
+  .is2-rail-sec .is2-sec-head { gap: 5px 4px; }
+  .is2-rail-sec .is2-sec-lbl,
+  .is2-rail-sec .is2-count { font-size: 13px; }
+  .is2-rail-sec .is2-sec-head > .is2-mini-btn { padding: 3px 4px; }
+  .is2-right-rail .is2-sec-head .is2-count { display: none; }
+  .is2-insp-row .is2-blend-sel { padding-inline: 5px 2px; min-width: 0; flex: 1 1 0; }
+}
+
+/* The model's line about itself is in its menu; on the button it would push the last controls to a second line. */
+@container is2-stack (max-width: 880px) {
+  .is2-ctrl-pill .is2-ctrl-sub { display: none; }
+}
+/* Both rails open on a small window: the controls take a second line, nothing runs past the edge. */
+@container is2-stack (max-width: 735px) {
+  #is2FinCompareBtn { display: none; }
+}
+.is2-left-rail .is2-subtabs { display: flex; }
+.is2-left-rail .is2-subtab { flex: 1 1 auto; width: auto; min-width: 0; padding-inline: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.is2-tool-pill, .is2-finish-bar).fit1 .is2-kbd { display: none; }
+:is(.is2-tool-pill, .is2-finish-bar).fit1 > button { padding-inline: 6px; }
+.is2-tool-pill.fit2 .is2-tool-btn:not(.active) span:not(.is2-help-q) { display: none; }
+.is2-tool-pill.fit2 .is2-help-pill span:not(.is2-help-q) { display: none; }
+.is2-finish-bar.fit2 :is(#is2FinSaveBtn, #is2FinCompareBtn, #is2FinRemoveBgBtn) span { display: none; }
+:is(.is2-tool-pill, .is2-finish-bar).fit3 { flex-wrap: wrap; justify-content: center; row-gap: 3px; height: auto; border-radius: 16px; }
+html[data-theme="light"] .is2-ctx-danger { color: #b91c1c; }
+.is2-canvas-zone.is2-tight .is2-tool-btn { padding-inline: 5px; }
+.is2-canvas-zone.is2-tight #is2CompareBtn span,
+.is2-canvas-zone.is2-tight .is2-help-pill span:not(.is2-help-q) { display: none; }
+
+.is2-model-opt-meta { display: inline-flex; align-items: center; gap: 5px; flex: none; }
+.is2-status-badge {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.is2-status-badge.is-ready {
+  color: #5eeaff;
+  border-color: rgba(94, 234, 255, 0.45);
+  background: rgba(94, 234, 255, 0.1);
+}
+.is2-status-badge.is-missing {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.08);
+}
+
+@media (max-width: 1380px) {
+  .is2-workspace { --is2-left-w: 204px; --is2-right-w: 214px; }
+  .is2-tool-btn { padding: 0 5.5px; font-size: 13px; gap: 3px; }
+  .is2-zoom-btn { padding: 0 4.5px; font-size: 13px; }
+  .is2-fin-btn { padding: 0 4.5px; font-size: 13px; gap: 2.5px; }
+  .is2-fin-btn svg { width: 11.5px; height: 11.5px; }
   .is2-kbd { display: none; }
 }
 @media (max-width: 1140px) {
@@ -21300,7 +21507,8 @@ html[data-theme="light"] .is2-pin-sz.on {
   font-size: 13px;
   color: var(--muted);
 }
-.is2-insp-lbl input[type="range"] { flex: 1 1 auto; min-width: 0; accent-color: var(--is2-cyan); }
+.is2-insp-lbl span { flex: none; white-space: nowrap; }
+.is2-insp-lbl input[type="range"] { flex: 1 1 0; width: 0; min-width: 0; accent-color: var(--is2-cyan); }
 .is2-blend-sel {
   height: 24px;
   padding: 0 2px 0 5px;
@@ -21340,7 +21548,7 @@ html[data-theme="light"] .is2-pin-sz.on {
   height: 20px;
   padding: 0;
   border-radius: 50%;
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -21370,6 +21578,7 @@ html[data-theme="light"] .is2-pin-sz.on {
   background: rgba(7, 7, 9, 0.58);
   backdrop-filter: blur(8px);
 }
+.is2-viewport:has(> .is2-live-hud:not([hidden])) .is2-pin-layer { visibility: hidden; }   /* they lay over the box that says how far it is */
 .is2-live-card {
   width: 404px;
   max-width: calc(100% - 32px);
@@ -21852,16 +22061,16 @@ html[data-theme="light"] .is2-pin-sz.on {
   background: color-mix(in srgb, var(--is2-cyan, #5eeaff) 12%, var(--panel));
 }
 
-/* Selection Box Name Tag */
+/* Selection Box Name Tag — compact above top-left corner so it stays clear of centered Spin Handle */
 .is2-sel-tag {
   position: absolute;
   left: -1px;
-  top: -22px;
-  max-width: 220px;
+  top: -20px;
+  max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 2px 7px;
+  padding: 1px 6px;
   border-radius: 5px;
   background: rgba(10, 10, 13, 0.88);
   border: 1px solid rgba(94, 234, 255, 0.55);
@@ -21877,6 +22086,8 @@ html[data-theme="light"] .is2-pin-sz.on {
   top: 5px;
   left: 5px;
 }
+/* A narrow figure: the name sits in the middle, right under the spin handle, not behind its stem. */
+.is2-sel-tag.is-mid:not(.is-inside) { left: 50%; transform: translateX(-50%); z-index: 1; background: #0a0a0d; }
 
 /* Floating Contextual Layer Action Bar (on Left-Click) */
 .is2-layer-qbar {
@@ -22399,6 +22610,7 @@ html[data-theme="light"] .is2-pin-sz.on {
   font-weight: 600;
   cursor: pointer;
   text-align: center;
+  text-wrap: balance;
 }
 .is2-cast-new-btn:hover,
 .is2-refpop-newchar:hover {
@@ -22435,7 +22647,7 @@ html[data-theme="light"] .is2-pin-sz.on {
   font-size: 13px;
   color: var(--muted);
 }
-.is2-adj-row input[type="range"] { width: 100%; }
+.is2-adj-row input[type="range"] { width: 100%; accent-color: #5eeaff; }
 .is2-adj-acts {
   display: flex;
   align-items: center;
@@ -22443,3 +22655,38 @@ html[data-theme="light"] .is2-pin-sz.on {
   margin-top: 3px;
 }
 .is2-adj-acts .is2-mini-btn { flex: 1 1 auto; }
+.is2-ctx-menu:focus { outline: none; }
+:is(.is2-layer-row, .is2-tree-node, .is2-shot-thumb-wrap):focus-visible { outline: 2px solid #5eeaff; outline-offset: -2px; }
+html[dir="rtl"] .is2-ctx-kbd { direction: ltr; unicode-bidi: isolate; }
+
+/* The theme picker in the top bar (webapp/js/topbar.js): Settings' own cards under one button. */
+.tb-theme[aria-expanded="true"] { color: var(--text); background: var(--v2-hover); }
+.tb-theme-pop { position: fixed; z-index: 1200; width: min(520px, calc(100vw - 24px)); padding: 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border-strong); box-shadow: 0 24px 60px rgba(0, 0, 0, .42); }
+html[data-theme="light"] .tb-theme-pop { box-shadow: 0 18px 44px rgba(20, 22, 40, .16); }
+.tb-theme-pop button { width: auto; }
+.tb-tones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; margin-bottom: 12px; border-radius: 9px; background: var(--bg-2); border: 1px solid var(--border); }
+.tb-tones button { height: 30px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: 500 13.5px/1 var(--sans); cursor: pointer; }
+.tb-tones button:hover { color: var(--text); }
+.tb-tones button.active { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.tb-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.tb-themes .phos-theme-card { width: 100%; }
+.tb-themes .phos-theme-swatch { height: 46px; }
+.tb-own-swatch { background: var(--own-bg); }
+.tb-own-swatch::before { background: var(--own-panel); box-shadow: 0 0 0 1px rgba(128, 128, 140, .35); }
+.tb-own-swatch::after { background: var(--own-accent); }
+@media (max-width: 520px) { .tb-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ============== GRADE (left menu) ==============   A room of its own: while body[data-workflow="grade"] the form, the
+   stage and the queue step aside, and the Pro pack's screen fills the window under the Studio's own top bar. */
+.grade-page { display: none; }
+.grade-page [hidden] { display: none !important; }
+body[data-workflow="grade"] main.layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+body[data-workflow="grade"] main.layout > aside.form-pane,
+body[data-workflow="grade"] main.layout > .stage-pane,
+body[data-workflow="grade"] main.layout > #bottomPane { display: none !important; }
+body[data-workflow="grade"] .grade-page:not([hidden]) { display: grid; grid-column: 1 / -1; grid-row: 1 / -1; min-height: 0; min-width: 0; overflow: auto; }
+#gradeFrame { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
+.grade-page .gd-wait h2 { margin: 0; font-size: clamp(27px, 2.7vw, 42px); line-height: 1.06; letter-spacing: -.02em; font-weight: 640; font-stretch: 92%; text-transform: none; text-wrap: balance; color: var(--text); }
+.gd-wait p { margin: 16px 0 0; max-width: 46ch; color: var(--muted); font-size: 16px; line-height: 1.5; }
+.gd-wait { place-self: center; max-width: 560px; padding: 40px 24px; }
+.gd-wait button { width: auto; margin-top: 22px; }

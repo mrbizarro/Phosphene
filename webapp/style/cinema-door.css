@@ -1,0 +1,9 @@
+/* The "3D Stage" button on the Images tab (webapp/js/cinema_door.js). The window it opens is pro-door.css; the stage's own looks are in the Pro pack. */
+.is2-proj-act.cin-btn { gap: 7px; font-weight: 600; color: var(--text); border-color: color-mix(in srgb, var(--pro-ink, #b69cff) 55%, var(--border)); background: color-mix(in srgb, var(--pro-ink, #b69cff) 12%, var(--panel)); }
+.is2-proj-act.cin-btn:hover { background: color-mix(in srgb, var(--pro-ink, #b69cff) 20%, var(--panel)); border-color: color-mix(in srgb, var(--pro-ink, #b69cff) 80%, var(--border)); }
+.cin-btn .ph { width: 15px; height: 15px; color: var(--pro-ink, #b69cff); }
+.cin-tag { padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.5; color: var(--pro-ink, #b69cff); background: color-mix(in srgb, var(--pro-ink, #b69cff) 18%, transparent); }
+/* A member's Images tab waits for the stage out of sight, so the Studio's own page does not flash up first. Never for long:
+   html[data-cin] says whose page it is, and without it the page shows after 15 seconds. */
+html[data-pro]:not([data-pro=""]):not([data-cin]):not([data-pro-held~="cinema"]) #imageStudio2 { animation: cin-wait 15s step-end; }
+@keyframes cin-wait { from { visibility: hidden; } to { visibility: visible; } }

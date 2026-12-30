@@ -22,7 +22,7 @@ def main() -> None:
     engine, cw, ch = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     sys.path.insert(0, here)
-    from h3_refs import match_size
+    from h3_refs import match_size, without_the_cut_away
     # Neither the Studio's root nor its scripts/ folder (Python put this script's folder first)
     # may shadow the engine's modules when its runner imports them.
     scripts = os.path.dirname(os.path.abspath(__file__))
@@ -34,7 +34,7 @@ def main() -> None:
 
     def prepare(path, short_edge=2048):  # noqa: ARG001 - the runner passes its own size; match wins
         from PIL import Image, ImageOps
-        im = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+        im = without_the_cut_away(ImageOps.exif_transpose(Image.open(path))).convert("RGB")
         w, h = match_size(im.size[0], im.size[1], cw, ch)
         print(f"[h3-refs] picture {os.path.basename(str(path))} {im.size[0]}x{im.size[1]} -> {w}x{h}", flush=True)
         return im if im.size == (w, h) else im.resize((w, h), Image.Resampling.LANCZOS)

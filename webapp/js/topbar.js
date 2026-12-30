@@ -10,6 +10,7 @@ const SVG = (body, extra = '') => `<svg class="tb-ic" viewBox="0 0 24 24" width=
 const IC = {
   models: SVG('<path d="M6 4.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0M14 4.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0M22 4.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0M4 9c0 3 8 1 8 5M20 9c0 3-8 1-8 5M8 14h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2Z"/><path d="M12 8.5v3.5" class="tb-ic-accent"/>'),
   support: SVG('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="2.4"/>'),
+  theme: SVG('<path d="M12 3.2c-5 0-9 3.8-9 8.7 0 4.8 3.9 8.9 8.7 8.9 1.5 0 2.2-.9 2.2-2 0-1.5-1.3-1.8-1.3-3.1 0-1 .8-1.7 2-1.7h2.2c2.4 0 4.2-1.6 4.2-4.1 0-4-4-6.7-9-6.7Z"/><g stroke="none"><circle cx="7.4" cy="12.2" r="1.55" fill="var(--tb-c3, #ff2e9f)"/><circle cx="10.3" cy="7.9" r="1.55" fill="var(--tb-c2, #b14aff)"/><circle cx="15.4" cy="8.2" r="1.55" fill="var(--tb-c1, #5eeaff)"/></g>'),
   update: SVG('<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>'),
   restart: SVG('<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'),
   github: '<svg class="tb-ic tb-ic-fill" viewBox="0 0 16 16" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>',
@@ -53,7 +54,7 @@ function proClickEvent(where, action = 'open') {
     fetch('/analytics/ui', {method: 'POST', body: fd, keepalive: true}).catch(() => {});
   } catch (_) {}
 }
-function isPro() { return !!document.documentElement.dataset.pro; }
+function isPro() { const d = document.documentElement.dataset; return !!(d.pro || d.proWait); }      // proWait: a member whose offline pass is being renewed
 
 function openPro(btn, source) {
   if (isPro()) {
@@ -184,6 +185,83 @@ function renderPro(b) {
                    : T('topbar.get_pro_title', 'Phosphene Pro: what it adds, and the plans');
   b.setAttribute('aria-label', member ? T('topbar.pro_member_aria', 'Pro: your licence') : T('topbar.get_pro_aria', 'Get Phosphene Pro'));
 }
+// The theme picker (Mr Bizarro, 28 Dec 2026): the same themes Settings > Appearance has, one click away on every
+// screen, and every one is applied the moment it is pressed. The bar clips what hangs out of it, so the pop-over
+// lives on the page and is placed under the button.
+function ctlTheme() {
+  const label = T('topbar.theme', 'Theme');
+  const b = h('button', {type: 'button', class: cls('tb-btn', 'tb-icon', 'tb-theme'), title: label, 'aria-label': label, 'aria-haspopup': 'dialog', 'aria-expanded': 'false'}, IC.theme);
+  b.addEventListener('click', () => (document.getElementById('tbThemePop') ? closeTheme() : openTheme(b)));
+  return b;
+}
+const TB_TONES = [['dark', () => T('topbar.dark', 'Dark')], ['light', () => T('topbar.light', 'Light')], ['system', () => T('topbar.system', 'System')]];
+function openTheme(btn) {
+  const cards = document.querySelectorAll('#themePickerGroup .phos-theme-card');
+  const pop = h('div', {id: 'tbThemePop', class: 'tb-theme-pop', role: 'dialog', 'aria-label': T('topbar.theme', 'Theme')});
+  const tones = h('div', {class: 'tb-tones', role: 'group'});
+  for (const [id, word] of TB_TONES) tones.appendChild(h('button', {type: 'button', 'data-appearance': id, onclick: () => { setAppearance(id); syncTheme(); }}, esc(word())));
+  const grid = h('div', {class: 'tb-themes', role: 'radiogroup', 'aria-label': T('topbar.color_theme', 'Color theme')});
+  cards.forEach(c => {              // the cards of Settings, copied with their words in the person's language
+    const k = c.cloneNode(true);
+    k.addEventListener('click', () => { setTheme(k.dataset.themeId); syncTheme(); });
+    grid.appendChild(k);
+  });
+  // the sixth card: the person's own colors, drawn in them. Settings has the pickers.
+  const c = customThemeGet();
+  const own = h('button', {type: 'button', class: cls('phos-theme-card', 'tb-theme-own'), 'data-theme-id': 'custom', role: 'radio', onclick: () => { closeTheme(); openThemeSettings(); }},
+    `<span class="phos-theme-swatch tb-own-swatch" aria-hidden="true"></span><span class="phos-theme-name">${esc(T('topbar.own_colors', 'Your own colors'))}</span><span class="phos-theme-tag">${esc(T('topbar.own_colors_tag', 'Pick them in Settings'))}</span>`);
+  const sw = own.querySelector('.tb-own-swatch');
+  for (const k of ['bg', 'panel', 'accent']) sw.style.setProperty('--own-' + k, c[k]);
+  grid.appendChild(own);
+  pop.append(tones, grid);
+  document.body.appendChild(pop);
+  const r = btn.getBoundingClientRect(), w = pop.offsetWidth, x = Math.round(r.left + r.width / 2 - w / 2);
+  pop.style.top = Math.round(r.bottom + 9) + 'px';
+  pop.style.left = Math.max(12, Math.min(window.innerWidth - w - 12, x)) + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+  syncTheme();
+  (pop.querySelector('.phos-theme-card.active') || own).focus({preventScroll: true});
+  document.addEventListener('pointerdown', themeAway, true);
+  document.addEventListener('keydown', themeKey, true);
+  window.addEventListener('blur', themeBlur);
+  window.addEventListener('resize', closeTheme);
+}
+function syncTheme() {
+  const pop = document.getElementById('tbThemePop');
+  if (!pop) return;
+  const on = themeGet();
+  pop.querySelectorAll('.phos-theme-card').forEach(c => { const me = c.dataset.themeId === on; c.classList.toggle('active', me); c.setAttribute('aria-checked', me ? 'true' : 'false'); });
+  const tone = typeof appearanceGet === 'function' ? appearanceGet() : 'dark';
+  pop.querySelectorAll('.tb-tones button').forEach(b => { const me = b.dataset.appearance === tone; b.classList.toggle('active', me); b.setAttribute('aria-pressed', me ? 'true' : 'false'); });
+}
+function closeTheme() {
+  const pop = document.getElementById('tbThemePop');
+  if (!pop) return;
+  pop.remove();
+  document.querySelector('.tb-theme')?.setAttribute('aria-expanded', 'false');
+  document.removeEventListener('pointerdown', themeAway, true);
+  document.removeEventListener('keydown', themeKey, true);
+  window.removeEventListener('blur', themeBlur);
+  window.removeEventListener('resize', closeTheme);
+}
+const themeAway = (e) => { if (!e.target.closest?.('#tbThemePop, .tb-theme')) closeTheme(); };
+// a click inside a page's frame (Grade) never reaches this document: the window losing its focus to it does
+const themeBlur = () => { if (document.activeElement?.tagName === 'IFRAME') closeTheme(); };
+function themeKey(e) {
+  const pop = document.getElementById('tbThemePop');
+  if (!pop) return;
+  if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); closeTheme(); document.querySelector('.tb-theme')?.focus(); return; }
+  if (!/^Arrow/.test(e.key) || !document.activeElement?.matches('#tbThemePop .phos-theme-card')) return;
+  const list = [...pop.querySelectorAll('.phos-theme-card:not(.tb-theme-own)')], i = list.indexOf(document.activeElement);
+  const next = list[(i + (/Right|Down/.test(e.key) ? 1 : -1) + list.length) % list.length];
+  e.preventDefault(); e.stopPropagation(); next.focus(); next.click();
+}
+async function openThemeSettings() {
+  if (typeof openSettingsModal !== 'function') return;
+  await openSettingsModal();
+  const d = document.getElementById('customThemeDetails');
+  if (d) { d.open = true; d.scrollIntoView({block: 'center'}); }
+}
 function ctlGitHub() {
   return h('a', {class: 'tb-btn tb-icon tb-gh', href: 'https://github.com/mrbizarro/phosphene', target: '_blank', rel: 'noopener',
     title: T('topbar.github', 'Phosphene on GitHub'), 'aria-label': T('topbar.github', 'Phosphene on GitHub')}, IC.github);
@@ -242,8 +320,8 @@ function mount() {
     // A Mac app older than 5.0.95 (no __phosTopbarCorner) still draws Support and Get Pro in its own
     // window strip and wants licence keys in the app: the bar leaves those two to it (5.0.95 review).
     corner: (mac() && !nativeCorner())
-      ? [ctlHealth(), ctlVersion(), ctlEarlier(), ctlBug('icon'), '|', ctlGitHub(), ctlX(), ctlAvatar()]
-      : [ctlHealth(), ctlVersion(), ctlEarlier(), ctlBug('icon'), '|', ctlSupport('word'), ctlPro('pill'), '|', ctlGitHub(), ctlX(), ctlAvatar()],
+      ? [ctlHealth(), ctlVersion(), ctlEarlier(), ctlBug('icon'), ctlTheme(), '|', ctlGitHub(), ctlX(), ctlAvatar()]
+      : [ctlHealth(), ctlVersion(), ctlEarlier(), ctlBug('icon'), ctlTheme(), '|', ctlSupport('word'), ctlPro('pill'), '|', ctlGitHub(), ctlX(), ctlAvatar()],
   };
   const pick = header.querySelector('.engine-pick');
   const box = (cls, list) => {

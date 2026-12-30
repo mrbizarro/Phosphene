@@ -85,6 +85,8 @@ def _agent_form(spec: dict) -> dict:
         "speech_title": str(spec.get("title") or ""),
         "speech_voice_consent": "1" if consent is True or str(consent).lower() in ("1", "true", "yes", "on") else "",
     }
+    if spec.get("client_ref"):   # optional caller's name for the job; make_job keeps it only if it is well formed
+        form["client_ref"] = str(spec["client_ref"])
     return {k: [v] for k, v in form.items()}
 
 

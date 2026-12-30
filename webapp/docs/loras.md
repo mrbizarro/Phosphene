@@ -15,6 +15,10 @@ A LoRA is a small add-on that teaches a model a face, a style, a motion or a spe
 
 LoRAs are per engine: an LTX LoRA cannot load on Hailuo H3 and an H3 LoRA cannot load on LTX. The picker shows the active engine's library and offers *Show N from other modes*.
 
+[[studio:agent]]
+In Agent mode you can ask for a LoRA in words, and the agent finds it, installs it, checks it fits and uses it. See [Agent mode: LoRAs](#docs/agent-mode/loras).
+[[/studio:agent]]
+
 ## Browse CivitAI and Hugging Face {#browse}
 
 **Browse CivitAI** opens the browser.

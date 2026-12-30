@@ -25,6 +25,7 @@ from PIL.PngImagePlugin import PngInfo
 
 PNG_META_KEY = "phosphene_meta"
 _TREE_LOCK = threading.Lock()
+_GONE_KEPT = 20                                # deleted projects that can still be brought back
 
 
 class LibraryError(RuntimeError):
@@ -54,6 +55,13 @@ def import_png_info(im):
         safe["prompt"] = legacy.strip().splitlines()[0][:65536]
     if safe:
         info.add_text(PNG_META_KEY, json.dumps(safe, ensure_ascii=False))
+    return info
+
+
+def png_info(meta: dict[str, Any]) -> PngInfo:
+    """`meta` as the chunk embed_png_metadata() writes, for a picture that is only now being saved."""
+    info = PngInfo()
+    info.add_text(PNG_META_KEY, json.dumps({k: v for k, v in (meta or {}).items() if v is not None}, ensure_ascii=True, separators=(",", ":")))
     return info
 
 
@@ -300,8 +308,13 @@ class EditTreeStore:
         width: int | None = None,
         height: int | None = None,
         project_name: str | None = None,
+        window: str = "",
+        seen: int | None = None,
     ) -> dict[str, Any] | None:
-        """Update the live Photoshop-style layer stack stored on an existing Edit Tree node."""
+        """Update the live Photoshop-style layer stack stored on an existing Edit Tree node.
+
+        `window` and `seen` say which window saves, and which state of this version it started from. When another window has
+        saved here since, nothing is written: {"elsewhere": the version as it is}."""
         now = time.time()
         with _TREE_LOCK:
             data = self._load()
@@ -311,16 +324,27 @@ class EditTreeStore:
             target = next((n for n in tree.get("nodes", []) if n.get("id") == node_id), None)
             if not target:
                 return None
+            if window and seen is not None and int(target.get("rev") or 0) != seen and target.get("window") != window:
+                return {"elsewhere": dict(target)}
+            target.update(rev=int(target.get("rev") or 0) + 1, window=window)
             if project_name and project_name.strip():
                 tree["name"] = project_name.strip()[:60]
+            # The picture of its layers is made anew with every change. Nothing but this version ever used the one before:
+            # whoever takes it to Video gets a picture of their own.
+            staged = any(isinstance(q, dict) and not q.get("isBase") and q.get("visible") is not False for q in target.get("layers") or [])
+            before = str(target.get("path") or "") if staged and image_path else ""
+            # Only pictures this very version had made. Projects from before this was noted keep theirs: somebody may have picked one elsewhere.
+            if before != target.get("drawn"):
+                before = ""
             target["layers"] = list(layers)
             if width and height:
                 target.update(width=width, height=height)
             if image_path:
-                target["path"] = str(image_path)
+                target["path"] = target["drawn"] = str(image_path)
             tree["updated_at"] = now
             self._save(data, protect=tree["id"])
-            return {"tree": tree, "node": target}
+            spare = before if before and json.dumps(before) not in json.dumps(data) else ""
+            return {"tree": tree, "node": target, "spare": spare}
 
     def rename_tree(self, *, tree_id: str, name: str) -> dict[str, Any] | None:
         """Rename an Image Studio project (Edit Tree)."""
@@ -354,9 +378,38 @@ class EditTreeStore:
             tid = (tree_id or "").strip()
             if tid not in data["trees"]:
                 return False
-            del data["trees"][tid]
+            # The last few stay in a drawer of their own: a press on the wrong ✕ is taken back with one press.
+            gone = data.get("gone") if isinstance(data.get("gone"), dict) else {}
+            gone.pop(tid, None)
+            gone[tid] = data["trees"].pop(tid)
+            data["gone"] = dict(list(gone.items())[-_GONE_KEPT:])
             self._save(data)
             return True
+
+    def bring_back_tree(self, *, tree_id: str) -> bool:
+        """A deleted project is there again, as it was."""
+        with _TREE_LOCK:
+            data = self._load()
+            tid, gone = (tree_id or "").strip(), data.get("gone")
+            if not isinstance(gone, dict) or tid not in gone or tid in data["trees"]:
+                return False
+            data["trees"][tid] = gone.pop(tid)
+            self._save(data)
+            return True
+
+    def change_tree(self, *, tree_id: str, change) -> Any:
+        """`change(tree)` changes a project in place, and the library is saved. What it returns is returned; with None nothing is
+        saved. For what a feature keeps beside the versions of a project."""
+        with _TREE_LOCK:
+            data = self._load()
+            tree = data["trees"].get((tree_id or "").strip())
+            if not tree:
+                return None
+            said = change(tree)
+            if said is not None:
+                tree["updated_at"] = time.time()
+                self._save(data, protect=tree["id"])
+            return said
 
     def fork_tree(
         self,

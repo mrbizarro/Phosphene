@@ -11,8 +11,10 @@ app's ProInstaller:
      -> base64 manifest, Ed25519 signature, key id, a short-lived download URL
   2. the manifest signature is checked against the release key compiled in here (pro-2026-10)
   3. the download (header X-Phosphene-Licence) must have the manifest's exact size and sha256
-  4. only the allow-listed compiled modules are read out of it (regular files at the top of the
-     tree, bounded size); nothing else of the pack is written anywhere
+  4. the pack carries the list of its parts (pro_components.json), and the signed manifest carries that list's sha256.
+     Exactly the files it marks for a Studio like this one are read out, each with its own size and sha256; nothing else
+     of the pack is written anywhere. A manifest may also name every part itself (`parts`: {file: sha256}); that is read
+     the same way. A pack from before both (up to 5.2.26) is read by the names below
   5. state/pro_parts/<version>/ + current.json (the signed manifest, each part's sha256)
 
 At start, activate() puts that folder on sys.path only when every part still matches the sha256
@@ -54,16 +56,21 @@ PARTS = ("pro_remote", "pro_remote_crypto", "pro_relay_grant")
 # Smart captions (5.0.101): two compiled modules (`pro_captions` and `pro_captions_engine`) loaded inside
 # the captions subprocess via `_ps.captions(...)`. An install made before they were extracted is fetched
 # again once (`no_captions` once a pack had none).
-OPTIONAL = ("_ps", "pro_revoice", "pro_ming", "pro_h3_ultra", "pro_h3_p1", "pro_captions", "pro_captions_engine")
+# Fix small faces (`pro_h3_face`, 23 Dec 2026): the same, `no_h3_face` once a pack had none.
+# These names are for packs without a list of parts. Nothing is ever added here: a newer pack says itself what it has.
+OPTIONAL = ("_ps", "pro_revoice", "pro_ming", "pro_h3_ultra", "pro_h3_p1", "pro_h3_face", "pro_captions", "pro_captions_engine")
+COMPONENTS = "pro_components.json"
 ADDON = "_ps" + SO
 REVOICE = "pro_revoice" + SO
 MING = "pro_ming" + SO
 H3_ULTRA = "pro_h3_ultra" + SO
 H3_P1 = "pro_h3_p1" + SO
+H3_FACE = "pro_h3_face" + SO
 CAPTIONS = "pro_captions" + SO
 CAPTIONS_ENGINE = "pro_captions_engine" + SO
 TRUSTED = {"pro-2026-10": "K/27SibA0PprIa5SZ6W8ITdYs8LExFerEUeiJRMB2qg="}   # the app's ProKeys
-MAX_PART = 32 << 20
+MAX_PART = 64 << 20      # one file of a pack; over it, the whole pack is refused
+MAX_PARTS, MAX_ALL = 400, 512 << 20
 MAX_PACK = 1 << 30
 CHECK_EVERY = 24 * 3600
 TIMEOUT = 30
@@ -155,18 +162,108 @@ def _trusted_record(rec: dict) -> bool:
         return False
 
 
+_PATH = r"[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,4}"
+
+
+def _component_list(data: bytes, want: str) -> dict:
+    """path -> {sha256, bytes, mode} of what this Studio takes out of the pack. `want`: the sha256 in the signed manifest."""
+    if hashlib.sha256(data).hexdigest() != want:
+        raise ValueError("bad_part")
+    doc = json.loads(data.decode("utf-8"))
+    rows = [r for r in doc["files"] if r["pinokio"] is True] if doc.get("schema") == 1 else []
+    out, total = {}, 0
+    for r in rows:
+        path, size = r["path"], r["bytes"]
+        if (not isinstance(path, str) or not re.fullmatch(_PATH, path)
+                or path in out or path == COMPONENTS or r["mode"] not in ("644", "755")
+                or not re.fullmatch(r"[0-9a-f]{64}", str(r["sha256"])) or type(size) is not int or not 0 < size <= MAX_PART
+                or r["kind"] not in ("module", "helper", "licence")
+                or (r["kind"] == "module" and ("/" in path or not path.endswith(SO)))):
+            raise ValueError("bad_part")
+        total += size
+        out[path] = {"sha256": r["sha256"], "bytes": size, "mode": r["mode"]}
+    if not out or len(out) > MAX_PARTS or total > MAX_ALL:
+        raise ValueError("bad_part")
+    return out
+
+
+def _signed_components(rec: dict) -> str:
+    """The sha256 of the pack's list of parts, from the signed manifest kept with the install. Empty: a pack without one."""
+    try:
+        v = json.loads(_b64(str(rec.get("manifest"))).decode("utf-8")).get("components_sha256")
+    except (ValueError, TypeError, AttributeError):
+        return ""
+    return v if isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) else ""
+
+
+def _named_parts(rec: dict) -> dict:
+    """The same rows from a signed manifest that names every part itself (`parts`). A Studio that read such a pack leaves
+    this install to the next one. Empty: the manifest has none, or it has a list."""
+    try:
+        m = json.loads(_b64(str(rec.get("manifest"))).decode("utf-8"))
+        named = m.get("parts") if not m.get("components_sha256") else None
+    except (ValueError, TypeError, AttributeError):
+        return {}
+    if not named:
+        return {}
+    if (not isinstance(named, dict) or len(named) > MAX_PARTS or {p + SO for p in PARTS} - set(named)
+            or not all(re.fullmatch(_PATH, k) and re.fullmatch(r"[0-9a-f]{64}", str(v)) for k, v in named.items())
+            or any(k.endswith((".py", ".pyc", ".pth", ".dylib")) or (k.endswith(".so") and ("/" in k or not k.endswith(SO))) for k in named)):
+        raise ValueError("bad_part")
+    return {k: {"sha256": v, "bytes": None, "mode": "755" if re.fullmatch(r"[a-z0-9_]+_bin/[^/]+", k) else "644"} for k, v in named.items()}
+
+
+def _verified_list(rec: dict, d: Path, want: str) -> str | None:
+    """An install from a pack with a list: every part there, exactly as signed, and no code beside them."""
+    try:
+        files = _component_list((d / COMPONENTS).read_bytes(), want) if want else _named_parts(rec)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    if {p + SO for p in PARTS} - set(files) or set(rec["files"]) != set(files) | ({COMPONENTS} if want else set()):
+        return None
+    for name, row in files.items():
+        p = d / name
+        if (p.is_symlink() or p.parent.is_symlink() or not p.is_file() or row["bytes"] not in (None, p.stat().st_size)
+                or _sha(p) != row["sha256"]):
+            return None
+        if row["mode"] == "755" and not os.access(p, os.X_OK):
+            return None
+    for p in d.rglob("*"):
+        if p.is_symlink() or (p.suffix in (".so", ".py", ".pyc", ".dylib", ".pth") and p.relative_to(d).as_posix() not in files):
+            return None
+    return str(d)
+
+
+def _takes_named(rec: dict) -> bool:
+    """This install was taken by a manifest that names every part, not by the names an older Studio knew."""
+    try:
+        named = set(_named_parts(rec))
+    except ValueError:
+        return True             # a signed list nobody can read is never trusted: _verified_list refuses it
+    return bool(named) and named == set(rec["files"])
+
+
 def _verified(rec: dict | None) -> str | None:
     if not rec:
         return None
     d = _dir_of(rec)
+    listed = _signed_components(rec)
+    if listed and COMPONENTS in rec["files"]:
+        return _verified_list(rec, d, listed) if _trusted_record(rec) else None
+    if not listed and _takes_named(rec):
+        return _verified_list(rec, d, "") if _trusted_record(rec) else None
     want = {p + SO for p in PARTS}
     allowed = want | {p + SO for p in OPTIONAL}
     if not (want <= set(rec["files"]) <= allowed) or not _trusted_record(rec):
         return None
+    try:
+        signed = _named_parts(rec)
+    except ValueError:
+        return None
     for name, sha in rec["files"].items():
         p = d / name
-        if p.is_symlink() or not p.is_file() or _sha(p) != sha:
-            return None
+        if p.is_symlink() or not p.is_file() or _sha(p) != sha or signed.get(name, {"sha256": sha})["sha256"] != sha:
+            return None                 # where the signature names a part, it has the last word, not our own note
     return str(d)
 
 
@@ -182,13 +279,22 @@ def addon_installed() -> bool:
 
 
 def _needs_addon(rec: dict | None) -> bool:
-    """An install made before the add-on, Re-voice, or Smart captions were taken: fetch the same version again, once."""
+    """An install that has less than its pack offers: fetch the same version again, once. With a list of parts that is
+    never a guess; without one (packs up to 5.2.26) it is the parts this Studio learned about later."""
     if not rec:
         return False
     files = rec.get("files", {})
+    if _signed_components(rec):
+        return COMPONENTS not in files          # an older Studio took it by names; this one can read the list
+    try:
+        if _named_parts(rec):
+            return not _takes_named(rec)
+    except ValueError:
+        return False
     return ((ADDON not in files and not rec.get("no_addon"))
             or (REVOICE not in files and not rec.get("no_revoice"))
             or (H3_ULTRA not in files and not rec.get("no_h3_ultra"))
+            or (H3_FACE not in files and not rec.get("no_h3_face"))
             or ((CAPTIONS not in files or CAPTIONS_ENGINE not in files) and not rec.get("no_captions")))
 
 
@@ -371,7 +477,7 @@ def _verify(offer: dict) -> tuple[dict, bytes]:
     m = json.loads(msg.decode("utf-8"))
     if not (isinstance(m, dict) and m.get("schema") == 1 and m.get("channel") == "pro" and m.get("component") == "panel"):
         raise ValueError("bad_manifest")
-    if not re.fullmatch(r"[A-Za-z0-9._+-]{1,96}", str(m.get("version", ""))) \
+    if not isinstance(m.get("version"), str) or not re.fullmatch(r"[A-Za-z0-9._+-]{1,96}", m["version"]) \
             or not re.fullmatch(r"[A-Za-z0-9._+-]{1,160}", str(m.get("object", ""))) \
             or not re.fullmatch(r"[0-9a-f]{64}", str(m.get("sha256", ""))) \
             or not 0 < int(m.get("bytes", 0)) <= MAX_PACK or not 0 <= int(m.get("strip_components", -1)) <= 3:
@@ -433,7 +539,65 @@ def _download(url: str, dest: Path, size: int, licence: str, opener) -> None:
         raise ValueError("size")
 
 
-def _extract(pack: Path, strip: int, out: Path) -> dict:
+def _write_part(out: Path, name: str, data: bytes, mode: int = 0o644) -> str:
+    to = out / name
+    to.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(to, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+    if mode & 0o100:
+        to.chmod(mode)              # whatever the umask is: a helper that cannot start is a broken install
+    return hashlib.sha256(data).hexdigest()
+
+
+def _member(t, mem, limit=MAX_PART) -> bytes:
+    if not mem.isreg() or mem.size > limit:
+        raise ValueError("bad_part")
+    data = t.extractfile(mem).read(limit + 1)
+    if len(data) != mem.size:
+        raise ValueError("bad_part")
+    return data
+
+
+def _extract_list(pack: Path, strip: int, out: Path, want: str, named: dict | None = None) -> dict:
+    """The parts of a pack that carries its own list. The list first (its sha256 is in the signed manifest), then exactly
+    what it marks for this Studio. A part that is missing, twice or different refuses the whole pack."""
+    def rel(mem):
+        parts = [x for x in mem.name.split("/") if x not in ("", ".")]
+        return "/".join(parts[strip:]) if len(parts) > strip else ""
+
+    data, files = None, named
+    if not named:
+        with tarfile.open(pack, "r:gz") as t:
+            data = next((_member(t, mem, 1 << 20) for mem in t if rel(mem) == COMPONENTS), None)
+        if data is None:
+            raise ValueError("bad_part")
+        files = _component_list(data, want)
+    if {p + SO for p in PARTS} - set(files):
+        raise ValueError("pack_without_remote")
+    got = {}
+    with tarfile.open(pack, "r:gz") as t:
+        for mem in t:
+            name = rel(mem)
+            row = files.get(name)
+            if row is None:
+                continue
+            body = _member(t, mem)
+            if name in got or row["bytes"] not in (None, len(body)):
+                raise ValueError("bad_part")
+            got[name] = _write_part(out, name, body, 0o755 if row["mode"] == "755" else 0o644)
+            if got[name] != row["sha256"]:
+                raise ValueError("bad_part")
+    if set(got) != set(files):
+        raise ValueError("bad_part")
+    if data is not None:
+        got[COMPONENTS] = _write_part(out, COMPONENTS, data)
+    return got
+
+
+def _extract(pack: Path, strip: int, out: Path, listed: str = "", named: dict | None = None) -> dict:
+    if listed or named:
+        return _extract_list(pack, strip, out, listed, named)
     need = {p + SO for p in PARTS}
     want = need | {p + SO for p in OPTIONAL}
     got = {}
@@ -442,16 +606,9 @@ def _extract(pack: Path, strip: int, out: Path) -> dict:
             parts = [x for x in mem.name.split("/") if x not in ("", ".")]
             if len(parts) != strip + 1 or parts[-1] not in want:
                 continue
-            if not mem.isreg() or mem.size > MAX_PART or parts[-1] in got:
+            if parts[-1] in got:
                 raise ValueError("bad_part")
-            src = t.extractfile(mem)
-            data = src.read(MAX_PART + 1)
-            if len(data) != mem.size:
-                raise ValueError("bad_part")
-            fd = os.open(out / parts[-1], os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
-            with os.fdopen(fd, "wb") as f:
-                f.write(data)
-            got[parts[-1]] = hashlib.sha256(data).hexdigest()
+            got[parts[-1]] = _write_part(out, parts[-1], _member(t, mem))
     if not need <= set(got):
         raise ValueError("pack_without_remote")
     return got
@@ -521,7 +678,8 @@ def fetch(opener=None, *, automatic=False) -> dict:
             raise ValueError("hash")
         out = tmp / "parts"
         out.mkdir()
-        files = _extract(pack, int(m["strip_components"]), out)
+        signed = {"manifest": offer["manifest"]}
+        files = _extract(pack, int(m["strip_components"]), out, _signed_components(signed), _named_parts(signed))
         # A unique folder per install attempt: the version that is running is never touched.
         dest_name = "%s.%s" % (m["version"], os.urandom(3).hex())
         dest = root() / dest_name
@@ -541,6 +699,8 @@ def fetch(opener=None, *, automatic=False) -> dict:
             doc["no_revoice"] = True
         if H3_ULTRA not in files:
             doc["no_h3_ultra"] = True
+        if H3_FACE not in files:
+            doc["no_h3_face"] = True
         if CAPTIONS not in files or CAPTIONS_ENGINE not in files:
             doc["no_captions"] = True
         old = _record()
@@ -565,7 +725,7 @@ def fetch(opener=None, *, automatic=False) -> dict:
             pass
         _prune(keep={dest_name})
         return _done({"ok": True, "version": m["version"], "changed": True})
-    except (ValueError, KeyError, TypeError, OSError, tarfile.TarError) as e:
+    except (ValueError, KeyError, TypeError, AttributeError, OSError, tarfile.TarError) as e:
         return _done({"ok": False, "error": (e.args[0] if isinstance(e, ValueError) and e.args else type(e).__name__)[:60]})
     finally:
         if download_lock is not None:
@@ -586,7 +746,7 @@ def _probe(parts_dir: Path) -> bool:
     folder in front, so a bad build is refused before it replaces anything.
 
     Token-gated optional modules (`pro_captions`, `pro_captions_engine`, `pro_revoice`, `pro_ming`,
-    `pro_h3_ultra`) are intentionally NOT imported here: `_probe` runs without a licence token,
+    `pro_h3_ultra`, every whole Pro feature's) are intentionally NOT imported here: `_probe` runs without a licence token,
     and `pro_captions` raises `_PhsNotActive` at import time when no token is present."""
     import subprocess
     if not PROBE:
@@ -611,6 +771,9 @@ def _prune(keep: set) -> None:
     prev = _previous()
     if prev:
         keep.add(str(prev.get("dir") or prev["version"]))
+    # And the one this Studio runs from: two updates without a restart made it neither, and Agent mode starts a new
+    # process from that folder for every message (28 Dec 2026). The next start's update removes it.
+    keep |= {Path(p).name for p in sys.path if p and Path(p).parent == root()}
     try:
         for p in root().iterdir():
             if p.is_dir() and p.name != "downloads" and not p.name.startswith(".") and p.name not in keep:
@@ -654,6 +817,7 @@ PLAIN = {
     "studio_too_old": "These Pro components need a newer Studio. Update Phosphene in Pinokio, then try again.",
     "pack_without_remote": "The Pro download did not contain Remote Control. Contact support.",
     "bad_url": "The download address was refused for safety. Contact support.",
+    "bad_part": "The Pro download did not match its signed list, so nothing was installed. Try again; if it repeats, contact support.",
     "OSError": "The components could not be saved (is the disk full?). Free some space and try again.",
     "TarError": "The download could not be unpacked. Try again.",
     "licence_not_active": "Your licence is not active, so the components were not offered. Check Settings > Pro.",

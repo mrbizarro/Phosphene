@@ -57,6 +57,7 @@ import re
 from pathlib import Path
 
 import distribution
+import pro_doors
 import pro_perks
 import pro_speed
 
@@ -215,7 +216,8 @@ def _hero(raw) -> dict | None:
         return out
     if kind == "media":
         c = _clip(raw)
-        return {**out, **c} if c else None
+        # pro: the badge over it says New in Pro. silent: the video has no sound, so none is offered.
+        return {**out, **c, **{k: True for k in ("pro", "silent") if raw.get(k) is True}} if c else None
     return None
 
 
@@ -591,6 +593,8 @@ def _next_up(ent: dict) -> list[dict]:
     out = []
     raw = ent.get("next_up") if isinstance(ent, dict) else None
     for r in raw if isinstance(raw, list) else []:
+        if isinstance(r, dict) and r.get("studio") in pro_doors.NAMES and pro_doors.released(r["studio"]):
+            continue                                     # it is out: nobody reads "coming next" about it any more
         c = _clip(r) if isinstance(r, dict) else None
         if c and isinstance(r.get("title"), str) and isinstance(r.get("text"), str):
             out.append({**c, "title": r["title"].strip(), "text": r["text"].strip(), "pro": bool(r.get("pro"))})

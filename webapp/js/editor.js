@@ -3313,6 +3313,8 @@ function sbeReplaceClip(clips, id, item) {
     n: (item.n !== undefined ? item.n : c.n),
     title: item.title || c.title, source: 'human',
   });
+  // What an add-on wrote about the new file goes into its own box; the other boxes stay (clip_extensions, storyboard_editor.py).
+  if (item.extensions) b.extensions = Object.assign({}, c.extensions, item.extensions);
   const out = clips.slice();
   out[i] = b;
   return { clips: out, ok: true, replaced: b };
@@ -4210,11 +4212,13 @@ function edInit() {
 // panel does not answer.
 async function edShowPicker() {
   if (ED.starting) return ED.starting;
+  const opened = ED.opened;
   ED.starting = (async () => {
     let r = null;
     try {
       r = await (await fetch('/storyboard/new-sequence', { method: 'POST', body: new URLSearchParams() })).json();
     } catch (e) { r = null; }
+    if (ED.opened !== opened) return;      // a film was opened meanwhile ("Open in Editor" on a clip): the empty one does not cover it
     if (r && r.ok && r.id) {
       // An empty sequence has no clips of its own: the pool opens on the
       // generations, the source that always has something.
@@ -4299,7 +4303,10 @@ function edTrackHintRefresh() {
 async function edPoolAddAll() {
   const list = document.getElementById('edPoolList');
   const rows = (list || {})._rows || [];
-  for (let i = 0; i < rows.length; i++) {
+  // Everything but a film's own shots is listed newest first; on the track the oldest comes first.
+  const order = rows.map((_, i) => i);
+  if (!rows.some(r => r.from)) order.reverse();
+  for (const i of order) {
     if (rows[i].kind === 'sound') continue;
     await edPoolAdd(i);
   }
@@ -4316,6 +4323,7 @@ function edOpenBoard(id) {
 function sbeOpen(id, opts) {
   const want = String(id || SBE.id || edDoc() || '');
   if (!want) { edShowPicker(); return; }
+  ED.opened = (ED.opened || 0) + 1;
   // FILM-16: OPENING THE FILM THAT IS ALREADY OPEN IS NOT A LOAD. Falling
   // through below calls `sbeLoad()` NON-QUIET, which always adopts the
   // server's last SAVED document over whatever is on screen — so "Open in
@@ -10358,6 +10366,8 @@ function sbeCbarTsModel(ids) {
     { id: 'sbeCbFaceFix', act: 'sbeFaceFixSel()', label: T('editor.face_fix_2', 'Face Fix ×2'),
       why: T('editor.a_sound_has_no_picture', 'A sound has no picture to upscale — select a clip on the picture lane.'),
       title: T('editor.a_sound_has_no_picture', 'A sound has no picture to upscale — select a clip on the picture lane.') },
+    { id: 'sbeCbGrade', act: 'sbeGradeOpen()', label: T('grade.action', 'Grade'),
+      why: T('grade.no_picture', 'A sound has no picture to grade. Select a clip on the picture lane.'), title: '' },
   ];
   const name = s.title || String(s.path || '').split('/').pop() || 'sound';
   return { rows: rows, count: n, many: many,
@@ -10502,6 +10512,12 @@ function sbeCbarModel() {
                  : '')),
       title: T('editor.renders_a_new_take_of', 'Renders a new take of this shot — same character, a new seed, the prompt to edit. ')
              + T('editor.when_it_lands_you_choose', 'When it lands you choose whether it replaces this clip.') },
+    // The full color page for this shot. The graded copy comes back into the same place on the timeline.
+    { id: 'sbeCbGrade', act: 'sbeGradeOpen()', label: T('grade.action', 'Grade'), menuLabel: T('grade.this_shot', 'Grade this shot'),
+      why: !n ? noSel
+           : (many ? T('grade.pick_one', 'Pick one clip. Each shot is graded on its own.')
+              : (!vid ? T('grade.only_video', 'Only a video clip can be graded.') : '')),
+      title: T('grade.bar_title', 'Opens this shot in Grade. When you export it, one press puts the graded copy in its place: same cut, same timings.') },
     // FILM-08: "Replace with…" picks the newest rendered alternate for the
     // SAME hole this clip sits in — not any alternate anywhere, which would
     // need a picker this menu has no room for; the unplaced list's own
@@ -10728,7 +10744,7 @@ function sbeCtxOpen(ev) {
     const m = sbeCbarModel();
     html = '<div class="sbe-ctx-h">' + escapeHtml(m.who) + '</div>';
     for (const r of m.rows) {
-      if (r.why) continue;                    // only what can actually fire
+      if (r.why || (r.id === 'sbeCbGrade' && !proDoorShown('grade'))) continue;                    // only what can actually fire
       html += '<button type="button" class="sbe-cbar-btn" onclick="'
         + escapeHtml(r.act) + '" title="' + escapeHtml(r.title) + '">'
         + escapeHtml(r.menuLabel || r.label) + '</button>';
@@ -11134,7 +11150,7 @@ function sbePaintInspector() {
     // `adjust.brightness` on disk, because a label is not worth a data
     // migration — and it is PRESENTED here, beside the fades, because this is
     // where a person looks for it.
-    sect(T('editor.effects_2', 'Effects'), adjust + sbeGradeRows(c) + fadeRow('in', e.fade_in) + fadeRow('out', e.fade_out)
+    sect(T('editor.effects_2', 'Effects'), adjust + sbeGradeDoor(c) + sbeGradeRows(c) + fadeRow('in', e.fade_in) + fadeRow('out', e.fade_out)
          + ((kind !== 'slug') ? (() => {
              const fr = sbeFraming(c);
              const on = !sbeFramingIsNeutral(c);
@@ -11216,6 +11232,51 @@ function sbeBrightCommit(v) {
 
 // FILM-14: the 5-slider grade's row markup, matching the existing brightness
 // slider's shape exactly — a slug has no colour to grade.
+// The full color page for the shot under the hand, and its way back onto the timeline: the graded copy takes the
+// shot's place, with its cut, sound, fades and transitions as they were (Replace, one Undo).
+function sbeGradeDoor(c) {
+  if (!c || sbeKind(c) !== 'video' || !c.path) return '';
+  return '<span class="sbe-fade-row" data-pro-studio="grade"><button type="button" class="ghost-btn" onclick="sbeGradeOpen()">'
+    + escapeHtml(T('grade.this_shot', 'Grade this shot')) + ' <span class="pro-tag" data-pro-feature="grade">Pro</span></button></span>';
+}
+function sbeGradedFrom(c) {
+  const g = c && c.extensions && c.extensions['phosphene.grade'];
+  return (g && g.file === String(c.path || '').split('/').pop() && g.of) || '';
+}
+function sbeGradeOpen() {
+  const c = sbeById(SBE.clips, SBE.sel);
+  if (!c || !c.path || typeof gradeOpen !== 'function') return;
+  gradeOpen(c.path, { board: SBE.id, clip: c.id, path: c.path });
+}
+async function sbeGradeReturn(from, path, mark) {
+  if (typeof workflowSwitch === 'function') workflowSwitch('editor');
+  if (SBE.id !== from.board) {
+    // Another film was opened while the grade was exporting: go back to the one the shot belongs to, and wait for it.
+    sbeOpen(from.board);
+    for (let i = 0; i < 100 && SBE.id === from.board && !(SBE.clips || []).length; i++) await new Promise(r => setTimeout(r, 100));
+    if (SBE.id !== from.board) return;
+  }
+  // Only the shot that was graded, and the pieces it was cut into where they still touch it. The same file used
+  // somewhere else in the film, or a shot that has another take by now, is left alone.
+  const cs = SBE.clips || [], mine = new Set([from.path, ...(from.was || [])]);
+  const at = cs.findIndex(x => x.id === from.clip && mine.has(x.path));
+  if (at < 0) { phosToast(T('grade.shot_gone', 'That shot is not on the timeline any more. The graded copy is in your gallery.'), {}); return; }
+  const c = cs[at], ids = [c.id];
+  const joined = (a, b) => a && b && a.path === c.path && b.path === c.path && Math.abs(sbeNum(a.end) - sbeNum(b.start)) < 0.02;
+  for (let i = at; joined(cs[i - 1], cs[i]); i--) ids.push(cs[i - 1].id);
+  for (let i = at; joined(cs[i], cs[i + 1]); i++) ids.push(cs[i + 1].id);
+  // `mark` is Grade's own note about the file (which grade it is, whether it has grain); the Studio only keeps it with the shot.
+  // `of` is the file the shot came as: the graded copy is still that shot (its number, its prompt, a new take).
+  const box = mark ? { 'phosphene.grade': Object.assign({}, mark, { file: String(path).split('/').pop(), of: sbeGradedFrom(c) || c.path }) } : undefined;
+  const ok = sbeMutateEach(ids, (all, id) => sbeReplaceClip(all, id, { path: path, proxy: null, duration_s: c.duration, extensions: box }));
+  if (!ok) return;
+  if (SBE.sel !== from.clip && ids.includes(from.clip)) SBE.sel = from.clip;
+  sbePaint();
+  sbeSeek(SBE.playhead);      // the monitor still holds the old file: show the graded one at once
+  from.was = [...mine, path];  // a second export of the same shot finds it again
+  phosToast(T('grade.in_the_film', 'The graded shot is in the film. One Undo brings the old one back.'), { kind: 'success', duration: 6000 });
+}
+
 function sbeGradeRows(c) {
   if (!c || sbeKind(c) === 'slug') return '';
   const g = sbeGrade(c);
@@ -11587,6 +11648,7 @@ function sbeSnapEnabled(ev) {
 
 function sbeOnTrackDown(ev) {
   const track = sbeEl('sbeTrack');
+  if (ev.target.closest('.sbe-track-all')) return;      // a button of its own: the track swallowed its press
   SBE.slipHud = undefined;
   // Same as the lane: the flag is a button, not part of the block.
   const badge = ev.target.closest('.sbe-sync');
@@ -12639,6 +12701,12 @@ async function edPoolUpload(files) {
   for (const msg of bad) phosToast(msg, { kind: 'danger', duration: 7000 });
 }
 
+// "The_Line_Shot_2_Close_up.png": in a narrow list the project's name hid which shot it is.
+function edStillTitle(name) {
+  const m = /^(?:\d+_)?(.+)_((?:Shot|Circle)_\d+(?:_.+?)?)\.\w+$/.exec(name || '');
+  return m ? (m[2] + ' · ' + m[1]).replace(/_/g, ' ') : name;
+}
+
 // One upload's answer, as the row shape every pool source produces.
 function edPoolUploadRow(r) {
   const still = String(r.kind || 'still') === 'still';
@@ -12658,7 +12726,7 @@ async function edPoolRefresh(force) {
   const list = document.getElementById('edPoolList');
   const note = document.getElementById('edPoolNote');
   if (!list) return;
-  if (ED.loading) return;
+  if (ED.loading) { ED.again = true; return; }                       // another list was picked meanwhile: that one next
   ED.loading = true;
   if (force) ED.limit = 60;
   list.innerHTML = '<span class="ed-pool-note">reading…</span>';
@@ -12683,7 +12751,7 @@ async function edPoolRefresh(force) {
       const gallery = ((r && r.outputs) || [])
         .filter(o => o.kind === 'image' && !o.hidden)
         .map(o => ({
-          path: o.path, title: o.name, kind: 'still',
+          path: o.path, title: edStillTitle(o.name), kind: 'still',
           sub: T('editor.still_2', 'still · ') + (o.engine ? String(o.engine).toUpperCase() + ' · ' : '') +
                (o.mtime || '').slice(0, 10),
           duration_s: SBE_STILL_SECONDS,
@@ -12715,6 +12783,7 @@ async function edPoolRefresh(force) {
       }));
     } else {
       const r = await (await fetch('/outputs?limit=400&offset=0')).json();
+      ED.stills = ((r && r.outputs) || []).filter(o => o.kind === 'image' && !o.hidden).length;
       ED.rows = ((r && r.outputs) || [])
         .filter(o => o.kind === 'video' && !o.hidden)
         .map(o => ({
@@ -12730,6 +12799,7 @@ async function edPoolRefresh(force) {
     if (note) note.textContent = T('editor.the_panel_did_not_answer_2', 'The panel did not answer.');
   }
   ED.loading = false;
+  if (ED.again) { ED.again = false; return edPoolRefresh(force); }
   edPoolPaint();
   if (ED.src === 'sound') edRtLoad().then(edRtPaint); else edRtPaint();
 }
@@ -12793,6 +12863,9 @@ function edPoolPaint() {
       // reasons.
       (q
         ? T('editor.nothing_here_matches', 'Nothing here matches “') + escapeHtml(q) + T('editor.clear_the_filter_to_see', '”. Clear the filter to see everything.')
+        : ED.src === 'gallery' && ED.stills
+          ? T('editor.stills_are_there', 'No videos yet. The pictures and shots you made are under Images.') +
+            '</span><button type="button" class="ghost-btn" onclick="edPoolSrc(\'images\')">' + T('editor.show_images', 'Show Images') + '</button><span>'
         : ED.src === 'gallery'
           ? T('editor.no_generations_yet_render_something', 'No generations yet. Render something in Video or Storyboard and it lands here.')
         : ED.src === 'images'
@@ -14727,8 +14800,8 @@ let _sbeGenAt = 0;
 // file knows its shot number, its prompt and its character.
 function sbeShotForClip(c) {
   if (!c || !c.path) return null;
-  for (const r of (SBE.pool || [])) if (r.path === c.path) return r;
-  return null;
+  const from = sbeGradedFrom(c);
+  return (SBE.pool || []).find(r => r.path === c.path) || (from && (SBE.pool || []).find(r => r.path === from)) || null;
 }
 
 // RETAKE: the same modal a hole uses, seeded from the clip — its prompt to
@@ -14750,7 +14823,7 @@ function sbeRetakeSel() {
   const shot = c ? sbeShotForClip(c) : null;
   if (!c || !shot) { phosToast(T('editor.only_a_clip_that_came_2', 'Only a clip that came from a shot can be retaken.'), {}); return; }
   const len = Math.max(0.5, sbeNum(shot.duration_s, 0) || (sbeLen(c) * sbeSpeed(c) + 1));
-  sbeGenOpen(sbeNum(c.film_start), len, { retakeOf: c.id, retakePath: c.path,
+  sbeGenOpen(sbeNum(c.film_start), len, { retakeOf: c.id, retakePath: shot.path,
                                           prompt: shot.prompt || '',
                                           name: shot.title || String(c.path).split('/').pop(),
                                           summary: sbeRetakeSummary(shot) });
@@ -15157,6 +15230,12 @@ function sbePaintRenderChip(id, focus, r) {
   reveal.type = 'button'; reveal.textContent = T('editor.show_in_finder', 'Show in Finder');
   reveal.onclick = () => sbeRevealRender(id, focus);
   chip.appendChild(reveal);
+  if (r.path && typeof gradeOpen === 'function') {
+    const grade = document.createElement('button');
+    grade.type = 'button'; grade.dataset.proStudio = 'grade'; grade.textContent = T('grade.action', 'Grade');
+    grade.onclick = () => gradeOpen(r.path);
+    chip.appendChild(grade);
+  }
 }
 
 // EDITOR-12: THE CHIP BELONGS TO A FILM. Opening another film shows that
@@ -15715,6 +15794,8 @@ function workflowSwitch(name) {
   // chip strip is integrated into Manual (T2V). If we get a stale
   // 'characters' value from localStorage, snap to 'manual'.
   if (name === 'characters') name = 'manual';
+  // Grade is part of Pro: without it the tab stays where it is, and a window says what Grade does.
+  if (name === 'grade' && typeof gradeAllowed === 'function' && !gradeAllowed()) return;
   // Q4 tier uses the distilled A2V pipeline (no Q8 dev required).
   document.querySelectorAll('#workflowTabs button[data-workflow]')
     .forEach(b => {
@@ -15733,6 +15814,9 @@ function workflowSwitch(name) {
   const characters = document.getElementById('charactersSection');  // dead HTML; hide defensively
   const remoteTab = document.getElementById('remoteSection');
   if (remoteTab) remoteTab.hidden = (name !== 'remote');
+  const gradeTab = document.getElementById('gradeSection');
+  if (gradeTab) gradeTab.hidden = (name !== 'grade');
+  if (name !== 'grade' && typeof gradeTabLeave === 'function') { try { gradeTabLeave(); } catch (e) {} }
   const is2Tab = document.getElementById('imageStudio2');
   if (is2Tab) is2Tab.hidden = (name !== 'studio');
   if (name !== 'studio' && typeof imageStudio2Leave === 'function') { try { imageStudio2Leave(); } catch (e) {} }
@@ -15800,6 +15884,10 @@ function workflowSwitch(name) {
     // Remote Control: a page, not a tool. Its own file (webapp/js/remote.js).
     if (manual) manual.style.display = 'none';
     if (typeof remoteTabEnter === 'function') { try { remoteTabEnter(); } catch (e) { console.warn('remoteTabEnter failed', e); } }
+  } else if (name === 'grade') {
+    // Grade: color for any finished clip. The screen comes from the Pro pack; its door is webapp/js/grade.js.
+    if (manual) manual.style.display = 'none';
+    if (typeof gradeTabEnter === 'function') { try { gradeTabEnter(); } catch (e) { console.warn('gradeTabEnter failed', e); } }
   } else if (name === 'oneshot') {
     // One Shot: its own composer and its own API (webapp/js/oneshot.js,
     // POST /oneshot). A shot that never cuts is a different thing to make
@@ -15851,7 +15939,8 @@ try {
   // this list or the tab simply never restores across a reload.
   // 2026-08-17 — 'editor' is the timeline's own tab. Same rule, same list.
   if (saved === 'studio' || saved === 'train' || saved === 'characters' ||
-      saved === 'audio' || saved === 'storyboard' || saved === 'editor') {
+      saved === 'audio' || saved === 'storyboard' || saved === 'editor' ||
+      (saved === 'grade' && (proDoorHere('grade') || proDoorMember()))) {
     workflowSwitch(saved);
   }
   // Clear any stale agent-fullscreen flag from the removed chat surface.
@@ -16006,7 +16095,7 @@ Object.assign(globalThis, {
   sbeAutoAlign,
   // FILM-14: the grade — model, preview, commit, copy-to-selection.
   sbeGrade, sbeGradeIsNeutral, sbeSetGrade, sbeCopyGrade, sbeGradeRows,
-  sbeGradePreview, sbeGradeCommit, sbeGradeResetSel, sbeCopyGradeSel,
+  sbeGradePreview, sbeGradeCommit, sbeGradeResetSel, sbeCopyGradeSel, sbeGradeOpen, sbeGradeReturn,
   sbeGradeCss, sbeApplyPreviewGrade, sbeSetFilmLook,
   sbeMatchColourOpen, sbeMatchClose, sbeMatchStrengthPreview, sbeMatchApply,
   // FILM-58: markers, copy/paste, sequence aspect.

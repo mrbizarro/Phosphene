@@ -157,6 +157,17 @@ Powered by MiniMax H3. H3 Flex Turbo runs a published Turbo LoRA for Pika H3 Fle
 
 Powered by MiniMax H3, under the MiniMax H3 Community License. Phosphene downloads the published files at a fixed version.
 
+## Fix small faces (Pro) {#small-faces}
+
+A face that is only a small part of the picture can come out soft or bent, because H3 has very few pixels to draw it with. The same happens when the camera flies in from far away: the face starts as a few dots and may turn into somebody else on the way. **Fix small faces** <span class="pro-chip">Pro</span> has H3 redraw such a face up close, all through the shot, and puts it back. The rest of the picture and the sound stay as they are.
+
+- **By itself:** it is on for every Hailuo H3 render except the drafts, also for the shots of a storyboard or an agent. When a clip has no small face, it adds only a few seconds. It fixes up to three faces and leaves the people in the background alone.
+- **Turn it off:** untick **Fix small faces** under Speed. Press **Stop** while it is redrawing and you keep the clip as it was rendered.
+- **On a finished clip:** open **More** on the player and choose **Fix small faces**. A new clip lands next to the original.
+- **Time:** a little over 4 minutes for each face in a 5-second clip on an M4 Max. The line under the switch shows the estimate for your Mac.
+- **The clip as rendered** is kept beside the fixed one, hidden. **Hidden** in Outputs shows it.
+- **What to expect:** the same person from the first frame to the last, with cleaner eyes, glasses, lips and hair. The movement stays the same. Details on a hat or a collar next to the face can change a little. For the sharpest faces, start from a sharp picture that shows the face.
+
 ## How long it takes {#times}
 
 Each quality and length option shows an estimated time for your Mac, based on completed videos from similar Macs. The table shows median times from Phosphene's anonymous usage counts: half finished sooner and half took longer. A dash means there are too few completed videos to give a time.
@@ -173,9 +184,9 @@ Each quality and length option shows an estimated time for your Mac, based on co
 | High | 3 s | 6:10 | — | — | — |
 | High | 5 s | 12:00 | — | — | — |
 | High | 10 s | 24:30 | — | — | — |
-| Native | 5 s | Best only | 54:00 | Best only | — |
+| Native | 5 s | Best only | 88:30 | Best only | — |
 
-Times are minutes:seconds, measured from 2026-08-10 to 2026-10-20. For all Mac chips, clip lengths and memory sizes, see the [speed benchmarks](https://phosphene.video/benchmarks/) page.
+Times are minutes:seconds, measured from 2026-08-10 to 2026-10-20. Native now takes more passes for a steadier picture; its time is one clip made from a picture on 24 December 2026, on an M4 Max with 64 GB. For all Mac chips, clip lengths and memory sizes, see the [speed benchmarks](https://phosphene.video/benchmarks/) page.
 
 - Your first video after starting the panel takes longer because the model also needs to load.
 - On a 36–59 GB Mac, 10 s and 15 s clips take about a third longer than on a 64 GB Mac. Below 36 GB the model is read from your drive as it renders; the picture and sound are the same, and a slower chip takes longer. Quit other apps first. If your Mac needs to use disk space as extra memory, creating the video can take far longer.

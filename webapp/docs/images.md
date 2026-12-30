@@ -8,9 +8,9 @@ Press **`?`** (or click **? Guide** in the top canvas toolbar) anytime inside Im
 
 Images Beta is organized into three calm zones plus a top Project Bar:
 
-1. **Top Project Bar** — Click **Projects** to search, filter (`All`, `Starred`, `Multi-layer`), sort, or switch between up to 2,000 saved layered projects. Rename the current project inline, click **+ New Project** for a blank canvas, use **Fork** to branch a version inside the same project or clone it into a brand-new standalone project, or click **Save Version** for an explicit checkpoint. Every layer move and edit auto-saves cleanly.
+1. **Top Project Bar** — Click **Projects** to search, filter (`All`, `Starred`, `Multi-layer`), sort, or switch between up to 2,000 saved layered projects. Rename the current project inline, click **+ New Project** for a blank canvas, use **Fork** to branch a version inside the same project or clone it into a brand-new standalone project, or click **Save Version** for a checkpoint that stays exactly as it is: whatever you change afterwards is the next version. Every layer move and edit auto-saves cleanly.
 2. **Left Rail (References & Layers)** — Manage your layer stack (drag-resizable rail), toggle visibility (`H`) or lock (`L`), adjust opacity & blend mode, add **+ Text** or **+ Photo**, attach reference photos, or pull stills from **Cast**, **Recent**, and extracted **Palette** swatches.
-3. **Center Interactive Canvas** — Smooth zoom (scroll wheel, `0` Fit, `1` 100%), pan (`Space + drag`), floating top tool pill (`Move`, `Mask`, `Auto-Select`, `Pin Edit`, `Expand`, `Compare`, `? Guide`), the 1-click Finishing Bar (`Cut Out Subject`, `Before / After`, `Remove BG`, `Upscale 2×`, `Animate → Video`, `Save`), and the bottom Prompt & Model capsule.
+3. **Center Interactive Canvas** — Smooth zoom (scroll wheel, `0` Fit, `1` 100%), pan (`Space + drag`), floating top tool pill (`Move`, `Mask`, `Magic Eraser`, `Auto-Select`, `Pin Edit`, `Expand`, `Compare`, `? Guide`), the bar under the picture (`Cut Out`, `Compare`, `Remove BG`, `2× HD`, `4K HD`, `Animate`, `Save`, `PSD`), and the bottom Prompt & Model capsule.
 4. **Right Rail (Versions & Takes)** — Non-destructive **History & Forks** tree where every node remembers its full editable layer stack (click any earlier version to restore or branch), plus your **Takes** contact strip (`G` for full Contact Sheet lightbox).
 
 ## Selecting, moving & arranging layers {#layers-move}
@@ -18,20 +18,28 @@ Images Beta is organized into three calm zones plus a top Project Bar:
 Switch to **Move (`V`)** (the default tool):
 
 - **Alpha-aware click selection** — Clicking on transparent pixels around a cutout (like a character or lifted Pin layer) passes straight through to the layer underneath. Selection handles tightly hug the visible pixels of each cutout and show the layer's name tag.
-- **Left-click floating Quick-Bar** — Clicking any layer opens a sleek floating action bar right beside it with **✂ Cut Out** (or **Edit Text**), **Duplicate (`⌘D`)**, **Bring Forward / Send Backward (`⌘]` / `⌘[`)**, **Flip Horizontal**, **⋯ More**, and **Delete (`⌫`)**.
+- **On-Canvas Spin / Rotate Handle** — Grab the circular rotate handle floating above any selected image or text layer to spin it live on the canvas with a real-time degree HUD. Hold **`⇧`** (`Shift`) to snap in 15° steps, feel the magnetic snap at 0° / ±90° / ±180°, or **double-click** the handle to reset back to `0°`.
+- **Figma Smart Alignment Guides** — Dragging a layer snaps cleanly to the canvas center and sibling layer edges with magenta-cyan alignment guides (hold **`⌥`** / `Alt` while dragging to bypass snap).
+- **Click a layer** — A small bar opens beside it with **Remove BG** (or **Edit Text**), **Duplicate (`⌘D`)**, **Bring Forward / Send Backward (`⌘]` / `⌘[`)**, **Flip Horizontal**, **⋯ More** and **Delete (`⌫`)**.
 - **Right-click / `⋯` Context Menu** — Right-click anywhere on the canvas or on a layer row in the left rail (or click **`⋯`** on the floating bar) to access every layer option. When multiple layers overlap at your cursor, a **Select layer here** section lists every layer underneath so you can pick even a tiny buried photo in one click. You can also **`⌥ + Click`** (`Alt+Click`) to cycle through overlapping layers directly on the canvas.
 - **Multi-select (multiple frames/layers)** — Hold **`⇧ + Click`** (`Shift+Click`) on the canvas or in the Layers list to select multiple layers at once, then drag, nudge with Arrow keys, duplicate (`⌘D`), or delete (`⌫`) them together.
 - **Adjust & Rotate (`Match Scene`)** — Open **Adjust & Rotate ▸** in the left layer inspector to non-destructively rotate any image layer (`-180°` to `+180°`) and fine-tune **Exposure**, **Contrast**, **Color**, and **Warmth** — or click **Match Scene** to auto-match a pasted cutout's brightness and color temperature to the background behind it.
-- **Full Composite Save** — Clicking **Save** on the bottom Finishing Bar exports the full-resolution canvas with every visible layer, rotation, tone adjustment, transparency, and text title baked in cleanly.
-- **Full Undo / Redo** — Press **`⌘Z`** to undo and **`⇧⌘Z`** to redo layer moves, resizes, rotations, tone tweaks, deletes, flips, reorders, and mask strokes (40-step history).
+- **Full Composite Save, 4K SeedVR2 & Layered Photoshop (`.psd`) Export** — Click **Save** for a full-resolution PNG composite, **4K SeedVR2** for detail-restoring 4K upscaling, or **PSD** to export a true multi-layer Adobe Photoshop `.psd` file with every layer, position, opacity, visibility and blend mode intact.
+- **Full Undo / Redo** — Press **↶ ↷** above the picture, or **`⌘Z`** and **`⇧⌘Z`**, to take back or bring back layer moves, resizes, rotations, tone tweaks, deletes, flips, reorders, and mask strokes (40-step history).
 
-## 1-click Cut Out Subject & Split Layers {#cut-out-subject}
+## Cut people out of a photo {#cut-out-subject}
 
-Want to grab a person or character out of a photo and move them around freely with a clean background behind them?
+Press **✂ Cut Out** under the picture (or **Split** in the Layers rail).
 
-- Click **✂ Cut Out Subject** in the bottom canvas Finishing Bar (or **Split** in the Layers rail, or **✂ Cut Out Subject** in the right-click menu).
-- Phosphene runs Apple Vision Neural Engine matting + local Apache-2.0 **LaMa MPS** neural background fill to separate the subject onto its own movable RGBA layer while reconstructing the background behind it.
-- You are switched straight into **Move (`V`)** with the character selected so you can immediately drag, scale, flip, or delete it. If you want an even sharper zero-smear backdrop after splitting, click **HD Clean BG** in the left layer inspector.
+- **Everybody gets a layer of their own**, with every strand of hair, their hat or crown, and what they hold. People at the edge of the photo, in the background, seen from behind, or standing small in a wide photo are found too. Their mirror image on ice or a wet floor goes with them.
+- **What was behind them is filled in at once**, softly, by a small helper on your Mac. For a sharper place, click **HD Clean BG** in the left layer inspector.
+- You are in **Move (`V`)** right away: drag them, make them larger or smaller, flip or delete them.
+
+[[studio:cinema]]
+## 3D Cinema Stage (Phosphene Pro, beta) {#cinema-stage}
+
+With Phosphene Pro, one photo becomes a room you can look around in, and the people in it turn, walk and look where you want. You place the camera like on a film set, and turn a shot into a clip. It is new and complex, so it is a beta. See [3D Cinema Stage](#docs/cinema-stage).
+[[/studio:cinema]]
 
 ## Auto-Select anything (SAM 2.1) {#auto-select}
 
@@ -71,8 +79,10 @@ Drop a Pin without brushing a mask:
 
 ## Brush Mask, Erase & Expand Frame {#mask-expand}
 
-- **Mask (`B`) & Eraser (`E`)** — Paint directly over any area with adjustable **Size** and **Feather**. Click **Erase Object** for instant local LaMa removal, **Extract Layer** to smart-snap & lift the painted object onto its own layer, or write a prompt and press **Generate (`⌘↵`)** to inpaint with Universal Snapback & CIE-Lab color calibration so untouched pixels never drift.
-- **Expand (`C`)** — Drag any of the four edge handles (or click **→ 16:9**, **→ 9:16**, **+25% All**) and press **Generate** to outpaint seamlessly beyond the original frame.
+- **1-Stroke Magic Eraser (`X`)** — Press **`X`** (or click **Magic Eraser** in the top canvas toolbar), paint a single stroke over any stray wire, blemish, person, or prop on the active layer, and lift your mouse — local Apache-2.0 LaMa neural inpaint removes it automatically in under a second (`⌘Z` to undo).
+- **Mask (`B`) & Eraser (`E`)** — Paint directly over any area with adjustable **Size** and **Feather**. Click **Erase Object** for instant local LaMa removal, **Extract Layer** to smart-snap & lift the painted object onto its own layer, or write a prompt and press **Generate (`⌘↵`)** to inpaint with Universal Snapback & CIE-Lab color calibration so untouched pixels never drift. The picture keeps its size, and something new that is larger than the spot you painted, such as a boat, comes whole.
+- **Shape** — An opened picture brings its own shape, and a change keeps it, also for an upright photo. Pick another one with the shape button next to the model (**16:9**, **4:5**, **1:1** and so on) to have the whole picture drawn anew in that shape.
+- **Expand (`C`)** — Drag any of the four edge handles (or click **→ 16:9**, **→ 21:9**, **→ 9:16**, **+25% All**) and press **Generate** to draw the place on beyond the original frame. No words are needed; write some only for something special in the new part. Only the place is drawn: whatever stands on it as a layer stays where it is.
 - **Before / After (`\`)** — Click **Before / After** for an interactive split wipe, or **hold `\`** anytime to peek at the original image.
 - **PNG Metadata Recall** — Drop any Phosphene-generated PNG onto the canvas to either recall its original prompt, model, and seed, or add it directly as a new layer.
 

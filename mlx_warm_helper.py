@@ -1409,9 +1409,7 @@ def _mirror_seed_hf_lora(repo_id: str, *, after_connect_error: bool = False) -> 
         if not hs.use_mirror():
             return None
         if not hs.catalog_repo(repo_id):
-            emit({"event": "log",
-                  "line": f"  Hugging Face cannot be reached and {repo_id} cannot come "
-                          f"from the China mirror ({hs.hf_only_reason(repo_id)})."})
+            emit({"event": "log", "line": f"  {hs.not_there_line(repo_id)}"})
             return None
     hub = _hf_hub_root()
     last = {"pct": -10}
@@ -1423,14 +1421,14 @@ def _mirror_seed_hf_lora(repo_id: str, *, after_connect_error: bool = False) -> 
         pct = int(done * 100 / max(1, total))
         if pct >= last["pct"] + 10:
             last["pct"] = pct
-            say(f"{repo_id}: {done / 1e9:.2f} of {total / 1e9:.2f} GB from the China mirror")
+            say(f"{repo_id}: {done / 1e9:.2f} of {total / 1e9:.2f} GB from {hs.source_name()}")
 
     try:
         ok = hs.seed_hub_cache(repo_id, hub, log=say, progress=prog)
     except Exception as exc:  # noqa: BLE001
         raise RuntimeError(
-            f"Phosphene could not download {repo_id} from the China mirror "
-            f"(hf-mirror.com): {str(exc)[:200]}. What is downloaded is kept; "
+            f"Phosphene could not download {repo_id} from {hs.source_name()}: "
+            f"{str(exc)[:200]}. What is downloaded is kept; "
             f"make the clip again to continue."
         ) from exc
     if not ok:
@@ -2130,6 +2128,8 @@ def _install_split_prompt_encode_patch() -> None:
               f"is encoded", file=_sys.stderr, flush=True)
 
     def load(self):
+        if _SEEN_FILM and _known_words(self):
+            return None                              # nothing to read: encode() has the answer already
         if not split_prompt_encode_wanted():
             if _text_encoder_poisoned(getattr(self, "_text_encoder", None)):
                 self._text_encoder = None
@@ -2186,6 +2186,8 @@ def _install_split_prompt_encode_patch() -> None:
 
     def _encode_uncached(self, prompt, max_length):
         if not split_prompt_encode_wanted():
+            if _SEEN_FILM and getattr(self, "_text_encoder", None) is None:
+                _orig_load(self)
             return _orig_encode(self, prompt)
         if _lowram_stream_text():
             try:
@@ -2227,6 +2229,204 @@ def _install_split_prompt_encode_patch() -> None:
 
     PE.load, PE.encode = load, encode
     _SPLIT_ENCODE_PATCH_INSTALLED = True
+
+
+# The part of the start picture that must not move, for the job being rendered
+# (a grey PNG as wide and high as the clip, white = hold). None on every
+# ordinary render: nothing below runs then.
+_HOLD_STILL: str | None = None
+# The picture that clip should end on, or None: RGBA, and its alpha says where
+# and how firmly the last moment follows it.
+_END_POSE: str | None = None
+_END_FACE = False
+
+
+class _HoldStill:
+    """Keeps a marked part of the start picture as it is for the whole clip.
+
+    Every latent frame after the first gets the picture's own latent in that
+    place, marked as finished. The engine then only draws the rest, and draws
+    it to fit: a head turns on shoulders that do not move. An end pose works
+    twice. In the small first pass the last latent frame is pulled toward it, so
+    the head turns the right way and stops there. When the start picture shows no
+    face (a person seen from behind), the same head also stands beside the second
+    pass as a finished picture to look at, so it ends on the right face.
+    """
+
+    def __init__(self, clean, keep, end=None, pull=None, look=None) -> None:
+        self.clean, self.keep = clean, keep          # (1, frames, n, C), (1, n, 1) bool
+        self.end, self.pull = end, pull              # (1, n, C), (1, n, 1) 0..1
+        self.look = look                             # (1, k, C), k places in the picture, frame rate
+
+    def apply(self, state, spatial_dims):
+        import dataclasses
+        import mlx.core as mx
+        F, H, W = spatial_dims
+        n, end = H * W, F * H * W
+        if F < 2:
+            return state
+        last = self.clean.shape[1] - 1
+        still = mx.concatenate([self.clean[:, min(t, last)] for t in range(1, F)], axis=1)
+        keep = mx.tile(self.keep, (1, F - 1, 1))
+
+        def put(whole, part):
+            mid = mx.where(keep, part.astype(whole.dtype), whole[:, n:end])
+            return mx.concatenate([whole[:, :n], mid, whole[:, end:]], axis=1)
+
+        mask = state.denoise_mask
+        latent, clean = put(state.latent, still), put(state.clean_latent, still)
+        mask = put(mask, mx.zeros((mask.shape[0], end - n, 1), dtype=mask.dtype))
+        if self.end is not None:
+            a, led = end - n, mx.logical_and(self.pull > 0, mx.logical_not(self.keep))
+
+            def finish(whole, part):
+                mid = mx.where(led, part.astype(whole.dtype), whole[:, a:end])
+                return mx.concatenate([whole[:, :a], mid, whole[:, end:]], axis=1)
+
+            latent, clean, mask = finish(latent, self.end), finish(clean, self.end), finish(mask, 1.0 - self.pull)
+        state = dataclasses.replace(state, latent=latent, clean_latent=clean, denoise_mask=mask)
+        if self.look is None:
+            return state
+        from ltx_core_mlx.conditioning.types.keyframe_cond import VideoConditionByKeyframeIndex
+        face, places, rate = self.look
+        beside = VideoConditionByKeyframeIndex((F - 1) * 8, face.astype(latent.dtype), spatial_dims, rate)
+        beside.keyframe_positions = beside.keyframe_positions[:, places]
+        return beside.apply(state, spatial_dims)
+
+
+def _hold_still_item(images, *, enc_h: int, enc_w: int, spatial_dims, video_encoder, frame_rate: float = 24.0, **_kw):
+    """The held part at this stage's size, or None when nothing is held."""
+    if not _HOLD_STILL or not images or video_encoder is None:
+        return None
+    import mlx.core as mx
+    import numpy as np
+    from PIL import Image as _PILImage
+    from ltx_pipelines_mlx.utils.media_io import DEFAULT_IMAGE_CRF, load_image_and_preprocess
+    _F, H, W = spatial_dims
+    with _PILImage.open(_HOLD_STILL) as im:
+        part = np.asarray(im.convert("L").resize((W, H), _PILImage.Resampling.BOX), np.float32) / 255.0
+    keep = part >= 0.80
+    if not keep.any():
+        return None
+    img = images[0]
+    pic = load_image_and_preprocess(img.path, enc_h, enc_w, crf=getattr(img, "crf", DEFAULT_IMAGE_CRF))
+
+    def tokens(still):
+        # Seventeen equal frames: from the third latent frame on, a still picture no longer changes.
+        lat = video_encoder.encode(mx.repeat(still[:, :, None, :, :], 17, axis=2))
+        out = lat.transpose(0, 2, 3, 4, 1).reshape(1, lat.shape[2], -1, lat.shape[1])
+        mx.eval(out)
+        return out
+
+    clean, held, end, pull, look = tokens(pic), mx.array(keep.reshape(1, -1, 1)), None, None, None
+    if _END_POSE:
+        with _PILImage.open(_END_POSE) as im:
+            rgba = im.convert("RGBA")
+        firm = np.asarray(rgba.getchannel("A").resize((W, H), _PILImage.Resampling.BOX), np.float32) / 255.0
+        firm = np.where((firm >= 0.35) & ~keep, firm, 0.0).reshape(-1).astype(np.float32)
+        small = np.asarray(rgba.convert("RGB").resize((enc_w, enc_h), _PILImage.Resampling.LANCZOS), np.float32) / 127.5 - 1.0
+        seen = tokens(mx.array(small.transpose(2, 0, 1)[None]).astype(pic.dtype))
+        if enc_h < rgba.height * 0.75:
+            end, pull = seen[:, -1], mx.array((firm * 0.92).reshape(1, -1, 1))
+        elif _END_FACE and (firm >= 0.85).any():
+            places = mx.array(np.flatnonzero(firm >= 0.85))
+            look = (seen[:, 0][:, places], places, frame_rate)
+    return _HoldStill(clean, held, end, pull, look)
+
+
+# What is known of the film before it is drawn: an .npz with `frames` (T, H, W, 3)
+# and `known` (T, H, W), 1 where that frame is already decided. `faint` (T, H, W), if
+# it is there: how much the first pass starts from the frames where they are only a
+# suggestion, 0..1. `later` (K, H, W, 3) and `later_at` (K): pictures the film comes to
+# at those frames. They are shown one by one: the encoder looks back in time, so inside
+# `frames` they would carry what stands before them. None on every ordinary render.
+_SEEN_FILM: str | None = None
+_SEEN_WORDS = ""                                     # what that film is told
+
+
+def _known_words(encoder) -> bool:
+    """Whether the words of this film were read before. Every side of a room is told the same."""
+    try:
+        import ltx_lowram
+        key = ltx_lowram.embedding_key(_SEEN_WORDS, encoder.gemma_model_id, encoder.model_dir, int(os.environ.get("LTX2_GEMMA_MAX_LENGTH", "1024")))
+        return ltx_lowram.EMBEDDINGS.get(key) is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
+class _SeenFilm:
+    """A film whose known parts are finished before the model starts.
+
+    A camera that turns in a room already knows part of what it will see. Those
+    parts go in as they are, frame by frame, and the engine draws the rest onto
+    them. That also fixes the camera: it can only turn the way they move. It takes
+    the place of the start picture, which is the first of those frames.
+    """
+
+    def __init__(self, clean, keep, faint=None, later=()) -> None:
+        self.clean, self.keep = clean, keep          # (1, n, C), (1, n, 1) bool over all latent frames
+        self.faint = faint                           # (1, n, 1) 0..1, or None
+        self.later = later                           # (frame, (1, k, C), frame rate) of every picture it comes to
+
+    def apply(self, state, spatial_dims):
+        import dataclasses
+        import mlx.core as mx
+        n = spatial_dims[0] * spatial_dims[1] * spatial_dims[2]
+
+        def put(whole, part, where):
+            return mx.concatenate([mx.where(where, part.astype(whole.dtype), whole[:, :n]), whole[:, n:]], axis=1)
+
+        mask = state.denoise_mask
+        latent, clean = put(state.latent, self.clean, self.keep), put(state.clean_latent, self.clean, self.keep)
+        mask = put(mask, mx.zeros((mask.shape[0], n, 1), dtype=mask.dtype), self.keep)
+        if self.faint is not None:
+            led = mx.logical_and(self.faint > 0, mx.logical_not(self.keep))
+            latent, clean, mask = put(latent, self.clean, led), put(clean, self.clean, led), put(mask, 1.0 - self.faint, led)
+        state = dataclasses.replace(state, latent=latent, clean_latent=clean, denoise_mask=mask)
+        for at, picture, rate in self.later:
+            from ltx_core_mlx.conditioning.types.keyframe_cond import VideoConditionByKeyframeIndex
+            state = VideoConditionByKeyframeIndex(at, picture.astype(latent.dtype), spatial_dims, rate).apply(state, spatial_dims)
+        return state
+
+
+def _seen_film_item(*, enc_h: int, enc_w: int, spatial_dims, video_encoder, frame_rate: float = 24.0, **_kw):
+    """The known parts at this stage's size, or None when nothing is known beforehand."""
+    if not _SEEN_FILM or video_encoder is None:
+        return None
+    import cv2
+    import mlx.core as mx
+    import numpy as np
+    F, H, W = spatial_dims
+    with np.load(_SEEN_FILM) as z:
+        frames, known = z["frames"], z["known"].astype(np.float32)
+        faint = z["faint"].astype(np.float32) if "faint" in z.files else None
+        later = list(zip(z["later_at"], z["later"])) if "later" in z.files else []
+    small = np.stack([cv2.resize(f, (enc_w, enc_h), interpolation=cv2.INTER_AREA) for f in frames])
+    # A place counts as known when all of it is, in every frame it stands for, with a little room to the edge.
+    t, h, w = known.shape
+    room = max(1, round(w * 0.012))
+    firm = np.stack([cv2.erode((k > 0.98).astype(np.uint8), np.ones((2 * room + 1, 2 * room + 1), np.uint8), borderValue=1) for k in known])
+    firm = np.stack([cv2.resize(k.astype(np.float32), (W * 8, H * 8), interpolation=cv2.INTER_AREA) for k in firm])
+    firm = firm.reshape(t, H, 8, W, 8).min(axis=(2, 4)) > 0.99
+    keep = np.stack([firm[0]] + [firm[1 + 8 * i:9 + 8 * i].all(0) for i in range(F - 1)])
+    if not keep.any():
+        return None
+
+    def tokens(pics):
+        lat = video_encoder.encode(mx.array(pics.astype(np.float32).transpose(3, 0, 1, 2)[None] / 127.5 - 1.0).astype(mx.bfloat16))
+        out = lat.transpose(0, 2, 3, 4, 1).reshape(1, -1, lat.shape[1])
+        mx.eval(out)
+        return out
+
+    clean = tokens(small)
+    later = [(int(at), tokens(cv2.resize(f, (enc_w, enc_h), interpolation=cv2.INTER_AREA)[None]), frame_rate) for at, f in later]
+    if faint is not None and enc_h < h * 0.75:
+        cells = np.stack([cv2.resize(k, (W, H), interpolation=cv2.INTER_AREA) for k in faint])
+        faint = np.stack([cells[0]] + [cells[1 + 8 * i:9 + 8 * i].min(0) for i in range(F - 1)])
+        faint = mx.array(np.where(faint > 0.02, faint, 0.0).astype(np.float32).reshape(1, -1, 1)) if faint.max() > 0.02 else None
+    else:
+        faint = None
+    return _SeenFilm(clean, mx.array(keep.reshape(1, -1, 1)), faint, later)
 
 
 def _install_a2v_frame_rate_patch() -> None:
@@ -2292,11 +2492,19 @@ def _install_a2v_frame_rate_patch() -> None:
 
     def _wrapped(*args, frame_rate: float = 24.0, **kwargs):
         if _orig_accepts_fr:
-            return _orig(*args, frame_rate=frame_rate, **kwargs)
-        # Upstream removed frame_rate — strip it before forwarding so we
-        # don't trip the post-removal path's TypeError.
-        kwargs.pop("frame_rate", None)
-        return _orig(*args, **kwargs)
+            items = _orig(*args, frame_rate=frame_rate, **kwargs)
+        else:
+            # Upstream removed frame_rate — strip it before forwarding so we
+            # don't trip the post-removal path's TypeError.
+            kwargs.pop("frame_rate", None)
+            items = _orig(*args, **kwargs)
+        held = _hold_still_item(*args, **{**kwargs, "frame_rate": frame_rate}) if _HOLD_STILL else None
+        seen = _seen_film_item(**{**kwargs, "frame_rate": frame_rate}) if _SEEN_FILM else None
+        if seen is not None:
+            # The first frame is part of what is known, and only that part of it is finished:
+            # a tall photo leaves its sides open, and those are drawn like everything else.
+            return [seen]
+        return [*items, *([held] if held is not None else [])]
 
     _orch.combined_image_conditionings = _wrapped
     # The A2V module already imported the original at module-load time
@@ -4642,6 +4850,11 @@ for line in sys.__stdin__:
             seed = random.randint(0, 2**31 - 1)
 
         _is_busy = True
+        _HOLD_STILL = str(p.get("hold_still") or "") if needs_image else ""
+        _END_POSE = str(p.get("end_pose") or "") if _HOLD_STILL else ""
+        _END_FACE = bool(p.get("end_face")) and bool(_END_POSE)
+        _SEEN_FILM = str(p.get("seen_film") or "") if needs_image else ""
+        _SEEN_WORDS = str(p.get("prompt") or "")
         try:
             t0 = time.time()
             _mlx_mem_reset_run()
@@ -4823,7 +5036,9 @@ for line in sys.__stdin__:
                 # synthesizes a done event from the known output_path.
                 # See `WarmHelper._build_post_decode_panic` in mlx_ltx_panel.py.
                 # FIX 2026-05-14: upstream renamed fps= → frame_rate= (keyword-only).
-                out_path = pipe._decode_and_save_video(video_latent, audio_latent, kwargs["output_path"], frame_rate=kwargs["frame_rate"])
+                # What is drawn onto finished parts goes straight back beside them: it must not lose anything on the way.
+                with _env_override(**({"LTX_OUTPUT_PIX_FMT": "yuv444p", "LTX_OUTPUT_CRF": "0"} if _SEEN_FILM and int(p.get("frames") or 0) == 1 else {})):
+                    out_path = pipe._decode_and_save_video(video_latent, audio_latent, kwargs["output_path"], frame_rate=kwargs["frame_rate"])
                 emit({"event": "log", "line": "step:decode_and_save done"})
                 _mlx_phase_mem("decode+save")
                 _mlx_mem_summary()
@@ -4901,6 +5116,8 @@ for line in sys.__stdin__:
                 emit({"event": "error", "id": job_id, "error": str(exc),
                       "trace": traceback.format_exc()})
         finally:
+            # What this film was held to is its own. The next action goes through the same conditioning, and its files are gone.
+            _HOLD_STILL, _END_POSE, _END_FACE, _SEEN_FILM, _SEEN_WORDS = "", "", False, "", ""
             try:
                 configure_acceleration("off")
             except Exception:

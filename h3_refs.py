@@ -265,6 +265,25 @@ def match_size(w: int, h: int, canvas_w: int, canvas_h: int) -> tuple[int, int]:
     return max(32, round(w * s / 32) * 32), max(32, round(h * s / 32) * 32)
 
 
+def without_the_cut_away(im):
+    """A picture to go by, on a plain wall where something was cut out of it. The same picture when nothing was.
+
+    Every model reads only the colours of a file, and under the see-through part the old photo is still there. A keeper cut out of
+    his picture brought his lantern and his house along (28 Dec 2026). The wall is light or, for something light, dark."""
+    from PIL import Image, ImageStat
+    if not ("A" in im.getbands() or "transparency" in im.info):
+        return im
+    im = im.convert("RGBA")
+    there = im.getchannel("A")
+    if there.getextrema()[0] >= 250:
+        return im
+    shown = there.point(lambda v: 255 if v > 127 else 0)
+    light = ImageStat.Stat(im.convert("L"), shown).mean[0] if shown.getbbox() else 0.0
+    wall = Image.new("RGBA", im.size, (64, 64, 64, 255) if light > 165 else (206, 206, 206, 255))
+    wall.alpha_composite(im)
+    return wall.convert("RGB")
+
+
 def picture_shape_error(path, n: int) -> str:
     """"" when picture n can be sized by match_size, else the plain sentence. Checked by the
     worker before any model loads (review 19 Nov: a very wide picture used to fail minutes in,

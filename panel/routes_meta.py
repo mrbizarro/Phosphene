@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from urllib.parse import parse_qs
 
+from panel import feature_extensions
 from panel.routes import get, get_when, post, post_when
 
 P = None  # the running mlx_ltx_panel module; assigned at wiring time
@@ -706,14 +707,18 @@ def post_analytics_ui(h, path, qs, ctype) -> None:
         P.first_clip_report(detail)
     elif event == "feature_used" and str(_f("feature")).strip() == "images_beta":
         detail = str(_f("detail")).strip()
-        if detail not in P.IMAGES_BETA_DETAILS:
+        if detail not in P.IMAGES_BETA_DETAILS and detail not in feature_extensions.usage_names():
             h._json({"ok": False, "error": "unknown detail"}, 400); return
         P._analytics_feature("images_beta", detail)
     elif event == "feature_used":
         feature = str(_f("feature")).strip()
-        if feature not in ("editor_open", "editor_export", "enhance_prompt", "share"):
+        if feature not in ("editor_open", "editor_export", "grade_open", "enhance_prompt", "share"):
             h._json({"ok": False, "error": "unknown feature"}, 400); return
         P._analytics_feature(feature, _f("detail"))
+    elif event in ("pro_door_open", "pro_door_cta"):
+        # The window of a Pro studio (webapp/js/pro_door.js): which one, nothing else. The Studio adds the memory class.
+        if not P.pro_door_report(event, str(_f("feature")).strip()):
+            h._json({"ok": False, "error": "unknown feature"}, 400); return
     elif event == "first_start_card":
         # 14 Dec 2026: picture-first and first-start cards. Page reports shown/pressed;
         # `done` is server-only (fired from _analytics_render_event on finished renders).

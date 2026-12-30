@@ -1354,6 +1354,8 @@ def get_webapp_file(h, parsed) -> None:
     # modules with old markup; dev reads from disk for hard-refresh edits.
     _snap = getattr(P, "_WEBAPP_SNAPSHOT", None) or {}
     body = _snap.get(rel) if rel in _snap else path.read_bytes()
+    if ext == ".md" and P._pro_doors.doc_held(rel):
+        h.send_response(404); h.end_headers(); return
     if ext == ".css":
         # The one dynamic seam in the stylesheet: per-engine accent +
         # fold rules are emitted from the ENGINES registry, exactly as
@@ -1361,10 +1363,13 @@ def get_webapp_file(h, parsed) -> None:
         # registry stays single-source server-side.
         body = body.replace(b"__ENGINE_RULES__",
                             P._engine_css().encode("utf-8"))
-    elif ext == ".md" and P._dist.is_mac_app():
-        # Mac app: a Docs page's [[pinokio]] passages (Spicy mode) never leave
-        # the server (owner ruling 2026-10-22).
-        body = P.drop_pinokio_doc_blocks(body.decode("utf-8", "replace")).encode("utf-8")
+    elif ext == ".md":
+        text = body.decode("utf-8", "replace")
+        if P._dist.is_mac_app():
+            # Mac app: a Docs page's [[pinokio]] passages (Spicy mode) never leave
+            # the server (owner ruling 2026-10-22).
+            text = P.drop_pinokio_doc_blocks(text)
+        body = P._pro_doors.clean_doc(text).encode("utf-8")      # nor a word about a Pro studio that is not out yet
     elif ext == ".html" and P._dist.is_mac_app():
         body = P._strip_pinokio_only(body.decode("utf-8", "replace")).encode("utf-8")
     elif ext in (".js", ".mjs"):

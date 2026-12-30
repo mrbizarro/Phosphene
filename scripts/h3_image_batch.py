@@ -237,8 +237,7 @@ class BatchRunner:
         """One picture per seed for the same prompt and size. ``on_image(index, seed, image, metrics)``
         is called as each picture is decoded, so the caller can save it before the next one."""
         E = self.E
-        if min_generation_area is None:
-            min_generation_area = E.DEFAULT_MIN_GENERATION_AREA
+        # run() supplies the default floor explicitly. None requests the native canvas.
         seeds = [int(s) for s in seeds]
         if not seeds:
             raise ValueError("at least one seed")

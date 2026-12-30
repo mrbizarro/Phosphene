@@ -670,6 +670,46 @@ def post_character_rename(h, path, qs, ctype) -> None:
         h._json({"ok": False, "error": str(exc)}, 500)
 
 
+def _materialize_character_voice_if_needed(library, voice_id: str) -> str:
+    """Allow `character:<id>` voice references when creating/updating a character:
+    reuse or import that trained character's voice sample + audio LoRA into VoiceLibrary
+    with zero retraining so the new character inherits the exact trained voice."""
+    if not voice_id or not voice_id.startswith("character:"):
+        return voice_id
+    src_cid = voice_id.split(":", 1)[1].strip()
+    char = next((c for c in P.list_characters() if c.get("id") == src_cid), None)
+    if not char:
+        raise ValueError("Character voice not found")
+    # Reuse existing library voice already linked from this character if present.
+    for existing in library.list():
+        if existing.get("from_character") == src_cid and existing.get("training") == "ready":
+            try:
+                library.sample(existing["id"])
+                return existing["id"]
+            except ValueError:
+                pass
+    sample_p = P.Path(char.get("voice_sample") or "")
+    adapter_p = P.Path(char.get("audio_lora_path") or "")
+    if not sample_p.is_file():
+        raise ValueError("This character has no reference voice clip to connect")
+    # its voice is trained already: a 5 second clip or a long one is as good as when it was trained (28 Dec 2026)
+    record = library.import_clip(sample_p, char.get("name") or src_cid, trained=adapter_p.is_file())
+    if adapter_p.is_file():
+        import shutil as _shutil  # noqa: PLC0415
+        target = library.folder(record["id"]) / "voice.audio.safetensors"
+        partial = target.with_suffix(".partial")
+        _shutil.copyfile(adapter_p, partial)
+        partial.replace(target)
+        sidecar = adapter_p.with_suffix(".json")
+        if sidecar.is_file():
+            _shutil.copyfile(sidecar, target.with_suffix(".json"))
+        record["training"] = "ready"
+        record["trigger"] = char.get("trigger") or src_cid
+        record["from_character"] = src_cid
+        library.save(record)
+    return record["id"]
+
+
 @post("/characters/create")
 def post_character_create(h, path, qs, ctype) -> None:
     from character_library import create_character
@@ -679,9 +719,10 @@ def post_character_create(h, path, qs, ctype) -> None:
         if not ctype.startswith("multipart/form-data") or not 0 < length <= 64 * 1024 * 1024:
             raise ValueError("Choose up to three pictures, under 64 MB in total")
         form = P._parse_multipart_form(h.rfile, ctype, length)
-        voice_id = form.getvalue("voice_id") or ""
+        voice_id = (form.getvalue("voice_id") or "").strip()
         library = VoiceLibrary(P.STATE_DIR)
         if voice_id:
+            voice_id = _materialize_character_voice_if_needed(library, voice_id)
             library.sample(voice_id)
         count = int(form.getvalue("picture_count") or "0")
         if not 0 <= count <= 3:
@@ -704,5 +745,50 @@ def post_character_create(h, path, qs, ctype) -> None:
         if voice_id:
             library.assign(character["id"], voice_id)
         h._json({"character": character}, 201)
+    except (ValueError, OSError) as exc:
+        h._json({"error": str(exc)}, 400)
+
+
+@post_when(lambda p: p.startswith("/characters/") and p.endswith("/pictures"))
+def post_character_pictures(h, path, qs, ctype) -> None:
+    """Attach or update up to 3 multi-angle reference pictures (and optional voice) on an existing character."""
+    from character_library import update_character_pictures
+    from voices import VoiceLibrary
+    cid = path[len("/characters/"):-len("/pictures")].strip("/")
+    try:
+        if cid not in {c["id"] for c in P.list_characters()}:
+            h._json({"error": "Character not found"}, 404); return
+        length = int(h.headers.get("Content-Length") or 0)
+        if not ctype.startswith("multipart/form-data") or not 0 < length <= 64 * 1024 * 1024:
+            raise ValueError("Choose one to three pictures, under 64 MB in total")
+        form = P._parse_multipart_form(h.rfile, ctype, length)
+        count = int(form.getvalue("picture_count") or "0")
+        if not 1 <= count <= 3:
+            raise ValueError("Choose one to three pictures")
+        keys = [f"picture{i}" for i in range(count)]
+        if any(key not in form for key in keys):
+            raise ValueError("A picture is missing; choose the pictures again")
+        pictures = []
+        for key in keys:
+            item = form[key]
+            if not getattr(item, "file", None):
+                continue
+            raw, _, error = P.normalize_ingested_image_bytes(item.file.read(), item.filename)
+            if error:
+                raise ValueError(error)
+            pictures.append(raw)
+        voice_id_raw = form.getvalue("voice_id")
+        voice_id = None
+        library = VoiceLibrary(P.STATE_DIR)
+        if voice_id_raw is not None:
+            v_str = str(voice_id_raw).strip()
+            if v_str:
+                v_str = _materialize_character_voice_if_needed(library, v_str)
+                library.sample(v_str)
+            voice_id = v_str
+        updated = update_character_pictures(P._CHARACTERS_CACHE_PATH, cid, pictures, voice_id=voice_id)
+        if voice_id is not None:
+            library.assign(cid, voice_id)
+        h._json({"ok": True, "character": updated}, 200)
     except (ValueError, OSError) as exc:
         h._json({"error": str(exc)}, 400)

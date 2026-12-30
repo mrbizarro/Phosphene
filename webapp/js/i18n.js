@@ -38,13 +38,16 @@ function T(key, english, vars) {
 // falls back to "other", then to the English.
 // TA() — the same lookup for text that lands inside an HTML attribute
 // value in a template (title="${TA(...)}"): a translation is escaped for the
-// attribute; the English is returned exactly as written in the code.
+// attribute; the English is returned exactly as written in the code, with
+// only the filled-in values escaped (a file or LoRA name with a quote mark
+// cut the label off, and one with "> became live HTML; 28 Dec 2026).
+const _attr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function TA(key, english, vars) {
   const tr = _STR[key];
   if (typeof tr === 'string' && tr) {
-    return _fill(tr, vars).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return _attr(_fill(tr, vars));
   }
-  return _fill(String(english == null ? '' : english), vars);
+  return _fill(String(english == null ? '' : english), vars && Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, _attr(v)])));
 }
 
 function TP(key, count, forms, vars) {

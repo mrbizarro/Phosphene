@@ -106,6 +106,7 @@ import report_links as _report_links
 import app_notice
 import model_fit
 import distribution as _dist
+import pro_doors as _pro_doors       # which Pro studios are out (pro_doors.json)
 import site_links as _site_links   # UTM tags on links to phosphene.video
 import agent_discovery
 # Remote Control (Pro): the Mac side of the iPhone app lives in the PRIVATE Pro tree and ships
@@ -1773,6 +1774,8 @@ def _settings_defaults() -> dict:
         "storyboard_engine": "auto",
         # MiniMax-H3-Image Natural skin (Draft 4 MP and Standard 8 MP from words; off by default).
         "h3_image_natural_skin": False,
+        # Pro: small or far-away faces in a finished Hailuo H3 clip are redrawn before it is saved.
+        "h3_fix_faces": True,
     }
 
 
@@ -2160,6 +2163,12 @@ def _validate_settings_patch(patch: dict) -> tuple[dict, str | None]:
         else:
             return {}, "h3_image_natural_skin must be a boolean"
 
+    if "h3_fix_faces" in patch:
+        v = str(patch["h3_fix_faces"]).strip().lower()
+        if v not in ("true", "false", "1", "0", "yes", "no", "on", "off"):
+            return {}, "h3_fix_faces must be a boolean"
+        out["h3_fix_faces"] = v in ("true", "1", "yes", "on")
+
     return out, None
 
 
@@ -2245,6 +2254,7 @@ def get_settings_public() -> dict:
         "h3_pack": str(s.get("h3_pack", "auto") or "auto"),
         "h3_vae_fp16": bool(s.get("h3_vae_fp16", True)),
         "h3_image_natural_skin": bool(s.get("h3_image_natural_skin", False)),
+        "h3_fix_faces": bool(s.get("h3_fix_faces", True)),
         "download_source": os.environ.get("PHOSPHENE_HF_SOURCE", "auto"),
         "update_automatically": bool(s.get("update_automatically", True)),
         "update_banner_dismissed": str(s.get("update_banner_dismissed", "") or ""),
@@ -2641,6 +2651,24 @@ def _convert_heic_via_sips(data: bytes, ext: str) -> bytes | None:
             return None
 
 
+_PLAIN_PNG = {b"IHDR", b"sRGB", b"gAMA", b"cHRM", b"pHYs", b"IDAT", b"IEND"}
+
+
+def _plain_png(data: bytes) -> bool:
+    """An 8-bit PNG with its picture in it and nothing else, the way a canvas writes one."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n" or data[24:25] != b"\x08":
+        return False
+    at = 8
+    while at + 12 <= len(data):
+        size, kind = int.from_bytes(data[at:at + 4], "big"), data[at + 4:at + 8]
+        if kind not in _PLAIN_PNG:
+            return False
+        at += 12 + size
+        if kind == b"IEND":
+            return at == len(data)
+    return False
+
+
 def normalize_ingested_image_bytes(data: bytes, filename: str
                                    ) -> tuple[bytes, str, str | None]:
     """Normalize one uploaded image's bytes before they touch disk.
@@ -2670,6 +2698,10 @@ def normalize_ingested_image_bytes(data: bytes, filename: str
         import io
         with Image.open(io.BytesIO(work)) as im:
             im.load()   # decode NOW — a truncated file fails here, not mid-render
+            if work_ext == ".png" and im.mode in ("RGB", "RGBA") and _plain_png(work):
+                # Nothing in it to tidy. Written once more at the highest compression it took 1.5 s for
+                # 2 MB: on every save of an Images project and every picture put together there.
+                return work, ".png", None
             oriented = ImageOps.exif_transpose(im) or im
             has_alpha = "A" in oriented.getbands()
             buf = io.BytesIO()
@@ -2770,14 +2802,22 @@ def _ensure_thumbnail(src: Path, width: int) -> Path:
         # upscales — passing w=2048 on a 1024-wide source returns the
         # original size).
         im.thumbnail((width, width * 10), Image.Resampling.LANCZOS)
-        if keep_alpha:
-            im.save(out, format="PNG", optimize=True)
-        else:
-            # JPEG q=85 hits the sweet spot for thumbnails — visually
-            # indistinguishable from the source at carousel size, ~5-10x
-            # smaller than the equivalent PNG.
-            im.save(out, format="JPEG", quality=85, optimize=True,
-                    progressive=False)
+        # Written beside its place and put there whole. Two windows that ask
+        # for the same picture at the same moment: the second one was sent the
+        # half that was there so far, and its card stayed empty.
+        part = out.with_name(f"{out.name}.{os.getpid()}-{threading.get_ident()}.part")
+        try:
+            if keep_alpha:
+                im.save(part, format="PNG", optimize=True)
+            else:
+                # JPEG q=85 hits the sweet spot for thumbnails — visually
+                # indistinguishable from the source at carousel size, ~5-10x
+                # smaller than the equivalent PNG.
+                im.save(part, format="JPEG", quality=85, optimize=True,
+                        progressive=False)
+            os.replace(part, out)
+        finally:
+            part.unlink(missing_ok=True)
     return out
 
 
@@ -3341,30 +3381,55 @@ class _MultipartForm:
 
 def _parse_multipart_form(rfile, ctype: str, content_length: int) -> _MultipartForm:
     """Parse a multipart/form-data body without the deprecated stdlib cgi APIs.
-    The caller is responsible for enforcing a Content-Length cap first."""
+    The caller is responsible for enforcing a Content-Length cap first.
+
+    Each part is cut out of the body as it is, and only its few header lines go
+    through the email parser. A whole picture through that parser, line by line,
+    took 0.8 s for 2 MB: on every save of the stage, every photograph, every
+    picture somebody dropped in."""
     body = rfile.read(content_length)
-    header = (f"Content-Type: {ctype}\r\nMIME-Version: 1.0\r\n\r\n").encode("utf-8")
-    message = BytesParser(policy=policy.default).parsebytes(header + body)
-    if not message.is_multipart():
-        raise ValueError("invalid multipart/form-data body")
     form = _MultipartForm()
-    for part in message.iter_parts():
-        if part.get_content_disposition() != "form-data":
+    for headers, payload in _multipart_parts(body, ctype):
+        name = headers.get_param("name", header="content-disposition")
+        if not name or headers.get_content_disposition() != "form-data":
             continue
-        name = part.get_param("name", header="content-disposition")
-        if not name:
-            continue
-        payload = part.get_payload(decode=True)
-        if payload is None:
-            content = part.get_content()
-            payload = content.encode(part.get_content_charset() or "utf-8") \
-                if isinstance(content, str) else bytes(content)
-        filename = part.get_filename()
+        filename = headers.get_filename()
         if filename is not None:
             form.set(name, _MultipartFile(filename, payload))
         else:
-            form.set(name, payload.decode(part.get_content_charset() or "utf-8", "replace"))
+            form.set(name, payload.decode(headers.get_content_charset() or "utf-8", "replace"))
     return form
+
+
+def _multipart_parts(body: bytes, ctype: str):
+    """[(headers, payload)] of a body as browsers send it. Anything else (bare line feeds, a preamble, a part that
+    is encoded for the mail) is left to the email parser."""
+    delim = _multipart_boundary(ctype)
+    parts, at = [], 0
+    while body.startswith(delim, at):
+        at += len(delim)
+        if body.startswith(b"--", at):
+            return parts
+        head = body.find(b"\r\n\r\n", at)
+        if head < 0 or not body.startswith(b"\r\n", at):
+            break
+        headers = BytesParser(policy=policy.default).parsebytes(body[at + 2:head + 4])
+        end = body.find(b"\r\n" + delim, head + 4)
+        if end < 0 or str(headers.get("content-transfer-encoding") or "binary").strip().lower() not in ("binary", "8bit", "7bit"):
+            break
+        parts.append((headers, body[head + 4:end]))
+        at = end + 2
+    message = BytesParser(policy=policy.default).parsebytes(f"Content-Type: {ctype}\r\nMIME-Version: 1.0\r\n\r\n".encode("utf-8") + body)
+    if not message.is_multipart():
+        raise ValueError("invalid multipart/form-data body")
+    parts = []
+    for part in message.iter_parts():
+        payload = part.get_payload(decode=True)
+        if payload is None:
+            content = part.get_content()
+            payload = content.encode(part.get_content_charset() or "utf-8") if isinstance(content, str) else bytes(content)
+        parts.append((part, payload))
+    return parts
 
 
 class MultipartTooLarge(ValueError):
@@ -6308,7 +6373,7 @@ VIDEO_MODEL_FIRST = ("Download the video model first. Open Settings \u2192 Model
                      "and press Download, then generate again.")
 VIDEO_MODEL_ACTION = {"label": "Download the video model", "open": "models",
                       "api": "POST /models/video"}
-_NO_LTX_BASE_MODES = frozenset({"image", "music", "speech", "train", "voice_train", "voice_prepare", "revoice_detect", "sharp_export"})
+_NO_LTX_BASE_MODES = frozenset({"image", "music", "speech", "train", "voice_train", "voice_prepare", "revoice_detect", "sharp_export", "grade_export"})
 _NO_LTX_BASE_ENGINES = frozenset({"h3", "music", "speech"})
 
 
@@ -6360,7 +6425,7 @@ def image_model_refusal(params: dict | None) -> dict | None:
 # (FLUX 3 [klein]) are measured exactly. A model that is not listed still gets the offer,
 # without a number.
 IMAGE_DOWNLOAD_EST_GB = {
-    "Qwen/Qwen-Image-Edit-2511": 24.0,
+    "Qwen/Qwen-Image-Edit-2511": 57.7,       # as in IMAGE_REPO_DOWNLOAD: it said 24 GB (29 Dec 2026)
     "cocktailpeanut/ideogram-4-fp8": 28.0,
     "ideogram-ai/ideogram-4-fp8": 28.0,
 }
@@ -6393,6 +6458,12 @@ def _image_snapshot_has_weights(snap) -> bool:
 
 def _image_repo_left(repo: str) -> tuple[bool, int | None]:
     """(on this Mac, bytes still to fetch or None when unknown) for a picture model's repo."""
+    import flux3_engine                                            # noqa: PLC0415
+    pack = next((p for p in flux3_engine.PACKS.values() if p["repo"] == repo), None)
+    if pack:
+        # Its worker fetches and loads one exact revision, and Hugging Face writes no refs/main for that. Asking for
+        # one here refused every picture on a complete FLUX 3 ("not on this Mac yet"), while the menu called it ready.
+        return flux3_engine.cached_bytes(pack) == pack["bytes"], max(0, pack["bytes"] - flux3_engine.downloaded_bytes(pack))
     choices = _routes_models.model_choices
     from scripts import hf_source                                  # noqa: PLC0415
     if hf_source.catalog_repo(repo):
@@ -11997,9 +12068,13 @@ H3_STEPS_DEFAULT = 9              # sigma POINTS; the runner does points-1 forwa
 # 1024x576 x 124f is 22.9k packed rows, ~1.8x the ~13k envelope where 8 forwards
 # was validated (round-1 audit, notes/h3-review/FINDINGS.md §1).
 H3_HIGH_STEPS = 16
-# Native 1344x768 (40k rows) is presumed under-stepped too, but a Native-15 A/B is
-# still pending. Flip this ONE constant to 16 when it lands.
-H3_NATIVE_STEPS = H3_STEPS_DEFAULT
+# Native 1344x768 (40k rows) was under-stepped too. The matched A/B that was pending
+# here ran on 23 Dec 2026 (crowd still, same seed and prompt, 73 frames, M4 Max): at 8
+# forwards the whole picture drifts to purple as the clip goes on (mean Lab distance
+# from the first frame 18.9 at 3 s); at 15 it stays within 1.0 and the eyes hold. One
+# still; memory does not change with the step count. A 5 s picture-to-video clip took
+# 5,307 s at 15 forwards (24 Dec 2026, same Mac).
+H3_NATIVE_STEPS = 16
 H3_ROWS_REF = 22923               # measured packed rows at the reference canvas
 H3_ROWS_AUDIO = 500               # rows that don't scale with the canvas
 H3_REF_W, H3_REF_H, H3_REF_FRAMES = 1024, 576, 124
@@ -12279,6 +12354,13 @@ def _lookup_pro_receipt_min(engine: str, quality: str, length: str,
     return None
 
 
+def _render_only_sec(job: dict) -> float:
+    """The seconds a job spent on the render itself. Fix small faces runs inside an H3 render's job (about four minutes a
+    face, Pro) and is priced on its own, so what is learned and counted about a render leaves it out (28 Dec 2026)."""
+    total = float(job.get("elapsed_sec") or 0)
+    return max(0.0, total - max(0.0, float(job.get("h3_faces_sec") or 0)))
+
+
 def _record_pro_receipt_timing_from_job(job: dict) -> None:
     """Record this Mac's own Pro wall time on a completed Pro speed-up render."""
     try:
@@ -12286,7 +12368,7 @@ def _record_pro_receipt_timing_from_job(job: dict) -> None:
             return
         if not pro_is_active():
             return
-        el_s = float(job.get("elapsed_sec") or 0)
+        el_s = _render_only_sec(job)
         if not (math.isfinite(el_s) and el_s >= 3.0):
             return
         el_min = el_s / 60.0
@@ -12665,10 +12747,10 @@ def _record_eta_calibration_from_job(job: dict) -> None:
     try:
         if (job or {}).get("status") != "done":
             return
-        elapsed = job.get("elapsed_sec")
-        if not elapsed or float(elapsed) <= 0:
+        elapsed = _render_only_sec(job)
+        if elapsed <= 0:
             return
-        actual_min = float(elapsed) / 60.0
+        actual_min = elapsed / 60.0
         # Two separate corrections, each against its OWN baseline (4.17
         # Codex EST-3): the cost model's price, and the fleet's own median.
         model = _eta_calibration_baseline(job)
@@ -14489,6 +14571,12 @@ H3_QUALITIES: dict[str, dict] = _h3_qualities()
 H3_LENGTHS: dict[str, dict] = _h3_lengths()
 
 
+#: Fix small faces: minutes one face adds to a 5-second clip on an M4 Max 64 GB (256 s, 23 Dec 2026).
+H3_FACE_5S_MIN = 4.3
+#: Takes made to be looked at once and made again: they keep their speed and their faces.
+H3_FACE_SKIP_QUALITIES = ("preview", "draft")
+
+
 def _build_h3_tiers() -> dict[str, dict]:
     """Every (quality × length) cell, keyed `<quality>_<length>`.
 
@@ -14632,6 +14720,9 @@ def _build_h3_tiers() -> dict[str, dict]:
                                              "pro_draft": q.get("pro_draft"),
                                              "quality": q["key"]})
             flex = {"takes_flex": takes_flex}
+            if not q.get("pro_draft") and q["key"] not in H3_FACE_SKIP_QUALITIES:
+                # Fix small faces: what one face adds; it depends on the length, not on the Quality.
+                flex["face_min"] = round(H3_FACE_5S_MIN * hw * frames / 124.0, 2)
             if takes_flex:
                 f_min = h3_estimate_minutes(
                     w, h, window_frames, windows, H3_FLEX_FORWARDS) * H3_FLEX_FORWARD_COST
@@ -16959,7 +17050,7 @@ def job_recipe_minutes(params: dict, *, calibration: bool = False) -> tuple[str,
     None (never a guess) when the recipe can't be priced reliably."""
     p = params or {}
     mode = str(p.get("mode") or "t2v").strip().lower()
-    if mode in ("image", "train", "voice_train", "voice_prepare", "upscale", "sharp_export", "vertical_export", "music", "speech"):
+    if mode in ("image", "train", "voice_train", "voice_prepare", "upscale", "sharp_export", "vertical_export", "h3_face", "grade_export", "music", "speech"):
         return None
     engine = str(p.get("engine") or "ltx").strip().lower()
     if engine in ("music", "speech"):
@@ -31726,6 +31817,12 @@ def _analytics_deliver(payload: dict) -> None:
     machine. Nothing here is retried — a dropped event is strictly
     preferable to a queue that outlives the render it describes."""
     try:
+        if payload.get("event") in _AGENT_COUNTS:
+            if payload["props"].get("test_rig") or not _analytics_enabled() or _analytics_is_test_rig():
+                return
+    except Exception:
+        return
+    try:
         _usage_log_append(payload)
     except Exception:
         pass
@@ -31733,6 +31830,38 @@ def _analytics_deliver(payload: dict) -> None:
         _analytics_post(payload)
     except Exception:
         pass   # network down, endpoint 500, bad key, offline Mac — all fine
+
+
+# Exact schemas, also checked by the producer. General string scrubbing alone
+# cannot make a name or a fragment of a conversation safe to count.
+_AGENT_CONTEXT = {
+    "build_tag": "a32 a31 a30 a29 a27 a25 a23 a21 a20 a17 a15 a13 a11 a9 a7 a4", "brief_kind": "stock edited", "agent_kind": "app api local unknown",
+    "model_class": "cloud local custom unknown", "run_style": "vibe plan", "pass_kind": "draft final",
+}
+_AGENT_COUNTS = {
+    "agent_plan": {"origin": "agent person", "route": "waiting immediate",
+                   "step": "proposed changed started dropped", "revision": "none person agent both",
+                   "actor": "agent person system"},
+    "agent_tool": {"family": "picture clip sound board plan look", "result": "ok refused failed"},
+    "agent_problem": {"source": "tool render chat", "result": "refused failed",
+                      "reason": "memory input unavailable dependency lost other"},
+    "agent_shot": {"step": "first again reworded picture_redo", "actor": "agent person"},
+    "agent_retake": {"actor": "agent person"},
+    "agent_check": {"step": "clear flagged redo"},
+    "agent_quality": {"step": "offered accepted", "choice": "none quick sharper largest", "actor": "person agent"},
+    "agent_schedule": {"step": "waiting sent cancelled changed missed blocked interrupted"},
+    "agent_cut": {"stage": "draft mixed final converted", "elapsed": "under10m 10to59m 1to5h 6hplus unknown"},
+    "agent_rating": {"vote": "shown up down dismissed"},
+    "agent_reason": {"reason": "story characters instructions slow other"},
+}
+
+
+def _analytics_agent_valid(event, props):
+    if type(event) is not str or event not in _AGENT_COUNTS or type(props) is not dict:
+        return False
+    schema = _AGENT_CONTEXT | _AGENT_COUNTS[event]
+    return (props.keys() == schema.keys()
+            and all(type(k) is str and type(v) is str and v in schema[k].split() for k, v in props.items()))
 
 
 # Every event name the panel can capture, in one place.
@@ -31747,6 +31876,8 @@ def _analytics_deliver(payload: dict) -> None:
 # guard at all. So the list is declared, the test reads it, and the test
 # also checks that every literal it CAN still see is a member.
 _ANALYTICS_EVENTS = (
+    "agent_plan", "agent_tool", "agent_problem", "agent_shot", "agent_retake", "agent_check", "agent_quality",
+    "agent_schedule", "agent_cut", "agent_rating", "agent_reason",
     "remote_action", "remote_paired", "remote_pair", "remote_issue",
     "app_installed",
     "app_boot",
@@ -31785,6 +31916,8 @@ _ANALYTICS_EVENTS = (
     # 14 Dec 2026 (first-render funnel): picture-first download card, model-agnostic
     # first-start card, chooser add-H3 button, and one-click refusal recovery choices.
     "first_start_card", "refusal_choice",
+    # 29 Dec 2026: the window of a Pro studio (Grade, 3D Cinema Stage, Agent) opened, and its Get Pro pressed.
+    "pro_door_open", "pro_door_cta",
 )
 
 
@@ -31828,6 +31961,21 @@ REFUSAL_CHOICE_KINDS = (
 REFUSAL_CHOICE_PAGE_ACTIONS = ("shown", "pressed")
 REFUSAL_CHOICE_ACTIONS = ("shown", "pressed", "done")
 REFUSAL_CHOICE_MODELS = ("", "ideogram46", "z_image", "flux3", "flux2", "ltx", "h3")
+
+
+def pro_door_report(event: str, feature: str) -> bool:
+    """Somebody without Pro opened the window of a Pro studio (pro_door_open) or pressed its Get Pro (pro_door_cta). Which
+    of the three and this Mac's memory class; the page can add nothing."""
+    if feature not in _pro_doors.NAMES:
+        return False
+    props = {"feature": feature, "ram_class": _analytics_ram_class(), "version": running_version()}
+    if event == "pro_door_open":
+        _analytics_capture("pro_door_open", props)
+    elif event == "pro_door_cta":
+        _analytics_capture("pro_door_cta", props)
+    else:
+        return False
+    return True
 
 
 def _analytics_first_start_card(card: str, action: str, model: str = "") -> bool:
@@ -32102,6 +32250,10 @@ def _analytics_capture(event: str, props: dict | None = None) -> None:
     try:
         if not _analytics_enabled():
             return
+        if str(event).startswith("agent_"):
+            if _analytics_is_test_rig() or not _analytics_agent_valid(event, props):
+                return
+            props = dict(props)
         event, props = _analytics_refusal_event(event, props or {})
         payload = {
             "event": str(event)[:64],
@@ -32132,6 +32284,8 @@ def _analytics_capture_sync(event: str, props: dict | None = None) -> bool:
     run as sent only when this returns True). Same switch, same cleaning,
     same local mirror, same test-rig tag as every other event."""
     try:
+        if str(event).startswith("agent_"):  # counts are asynchronous only
+            return False
         if not _analytics_enabled() or not _analytics_key():
             return False
         event, props = _analytics_refusal_event(event, props or {})
@@ -32586,7 +32740,7 @@ def _analytics_source(p: dict, job: dict | None = None) -> str:
 
 
 _ANALYTICS_FEATURES = ("storyboard_plan", "storyboard_export", "editor_open",
-                       "editor_export", "civitai_download", "sample_character",
+                       "editor_export", "grade_open", "civitai_download", "sample_character",
                        "train_start", "enhance_prompt",
                        # SYS-41: train_start used to fire at the top of
                        # /train/start, before the RAM refusal below it, so
@@ -32616,10 +32770,12 @@ _ANALYTICS_FEATURES = ("storyboard_plan", "storyboard_export", "editor_open",
                        # names the tool (IMAGES_BETA_DETAILS); nothing about the
                        # picture, prompt or model is sent.
                        "images_beta")
-# The closed vocabulary for feature_used feature=images_beta (routes_meta refuses any other).
+# The closed vocabulary for feature_used feature=images_beta (routes_meta refuses any other). A feature from the Pro pack
+# brings the closed list of its own buttons (panel/feature_extensions.py: join(usage=...)).
 IMAGES_BETA_DETAILS = frozenset({
-    "open", "select", "cut_out", "split_layers", "extract", "erase", "upscale",
+    "open", "select", "cut_out", "split_layers", "extract", "erase", "magic_erase", "upscale",
     "generate", "add", "expand", "retry", "text", "save", "animate", "community",
+    "export_psd",
 })
 
 
@@ -32737,6 +32893,10 @@ PRO_HINT_WHERE = ("topbar", "remote_hint", "remote_panel", "pro_modal", "star_ca
                   "speedup_line", "fast_draft_line", "pro_hint", "vertical_hint", "feature_gate",
                   "settings", "whats_new", "whats_new_speed", "how_take",
                   "your_pro", "china_renew", "ming_speed",
+                  # The Grade page, for a Studio without Pro, 28 Dec 2026.
+                  "grade_page",
+                  # Get Pro in the window of a Pro studio, 29 Dec 2026 (pro_door_cta says the same press with the memory class).
+                  "door_grade", "door_cinema", "door_agent",
                   # The Studio top bar (webapp/js/topbar.js): the bar's Pro control
                   # pressed by someone who already has Pro (opens Your Pro). Free presses stay `topbar`.
                   "topbar_member",
@@ -34714,7 +34874,7 @@ _ANALYTICS_PRO_PROFILES = frozenset({
 _ANALYTICS_NON_LTX_RENDER_MODES = frozenset({
     "train", "music", "speech", "image",
     "revoice", "revoice_detect", "voice_prepare", "voice_train",
-    "sharp_export", "vertical_export",
+    "sharp_export", "vertical_export", "h3_face", "grade_export",
 })
 
 
@@ -34934,7 +35094,8 @@ def _analytics_render_event(job: dict) -> None:
             "audio_mode": _analytics_audio_mode(p, engine, mode),
         }
         props.update(m5_receipts.properties(job))
-        props.update(m5_receipts.timing_properties(job, props["chip_family"], engine))
+        props.update(m5_receipts.timing_properties(
+            {**job, "elapsed_sec": _render_only_sec(job)} if job.get("h3_faces_sec") else job, props["chip_family"], engine))
         if (status == "done" and _analytics_edition() == "pro"
                 and _analytics_has_pro_speedup_receipt(engine, mode)):
             props.update(_analytics_pro_render_props(job, p))
@@ -35060,7 +35221,8 @@ def _analytics_render_event(job: dict) -> None:
                 props["crash_phase"] = job["crash_phase"]
         # wall_sec_bucket only when the wall clock is known — a None would
         # just pollute the percentile aggregation it exists to feed.
-        wall = _analytics_wall_sec_bucket(job.get("elapsed_sec"))
+        # The render alone: these counts become the times on everybody's buttons (Free has no face step).
+        wall = _analytics_wall_sec_bucket(_render_only_sec(job) if job.get("elapsed_sec") else None)
         if wall is not None:
             props["wall_sec_bucket"] = wall
         if (status == "done" and _analytics_enabled()
@@ -37028,6 +37190,9 @@ def list_uploads(limit: int = 40) -> list[dict]:
             # them re-used an already-cropped frame (Codex H3-06).
             if p.name.startswith("."):
                 continue
+            # The same for the pictures an Images project keeps of itself while its layers are moved about.
+            if p.name.endswith("_is2_composite.png"):
+                continue
             files.append((p, p.stat().st_mtime, p.stat().st_size))
         except OSError:
             continue
@@ -37095,6 +37260,14 @@ def _output_search_text(meta: dict, params: dict) -> str:
     except Exception:                                                # noqa: BLE001
         pass
     return " ".join(bits).lower()
+
+
+# Masks, and the pictures a model was given to go by: made on the way, never something somebody asked for.
+_WORK_PICTURE_RX = re.compile(r"^(?:(?:blend_roi|segment|outpaint|is2)_mask|_given_\d+)\.png$")
+#: Files the Image Studio leaves beside a finished picture. They are not pictures anybody asked for.
+_STUDIO_PART_RX = re.compile(
+    r"(?:split_fg_mask|segment_mask|blend_roi_mask|pin_roi_ref|cutout_rgba|extracted_bg|extracted_object_rgba"
+    r"|layer_\d+_(?:home|instance|background)|pin_layer_\d+)\.png$")
 
 
 def list_outputs(
@@ -37168,9 +37341,29 @@ def list_outputs(
     video_files = [p for p in sorted((q for q in OUTPUT.glob("*.mp4") if _mtime_or_none(q) is not None),
                                      key=lambda p: _mtime_or_none(p) or 0.0, reverse=True)
                    if not _is_dn_cache(p)]
+    # One finished picture of an Images project stood in the gallery four times: the finished one, a small copy of it, what the model had drawn
+    # before the two were joined, and a black and white mask (28 Dec 2026). Only the finished one is something somebody made. It is
+    # called blended_scene, or after its project and its shot: then it is the one that was saved as a JPG as well.
+    _finished: dict[Path, set[str]] = {}
+    def _is_work_picture(p: Path) -> bool:
+        if _WORK_PICTURE_RX.match(p.name):
+            return True
+        here = p.parent
+        if here not in _finished:
+            if (here / "blended_scene.png").is_file():
+                _finished[here] = {"blended_scene.png"}
+            elif (here / "blend_roi_mask.png").is_file():
+                _finished[here] = {q.name for j in here.glob("*.jpg") if (q := j.with_suffix(".png")).is_file()}
+            else:
+                _finished[here] = set()
+        return bool(_finished[here]) and p.name not in _finished[here]
     image_root = UPLOADS / "library" / "manual"
     image_exts = {".png", ".jpg", ".jpeg", ".webp"}
     image_candidates: list[tuple[Path, float]] = []
+    # What the Image Studio works with on the way to a picture: masks, cut-outs, the parts of a photo. And every shot
+    # is kept twice, as PNG and as JPG: it is one picture.
+    def _is_studio_part(p: Path) -> bool:
+        return bool(_STUDIO_PART_RX.match(p.name)) or (p.suffix.lower() == ".jpg" and p.with_suffix(".png").is_file())
     # OUTPUT HOLDS PICTURES TOO, and this listing did not know it. The image
     # queue drops its renders into the library below, so that is where the
     # gallery looked — but an endcard, a reference sheet or a saved frame that
@@ -37203,7 +37396,7 @@ def list_outputs(
                 if len(image_candidates) >= MAX_IMG:
                     break
                 try:
-                    if not p.is_file() or p.suffix.lower() not in image_exts:
+                    if not p.is_file() or p.suffix.lower() not in image_exts or _is_work_picture(p) or _is_studio_part(p):
                         continue
                     image_candidates.append((p, p.stat().st_mtime))
                 except OSError:
@@ -37675,6 +37868,20 @@ PRO_SPEEDUPS = {"h3": 1.0 / pro_perks.TIME_RATIO_TODAY["h3-faster"], "ltx": pro_
 PRO_PLANS = {"monthly": "Pro", "yearly": "Pro", "year_cny_wechat": "Pro", "founding": "Founding", "hardship": "Pro", "pro": "Pro", "dev": "Pro"}
 
 
+def _pro_pass_renews(ended_at) -> bool:
+    """A pass ran out: is this a member whose Mac was offline (True), or somebody whose Pro ended? Only for what the page
+    says: such a member reads "connect to the internet", never a selling word. It unlocks nothing."""
+    try:
+        import pro_licence
+        rec = pro_licence.load()
+        # No record: in the Mac app that is normal (the app holds the licence). A Studio under Pinokio only borrows the app's
+        # pass then, and nobody tells it that Pro ended, so it waits 3 days and not 30.
+        days = 0 if rec and rec.get("status") != "active" else 3 if rec is None and not _dist.is_mac_app() else 30
+        return time.time() - int(ended_at) < days * 86400
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def pro_status() -> dict:
     """Is Pro active on this Mac. The ONLY source is the signed capability token the licence
     server issues for a Pro licence on this Mac (pro_token.py; the Mac app passes it in
@@ -37692,7 +37899,8 @@ def pro_status() -> dict:
         return {**off, "source": "none", "reason": "check_failed: %s" % type(exc).__name__}
     if not st.get("ok"):
         reason = st.get("reason") or "missing"
-        return {**off, "source": "expired" if reason == "expired" else "none", "reason": reason}
+        return {**off, "source": "expired" if reason == "expired" else "none", "reason": reason,
+                "renewing": reason == "expired" and _pro_pass_renews(st.get("ended_at"))}
     from datetime import datetime as _dt, timezone as _tz
     until = _dt.fromtimestamp(int(st["expires_at"]), _tz.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     plan = (os.environ.get("PHOSPHENE_PRO_PLAN") or "").strip().lower()
@@ -37728,6 +37936,7 @@ def pro_addon_changed() -> None:
     and wake the background Pro speed-up installer on Mac app + Pro."""
     _h3_pro_addon_memo.clear()
     _LTX_SPEEDUP_MEMO.clear()
+    _pro_doors.ask_again()
     try:
         h3_status_invalidate()
     except Exception:  # noqa: BLE001
@@ -37851,8 +38060,36 @@ def pro_addon_state() -> dict:
 
 def pro_h3_ultra_setup_state() -> dict:
     """Setup state for a Pro member whose current install does not carry pro_h3_ultra yet."""
+    return _pro_part_setup_state(lambda: _h3image_ultra_script() is not None)
+
+
+def _pro_module_here(module: str) -> bool:
+    try:
+        return importlib.util.find_spec(module) is not None
+    except (ImportError, ValueError):
+        return module in sys.modules
+
+
+def _agent_mode_here() -> bool:
+    return _pro_module_here("agent_mode_routes")
+
+
+def pro_agent_mode_setup_state() -> dict:
+    """The same for Agent mode. After an update the older add-on is still loaded and accepts the pass, so the general
+    answer is "ready" while Agent mode's own files still download or wait for a restart (28 Dec 2026)."""
+    return _pro_part_setup_state(_agent_mode_here)
+
+
+def pro_door_setup_state(name: str) -> dict:
+    """The same for each Pro studio (pro_doors.NAMES)."""
+    if name == "agent":
+        return pro_agent_mode_setup_state()
+    return _pro_part_setup_state(lambda: _pro_module_here(_pro_doors.MODULES[name]))
+
+
+def _pro_part_setup_state(here) -> dict:
     st = pro_addon_state()
-    if st.get("state") != "ready" or _h3image_ultra_script() is not None:
+    if st.get("state") != "ready" or here():
         return st
     if _dist.is_mac_app():
         return {"state": "update", "reason": "not_in_this_install"}
@@ -37871,7 +38108,9 @@ def pro_h3_ultra_setup_state() -> dict:
 
 def pro_addon_get_ready(need: str | None = None) -> dict:
     """The button a member presses when an option waits for the add-on: on Pinokio, fetch it now."""
-    st = pro_h3_ultra_setup_state() if need == "h3_ultra" else pro_addon_state()
+    st = (pro_h3_ultra_setup_state() if need == "h3_ultra" else
+          pro_agent_mode_setup_state() if need == "agent_mode" else
+          pro_door_setup_state(need) if need in ("grade", "cinema") else pro_addon_state())
     if st["state"] in ("getting_ready", "retry") and not _dist.is_mac_app() and _pro_parts is not None:
         try:
             st = {**st, "fetch": _pro_parts.retry_now()}
@@ -40387,7 +40626,8 @@ def pro_receipt(payload: dict) -> dict | None:
 
     if key is None or ratio is None or ratio <= 1.0:
         return None
-    free_equivalent = round(float(elapsed) * ratio, 1)
+    faces = float(payload.get("h3_faces_sec") or 0)         # Free has no face step: no time was saved on it
+    free_equivalent = round(float(elapsed) * ratio - faces * (ratio - 1), 1)
     saved = round(free_equivalent - float(elapsed), 1)
     if saved <= 0:
         return None
@@ -41787,6 +42027,8 @@ _PROC_GUARDS: dict[str, tuple[Path, str]] = {
     "speech": (STATE_DIR / "speech_running.json", "speech_run.py"),
     "speech_install": (STATE_DIR / "speech_install_running.json", "scripts/speech/speech_"),
     "helper": (STATE_DIR / "helper_running.json", "mlx_warm_helper"),
+    # Pictures have many runners, so the guard's own note names the one that ran (_image_procs_changed).
+    "image": (STATE_DIR / "image_running.json", ""),
 }
 
 
@@ -41873,7 +42115,9 @@ def reap_orphan_subprocesses() -> None:
         pid = int(data.get("pid") or 0)
         pgid = int(data.get("pgid") or 0)
         cmdline = _pid_cmdline(pid) if pid else ""
-        if pid and needle in cmdline:
+        if kind == "image":
+            needle = str(data.get("note") or "")
+        if pid and needle and needle in cmdline:
             print(f"[boot] reaping orphaned {kind} subprocess pid={pid} "
                   f"pgid={pgid} (previous panel died without cleaning up)",
                   flush=True)
@@ -41898,6 +42142,22 @@ def reap_orphan_subprocesses() -> None:
         _proc_guard_clear(kind)
 
 
+def _image_procs_changed(procs) -> None:
+    """A picture process started or ended: keep the note the next start reaps from (see reap_orphan_subprocesses).
+    Until 23 Dec pictures were the one heavy child without one."""
+    live = [p for p in procs if getattr(p, "pid", None)]
+    if not live:
+        _proc_guard_clear("image")
+        return
+    proc = live[-1]
+    args = [str(a) for a in (proc.args if isinstance(proc.args, (list, tuple)) else [proc.args])]
+    name = next((a for a in args if a.endswith(".py")), args[0] if args else "")
+    _proc_guard_write("image", proc.pid, proc.pid, note=name)      # start_new_session: its group is its own pid
+
+
+agent_image_engine._PROC_WATCH = _image_procs_changed
+
+
 def _kill_image_procs() -> None:
     """Atexit hook — mark any running job cancelled before SIGTERMing in-flight
     image-engine subprocesses (H70, mirroring _kill_helper_at_exit). Quitting
@@ -41910,6 +42170,7 @@ def _kill_image_procs() -> None:
     except Exception:                                  # noqa: BLE001
         pass
     try:
+        agent_image_engine.CLOSING = True          # a picture starting from here on stops itself
         agent_image_engine.kill_active_image_procs()
     except Exception:
         # Atexit handlers must not raise — they're best-effort.
@@ -45862,7 +46123,7 @@ def _sb_still_job_form(shot: dict, board: dict, policy: dict) -> dict:
     # 3:2 / 2:3 (5.0.19) are Studio choices only: the storyboard's stills keep the shapes they were
     # tuned on (a 640x448 draft canvas is nearer 3:2 than 4:3 and would change every board's still).
     table = {k: v for k, v in agent_image_engine.ASPECT_DIMS.items()
-             if not k.endswith("s") and k not in ("3:2", "2:3")}
+             if not k.endswith("s") and k not in ("3:2", "2:3", "4:5")}
     aspect = min(table, key=lambda k: abs((table[k][0] / float(table[k][1])) - ratio))
     refs: list[str] = []
     engine = "auto"
@@ -47330,6 +47591,43 @@ def _sb_grade_term(adjust) -> str:
     return out
 
 
+def _sb_has_film_grain(path) -> bool:
+    """This file was made with film grain in its picture: its own sidecar says
+    so (`params.film_grain`). The delivery's grain would be a second layer."""
+    try:
+        doc = json.loads(Path(str(path) + ".json").read_text(encoding="utf-8"))
+        return (doc.get("params") or {}).get("film_grain") is True
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def _sb_grain_enable(segs: list[dict]) -> str | None:
+    """WHERE THE DELIVERY'S GRAIN GOES: "" on the whole film (every film with
+    no grained shot, so its graph is what it always was), None nowhere (each
+    picture has its own), else the `enable` term that leaves those shots out.
+    Compared half a frame early, so a rounding never puts one frame of grain
+    on the wrong side of a cut."""
+    spans: list[list[float]] = []
+    at, plain = 0.0, False
+    for sg in segs:
+        n = _sb_seg_seconds(sg)
+        if sg.get("film_grain"):
+            if spans and abs(spans[-1][1] - at) < 1e-6:
+                spans[-1][1] = at + n
+            else:
+                spans.append([at, at + n])
+        elif n > 1e-6:
+            plain = True
+        at += n
+    if not spans:
+        return ""
+    if not plain:
+        return None
+    half = 0.5 / FPS
+    inside = "+".join(f"gte(t,{a - half:.6f})*lt(t,{b - half:.6f})" for a, b in spans)
+    return f":enable='not({inside})'"
+
+
 def _sb_film_segments(probes: list[tuple], cuts: dict | None) -> list[dict]:
     """The legacy `probes` list, expressed as segments.
 
@@ -47347,6 +47645,8 @@ def _sb_film_segments(probes: list[tuple], cuts: dict | None) -> list[dict]:
                     "window": ({"start": win["start"], "end": win["end"]}
                                if win else None),
                     "adjust": (win or {}).get("adjust")})
+        if _sb_has_film_grain(_clip):
+            out[-1]["film_grain"] = True
     return out
 
 
@@ -47594,6 +47894,15 @@ def _sb_split_audio_chains(lanes: list[dict], total: float, rate: int,
     return chains
 
 
+# THE CLOCK AFTER A DELAY. When a sound's own head is trimmed off, the silence
+# `adelay` puts in front of it has no usable time stamp, so the `atrim` after it
+# cut that silence away and the sound landed on second 0 (measured 23 Dec 2026 on
+# ffmpeg 8.0.1, 8.1.2 and 9.0.2, the one inside the Mac app; an untrimmed sound
+# was always right, and its graph is unchanged). Counting the samples again gives
+# the silence its time back.
+SB_DELAY_CLOCK = "asetpts=N/SR/TB,"
+
+
 def _sb_music_head(music: dict | None, n_inputs: int) -> str:
     """The soundtrack's own trim/place chain, up to (not including) resample.
 
@@ -47623,7 +47932,8 @@ def _sb_music_head(music: dict | None, n_inputs: int) -> str:
         trim += f":end={float(end):.6f}"
     head = f"[{n_inputs}:a]{trim},asetpts=PTS-STARTPTS,"
     if delay > 1e-6:
-        head += f"adelay=delays={int(round(delay * 1000))}:all=1,"
+        head += (f"adelay=delays={int(round(delay * 1000))}:all=1,"
+                 f"{SB_DELAY_CLOCK if start > 1e-6 else ''}")
     return head
 
 
@@ -47900,6 +48210,7 @@ def _sb_film_filtergraph(probes: list[tuple], target_w: int, target_h: int,
             continue                      # nothing of it plays inside the film
         s_vol = _sb_volume_term(row.get("gain"))
         s_delay = (f"adelay=delays={int(round(s_at * rate))}S:all=1,"
+                   f"{SB_DELAY_CLOCK if s_st > 1e-6 else ''}"
                    if s_at > 1e-6 else "")
         strip_chains.append(
             f"[{sound_base + k}:a]atrim=start={s_st:.6f}:end={s_en:.6f},"
@@ -48055,8 +48366,10 @@ def _sb_film_filtergraph(probes: list[tuple], target_w: int, target_h: int,
         base = "[vdl]"
     # THE FINISH, after the size: grain is added at the delivered
     # resolution, or a 1080p upscale would magnify the grains into blotches.
-    if grain:
-        chains.append(f"{base}noise=alls={int(grain)}:allf=t+u[vgr]")
+    # A shot that has grain in its own picture is left out (`_sb_grain_enable`).
+    where = _sb_grain_enable(segs) if grain else None
+    if where is not None:
+        chains.append(f"{base}noise=alls={int(grain)}:allf=t+u{where}[vgr]")
         base = "[vgr]"
     tail = bt709_vf("")
     if tail:
@@ -48201,6 +48514,8 @@ def _sb_timeline_segments(timeline: list) -> tuple[list[dict], list[str], list]:
             seg["tx_in"] = tx_in
         if entry.get("mute") is True:
             seg["mute"] = True
+        if entry.get("film_grain") is True or _sb_has_film_grain(path):
+            seg["film_grain"] = True
         if fx:
             seg["fx"] = fx
         if entry.get("gain"):
@@ -50317,6 +50632,14 @@ def _sbe_music_video_edit(board: dict, clips: list, block: dict, sedit, _se,
         settings={"music_video": True})
 
 
+def _sbe_shot_path(clip: dict) -> str:
+    """The file a timeline clip stands for: its own, or for a graded copy the one it was graded from (the note Grade's
+    return leaves with the clip; it speaks only of the file it names)."""
+    path = str(clip.get("path") or "")
+    note = _sbe_import().clip_extensions(clip).get("phosphene.grade") or {}
+    return str(note["of"]) if note.get("of") and note.get("file") == Path(path).name else path
+
+
 def _sbe_relinks(board: dict, edit: dict) -> list[dict]:
     """Timeline clips still pointing at a draft whose delivery now exists.
 
@@ -50345,10 +50668,12 @@ def _sbe_relinks(board: dict, edit: dict) -> list[dict]:
     for c in (edit.get("clips") or []):
         if not isinstance(c, dict):
             continue
-        hit = finals.get(str(c.get("path") or ""))
+        hit = finals.get(_sbe_shot_path(c))
         if hit:
             out.append({"id": c.get("id"), "path": str(c.get("path")),
                         **hit})
+            if _sbe_shot_path(c) != str(c.get("path")):      # graded: one click per shot, never in the batch (the grade would go)
+                out[-1]["retake"] = True
     # RETAKES. A shot ordered from the Editor as a new take of ONE clip
     # (`edit_slot.retake_of`) that has since rendered is offered against that
     # clip — flagged, because a retake is a choice per take (the old one may
@@ -50364,7 +50689,7 @@ def _sbe_relinks(board: dict, edit: dict) -> list[dict]:
         if not target or not new or not Path(str(new)).is_file():
             continue
         c = by_id.get(target)
-        if not c or str(c.get("path") or "") == str(new):
+        if not c or str(new) in (str(c.get("path") or ""), _sbe_shot_path(c)):
             continue
         out.append({"id": target, "path": str(c.get("path") or ""),
                     "to": str(new), "n": s.get("n"),
@@ -50397,7 +50722,7 @@ def _sbe_relinks(board: dict, edit: dict) -> list[dict]:
             if not isinstance(c, dict):
                 continue
             cid, path = c.get("id"), str(c.get("path") or "")
-            if path in stale and path != current and (cid, str(current)) not in offered:
+            if _sbe_shot_path(c) in stale and path != current and (cid, str(current)) not in offered:
                 out.append({"id": cid, "path": path, "to": str(current),
                             "n": s.get("n"),
                             "title": (s.get("title") or s.get("prompt") or "")[:80],
@@ -50424,6 +50749,9 @@ def _sbe_payload(board: dict, edit: dict) -> dict:
     placed = {str(c.get("path")) for c in (edit.get("clips") or [])
               if isinstance(c, dict) and sedit.clip_kind(c) == "video"
               and c.get("path")}
+    # A graded copy stands in for the shot it was made from (the note Grade's return leaves with the clip): that shot is on
+    # the timeline, and is not offered again under it.
+    graded = {_sbe_shot_path(c) for c in (edit.get("clips") or []) if isinstance(c, dict) and c.get("path")}
     # THE MAP FOLLOWS THE TIMELINE, NOT JUST THE BOARD — the same rule
     # `_sbe_prepare_inner` follows when it decides what to build. A timeline
     # may legally hold clips that are not board shots (anything added from the
@@ -50484,13 +50812,13 @@ def _sbe_payload(board: dict, edit: dict) -> dict:
         # Never auto-inserted: the arrangement is the human's, and a server
         # that quietly appends to it is a server that moves their cuts.
         "unplaced": [dict(c, proxy=proxies.get(c["path"])) for c in clips
-                     if c["path"] not in placed],
+                     if c["path"] not in placed | graded],
         # EVERY clip this film has, placed or not, for the media pool. The
         # pool is a place to browse from, so it shows what is already on the
         # track as well — marked, so adding it twice is a choice and not an
         # accident.
         "clips": [dict(c, proxy=proxies.get(c["path"]),
-                       placed=c["path"] in placed) for c in clips],
+                       placed=c["path"] in placed | graded) for c in clips],
         # Shots finished since this cut was made. See _sbe_relinks.
         "relink": _sbe_relinks(board, edit),
         "prepare": _sbe_job_state(board["id"]),
@@ -51754,7 +52082,7 @@ def a2v_requested_scale(params: dict):
 # from make_job before this matters (their own branches validate them).
 QUEUEABLE_VIDEO_MODES = frozenset((
     "t2v", "i2v", "i2v_clean_audio", "extend", "keyframe", "a2v", "retake",
-    "restore", "ingredients", "control", "upscale", "sharp_export", "vertical_export", "v2a",
+    "restore", "ingredients", "control", "upscale", "sharp_export", "vertical_export", "v2a", "h3_face",
 ))
 _IMAGE_CONDITIONED_MODES = ("i2v", "i2v_clean_audio")
 INPUT_MISSING_IMAGE = ("Image mode needs a reference image — drop one into the "
@@ -52906,6 +53234,8 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                 "ming_transparent": f("ming_transparent", ""),
                 "ming_pro_speed": ("1" if (str(f("ming_pro_speed", "")).strip().lower() in ("1", "true", "yes", "on")
                                            and ming_pro_speed_allowed()) else ""),
+                "h3_draft_mp": (f("h3_draft_mp", "") if engine_override == "h3image_draft_inline"
+                                and f("h3_draft_mp", "") in ("1", "2") else ""),
                 "h3_image_natural_skin": bool(
                     engine_override in ("h3image_draft_inline", "h3image_standard_inline")
                     and not refs
@@ -54692,7 +55022,8 @@ _PREFLIGHT_BASE_GB: dict[tuple[str, int], float] = {
     ("flux2", 4):      ram_limit("image.flux2_q4"),
     ("flux2", 6):      ram_limit("image.flux2_q6"),
     ("flux2", 8):     ram_limit("image.flux2_q8"),
-    ("flux2_edit", 4): ram_limit("image.flux2_edit_q4"),   # klein-edit distilled 4B
+    # klein-edit distilled 4B: the same files as a drawing plus the given pictures, so never priced below one.
+    ("flux2_edit", 4): max(ram_limit("image.flux2_edit_q4"), ram_limit("image.flux2_q4")),
     ("flux2_edit", 6): ram_limit("image.flux2_edit_q6"),
     ("flux2_edit", 8): ram_limit("image.flux2_edit_q8"),  # klein-base-edit (NON-distilled) jumps here
     # Z-Image-Turbo — small T2I, fits comfortably on 8 GB Macs
@@ -54708,6 +55039,30 @@ _PREFLIGHT_BASE_GB: dict[tuple[str, int], float] = {
 # family string is still "flux2" but the model carries `9b` in its name.
 # We surface the variant via a small heuristic on `mflux_model`.
 _PREFLIGHT_9B_GB = ram_limit("image.flux2_9b")
+
+
+# ---- client_ref: a caller's own name for a job (Agent mode, sixth pass) ------
+# Optional and additive: /queue/add may carry `client_ref` ([A-Za-z0-9_-]{8,64};
+# anything else is ignored). It is stored on the job, so it is listed with the job
+# in queue, current and history and persisted with them. A caller whose answer was
+# lost finds its own job by it. Callers that do not send it see no change.
+QUEUE_CLIENT_REF = True
+_CLIENT_REF_RE = re.compile(r"[A-Za-z0-9_-]{8,64}")
+_make_job_without_ref = make_job
+
+
+@functools.wraps(_make_job_without_ref)
+def _make_job_with_ref(form, **options) -> dict:
+    job = _make_job_without_ref(form, **options)       # every option of make_job, also ones added later
+    ref = form.get("client_ref") if isinstance(form, dict) else None
+    if isinstance(ref, list):
+        ref = ref[0] if ref else None
+    if isinstance(ref, str) and _CLIENT_REF_RE.fullmatch(ref) and isinstance(job, dict):
+        job["client_ref"] = ref
+    return job
+
+
+make_job = _make_job_with_ref
 
 
 def _effective_image_quantize(cfg) -> int:
@@ -55027,6 +55382,44 @@ def _image_free_gb(mem: dict) -> float:
     return max(ratio_free, min(avail, total_gb) if total_gb else avail)
 
 
+IMAGE_HOLD_WAIT_S = 90.0        # the longest a queued picture waits for memory to come back
+IMAGE_HOLD_STUCK_S = 24.0       # no more memory than before for this long: nothing is being given back
+IMAGE_HOLD_POLL_S = 3.0
+
+
+def image_memory_hold(need_gb: float, free_gb: float, *, measure=None, sleep=None, clock=None) -> float:
+    """Wait a moment for memory to come back before a queued picture is refused. Returns the free GB to judge by.
+
+    22 Dec: a render that had just ended was still handing back its memory; the next seven pictures of a film were
+    each measured in that same second (25.6 GB free of 28 needed) and all seven were refused. 31 GB was free a
+    moment later. Songs and H3 clips already wait. Only a job in the queue waits: a direct check answers at once."""
+    job = _thread_job()
+    if free_gb >= need_gb or not isinstance(job, dict):
+        return free_gb
+    measure = measure or (lambda: _image_free_gb(get_memory()))
+    sleep, clock = sleep or time.sleep, clock or time.monotonic
+    start = rose = clock()
+    best = free_gb
+    push(f"[preflight] {free_gb:.1f} GB free of {need_gb:.0f} needed - waiting for memory to come back")
+    try:
+        while free_gb < need_gb and clock() - start < IMAGE_HOLD_WAIT_S and clock() - rose < IMAGE_HOLD_STUCK_S:
+            if job.get("cancel_requested"):
+                raise JobStopped("Picture stopped")
+            job["memory_wait"] = [need_gb, free_gb]
+            job["waiting_note"] = (f"Waiting for memory - this picture needs about {need_gb:.0f} GB and "
+                                   f"{free_gb:.1f} GB is free. It starts by itself.")
+            sleep(IMAGE_HOLD_POLL_S)
+            free_gb = measure()
+            if free_gb > best + .2:
+                best, rose = free_gb, clock()
+    finally:
+        job.pop("memory_wait", None)
+        job.pop("waiting_note", None)
+    if free_gb >= need_gb:
+        _clear_render_start_memory(job)
+    return free_gb
+
+
 def image_floor_refusal(cfg):
     if (getattr(cfg, "kind", None) == "mflux" and agent_image_engine._resolve_mflux_family(cfg) == "z_image_turbo"
             and 0 < float(SYSTEM_RAM_GB or 0) < ram_limit("image.z_image_turbo_floor")):
@@ -55224,6 +55617,7 @@ def _preflight_image_job(cfg, *, engine_override: str = "auto", refs: int = 0,
         used_gb = float(mem.get("used_gb") or used_gb)
         free_gb = _image_free_gb(mem)
         push(f"[preflight] {free_gb:.1f} GB free after releasing the helper")
+    free_gb = image_memory_hold(need_gb, free_gb)
     if free_gb < need_gb:
         raise RenderRefused(
             "image_ram",
@@ -56663,6 +57057,29 @@ def _cover_crop_image(im, width: int, height: int, focus: float = 0.5):
         (left, top, left + width, top + height))
 
 
+def _without_the_cut_away(im):
+    """(The picture in its three colours, whether something had been cut out of it): `h3_refs.without_the_cut_away`. The background
+    somebody had removed was back in the clip that started from the cut-out (28 Dec 2026)."""
+    seen = h3_refs.without_the_cut_away(im)
+    return seen.convert("RGB"), seen is not im and seen.mode == "RGB"
+
+
+def _plain_reference(src: Path, job_id: str) -> Path:
+    """A face to keep without what was cut out around it. The same file when nothing was."""
+    try:
+        from PIL import Image, ImageOps
+        with Image.open(src) as im:
+            im, cut = _without_the_cut_away(ImageOps.exif_transpose(im) or im)
+        if not cut:
+            return src
+        UPLOADS.mkdir(parents=True, exist_ok=True)
+        out = UPLOADS / f".h3_{job_id}_face.png"
+        im.save(out, format="PNG")
+        return out
+    except Exception:                            # noqa: BLE001 - never fatal: then as it is
+        return src
+
+
 def _h3_fit_first_frame(src: Path, width: int, height: int, job_id: str,
                         focus: float = 0.5, tag: str = "firstframe") -> Path:
     """Cover-crop `src` onto the H3 canvas and return the path to use.
@@ -56702,9 +57119,8 @@ def _h3_fit_first_frame(src: Path, width: int, height: int, job_id: str,
     try:
         from PIL import Image, ImageOps
         with Image.open(src) as im:
-            im = ImageOps.exif_transpose(im) or im
-            im = im.convert("RGB")
-            if im.size == (width, height):
+            im, cut = _without_the_cut_away(ImageOps.exif_transpose(im) or im)
+            if im.size == (width, height) and not cut:
                 return src          # runner's own early-return handles it
             fitted = _cover_crop_image(im, width, height, focus)
             UPLOADS.mkdir(parents=True, exist_ok=True)
@@ -56735,9 +57151,8 @@ def _fit_reference_image_to_canvas(src: Path, width: int, height: int,
     try:
         from PIL import Image, ImageOps
         with Image.open(src) as im:
-            im = ImageOps.exif_transpose(im) or im
-            im = im.convert("RGB")
-            if im.size == (width, height):
+            im, cut = _without_the_cut_away(ImageOps.exif_transpose(im) or im)
+            if im.size == (width, height) and not cut:
                 return src
             fitted = _cover_crop_image(im, width, height, focus)
             UPLOADS.mkdir(parents=True, exist_ok=True)
@@ -57526,22 +57941,27 @@ def _h3_drop_runner_wavs(out_path: Path, since: float, *, keep_main: bool = Fals
 
 
 #: H3 modes whose whole sound track the model made itself (the ones levelled).
-H3_LEVEL_SOUND_MODES = ("t2v", "i2v", "keyframe")
+#: Add sound (v2a) joined them on 18 Dec 2026: its sound is the model's own too,
+#: and left as made it came out at -31.5 LUFS on a draft where the take it
+#: replaced played at about -20 (fable-full-agent/FIX_REPORT_1.md, render 1).
+H3_LEVEL_SOUND_MODES = ("t2v", "i2v", "keyframe", "v2a")
 
 
 def h3_should_level_sound(mode: str, params: dict) -> bool:
     """Whether a finished H3 clip gets the one-loudness pass (h3_loudness).
 
     Only sound the model made itself, on a clip delivered as is: not Extend
-    (the source's own sound is spliced back), lip-sync (the user's soundtrack)
-    or Add sound (the user's video), not storyboard shots (the film master
-    levels the whole cut, and a quiet shot there is a choice), not benches.
+    (the source's own sound is spliced back) or lip-sync (the user's
+    soundtrack), not benches. Add sound is levelled: the picture is the
+    user's, the sound is all the model's. Storyboard shots are levelled since
+    18 Dec 2026: the model makes most sound far under a normal level on every
+    speed setting (h3_loudness has the numbers), so an unlevelled shot plays
+    near silence on the board, in the Editor and in a draft film; the film
+    master still levels the whole cut after. A shot that asks for silence
+    keeps its quiet (h3_loudness.policy).
     PHOSPHENE_H3_LEVEL_SOUND=0 turns it off."""
-    # A storyboard shot keeps its board tag (sb:<board>#n) even when Retry or
-    # New take rewrites `source`, so both are checked.
     return (mode in H3_LEVEL_SOUND_MODES
-            and str(params.get("source") or "") not in ("storyboard", "bench")
-            and _sb_tag_from(params.get("session_tag")) is None
+            and str(params.get("source") or "") != "bench"
             and h3_loudness.enabled())
 
 
@@ -59470,7 +59890,7 @@ def run_h3_job_inner(job: dict) -> None:
                 _ref_err = h3_reference_image_error(Path(_ref_src))
                 if _ref_err:
                     raise RuntimeError(_ref_err)
-                reference = Path(_ref_src)
+                reference = _plain_reference(Path(_ref_src), job["id"])
         if reference is not None:
             _n = 2 if first_frame is not None else 1
             c += ["--reference", str(reference), "--reference-size", str(H3_REFERENCE_SIZE)]
@@ -60531,12 +60951,21 @@ def run_h3_job_inner(job: dict) -> None:
     # (h3_loudness.TARGET_LUFS, true peak under the ceiling), whichever setting
     # rendered it; the picture stream is copied.
     # Not here: Extend (the source's own sound is spliced back), lip-sync
-    # (the user's soundtrack), Add sound (delivered on the user's video),
-    # storyboard shots (the film master levels the whole cut) and benches.
+    # (the user's soundtrack) and benches. Add sound and storyboard shots are
+    # levelled since 18 Dec 2026: the picture stream is copied, only the sound
+    # changes level.
     h3_sound_level = None
     if h3_should_level_sound(mode, p):
-        h3_sound_level = h3_loudness.level_clip(FFMPEG, out_path, ffprobe=FFPROBE)
+        # Quiet is on purpose only when the clip's words ask for silence: any
+        # other clip is set to the target however quiet the model made it, and
+        # only true silence is kept as made (h3_loudness.policy).
+        _h3_level_policy = h3_loudness.policy(p.get("prompt"))
+        h3_sound_level = h3_loudness.level_clip(
+            FFMPEG, out_path, ffprobe=FFPROBE,
+            silent_below=_h3_level_policy["silent_below"], max_boost=_h3_level_policy["max_boost"])
         push("[h3] " + h3_loudness.describe(h3_sound_level))
+
+    h3_fix_faces_after(job, p, mode, tier, out_path)
 
     h3_splice_report = None
     if mode == "extend" and plan.get("extend_source"):
@@ -60725,6 +61154,7 @@ def run_h3_job_inner(job: dict) -> None:
                           else None),
         "started": job.get("started_at"),
         "elapsed_sec": elapsed,
+        **({"h3_faces_sec": job["h3_faces_sec"]} if job.get("h3_faces_sec") else {}),   # the part of it Fix small faces took
         # What the runner verified in the encoded file (ffprobe), falling back
         # to the request only when an older runner did not report it.
         "video_duration_sec": round(
@@ -62001,24 +62431,129 @@ def run_sharp_export_job_inner(job: dict) -> None:
 REVOICE_PRO_ONLY = "Re-voice is part of Phosphene Pro."
 
 
-def revoice_addon():
-    """Re-voice of a finished clip or sound file, from the Pro add-on: the sealed module the pack installs
-    beside the Studio, named by the add-on's answer while Pro is active on this Mac. None on Free, or
-    while the add-on is not here or does not answer for it (the route then shows Free the Pro window,
-    and tells a member "getting Pro ready"). The Studio keeps only this hook; the job is in the pack."""
+def _pro_module(key: str, calls: tuple):
+    """A paid feature's sealed module, installed by the pack beside the Studio and named by the add-on's
+    answer while Pro is active on this Mac. None on Free, or while the add-on is not here or does not
+    answer for it. The Studio keeps only the hooks that call it; the work is in the pack."""
     if not bool(pro_status().get("active")):
         return None
-    spec = _h3_pro_addon("revoice") or {}
-    name = spec.get("module")
-    if not isinstance(name, str) or not re.fullmatch(r"pro_[a-z_]{1,40}", name):
+    name = (_h3_pro_addon(key) or {}).get("module")
+    if not isinstance(name, str) or not re.fullmatch(r"pro_[a-z0-9_]{1,40}", name):
         return None
     try:
         module = importlib.import_module(name)
     except ImportError:  # the module's own seal refused the pass, or the pack predates it
         return None
-    if not all(callable(getattr(module, k, None)) for k in ("make_job", "run", "find_session")):
-        return None
-    return module
+    return module if all(callable(getattr(module, k, None)) for k in calls) else None
+
+
+def revoice_addon():
+    """Re-voice of a finished clip or sound file, from the Pro add-on (see _pro_module). While it is None
+    the route shows Free the Pro window, and tells a member "getting Pro ready"."""
+    return _pro_module("revoice", ("make_job", "run", "find_session"))
+
+
+H3_FACE_PRO_ONLY = "Fix small faces is part of Phosphene Pro."
+
+
+def h3_face_addon():
+    """Fix small faces: H3 redraws each small face of a finished clip up close and puts it back."""
+    return _pro_module("h3_face", ("make_job", "run"))
+
+
+def queue_h3_face(source_path: str) -> dict:
+    if not bool(pro_status().get("active")):
+        return {"ok": False, "pro_required": True, "error": H3_FACE_PRO_ONLY}
+    addon = h3_face_addon()
+    if addon is None:
+        return {"ok": False, "pro_setup": pro_addon_get_ready(),
+                "error": "Getting Pro ready on this Studio. Fix small faces works once that is done."}
+    paths = h3_paths()
+    if paths.get("missing"):
+        return {"ok": False, "error": "Fix small faces needs Hailuo H3, which is not on this Mac yet. Get it in Models."}
+    try:
+        job = addon.make_job(sys.modules[__name__], {"path": source_path})
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
+    with QUEUE_COND:
+        for j in [STATE.get("current"), *STATE["queue"]]:
+            jp = (j or {}).get("params") or {}
+            if jp.get("mode") == "h3_face" and jp.get("source_path") == job["params"]["source_path"]:
+                return {"ok": True, "id": j["id"], "duplicate": True}
+        STATE["queue"].append(job)
+        QUEUE_COND.notify_all()
+    persist_queue()
+    return {"ok": True, "id": job["id"]}
+
+
+#: The H3 modes whose picture is all the model's own (Extend and Add sound carry the user's clip).
+H3_FACE_MODES = ("t2v", "i2v", "keyframe", "a2v")
+
+
+def h3_fix_faces_wanted(p: dict, mode: str, tier: dict) -> bool:
+    """Whether a finished H3 render also gets its small faces redrawn: Pro, on by default, never a draft."""
+    return bool(mode in H3_FACE_MODES and str(p.get("source") or "") != "bench"
+                and not tier.get("pro_draft") and tier.get("quality") not in H3_FACE_SKIP_QUALITIES
+                and get_settings().get("h3_fix_faces", True) and pro_status().get("active"))
+
+
+def h3_fix_faces_after(job: dict, p: dict, mode: str, tier: dict, clip: Path) -> None:
+    """The last stage of an H3 render: redraw the faces that came out small or far away, in place.
+
+    The finished clip is never at risk. It is replaced only by a complete fixed one, and the take as rendered
+    stays beside it, hidden; if the redraw fails or Stop is pressed, the clip is delivered as rendered."""
+    for k in ("h3_faces_fixed", "h3_faces_before"):
+        p.pop(k, None)
+    job.pop("h3_faces_sec", None)
+    if job.get("_h3_stopped_after_window") or not h3_fix_faces_wanted(p, mode, tier):
+        return
+    addon = _pro_module("h3_face", ("after_render",))
+    if addon is None:
+        push("[h3] small faces were not fixed: that part of Pro is not on this Studio yet. The clip is kept as rendered.")
+        return
+    fixed = clip.with_name(f".{clip.stem}.faces.mp4")
+    began = time.time()
+    try:
+        count = addon.after_render(sys.modules[__name__], job, clip, fixed, still=str(p.get("image") or ""),
+                                   prompt=str(p.get("prompt") or ""), seed=int(p.get("seed_used") or 0))
+        if not count or not fixed.is_file():
+            return
+        before = _unique_output_path(clip.parent, clip.stem + "_before_faces")
+        os.replace(clip, before)
+        try:
+            os.replace(fixed, clip)
+        except OSError:
+            os.replace(before, clip)                        # never leave the clip only under its hidden name
+            raise
+        set_hidden(str(before), True)
+        p["h3_faces_fixed"], p["h3_faces_before"] = int(count), str(before)
+        push(f"[h3] {count} small face{'s' if count > 1 else ''} fixed. The take as rendered stays beside it, "
+             f"hidden: {before.name}")
+    except JobCancelled:
+        with LOCK:
+            job.pop("cancel_requested", None)               # what was stopped is the extra, not the clip
+        push("[h3] stopped fixing small faces - the clip is kept as rendered.")
+    except Exception as exc:  # noqa: BLE001 - an extra never costs the finished clip
+        push(f"[h3] small faces were not fixed, the clip is kept as rendered: {exc}")
+    finally:
+        job["h3_faces_sec"] = round(time.time() - began, 2)     # also after Stop or a failure: _render_only_sec
+        fixed.unlink(missing_ok=True)
+
+
+def h3_face_progress(job: dict, elapsed: float) -> dict:
+    """The Now card while faces are found, redrawn and put back: a job of its own, or the end of a render."""
+    fp = job.get("h3_face_progress") or {}
+    stage, n, total = fp.get("stage"), int(fp.get("n") or 1), max(1, int(fp.get("total") or 1))
+    if stage == "redrawing":
+        # the redraw reports nothing while it runs: creep towards the next face, so it never looks frozen
+        within = 1 - 2.718 ** (-max(0.0, time.time() - float(fp.get("since") or time.time())) / 200)
+        label = f"Redrawing face {n} of {total}" if total > 1 else "Redrawing the face"
+        pct = 6 + 88 * (n - 1 + .9 * within) / total
+    else:
+        label, pct = ("Putting the faces back", 95) if stage == "saving" else ("Looking for small faces", 3)
+    return {"elapsed_sec": round(elapsed, 1), "eta_sec": None, "remaining_sec": None, "denoise_step": None,
+            "denoise_total": None, "phase": "denoise" if stage == "redrawing" else "post", "phase_label": label,
+            "pct": int(pct)}
 
 
 def vertical_ai_fill_spec() -> dict | None:
@@ -62497,6 +63032,11 @@ def run_job_inner(job: dict) -> None:
             p["pro_fast_draft_ran"] = False
             p["pro_profile"] = "revoice"
         return res
+    if mode == "h3_face":
+        addon = h3_face_addon()
+        if addon is None:
+            raise RuntimeError(H3_FACE_PRO_ONLY)
+        return addon.run(sys.modules[__name__], job)
     if mode in ("voice_prepare", "voice_train"):
         return run_voice_job_inner(job)
     # 4.19.8: a model whose licence asks for an explicit "I accept" never
@@ -62540,6 +63080,14 @@ def run_job_inner(job: dict) -> None:
         PRO_PREP_COORDINATOR.begin_render(_rid)
         try:
             return run_train_job_inner(job)
+        finally:
+            PRO_PREP_COORDINATOR.end_render(_rid)
+    if mode == "grade_export":
+        # Grade's own export (part of Phosphene Pro): the pack's code makes the file, the queue gives it its turn.
+        _rid = f"job:{job.get('id', id(job))}"
+        PRO_PREP_COORDINATOR.begin_render(_rid)
+        try:
+            return _routes_grade.run(job)
         finally:
             PRO_PREP_COORDINATOR.end_render(_rid)
     if mode == "sharp_export":
@@ -66666,10 +67214,14 @@ def _build_image_engine_config(
             else "standard" if engine_override == "ph3image_standard_inline" else "high")
     if engine_override in ("h3image_draft_inline", "h3image_standard_inline", "h3image_high_inline", "h3image_ultra_inline"):
         # MiniMax-H3-Image: the quality tier is the megapixel count (4 / 8 / 16 MP Free, 24 MP Pro).
-        return h3image_engine_config(
+        cfg = h3image_engine_config(
             engine_override[len("h3image_"):-len("_inline")],
             natural_skin=_resolve_h3_image_natural_skin(form),
         )
+        size = str((form or {}).get("h3_draft_mp", ""))
+        if engine_override == "h3image_draft_inline" and size in ("1", "2"):
+            cfg.h3image_draft_mp = int(size)
+        return cfg
     if engine_override == "h3restyle_inline":
         # Restyle a picture on H3: one recipe, the measured one (L55).
         return h3restyle_engine_config()
@@ -67269,6 +67821,14 @@ def _unicode_slug(text: str, *, max_chars: int = 50, fallback: str = "") -> str:
     return slug[:max_chars].rstrip("_") or fallback
 
 
+# A Hailuo H3 prompt written in its three fields opens with the field's name and a shot marker (and, from a
+# picture, one alignment sentence before them). Those are the same on every clip, so a file named after them
+# says nothing: every clip was "integrated_multimodal_description_Shot_1_...".
+_H3_FIELD_LEAD_RE = re.compile(
+    r"^\s*(?:(?:For the target video|How the reference pictures align)[^\n]*\n+\s*)?"
+    r"integrated_multimodal_description\s*:\s*(?:\[Shot\s*\d+\]\s*)?", re.IGNORECASE)
+
+
 def _descriptive_filename(label: str, prompt: str, *, fallback: str) -> str:
     """Build a descriptive output stem from the user-set label or prompt.
 
@@ -67291,7 +67851,7 @@ def _descriptive_filename(label: str, prompt: str, *, fallback: str) -> str:
         # First ~6 whitespace-separated words. Unicode-aware: `\w` (with
         # Python 3's default Unicode mode) matches CJK ideographs and
         # every other script's letters, not just A-Za-z0-9.
-        words = re.findall(r"\w+", prompt, re.UNICODE)[:6]
+        words = re.findall(r"\w+", _H3_FIELD_LEAD_RE.sub("", prompt), re.UNICODE)[:6]
         src = " ".join(words) if words else ""
     if not src:
         src = fallback
@@ -67330,11 +67890,15 @@ def _unique_output_path(base: Path, stem: str, ext: str = ".mp4") -> Path:
 # Handlers resolve P.<name> at request time, so wiring here — after most
 # definitions, before the server starts — is safe for every name they use.
 from panel import routes_agents as _routes_agents
+from panel import routes_agent_mode as _routes_agent_mode
 from panel import routes_bench as _routes_bench
 from panel import routes_capabilities as _routes_capabilities
 from panel import routes_voices as _routes_voices
+from panel import routes_cinema as _routes_cinema
+from panel import image_resources as _image_resources
 from panel import routes_characters as _routes_characters
 from panel import routes_files as _routes_files
+from panel import routes_grade as _routes_grade
 from panel import routes_image as _routes_image
 from panel import routes_licences as _routes_licences
 from panel import routes_loras as _routes_loras
@@ -67352,7 +67916,7 @@ from panel import routes_storyboard as _routes_storyboard
 from panel import routes_stats as _routes_stats
 from panel import routes_train as _routes_train
 
-for _routes_mod in (_routes_agents, _routes_bench, _routes_capabilities, _routes_characters, _routes_files, _routes_image,
+for _routes_mod in (_image_resources, _routes_agents, _routes_agent_mode, _routes_bench, _routes_capabilities, _routes_characters, _routes_cinema, _routes_files, _routes_grade, _routes_image,
                     _routes_licences, _routes_loras, _routes_meta, _routes_models, _routes_music,
                     _routes_oneshot, _routes_pro, _routes_queue, _routes_remake, _routes_remote, _routes_speech, _routes_stats,
                     _routes_captions, _routes_storyboard, _routes_train, _routes_voices, _civitai_client):
@@ -68645,6 +69209,9 @@ class Handler(BaseHTTPRequestHandler):
                                 / float(params.get("frame_rate") or 24.0), 1)
                 except Exception:
                     dur = 5.0
+                # Not a render of ours (a 3D stage film), or one graded shot out of a longer clip: the file says how long it is.
+                if not params.get("frames") or params.get("graded_part"):
+                    dur = round(probe_media_duration(p) or dur, 1)
                 shot = {
                     "n": len(board.get("shots") or []) + 1,
                     "title": p.stem[:60],
@@ -68661,6 +69228,8 @@ class Handler(BaseHTTPRequestHandler):
                 if cid:
                     shot["character_id"] = cid
                     shot["trigger"] = params.get("trigger") or cid
+                if _sb_is_blank(board):      # opened once and still empty: the next opening builds its timeline with this clip on it
+                    _sbe_import().edit_path(_sbe_board_dir(bid)).unlink(missing_ok=True)
                 board.setdefault("shots", []).append(shot)
                 _sb_normalize(board)
                 storyboard.save_storyboard(STATE_DIR, board)
@@ -70244,7 +70813,10 @@ _PER_IT_RE = re.compile(r"(\d+(?:\.\d+)?)\s*s/it")
 # download bars, which carry a desc — `[image] Fetching 16 files: 0%|...`
 # or `[image] model.safetensors: 45%|...` — so download progress is never
 # mistaken for denoise steps.
-_IMAGE_STEP_RE = re.compile(r"\[image\]\s+\d+%\|[^|]*\|\s*(\d+)\s*/\s*(\d+)")
+_IMAGE_STEP_RE = re.compile(r"\[image\]\s+(?:\d+%\|[^|]*\||\[h3-image\]\s+step)\s*(\d+)\s*/\s*(\d+)")
+# MiniMax-H3-Image prints its own step line, not a tqdm bar: "[h3-image]   step 2/6  117.3s  eta 7.8 min".
+# Without it a picture sat on "Loading pipeline 3%" for its whole render (12 minutes for a three-reference scene).
+_H3IMAGE_STEP_SEC_RE = re.compile(r"\[h3-image\]\s+step\s+\d+\s*/\s*\d+\s+([\d.]+)s\b")
 _I46_STEP_RE = re.compile(r"\[ideogram46\]\s+step\s+(\d+)\s*/\s*(\d+)(?:\s*\(([\d.]+)s\))?")
 # First-run model download. huggingface_hub prints an aggregate
 # "Fetching N files: …| i/N" tqdm bar to the mflux/helper subprocess stdout,
@@ -70330,7 +70902,7 @@ def _parse_progress_signals(log_lines: list[str]) -> dict:
             image_step, image_total = int(mi.group(1)), int(mi.group(2))
             pipe_loaded = True
             if last_per_it is None:
-                pit = _PER_IT_RE.search(ln)
+                pit = _PER_IT_RE.search(ln) or _H3IMAGE_STEP_SEC_RE.search(ln)
                 if pit:
                     last_per_it = float(pit.group(1))
         mi46 = _I46_STEP_RE.search(ln)
@@ -70495,6 +71067,11 @@ def _voice_job_progress(current: dict, elapsed: float) -> dict | None:
     mode = p.get("mode")
     base = {"elapsed_sec": round(elapsed, 1), "eta_sec": None, "remaining_sec": None,
             "denoise_step": None, "denoise_total": None}
+    if mode == "grade_export":
+        pct = int((current.get("grade_progress") or {}).get("pct") or 0)
+        left = round(elapsed * (100 - pct) / pct, 1) if pct >= 5 else None
+        return {**base, "phase": "post", "phase_label": f"Grading, {pct}% done" if pct else "Getting the clip ready",
+                "pct": pct, "eta_sec": left, "remaining_sec": left}
     if mode in ("revoice_detect", "revoice"):
         rp = current.get("revoice_progress") or {}
         stage = rp.get("stage")
@@ -70514,6 +71091,8 @@ def _voice_job_progress(current: dict, elapsed: float) -> dict | None:
         else:
             label, pct = "Getting the clip ready", min(9, elapsed / 30 * 9)
         return {**base, "phase": "post", "phase_label": label, "pct": int(pct)}
+    if mode == "h3_face":
+        return h3_face_progress(current, elapsed)
     if mode in ("voice_prepare", "voice_train"):
         try:
             from voices import VoiceLibrary
@@ -71008,6 +71587,8 @@ def page(theme: str = "", accept_language: str = "") -> str:
         "app_build": _boot_app_build(),
         # {source: app, medium: mac-app | pinokio} for siteLink() in boot.js.
         "site_utm": _site_links.utm_base(),
+        "analytics_enabled": bool(get_settings().get("analytics_enabled", True)),    # off: links to the site carry no tags
+        "analytics_off_env": _optional_bool_env("PHOSPHENE_ANALYTICS_DISABLED") is True,
         # Where "Report a bug" / misuse reports go (report_links.TARGET).
         "report_target": _report_links.target(),
         # {is, iv} once the install source is resolved, else {}: siteLink() adds
@@ -71017,6 +71598,8 @@ def page(theme: str = "", accept_language: str = "") -> str:
         # checkout itself as their href (owner, 28 Nov 2026: a plan button never lands on the pricing page).
         "pro_checkout": pro_checkout_urls(),
         "pro_prices": pro_prices_boot(),
+        # Which Pro studios are out and which are here (pro_doors.py): buttons, pages and lists read this.
+        "pro_doors": _pro_doors.boot(),
         "presets": PRESETS, "aspects": aspect_presets_for_this_mac(),
         "default_image": str(REFERENCE),
         "default_audio": str(AUDIO_DEFAULT),
@@ -71159,7 +71742,7 @@ def page(theme: str = "", accept_language: str = "") -> str:
             .replace('<html lang="en">',
                      '<html lang="' + html.escape(i18n_boot["lang"]) + '"'
                      + (' dir="rtl"' if i18n_boot["dir"] == "rtl" else '')
-                     + (' data-theme="light"' if theme == "light" else '') + '>')
+                     + (' data-theme="light"' if theme == "light" else '') + _pro_doors.html_attr(pro_status()) + '>')
             .replace("__Q8_CHARACTER_INSTALL_COPY__",
                      q8_character_install_copy())
             .replace("__BUILD_STAMP__", html.escape(build_stamp_text()))

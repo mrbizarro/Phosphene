@@ -2678,6 +2678,7 @@ function sbFilmPaint() {
     </div>
     <div class="sb-film-where">${T('storyboard.lives_in', 'Lives in')} <code>${escapeHtml(SB.filmShort || SB.filmDir)}</code></div>
     <div class="sb-film-actions">
+      <button type="button" class="ghost-btn" data-pro-studio="grade" onclick="sbFilmGrade()">${T('grade.this_film', 'Grade this film')} <span class="pro-tag" data-pro-feature="grade">Pro</span></button>
       <button type="button" class="ghost-btn" onclick="sbFilmReveal()">
         <svg class="ph" aria-hidden="true"><use href="#ph-folder-simple"/></svg>${T('storyboard.show_in_finder', 'Show in Finder')}</button>
       <button type="button" class="ghost-btn" onclick="sbGo('edit')"
@@ -2697,6 +2698,10 @@ function sbFilmPaint() {
 function sbFilmSelect(name) {
   SB.filmOpen = name;
   sbFilmPaint();
+}
+function sbFilmGrade() {
+  const f = (SB.films || []).find(x => x.name === SB.filmOpen) || (SB.films || [])[0];
+  if (f && f.path && typeof gradeOpen === 'function') gradeOpen(f.path);
 }
 async function sbFilmReveal() {
   const fd = new URLSearchParams();
@@ -3177,7 +3182,7 @@ Object.assign(globalThis, {
   sbOpenFromClip, sbPollHook,
   // inline-handler targets: generated markup resolves these through the
   // global scope (the v4.9.0 regression, PR #69)
-  sbDeleteBoard, sbFilmReveal, sbFilmSelect, sbFixError,
+  sbDeleteBoard, sbFilmGrade, sbFilmReveal, sbFilmSelect, sbFixError,
   sbOpenShotClip, sbPickCast, sbScrollToShot,
   sbFilterBoardList, sbRenameBoardStart, sbDuplicateBoard,
 });

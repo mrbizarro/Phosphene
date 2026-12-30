@@ -76,7 +76,7 @@ function _currentSurface() {
   // leaves the engine switcher visible in a tab that has no engine choice to
   // offer — the film decides per shot, not a global toggle.
   return ({ manual: 'video', studio: 'image', audio: 'audio', train: 'train',
-            storyboard: 'storyboard', oneshot: 'oneshot' })[wf] || 'video';
+            storyboard: 'storyboard', oneshot: 'oneshot', grade: 'grade' })[wf] || 'video';
 }
 function engineOnSurface(e) {
   return (e.surfaces || ['video']).indexOf(_currentSurface()) !== -1;
@@ -737,6 +737,32 @@ function _h3SyncCleanSound() {
       : T('engines.clearer_voices_same_picture_adds', 'clearer voices, same picture · adds about ') + Math.max(1, Math.round(cell.revoice_min)) + ' min';
   }
   if (inp) inp.value = show ? (h3CleanSoundOn(cell) ? '1' : '0') : '';
+}
+// Fix small faces (Pro): on by default, one setting for every H3 render, so it lives on the server.
+function h3FixFacesPref() {
+  const s = (globalThis._settingsCache || {}).settings || globalThis._settingsCache || {};
+  return s.h3_fix_faces !== false;
+}
+function setH3FixFaces(on) {
+  if (!document.documentElement.dataset.pro) {
+    if (typeof _h3SyncFixFaces === 'function') _h3SyncFixFaces();
+    if (typeof openProModal === 'function') openProModal(document.getElementById('h3FixFacesRow'), 'feature_gate', null, 'chip.h3-small-faces');
+    return;
+  }
+  const s = (globalThis._settingsCache || {}).settings || globalThis._settingsCache;
+  if (s) s.h3_fix_faces = !!on;
+  fetch('/settings', { method: 'POST', body: new URLSearchParams({ h3_fix_faces: on ? '1' : '0' }) }).catch(() => {});
+  _h3SyncFixFaces();
+}
+function _h3SyncFixFaces() {
+  const row = document.getElementById('h3FixFacesRow');
+  if (!row) return;
+  const cell = h3CurrentCell();
+  const mode = (document.getElementById('mode') || {}).value || 't2v';
+  row.hidden = !(cell && cell.face_min != null && ['t2v', 'i2v', 'keyframe', 'a2v'].includes(mode));
+  document.getElementById('h3FixFaces').checked = !!document.documentElement.dataset.pro && h3FixFacesPref();
+  document.getElementById('h3FixFacesHint').textContent = row.hidden ? ''
+    : T('engines.h3_fix_faces_adds_min', 'only when a clip has them · each face adds about {n} min', {n: Math.max(1, Math.round(cell.face_min))});
 }
 function _h3TriStepProOn(cell, opts) {
   if (!cell || cell.pro_eta_min == null) return false;
@@ -1459,6 +1485,7 @@ function _h3ApplySpeed() {
       });
     }
     _h3SyncCleanSound();
+    if (typeof _h3SyncFixFaces === 'function') _h3SyncFixFaces();
     if (typeof renderH3LoraSlot === 'function') { try { renderH3LoraSlot(); } catch (e) {} }
   } finally {
     _h3SpeedBusy = false;
@@ -4106,7 +4133,7 @@ Object.assign(globalThis, {
   setH3Speed, h3SpeedOfParams, h3FlexOn, h3FlexState, h3FlexTurboOn, h3FlexTurboState,
   h3FlexTurboFastestPref, h3FlexTurboFastestAdmitted, h3FlexTurboFastestOn, setH3FlexTurboFastest,
   h3FlexTurboPickerEntry, h3FlexTurboPickerStatus, h3FlexTurboPickerClick, h3EstimateLine, setH3TriStep, h3TriStepOn, h3TriStepState,
-  setH3CleanSound, h3CleanSoundOn, h3CleanSoundPref, h3RevoiceState,
+  setH3FixFaces, _h3SyncFixFaces, setH3CleanSound, h3CleanSoundOn, h3CleanSoundPref, h3RevoiceState,
   h3JobSpeedLabel, h3JobShapeLabel, ltxCellEtaBasis, h3CellEtaBasis,
   // Published for the Shot setup summary (characters.js): a closed section has
   // to price the shape it is hiding, and it must do it with the SAME numbers

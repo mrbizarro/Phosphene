@@ -4,6 +4,10 @@ Phosphene makes video, images, songs and sound on your Mac — nothing is upload
 
 Not installed yet, or short on disk space? See [Install, update and disk space](#docs/install).
 
+[[studio:agent]]
+Rather describe a film in a chat and let an agent press the buttons? The **Agent** switch at the top opens it. See [Agent mode](#docs/agent-mode).
+[[/studio:agent]]
+
 ## The tabs {#tabs}
 
 The row of tabs at the top of the left column is where you choose what to make. [[sc:tabs.switch]] switches between them from the keyboard.

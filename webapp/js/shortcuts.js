@@ -228,8 +228,8 @@ const SHORTCUTS = [
     label: T('shortcuts.collapse_the_docked_player_back', 'Collapse the docked player back to the shot list') },
 
   // ---- image studio 2.0 ----------------------------------------------------------
-  { id: 'is2.tools', scope: 'image-studio', combos: ['v', 'a', 'b', 'e', 'p', 'c'], owner: 'image_studio.js',
-    label: T('shortcuts.is2_tools', 'Switch tools: V Move · A Auto-Select · B Mask Brush · E Eraser · P Pin Edit · C Expand Frame') },
+  { id: 'is2.tools', scope: 'image-studio', combos: ['v', 'a', 'b', 'x', 'e', 'p', 'c'], owner: 'image_studio.js',
+    label: T('shortcuts.is2_tools', 'Switch tools: V Move · A Auto-Select · B Mask Brush · X Magic Eraser · E Eraser · P Pin Edit · C Expand Frame') },
   { id: 'is2.text', scope: 'image-studio', combos: ['t'], owner: 'image_studio.js',
     label: T('shortcuts.is2_text', 'Add a new text layer onto the canvas') },
   { id: 'is2.delete', scope: 'image-studio', combos: ['backspace'], hidden: ['delete'], owner: 'image_studio.js',

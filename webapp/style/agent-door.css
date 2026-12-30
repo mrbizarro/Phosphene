@@ -1,0 +1,39 @@
+/* The door to Phosphene Agent (webapp/js/agent_door.js): the Manual · Agent switch in the top bar. The window that says
+   what it is belongs to all Pro studios (pro-door.css). Agent mode's own screens and their styles ship only in the Pro pack. These rules are
+   the same as the screens' own for the same parts, so nothing moves when the screens load. */
+/* panel.css sizes every bare button to the full width (`input, textarea, select, button`). Same weight, read
+   later: width only; every class below sets its own look. */
+:where(.mode-switch) button { width: auto; }
+/* light words and marks over a picture or film, in every theme (the pack's own style sheet defines the same) */
+:root { --am-ink: white; }
+
+/* ------------------------------------------------------------------ the switch: Manual · Agent */
+.mode-switch {
+  display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 2px; margin: 0 8px 0 2px;
+  border-radius: var(--r-sm); box-shadow: var(--v2-chip);
+}
+.mode-switch .ms-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px; margin: 0;
+  border: 0; border-radius: var(--r-xs); background: transparent; color: var(--muted);
+  font: 500 13.5px/1 var(--sans); white-space: nowrap; cursor: pointer;
+}
+.mode-switch .ms-btn:hover { color: var(--text); background: var(--v2-hover); }
+.mode-switch .ms-btn.on { color: var(--text); background: var(--v3-chosen); box-shadow: inset 0 0 0 1px var(--site-line); }
+.mode-switch .ms-btn .tb-ic { width: 16px; height: 16px; }
+/* while it opens (28 Dec: the first press showed nothing until the screens were here) */
+#modeSwitch [data-mode="agent"][aria-busy="true"] { position: relative; cursor: progress; opacity: .75; }
+#modeSwitch [data-mode="agent"][data-wait]::after {
+  content: attr(data-wait); position: absolute; top: 100%; right: 0; white-space: nowrap;
+  background: var(--site-panel); color: var(--muted); padding: 6px 10px; border-radius: var(--r-sm);
+}
+
+/* ------------------------------------------------------------------ the page opens into Agent mode */
+/* html[data-am-boot]: Manual stays out of sight until Agent mode is here, so it does not flash up after a reload. The
+   Studio's own windows and messages still show, and a running render does not shine through (the pack has the
+   same rules; from then on body[data-mode] does it). */
+html[data-am-boot] main.layout { visibility: hidden; }
+html[data-am-boot] main.layout :is(.models-modal, #starCard, #docsView, #starAsk) { visibility: visible; }
+html[data-am-boot] main.layout #phosToast { visibility: visible; z-index: 2000; }
+html[data-am-boot] :is(#bottomPane, .engine-pick, #modelCenterButton) { display: none !important; }
+html[data-am-boot] main.layout :is(.live-stage-warming, .studio-stage-mark, .live-stage-progress,
+  .live-stage-phase, .live-stage-image, #liveStageOverlay, #liveReturnChip, #nowCard, #studioProgressValue) { visibility: hidden !important; }
