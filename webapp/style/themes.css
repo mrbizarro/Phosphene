@@ -928,7 +928,6 @@ html[data-flat="1"] #proModal .pro-top-lit .pro-face {
 
 /* Restore solid color on text that previously used gradient background-clip */
 html[data-flat="1"] #proModal .pro-kicker,
-html[data-flat="1"] #proModal .pro-new-kicker,
 html[data-flat="1"] #proModal .pro-more-lead .pro-more-ink {
   background-image: none !important;
   background-color: transparent !important;

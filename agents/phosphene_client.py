@@ -579,7 +579,7 @@ class Phosphene:
         return doc
 
     def stage_tools(self) -> dict:
-        """What the 3D Cinema Stage (part of Phosphene Pro, in beta) offers to programs on this Mac: {"tools": [...]}."""
+        """What the 3D Director (part of Phosphene Pro, in beta) offers to programs on this Mac: {"tools": [...]}."""
         return self.get("/cinema/tools")
 
     def stage_do(self, what: str, args: dict | None = None) -> dict:

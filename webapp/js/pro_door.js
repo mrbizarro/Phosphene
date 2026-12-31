@@ -1,4 +1,4 @@
-// webapp/js/pro_door.js: the one window that says what a Pro studio is (Grade, the 3D Cinema Stage, Phosphene Agent).
+// webapp/js/pro_door.js: the one window that says what a Pro studio is (Grade, the 3D Director, Phosphene Agent).
 //
 // Each studio ships only in the signed Pro pack and has its own small door file here (grade.js, cinema_door.js,
 // agent_door.js). When a Free person presses one of those doors, all three open THIS window: the same size, a film that
@@ -35,7 +35,7 @@ const PRO_DOORS = {
   cinema: {
     need: 'cinema', film: '/assets/pro/cinema/stage.mp4', still: '/assets/pro/cinema/stage.jpg', sound: true, beta: true,
     words: () => ({
-      name: T('cinema.name', '3D Cinema Stage'),
+      name: T('cinema.name', '3D Director'),
       title: T('proDoor.cinema.title', 'Turn your photos into a film set'),
       lead: T('proDoor.cinema.lead', 'Put your characters in a room, walk the camera around them and keep the shots you like.'),
       rows: [
@@ -44,6 +44,7 @@ const PRO_DOORS = {
         T('proDoor.cinema.shots', 'Over the shoulder, close-up, reverse: then turn a shot into a clip'),
       ],
       note: T('cinema.beta', 'Beta: new and complex, and it runs on your Mac. If something looks wrong, a button on the stage sends us a report.')
+        + ' ' + T('proDoor.cinema.ram', 'Made for Macs with 24 GB of memory or more.')
         + ' ' + T('proDoor.cinema.ltx', 'Turning people into 3D needs the LTX video model.'),
       film: T('proDoor.cinema.film', 'Flat photos become a room you can walk around in'),
     }),
@@ -93,7 +94,7 @@ function pdDialog(slug, cls, html) {
   const key = (e) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
     if (e.key !== 'Tab') return;
-    const all = [...back.querySelectorAll('button, a[href]')].filter(x => !x.hidden && !x.disabled), at = all.indexOf(document.activeElement);
+    const all = [...back.querySelectorAll('video[controls], button, a[href]')].filter(x => !x.hidden && !x.disabled), at = all.indexOf(document.activeElement);
     e.preventDefault(); all[(at + (e.shiftKey ? -1 : 1) + all.length) % all.length]?.focus();
   };
   back.addEventListener('click', (e) => { if (e.target === back || e.target.closest('.pd-x')) close(); });
@@ -105,22 +106,24 @@ function pdDialog(slug, cls, html) {
 function pdHead(d, w) {
   return `<div class="pd-kick"><span>${pdEsc(w.name)}</span><span class="pro-tag">${pdEsc(d.beta ? T('cinema.label', 'Pro Beta') : T('topbar.pro', 'Pro'))}</span></div>`;
 }
-// The film plays by itself, muted, over and over. With "reduce motion" it stands on its picture; the button plays and stops it.
+// A silent film plays by itself, over and over. With "reduce motion" it stands on its picture; the button plays and stops it.
+// A film with music stands on its picture with a play button in its middle: one press plays it, with the music.
 function pdFilm(back) {
   const v = pdQ('video', back), b = pdQ('.pd-play', back);
+  if (PRO_DOORS[back.dataset.door].sound) {
+    const box = pdQ('.pd-film', back), at = (on) => { box.classList.toggle('is-on', on); v.controls = on; b.hidden = on; };
+    v.addEventListener('loadedmetadata', () => { const n = Math.round(v.duration), el = pdQ('.film-len', back); if (el && n > 0 && isFinite(n)) el.textContent = Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); });
+    b.setAttribute('aria-label', T('agentMode.sc.play', 'Play the film'));
+    b.addEventListener('click', () => { at(true); v.focus({ preventScroll: true }); v.currentTime = 0; v.play().catch(() => at(false)); });
+    v.addEventListener('ended', () => { const here = document.activeElement === v; at(false); v.load(); if (here) b.focus({ preventScroll: true }); });
+    v.preload = 'metadata'; v.src = v.dataset.src;       // its length, for the label; the picture is the poster, never the film's own frame
+    return;
+  }
+  v.muted = v.loop = true;
   const mark = () => { const on = !v.paused; b.innerHTML = pdIcon(on ? 'pause-fill' : 'play-fill'); b.setAttribute('aria-label', on ? T('proDoor.pause', 'Pause the film') : T('agentMode.sc.play', 'Play the film')); b.classList.toggle('on', on); };
   const start = () => { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); };
   b.addEventListener('click', () => { if (v.paused) start(); else v.pause(); });
   ['play', 'pause'].forEach(n => v.addEventListener(n, mark)); mark();
-  // A film with music starts silent like the others. "Unmute" plays it from its first picture, with the music.
-  if (PRO_DOORS[back.dataset.door].sound) {
-    const s = pdQ('.pd-sound', back);
-    s.addEventListener('click', () => {
-      const on = v.muted;
-      v.muted = !on; if (on) { start(); v.currentTime = 0; }
-      s.textContent = on ? T('queue.mute', 'Mute') : T('queue.unmute', 'Unmute');
-    });
-  }
   if (!pdStill()) start();
 }
 // opts.open: the studio is here (its own "What can it do?"): the button opens it instead of selling it.
@@ -130,11 +133,14 @@ function proDoorOpen(slug, opts = {}) {
   if (!opts.open && proDoorMember()) return pdWaitWindow(slug, opts.then);
   if (!opts.open && !proDoorShown(slug)) return;
   const w = d.words();
+  // Beside Get Pro only, never for somebody who has the studio, and no price here: the pricing page shows those.
+  const incl = opts.open ? '' : T('proDoor.included', 'Included in Phosphene Pro, along with faster renders and iPhone Remote. 14-day refund.');
   const back = pdDialog(slug, 'pd-sell', `
-    <div class="pd-film"><video data-src="${d.film}" poster="${d.still}" muted loop playsinline preload="none" aria-label="${pdEsc(w.film)}"></video>${d.sound ? `<button type="button" class="pd-sound">${pdEsc(T('queue.unmute', 'Unmute'))}</button>` : ''}<button type="button" class="pd-play"></button></div>
+    <div class="pd-film"><video data-src="${d.film}" poster="${d.still}" playsinline preload="none" aria-label="${pdEsc(w.film)}"></video>${d.sound
+      ? '<button type="button" class="pd-play is-film"><span class="film-play" aria-hidden="true"><svg class="ph"><use href="#ph-play-fill"/></svg></span></button><span class="film-len" aria-hidden="true"></span>' : '<button type="button" class="pd-play"></button>'}</div>
     <div class="pd-body"><div class="pd-say">${pdHead(d, w)}<h2 class="dlg-title" id="proDoorH">${pdEsc(w.title)}</h2><p class="pd-lead">${pdEsc(w.lead)}</p></div>
       <ul class="pd-rows">${w.rows.map(r => `<li>${pdEsc(r)}</li>`).join('')}</ul></div>
-    <footer class="dlg-foot pd-foot"><p class="pd-note">${pdEsc(w.note)}</p><div class="dlg-foot-r">${opts.open
+    <footer class="dlg-foot pd-foot"><div class="pd-notes">${[w.note, incl].filter(Boolean).map(n => `<p class="pd-note">${pdEsc(n)}</p>`).join('')}</div><div class="dlg-foot-r">${opts.open
       ? `<button type="button" class="primary pd-go">${pdEsc(opts.label || T('proDoor.open', 'Open'))}</button>`
       : `<a class="primary pd-go" href="${pdEsc(proDoorUrl(slug))}" target="_blank" rel="noopener">${pdEsc(T('topbar.get_pro', 'Get Pro'))}</a>`}</div></footer>`);
   pdFilm(back);

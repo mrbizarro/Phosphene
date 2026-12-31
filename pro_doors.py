@@ -1,4 +1,4 @@
-"""Which Pro studios are out: Grade, the 3D Cinema Stage, Phosphene Agent (pro_doors.json).
+"""Which Pro studios are out: Grade, the 3D Director, Phosphene Agent (pro_doors.json).
 
 They ship one after the other, from one tree. `released` shows a studio's door to everybody. `held` shows a Free person
 nothing of it: no button, no Docs page, no line in the Pro window. The one word that stays is What's New's "coming next"

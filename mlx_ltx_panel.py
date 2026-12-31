@@ -31916,7 +31916,7 @@ _ANALYTICS_EVENTS = (
     # 14 Dec 2026 (first-render funnel): picture-first download card, model-agnostic
     # first-start card, chooser add-H3 button, and one-click refusal recovery choices.
     "first_start_card", "refusal_choice",
-    # 29 Dec 2026: the window of a Pro studio (Grade, 3D Cinema Stage, Agent) opened, and its Get Pro pressed.
+    # 29 Dec 2026: the window of a Pro studio (Grade, 3D Director, Agent) opened, and its Get Pro pressed.
     "pro_door_open", "pro_door_cta",
 )
 

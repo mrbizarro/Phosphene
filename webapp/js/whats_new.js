@@ -170,10 +170,9 @@ function wnProSec(r, proUser, opts) {
 // ---- 0. Now in Pro, at the top ------------------------------------------------------------------------------------
 // THE OFFER (owner, 18 Nov 2026, on the 5.0.54 window: "add in there a visible link to go and check up on the offers
 // ... Let's give them a chance to get into the lander"). Free users only, at the foot of the Now in Pro block: the
-// support line, then a Founding pill and the bright monthly button side by side (20 Nov, Option A), both to the
-// Pro page in the user's language (the site has every Studio language; the Chinese page carries the yuan Founding
-// price, so its line says yuan). Founding reads "One-time", never a count, and no other price is
-// shown. Both keep the 5.0.65 tags (utm_medium=whats-new, utm_campaign=get-pro, utm_content=<version>, the closed
+// support line, then a yearly pill and the bright monthly button side by side, both to the Pro page in the user's
+// language (the Chinese page carries a yuan year, so its line says yuan). Until 5.3.0 the pill was Founding; from
+// 5.4.0 it is yearly (owner, 31 Dec 2026), and Founding is left to the pricing page. No other price is shown. Both keep the 5.0.65 tags (utm_medium=whats-new, utm_campaign=get-pro, utm_content=<version>, the closed
 // where word whats_new) and say their plan, which boot.js adds to the anonymous Get Pro count.
 const WN_SITE_LANG = {de: 'de', es: 'es', fr: 'fr', it: 'it', ja: 'ja', ko: 'ko', pt: 'pt', ru: 'ru', zh: 'zh', tr: 'tr', ar: 'ar', he: 'he'};
 
@@ -222,22 +221,24 @@ function wnPlanPricingHref(url, plan) {
   }
 }
 
+// The prices since 29 Dec 2026, yuan included (confirmed live on phosphene.video/data/prices.json).
+const WN_PRICES_AFTER = {
+  phase: 'after', monthly: 19, yearly: 149, three_year: 299, three_year_kind: 'founding',
+  founding_cny: 2150, year_cny_wechat: 1070, cny_confirmed: true,
+};
 function wnPrices() {
   // The page was loaded before the price change and is still open after it: the release itself carries the new prices.
-  const l = WN.data && WN.data.last_day;
+  // The yuan prices belong to the 29 Dec dollar prices; a later change shows dollars until its own are confirmed.
+  const l = WN.data && WN.data.last_day, a = WN_PRICES_AFTER;
   if (l && l.next && Date.now() >= Date.parse(l.until)) {
-    return {...l.next, three_year_kind: 'founding', founding_cny: null, year_cny_wechat: null, cny_confirmed: false};
+    return l.next.monthly === a.monthly && l.next.yearly === a.yearly && l.next.three_year === a.three_year ? a
+      : {...l.next, three_year_kind: 'founding', founding_cny: null, year_cny_wechat: null, cny_confirmed: false};
   }
   if (typeof proCurrentPrices === 'function') return proCurrentPrices();
   if (typeof BOOT !== 'undefined' && BOOT && BOOT.pro_prices && Number(BOOT.pro_prices.monthly) > 0) {
     return BOOT.pro_prices;
   }
-  if (Date.now() >= Date.parse('2026-12-29T00:00:00Z')) {
-    return {
-      phase: 'after', monthly: 19, yearly: 149, three_year: 299, three_year_kind: 'founding',
-      founding_cny: null, year_cny_wechat: null, cny_confirmed: false,
-    };
-  }
+  if (Date.now() >= Date.parse('2026-12-29T00:00:00Z')) return a;
   return {
     phase: 'before', monthly: 15, yearly: 120, three_year: 199, three_year_kind: 'founding',
     founding_cny: 1330, year_cny_wechat: 668, cny_confirmed: true,
@@ -286,26 +287,30 @@ function wnRaceBar(bar) {
 
 function wnOffer(url, tag, deadline) {
   // Plan buttons open /pricing/?plan=... (the pricing page first, never straight to checkout).
-  // /pricing/ highlights the chosen plan (?plan=), shows Monthly if monthly was clicked, keeps Mr. Bizarro's
-  // note + proof + 14-day refund visible on desktop, and scrolls straight to the cards on narrow/short windows (#plans).
+  // /pricing/ highlights the chosen plan (?plan=), keeps Mr. Bizarro's note + proof + 14-day refund visible on desktop,
+  // and scrolls straight to the cards on narrow/short windows (#plans).
+  // Founding and Yearly, with Yearly as the bright button (owner, 31 Dec 2026, from 5.4.0). Monthly stands on the pricing
+  // page only: ?plan=monthly flips that page off Yearly, so nothing here links to it.
+  // The saving is twelve monthly payments minus the yearly price, so it follows the price document by itself.
   const p = wnPrices();
-  const useCny = wnSiteLang() === 'zh' && !!(p.cny_confirmed && Number(p.founding_cny) > 0);
+  const useCny = wnSiteLang() === 'zh' && !!(p.cny_confirmed && Number(p.founding_cny) > 0 && Number(p.year_cny_wechat) > 0);
+  const yuan = n => '¥' + Math.round(Number(n)).toLocaleString('en-US'), usd = n => '$' + Math.round(Number(n));
   const foundingPlan = useCny ? 'founding_cny' : 'founding';
-  const foundingPrice = useCny
-    ? '¥' + Math.round(Number(p.founding_cny)).toLocaleString('en-US')
-    : '$' + Math.round(Number(p.three_year));
-  const monthlyPrice = '$' + Math.round(Number(p.monthly));
-  const foundingHref = wnPlanPricingHref(url, foundingPlan);
-  const monthlyHref = wnPlanPricingHref(url, 'monthly');
-  const foundingLabel = T('whatsnew.offer_founding_short', 'Founding · {price} / 3 yrs', {price: foundingPrice});
+  const foundingPrice = useCny ? yuan(p.founding_cny) : usd(p.three_year);
+  const yearPlan = useCny ? 'year_cny_wechat' : 'yearly';
+  const yearPrice = useCny ? yuan(p.year_cny_wechat) : usd(p.yearly);
+  const saved = useCny ? 0 : Math.round(Number(p.monthly) * 12 - Number(p.yearly));   // yuan has no monthly plan to compare with
+  const yearLabel = wnEsc(T('proModal.seg_yearly', 'Yearly · {price}/yr', {price: yearPrice}));
+  const arrow = '<span aria-hidden="true">→</span>';
   const noteHtml = deadline ? `<p class="wn-deadline">${wnEsc(deadline)}</p>` : `<p>${wnEsc(WN_ASK)}</p>`;
   return `<div class="wn-np-foot wn-np-offer">${noteHtml}<div class="wn-np-offer-act">`
-    + `<a class="wn-np-founding" href="${wnEsc(foundingHref)}" data-plan="${wnEsc(foundingPlan)}" data-utm-campaign="get-pro"${tag}>`
-    + `<b>${wnEsc(foundingLabel)}</b>`
+    + `<a class="wn-np-founding" href="${wnEsc(wnPlanPricingHref(url, foundingPlan))}" data-plan="${wnEsc(foundingPlan)}" data-utm-campaign="get-pro"${tag}>`
+    + `<b>${wnEsc(T('whatsnew.offer_founding_short', 'Founding · {price} / 3 yrs', {price: foundingPrice}))}</b>`
     + `<span>${wnEsc(T('whatsnew.offer_founding_sub', 'One-time'))} <span aria-hidden="true">↗</span></span></a>`
-    + `<a class="wn-np-cta" href="${wnEsc(monthlyHref)}" data-plan="monthly" data-utm-campaign="get-pro"${tag}>`
-    + `${wnEsc(T('whatsnew.offer_try_pro', 'Try Pro · {price}/mo', {price: monthlyPrice}))} <span aria-hidden="true">→</span></a>`
-    + '</div></div>';
+    + `<a class="wn-np-cta" href="${wnEsc(wnPlanPricingHref(url, yearPlan))}" data-plan="${wnEsc(yearPlan)}" data-utm-campaign="get-pro"${tag}>`
+    + (saved > 0 ? `<b>${yearLabel}</b><span>${wnEsc(T('whatsnew.offer_yearly_save', 'Save {save}', {save: usd(saved)}))} ${arrow}</span>`
+      : `<b>${yearLabel} ${arrow}</b>`)
+    + '</a></div></div>';
 }
 
 // ---- the last day at this price (owner, 28 Dec 2026) -----------------------------------------------------------------
@@ -387,7 +392,8 @@ function wnNowPro(d) {
 
 // The release's own video (its hero) at the TOP of the Pro block, where people look and press the buttons, even when
 // the release itself is free (owner, 21 Dec 2026: "I want it in the upper part, next to Pro, where people click the
-// buttons and pay us"). Silent loop until clicked; a click plays it with sound (wnNpSound). Shown once: wnNow skips
+// buttons and pay us"). A silent clip loops by itself. A film with sound stands on its picture with a play button and its
+// length, so everybody sees that it is a film (owner, 31 Dec 2026); a press plays it with sound (wnNpSound). Shown once: wnNow skips
 // the bottom hero when it is up here.
 function wnNpHeroOk(d) {
   const h = d && d.hero;
@@ -396,13 +402,15 @@ function wnNpHeroOk(d) {
 function wnNpHero(d) {
   if (!wnNpHeroOk(d)) return '';
   const h = d.hero;
-  const play = wnReduced() ? ' controls preload="none"' : ' muted autoplay loop playsinline preload="auto"';
+  const play = !h.silent ? ' playsinline preload="metadata" onloadedmetadata="wnNpLength(this)" onended="wnNpEnd(this)"'
+    : wnReduced() ? ' controls preload="none"' : ' muted autoplay loop playsinline preload="auto"';
   // hero.silent: the video has no sound, so nothing offers to play it. hero.pro: a Pro feature is never called free.
-  return `<figure class="wn-np-hero"${h.silent ? '' : ' role="button" tabindex="0" onclick="wnNpSound(this)"'} aria-label="${wnEsc(h.title || '')}">`
+  // A film with its own titles keeps them clear: its name stands under the picture, not on it.
+  const tag = `<span class="wn-np-hero-tag${h.silent ? '' : ' is-under'}"><span class="wn-np-hero-k">${h.pro ? T('whatsnew.new_in_pro', 'New in Pro') : T('whatsnew.new_for_everyone', 'New for everyone')}</span>`
+    + (h.title ? `<strong>${wnEsc(h.title)}</strong>` : '') + '</span>';
+  return `<figure class="wn-np-hero"${h.silent ? '' : ' role="button" tabindex="0" onclick="wnNpSound(this)" onkeydown="wnNpKey(event, this)"'} aria-label="${wnEsc(h.silent ? h.title || '' : T('agentMode.sc.play', 'Play the film') + (h.title ? ': ' + h.title : ''))}">`
     + `<div class="wn-np-hero-v"><video src="${wnEsc(h.video)}"${h.poster ? ` poster="${wnEsc(h.poster)}"` : ''}${play}></video>`
-    + (h.silent ? '' : '<span class="wn-np-clip-k" aria-hidden="true">🔊</span>')
-    + `<span class="wn-np-hero-tag"><span class="wn-np-hero-k">${h.pro ? T('whatsnew.new_in_pro', 'New in Pro') : T('whatsnew.new_for_everyone', 'New for everyone')}</span>`
-    + (h.title ? `<strong>${wnEsc(h.title)}</strong>` : '') + '</span></div>'
+    + (h.silent ? `${tag}</div>` : `<span class="film-play" aria-hidden="true"><svg class="ph"><use href="#ph-play-fill"/></svg></span><span class="film-len" aria-hidden="true"></span></div>${tag}`)
     + (h.caption ? `<figcaption>${wnEsc(h.caption)}</figcaption>` : '') + '</figure>';
 }
 
@@ -416,6 +424,18 @@ function wnNpClip(d) {
   return `<div class="wn-np-clip" role="button" tabindex="0" onclick="wnNpSound(this)" aria-label="${wnEsc(h.title || '')}">`
     + `<video src="${wnEsc(c.video)}" poster="${wnEsc(c.poster || '')}" muted autoplay loop playsinline></video>`
     + `<span class="wn-np-clip-k">🔊 ${T('whatsnew.how_it_works', 'How it works')}</span></div>`;
+}
+
+function wnNpKey(e, el) {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); wnNpSound(el); }
+}
+function wnNpLength(v) {
+  const n = Math.round(v.duration), el = v.parentNode.querySelector('.film-len');
+  if (el && n > 0 && isFinite(n)) el.textContent = Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+}
+// The film is over: its picture and its play button again.
+function wnNpEnd(v) {
+  v.controls = false; v.closest('.wn-np-hero').classList.remove('is-on'); v.load();
 }
 
 function wnNpSound(el) {
@@ -677,4 +697,4 @@ function wnAuto() {
   openWhatsNew(false);
 }
 setTimeout(wnAuto, 3500);
-Object.assign(globalThis, {wnNpSound,  openWhatsNew, wnClose, openHowClip });
+Object.assign(globalThis, {wnNpSound, wnNpKey, wnNpLength, wnNpEnd, openWhatsNew, wnClose, openHowClip });

@@ -44,6 +44,8 @@ MCP tools:
   list/get/add), `phosphene_image_metadata` (embedded PNG chunk recall), `phosphene_image_tools` (status or
   user-approved permissive local tool install: `lama`, `sam2`, `realesrgan_x2`), and
   `phosphene_community_models` (third-party Hugging Face MLX search — unendorsed, not hosted by Phosphene).
+- **3D Director (part of Phosphene Pro, in beta):** `phosphene_stage` lists the tools the stage offers on this Mac, each with
+  its arguments, and uses them. Without Pro it answers that the stage is part of Phosphene Pro.
 
 Renders take minutes: a queued `make_*` tool returns a job id; `phosphene_wait` blocks up to
 `timeout_sec` (default 1500 s) and can be called again. Image Studio 2.0 canvas/segmentation/layer/upscale tools
@@ -76,6 +78,7 @@ phosphene image-tree --id TREE_ID
 phosphene image-meta ./frame.png
 phosphene image-tools                                # or: --download lama|sam2|realesrgan_x2
 phosphene community-models "z-image" --family z_image_turbo
+phosphene stage ; phosphene stage NAME --args '{"key": "value"}'   # 3D Director (Phosphene Pro, beta)
 phosphene jobs ; phosphene wait JOB --out DIR ; phosphene fetch JOB --out DIR ; phosphene stop
 phosphene servers                                    # every studio answering on this Mac
 ```

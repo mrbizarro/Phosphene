@@ -29,7 +29,7 @@ const DOCS_SECTIONS = [
   { id: 'one-shot', title: T('docs.one_shot', 'One Shot'), group: T('docs.make', 'Make'), file: 'one-shot.md' },
   { id: 'remix', title: T('docs.remix', 'Remix'), group: T('docs.make', 'Make'), file: 'remix.md' },
   { id: 'images', title: T('docs.images', 'Images'), group: T('docs.make', 'Make'), file: 'images.md' },
-  { id: 'cinema-stage', studio: 'cinema', title: T('cinema.name', '3D Cinema Stage'), group: T('docs.make', 'Make'), file: 'cinema-stage.md' },
+  { id: 'cinema-stage', studio: 'cinema', title: T('cinema.name', '3D Director'), group: T('docs.make', 'Make'), file: 'cinema-stage.md' },
   { id: 'storyboard', title: T('docs.storyboard', 'Storyboard'), group: T('docs.make', 'Make'), file: 'storyboard.md' },
   { id: 'agent-mode', studio: 'agent', title: T('docs.agent_mode', 'Agent mode'), group: T('docs.make', 'Make'), file: 'agent-mode.md' },
   { id: 'audio', title: T('docs.audio', 'Audio'), group: T('docs.make', 'Make'), file: 'audio.md' },

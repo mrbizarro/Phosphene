@@ -15989,15 +15989,21 @@ html[dir="rtl"] .wn-ld-img { right: auto; left: 0; transform: scaleX(-1); }
 .wn-next-c figcaption > span { color: var(--muted); font-size: var(--fs-sm); }
 @media (max-width: 760px) { .wn-ld-img { opacity: .35; width: 100%; } .wn-ld-t { width: auto; padding-inline: 22px; } .wn-free-row { grid-template-columns: minmax(0, 1fr); } .wn-next { grid-template-columns: minmax(0, 1fr); } }
 .wn-np-hero { margin: 2px 0 12px; padding: 0; cursor: pointer; }
-.wn-np-hero-v { position: relative; border: 1px solid color-mix(in srgb, var(--site-violet) 40%, transparent); border-radius: 10px; overflow: hidden; background: #000; }
-.wn-np-hero video { display: block; width: 100%; aspect-ratio: 16/9; max-height: max(190px, calc(100vh - 580px)); object-fit: contain; background: #000; }
+.wn-np-hero-v { position: relative; box-sizing: border-box; width: min(100%, calc(max(190px, 100vh - 550px) * 16 / 9)); margin: 0 auto; border: 1px solid color-mix(in srgb, var(--site-violet) 40%, transparent); border-radius: 10px; overflow: hidden; background: #000; }
+.wn-np-hero video { display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #000; }
 .wn-np-hero ~ .wn-np-offer { margin-bottom: 14px; }
-.wn-np-hero .wn-np-clip-k { left: auto; right: 8px; top: 8px; }
+/* A film that waits for a press: a play button in its middle and its length in the corner. Also in the Pro windows (pro-door.css). */
+.film-play { position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: #fff; color: #0b0b10; box-shadow: 0 0 0 8px #ffffff2e, 0 10px 36px #000a; transition: scale .16s; pointer-events: none; }
+.film-play .ph { width: 36px; height: 36px; margin-left: 5px; }
+.film-len { position: absolute; z-index: 1; right: 10px; top: 10px; padding: 3px 9px; border-radius: 6px; background: #000c; color: #fff; font: 600 13px/1.4 var(--sans); font-variant-numeric: tabular-nums; pointer-events: none; }
+.film-len:empty, .is-on > .film-play, .is-on > .film-len, .wn-np-hero.is-on :is(.film-play, .film-len) { display: none; }
+:is(.wn-np-hero, .pd-film):hover .film-play { scale: 1.07; }
 .wn-np-hero-tag { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 5px; border-radius: 999px; background: #000c; color: #fff; font-size: 14px; }
+.wn-np-hero-tag.is-under { position: static; margin-top: 10px; padding: 0; background: none; }
 .wn-np-hero-k { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; color: #7ee0f0; border: 1px solid color-mix(in srgb, #7ee0f0 45%, transparent); }
 .wn-np-hero figcaption { margin-top: 7px; font-size: 13px; line-height: 1.45; color: var(--text-2, #b9b9c6); }
 .wn-np-hero.is-on { cursor: default; }
-.wn-np-hero.is-on .wn-np-clip-k, .wn-np-hero.is-on .wn-np-hero-tag { display: none; }
+.wn-np-hero.is-on .wn-np-hero-tag:not(.is-under) { display: none; }
 /* Coming next in Pro (owner, 14 Nov 2026): the unreleased Pro perks, teased under the items, or the whole block when a
    release adds nothing to Pro. Softer type, a dashed hairline, a small "Soon" chip beside the measured gain. */
 .wn-np-coming { margin-top: 16px; padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--site-violet) 34%, transparent); }
@@ -16046,7 +16052,7 @@ html[data-theme="light"] .wn-ram-chip { border-color: rgba(0, 110, 140, .34); ba
 .wn-deadline { margin: 0; flex: 1 1 220px; font-size: var(--fs-xs); line-height: 1.4; color: #d8d8e2; font-weight: 500; }
 .wn-np-member { margin: 10px 0 0; font-size: var(--fs-sm); }
 .wn-np-member .wn-np-what { color: var(--pro-ink); }
-/* the offer (owner, 20 Nov 2026, Option A "Luminous Pro Action Bar"): a Founding pill and the bright monthly button side
+/* the offer (owner, 20 Nov 2026, Option A "Luminous Pro Action Bar"): a Founding pill and the bright yearly button side
    by side, flush right beside the support line; a hairline above so it reads as the block's foot. Always on black. */
 .wn-np-offer { justify-content: space-between; gap: 10px 16px; margin-top: 10px; padding-top: 12px;
   border-top: 1px solid color-mix(in srgb, var(--site-violet) 26%, transparent); }
@@ -16054,16 +16060,19 @@ html[data-theme="light"] .wn-ram-chip { border-color: rgba(0, 110, 140, .34); ba
 .wn-np-offer-act { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 100%; }
 /* violet, not pink (owner, 21 Nov 2026, #1055: "make it like the 2x faster color"): the gain chip's family, a deep
    violet fill, a violet edge and lavender-white type, so the button reads violet on black instead of a pale pink fill */
-.wn-np-cta { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 18px; border-radius: 9px;
+.wn-np-cta { flex: none; display: inline-flex; flex-direction: column; justify-content: center; gap: 1px; height: 40px; padding: 0 18px; border-radius: 9px;
   background: color-mix(in srgb, var(--site-violet) 42%, #0b0710); border: 1px solid color-mix(in srgb, var(--site-violet) 80%, transparent);
-  color: #f6efff; font-weight: 700; font-size: 14.5px; letter-spacing: -.005em; text-decoration: none;
+  color: #f6efff; letter-spacing: -.005em; text-decoration: none; text-align: start;
   white-space: nowrap; box-shadow: 0 0 24px -6px rgba(177, 74, 255, .55), inset 0 1px 0 rgba(255, 255, 255, .14);
   transition: background var(--t-fast), box-shadow var(--t-fast); }
+/* the plan and its price, then what a year saves */
+.wn-np-cta b { font: 700 14px/1.15 var(--sans); }
+.wn-np-cta b + span { font: 600 11.5px/1.15 var(--sans); color: #e6d2ff; }
 .wn-np-cta:hover { background: color-mix(in srgb, var(--site-violet) 56%, #0b0710); color: #fff; text-decoration: none;
   box-shadow: 0 0 30px -4px rgba(177, 74, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .2); }
 .wn-np-cta:focus-visible { outline: none; box-shadow: var(--ring), 0 0 24px -4px rgba(177, 74, 255, .6); }
 .wn-np-founding { display: inline-flex; flex-direction: column; justify-content: center; gap: 1px; height: 40px; padding: 0 14px;
-  border-radius: 9px; color: #c7a7ef; text-decoration: none; white-space: nowrap; text-align: left; background: rgba(203, 138, 255, .10);
+  border-radius: 9px; color: #c7a7ef; text-decoration: none; white-space: nowrap; text-align: start; background: rgba(203, 138, 255, .10);
   border: 1px solid rgba(203, 138, 255, .42); transition: background var(--t-fast), border-color var(--t-fast); }
 .wn-np-founding b { font: 650 13px/1.15 var(--sans); color: #f6efff; }
 .wn-np-founding > span { font: 500 11px/1.15 var(--sans); color: #c7a7ef; }
@@ -18829,74 +18838,29 @@ html[data-pro]:not([data-pro=""]) #proModal .dlg-body > .pro-licence { margin-to
 #proModal .pro-seg-btn:focus-visible { outline: 2px solid #5eeaff; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { #proModal .pro-seg-btn { transition: none; } }
 @media (max-width: 900px) { #proModal .pro-strip { display: none; } #proModal .pro-top-lit { margin-bottom: 18px; } }
-/* ---- New in Pro strip + "See what Pro adds" cards (5.0.102 showcase, PREVIEW until the owner's yes) ----------------
-   The strip shares the "See everything Pro does" line, so the window is no taller when it opens. Black/neutral plus
-   the pink→cyan gradient only; matte media (no gloss, no glow). */
+/* ---- New in Pro strip: shares the "See everything Pro does" line, so the window is no taller when it opens. Black/neutral
+   plus the pink to cyan gradient only. */
 #proModal .pro-new-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: start; }
 #proModal .pro-new-row[hidden] { display: none; }
 #proModal .pro-new-row .pro-more-lead { flex: 0 0 auto; }
 #proModal .pro-new-strip { display: flex; gap: 12px; min-width: 0; }
 #proModal .pro-new-strip[hidden] { display: none; }
-#proModal .pro-new-tile.pro-new-perk-tile { padding: 1px 7px; max-height: 36px; box-sizing: border-box; border: 1px solid var(--border, #26262a); border-radius: 7px; background: rgba(255,255,255,.03); }
-#proModal .pro-new-tile.pro-new-perk-tile:hover { border-color: #8e8e96; }
-#proModal .pro-new-tile.pro-new-perk-tile .pro-new-txt { min-width: 0; max-width: 144px; gap: 1px; }
-#proModal .pro-new-tile { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--text);
-  cursor: pointer; text-align: start; font: inherit; border-radius: 7px; min-width: 0; }
-#proModal .pro-new-tile[hidden] { display: none; }
+#proModal .pro-new-tile { display: flex; align-items: center; gap: 8px; min-width: 0; max-height: 36px; box-sizing: border-box; padding: 1px 7px;
+  border: 1px solid var(--border, #26262a); border-radius: 7px; background: rgba(255,255,255,.03); color: var(--text);
+  cursor: pointer; text-align: start; font: inherit; }
+#proModal .pro-new-tile:hover { border-color: #8e8e96; }
 #proModal .pro-new-tile:focus-visible { outline: 2px solid #5eeaff; outline-offset: 3px; }
-#proModal .pro-new-thumb { position: relative; flex: 0 0 64px; width: 64px; height: 36px; border-radius: 6px; overflow: hidden;
-  border: 1px solid var(--border, #26262a); background: #000; }
-#proModal .pro-new-thumb video, #proModal .pro-new-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-#proModal .pro-new-tile:hover .pro-new-thumb { border-color: #8e8e96; }
-#proModal .pro-new-txt { display: flex; flex-direction: column; gap: 2px; min-width: 112px; max-width: 152px; width: auto; }
+#proModal .pro-new-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; max-width: 144px; }
 #proModal .pro-new-name { font-size: 13px; line-height: 1.2; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #proModal .pro-new-ed { align-self: flex-start; font-size: 13px; line-height: 1; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-  padding: 3px 6px 2px; border-radius: 999px; color: #f4f4f5; border: 1px solid #3a3a40; }
-#proModal .pro-new-ed[data-ed="pro"] { border-color: transparent; background: linear-gradient(#0a0a0b, #0a0a0b) padding-box,
+  padding: 3px 6px 2px; border-radius: 999px; color: #f4f4f5; border: 1px solid transparent; background: linear-gradient(#0a0a0b, #0a0a0b) padding-box,
   linear-gradient(90deg, #ff2e9f, #b14aff, #5eeaff) border-box; }
-#proModal .pro-new-ed[data-ed="free"] { color: #b4b4bb; }
-/* placeholder frame until the showcase file exists */
-#proModal .pro-media-pending { background: repeating-linear-gradient(135deg, #141416 0 8px, #1b1b1e 8px 16px) !important; }
-#proModal .pro-media-pending video, #proModal .pro-media-pending img { visibility: hidden; }
-#proModal .pro-media-pending::after { content: "MEDIA PENDING · " attr(data-file); position: absolute; inset: 0; display: flex;
-  align-items: center; justify-content: center; padding: 4px; color: #8e8e96; font: 600 11px/1.3 ui-monospace, Menlo, monospace;
-  text-align: center; letter-spacing: .02em; }
-#proModal .pro-new-thumb.pro-media-pending::after { content: "PENDING"; font-size: 13px; }
-/* the cards */
-#proModal .pro-new-more { margin: 4px 0 28px; }
-#proModal .pro-new-kicker { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
-  background: linear-gradient(90deg, #ff2e9f, #5eeaff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-#proModal .pro-new-more > .pro-sec-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 14px; }
-#proModal .pro-new-more > .pro-sec-head h3 { margin: 0; font-size: 22px; line-height: 1.2; }
-#proModal .pro-new-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-#proModal .pro-new-more > .pro-sec-head { grid-column: 1 / -1; margin-bottom: 0; }
-#proModal .pro-new-card { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--border, #26262a);
-  border-radius: 12px; background: #0e0e10; min-width: 0; scroll-margin-top: 12px; }
-#proModal .pro-new-lead, #proModal .pro-new-freecard, #proModal .pro-new-card[data-new="drafts"] { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: center; gap: 18px; }
-#proModal .pro-new-two { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: center; gap: 18px; }
-#proModal .pro-new-figs { display: grid; gap: 10px; min-width: 0; }
-#proModal .pro-new-two .pro-new-figs, #proModal .pro-new-freecard .pro-new-figs { grid-template-columns: 1fr 1fr; }
-#proModal .pro-new-freecard .pro-new-figs.pro-new-figs-one { grid-template-columns: 1fr; }
-#proModal .pro-new-fig { position: relative; margin: 0; overflow: hidden; border-radius: 9px; border: 1px solid var(--border, #26262a); background: #000; aspect-ratio: 16 / 9; }
-#proModal .pro-new-fig[hidden] { display: none; }
-#proModal .pro-new-fig video, #proModal .pro-new-fig img { display: block; width: 100%; height: 100%; object-fit: cover; }
-#proModal .pro-new-fig figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 10px 7px; color: #f4f4f5; font-size: 13px;
-  line-height: 1.3; background: linear-gradient(transparent, rgba(0,0,0,.72)); }
-#proModal .pro-new-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-#proModal .pro-new-body h4 { margin: 4px 0 0; font-size: 17px; line-height: 1.25; color: var(--text); }
-#proModal .pro-new-line, #proModal .pro-new-free { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
-#proModal .pro-new-free { color: #b4b4bb; font-size: 13px; }
-#proModal .pro-new-list { margin: 2px 0 0; padding-inline-start: 16px; display: grid; gap: 4px; font-size: 13px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
-#proModal .pro-new-list li[hidden] { display: none; }
 @media (max-width: 900px) {
   #proModal .pro-new-row { flex-direction: column; align-items: stretch; gap: 12px; }
   #proModal .pro-new-row .pro-more-lead { align-self: center; }
   #proModal .pro-new-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  #proModal .pro-new-txt { width: auto; min-width: 0; max-width: none; flex: 1 1 auto; }
-  #proModal .pro-new-more { grid-template-columns: 1fr; }
-  #proModal .pro-new-lead, #proModal .pro-new-two, #proModal .pro-new-freecard, #proModal .pro-new-card[data-new="drafts"] { grid-template-columns: 1fr; }
+  #proModal .pro-new-txt { max-width: none; flex: 1 1 auto; }
 }
-@media (max-width: 480px) { #proModal .pro-new-two .pro-new-figs, #proModal .pro-new-freecard .pro-new-figs { grid-template-columns: 1fr; } }
 /* The kicker: a locked Pro feature that opened the window names itself in the head, in place of "Phosphene Pro". */
 #proModal .pro-kicker { text-transform: none; letter-spacing: 0; font: 650 14px/1.3 var(--sans);
   background: linear-gradient(90deg, var(--tb-c3, #ff2e9f), var(--tb-c1, #5eeaff)); -webkit-background-clip: text; background-clip: text; color: transparent; }
