@@ -1,4 +1,4 @@
-/* The one window of the three Pro studios (webapp/js/pro_door.js): Grade, the 3D Cinema Stage, Phosphene Agent. It is the
+/* The one window of the three Pro studios (webapp/js/pro_door.js): Grade, the 3D Director, Phosphene Agent. It is the
    Studio's own dialog (.dlg in panel.css): the film over the whole width, one title, three lines, one button. */
 /* A studio that is not out yet (pro_doors.json): nothing of it is seen, from the first paint on. */
 html[data-pro-held~="grade"] [data-pro-studio="grade"],
@@ -12,7 +12,6 @@ html[data-pro-held~="agent"] [data-pro-studio="agent"] { display: none !importan
 .pd-film video { display: block; width: 100%; height: 100%; object-fit: cover; }
 :is([data-door="agent"], [data-door="cinema"]) .pd-film video { object-fit: contain; }  /* a screen, or a film with titles: never cut, its own ground is the same black */
 [data-door="cinema"] .pd-film { max-height: 54vh; }
-[data-door="cinema"] .dlg .pd-play { bottom: 8px; }                     /* under the film's titles */
 .dlg .pd-x, .dlg .pd-play {
   position: absolute; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0; padding: 0;
   border: 0; border-radius: 50%; cursor: pointer; }
@@ -22,13 +21,14 @@ html[data-pro-held~="agent"] [data-pro-studio="agent"] { display: none !importan
 .dlg .pd-play { bottom: 14px; inset-inline-end: 14px; opacity: 1; transition: opacity .16s; }
 .dlg .pd-play.on { opacity: 0; }
 .pd-film:hover .pd-play, .dlg .pd-play:focus-visible { opacity: 1; }
-/* on the right in every language: the film's titles stand on the left */
-.dlg .pd-sound { position: absolute; z-index: 1; bottom: 8px; right: 56px; width: auto; height: 32px; margin: 0; padding: 0 14px; border: 0; border-radius: 16px;
-  background: color-mix(in srgb, black 58%, transparent); color: white; font: 600 13px/1 var(--sans); cursor: pointer; }
-[dir="rtl"] .dlg .pd-sound { right: 14px; }
-.dlg .pd-sound:hover { background: color-mix(in srgb, black 82%, transparent); color: white; }
+/* A film with music: the whole picture is the play button. The length stands on the left, away from the X. */
+.dlg .pd-play.is-film, .dlg .pd-play.is-film:hover { inset: 0; width: 100%; height: 100%; border-radius: 0; background: none; }
+.dlg .pd-play.is-film[hidden] { display: none; }
+.pd-play.is-film .ph { width: 36px; height: 36px; }
+.pd-film .film-len { right: auto; left: auto; inset-inline-start: 14px; top: 14px; }
 .pd-play .ph, .pd-x .ph { width: 16px; height: 16px; }
 .pd-wrap :is(button, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pd-wrap .pd-play.is-film:focus-visible { outline-offset: -4px; }
 .pd-body { flex: 1 0 auto; padding: 22px 28px 24px; }
 .pd-kick { display: flex; align-items: center; color: var(--muted); font: 600 var(--fs-sm)/1.3 var(--sans); }
 .pd-kick .pro-tag { margin-inline: 8px 0; }
@@ -37,7 +37,8 @@ html[data-pro-held~="agent"] [data-pro-studio="agent"] { display: none !importan
 .pd-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 20px 0 0; padding: 0; list-style: none; }
 .pd-rows li { padding-top: 12px; border-top: 1px solid var(--border); font: 500 14.5px/1.42 var(--sans); color: var(--text); text-wrap: pretty; }
 .pd-foot { gap: 24px; padding: 14px 28px; }
-.pd-note { margin: 0; max-width: 60ch; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.pd-notes { display: grid; gap: 4px; min-width: 0; }
+.pd-note { margin: 0; max-width: 92ch; text-wrap: pretty; color: var(--muted); font-size: 13px; line-height: 1.45; }
 .pd-wait .pd-body { padding-bottom: 30px; }
 .pd-again { width: auto; margin-top: 18px; }
 .dlg.pd-card :is(a, button).pd-go { height: 38px; padding: 0 22px; font-size: 14px; border-radius: var(--r-sm); }

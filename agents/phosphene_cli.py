@@ -342,7 +342,7 @@ def cmd_community_models(args, ph: Phosphene) -> int:
 
 
 def stage_is_out() -> bool:
-    """The Studio's own switch (pro_doors.json): the 3D Cinema Stage is a command once it is out."""
+    """The Studio's own switch (pro_doors.json): the 3D Director is a command once it is out."""
     try:
         return json.loads((Path(__file__).resolve().parent.parent / "pro_doors.json").read_text(encoding="utf-8")).get("cinema") == "released"
     except (OSError, ValueError):
@@ -541,7 +541,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--family", default="all", choices=["all", "flux2", "flux1", "z_image_turbo", "qwen", "fibo"])
     p.add_argument("--limit", type=int, default=20)
     if stage_is_out():
-        p = make("stage", cmd_stage, "the 3D Cinema Stage (Phosphene Pro, beta): list what it offers, or use one of them")
+        p = make("stage", cmd_stage, "the 3D Director (Phosphene Pro, beta): list what it offers, or use one of them")
         p.add_argument("what", nargs="?", help="a name from the list")
         p.add_argument("--args", help="JSON object with that tool's arguments")
     p = make("speech", cmd_speech, "text to speech")

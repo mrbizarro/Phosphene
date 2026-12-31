@@ -57,8 +57,8 @@ MAX_ROWS = 6
 # - Until 28 Dec 2026 23:59:59 UTC: today's live plans ($15/mo, $120/yr, $199 Founding 3-year;
 #   China WeChat Pay: ¥668 1-year, ¥1,330 Founding).
 # - From 29 Dec 2026 00:00:00 UTC onward: $19/mo, $149/yr, $299 Founding (same name and card, no seat cap; owner, 15 Dec 2026).
-#   Post-29-Dec CNY yuan amounts stay unset in the fallback until confirmed live by the site so the Pro
-#   window never displays a yuan figure checkout will not charge.
+#   The post-29-Dec yuan amounts are the ones confirmed live by the site (prices.json, cnyConfirmed), so WeChat Pay
+#   stays in sight in China when that file cannot be read in time. A later change needs its own confirmed amounts here.
 PRICE_SWITCH_TZ = _dt.timezone.utc
 PRICE_SWITCH_ISO = "2026-12-29T00:00:00Z"
 PRICE_SWITCH_AT = _dt.datetime(2026, 12, 29, 0, 0, 0, tzinfo=PRICE_SWITCH_TZ).timestamp()
@@ -88,9 +88,9 @@ PRICES_AFTER = {
     "three_year": 299,
     "three_year_years": 3,
     "three_year_kind": "founding",
-    "founding_cny": None,
-    "year_cny_wechat": None,
-    "cny_confirmed": False,
+    "founding_cny": 2150,
+    "year_cny_wechat": 1070,
+    "cny_confirmed": True,
 }
 
 # Install kind, from the code that decides it rather than from any data file. These speed-ups run inside the
@@ -614,10 +614,9 @@ def parse_pricing_html(html: str) -> dict | None:
     if not valid_until and change_date:
         valid_until = (_dt.date.fromisoformat(change_date) - _dt.timedelta(days=1)).isoformat()
     kind = "founding"  # owner, 15 Dec 2026: Founding keeps its name after 29 Dec
-    # Pre-switch /pricing/ matches today's confirmed CNY plans; post-switch CNY waits for confirmed JSON.
-    pre_cny = (phase == "before" and (monthly, yearly, three_year) == (
-        PRICES_BEFORE["monthly"], PRICES_BEFORE["yearly"], PRICES_BEFORE["three_year"]
-    ))
+    # The page's offers are in dollars only: its yuan plans are the built-in confirmed ones while the dollar prices match.
+    base = PRICES_AFTER if phase == "after" else PRICES_BEFORE
+    cny = (monthly, yearly, three_year) == (base["monthly"], base["yearly"], base["three_year"])
     return validate_prices({
         "phase": phase,
         "change_date": change_date or "2026-12-29",
@@ -627,9 +626,9 @@ def parse_pricing_html(html: str) -> dict | None:
         "three_year": three_year,
         "three_year_years": 3,
         "three_year_kind": kind,
-        "founding_cny": PRICES_BEFORE["founding_cny"] if pre_cny else None,
-        "year_cny_wechat": PRICES_BEFORE["year_cny_wechat"] if pre_cny else None,
-        "cny_confirmed": pre_cny,
+        "founding_cny": base["founding_cny"] if cny else None,
+        "year_cny_wechat": base["year_cny_wechat"] if cny else None,
+        "cny_confirmed": cny,
     })
 
 

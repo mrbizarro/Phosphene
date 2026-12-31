@@ -2278,12 +2278,6 @@ const PRO_OPEN_WHERE = ['topbar', 'remote_hint', 'your_pro', 'feature_gate', 'mi
 // door also names it in the window's head: "References is part of Pro".
 const PRO_DOOR_RE = /^[a-z0-9]+(?:[._-][a-z0-9]+){0,7}$/;
 let proDoor = 'topbar';
-function _proCatalogText(key) {
-  const s = typeof BOOT !== 'undefined' && BOOT && BOOT.i18n && BOOT.i18n.strings;
-  if (s && typeof s[key] === 'string' && s[key]) return s[key];
-  const el = typeof document !== 'undefined' && document.querySelector && document.querySelector(`[data-i18n="${key}"]`);
-  return (el && el.textContent && el.textContent.trim()) || '';
-}
 function _proKickerNamed(name) {
   const part = T('models.off_pro_short', 'Part of Pro');
   return name ? `${name} · ${part}` : part;
@@ -2294,15 +2288,12 @@ const PRO_KICKERS = {
   'revoice': () => T('proModal.kicker_revoice', 'Re-voice is part of Pro'),
   'agent-mode': () => _proKickerNamed(T('agentMode.name', 'Phosphene Agent')),
   'grade': () => _proKickerNamed(T('settings.grade', 'Grade')),
-  'cinema-stage': () => T('cinema.name', '3D Cinema Stage') + ' · ' + T('cinema.label', 'Pro Beta'),
+  'cinema-stage': () => T('cinema.name', '3D Director') + ' · ' + T('cinema.label', 'Pro Beta'),
   'ltx-crisper-detail': () => T('proModal.kicker_crisper', 'Crisper detail is part of Pro'),
   'vertical-ai-fill': () => T('proModal.kicker_ai_fill', 'Make it vertical (AI fill) is part of Pro'),
   'h3-small-faces': () => T('proModal.kicker_h3_face', 'Fix small faces is part of Pro'),
   'h3-image-ultra': () => T('proModal.kicker_h3_image_ultra', 'Ultra pictures (24 MP) is part of Pro'),
-  'smart-captions': () => {
-    const label = _proCatalogText('pro.showcase.captions_title') || _proCatalogText('captions.smart');
-    return label ? _proKickerNamed(label) : '';
-  },
+  'smart-captions': () => _proKickerNamed(T('pro.showcase.captions_title', 'Smart captions')),
   'ming-design-faster': () => _proKickerNamed(T('settings.faster_ming_image', 'Faster Ming-Image 0.2 Design')),
   'addon': () => _proKickerNamed(T('settings.pro_this_option', 'This Pro option')),
 };
@@ -2335,16 +2326,10 @@ function proMediaWatch() {
   if (!modal) return;
   const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const show = vid => {
-    const isNew = !!vid.closest('.pro-new-media');
-    if (isNew && still) {
-      if (vid.dataset.poster && !vid.getAttribute('poster')) vid.poster = vid.dataset.poster;
-      return;
-    }
     if (vid.dataset.src && !vid.getAttribute('src')) vid.src = vid.dataset.src;
     if (still) vid.controls = true; else vid.play().catch(() => {});
   };
   if (proMediaObserver) proMediaObserver.disconnect();
-  proNewMediaCheck(!!still);
   if (typeof IntersectionObserver !== 'function') { modal.querySelectorAll('video').forEach(show); return; }
   proMediaObserver = new IntersectionObserver(entries => entries.forEach(en => {
     if (en.isIntersecting) show(en.target); else en.target.pause();
@@ -2452,24 +2437,8 @@ function proBillingApply(want) {
 function proBillingSelect(plan) {
   proBillingApply(plan === 'monthly' ? 'monthly' : 'yearly');
 }
-// ---- New in Pro strip + "See what Pro adds" cards (5.0.102 showcase, PREVIEW until the owner's yes) -------------------
-// One obvious switch for Pose Transfer (deferred from 5.0.102 to 5.0.103): flip to true to restore its tile, card photo
-// and Free bullet without rewriting any markup.
-const PRO_SHOWCASE_POSE = false;
-// Edition marks reuse the approved words ("Pro", "Free", "New in Pro"). A clip or picture whose file is not there yet
-// shows a labelled placeholder frame instead of a black box, so real files drop into assets/pro/window/new/ with no
-// code change (names = the showcase's final/MANIFEST.json).
+// ---- New in Pro strip: the newest Pro perks, on the line of "See everything Pro does" --------------------------------
 function proNewDecorate() {
-  const modal = document.getElementById('proModal');
-  if (!modal) return;
-  modal.querySelectorAll('[data-pose-showcase]').forEach(el => { el.hidden = !PRO_SHOWCASE_POSE; });
-  const freeFigs = modal.querySelector('.pro-new-freecard .pro-new-figs');
-  if (freeFigs) freeFigs.classList.toggle('pro-new-figs-one', !PRO_SHOWCASE_POSE);
-  modal.querySelectorAll('.pro-new-ed').forEach(el => {
-    el.textContent = el.dataset.ed === 'free' ? T('pro.free', 'Free') : T('topbar.pro', 'Pro');
-  });
-  const k = document.getElementById('proNewKicker');
-  if (k) k.textContent = T('whatsnew.new_in_pro', 'New in Pro');
   proNewStripRender((typeof proWindowDoc !== 'undefined' && proWindowDoc && proWindowDoc.newest_perks) || null);
 }
 function proNewStripRender(perks) {
@@ -2489,30 +2458,7 @@ function proNewStripRender(perks) {
   )).join('');
   strip.hidden = false;
 }
-function proNewMediaCheck(still = false) {
-  document.querySelectorAll('#proModal .pro-new-media').forEach(fig => {
-    if (fig.closest('[data-pose-showcase][hidden]')) return;      // the switched-off Pose tile/figure: never probe its media
-    if (fig.dataset.checked) return;
-    fig.dataset.checked = '1';
-    const pending = () => fig.classList.add('pro-media-pending');
-    const img = fig.querySelector('img');
-    if (img) {
-      if (img.dataset.src && !img.getAttribute('src')) img.src = img.dataset.src;
-      if (img.complete && !img.naturalWidth && img.getAttribute('src')) pending();
-      img.addEventListener('error', pending);
-      return;
-    }
-    const vid = fig.querySelector('video');
-    if (!vid) return;
-    const posterUrl = vid.dataset.poster || vid.getAttribute('poster') || '';
-    if (posterUrl && !vid.getAttribute('poster')) vid.poster = posterUrl;
-    vid.addEventListener('error', pending, true);
-    const probeUrl = still ? posterUrl : (vid.dataset.src || '');
-    if (!probeUrl) { pending(); return; }
-    fetch(probeUrl, { method: 'HEAD' }).then(r => { if (!r.ok) pending(); }).catch(pending);
-  });
-}
-// A tile opens the long part at its own card (not counted as `expand`: that one answers "does anyone press
+// A tile opens the long part at its own perk (not counted as `expand`: that one answers "does anyone press
 // See everything Pro does").
 function proShowNew(key) {
   const more = document.getElementById('proMore'), btn = document.getElementById('proMoreBtn');
@@ -2522,8 +2468,7 @@ function proShowNew(key) {
   }
   const sel = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(key) : key;
   const perkEl = document.querySelector(`#proMore [data-perk="${sel}"]`);
-  const card = document.querySelector(`#proNewMore .pro-new-card[data-new="${sel}"]`);
-  const target = perkEl || card || document.getElementById('proValue') || document.getElementById('proNewMore');
+  const target = perkEl || document.getElementById('proValue');
   if (!target) return;
   requestAnimationFrame(() => {
     target.scrollIntoView({behavior: 'auto', block: 'start'});
@@ -3128,10 +3073,10 @@ const PRO_FEATURES = [
     line: T('settings.grade_line', 'Color grading for any finished clip, film or file from this Mac. One press takes the AI look off and grades every shot; wheels, curves, looks, places, film grain and LUTs take it further. Exports 10-bit MP4 or ProRes at full size; the original is never changed.'),
     short: T('settings.grade_short', 'take the AI look off a clip and grade it, shot by shot, with film grain and 10-bit export.'),
     where: T('settings.grade_where', 'Grade, in the left bar; or More, on any finished clip') },
-  { id: 'cinema-stage', name: T('cinema.name', '3D Cinema Stage') + ' · ' + T('cinema.label', 'Pro Beta'),
-    line: T('proDoor.cinema.lead', 'Put your characters in a room, walk the camera around them and keep the shots you like.'),
-    short: T('proDoor.cinema.lead', 'Put your characters in a room, walk the camera around them and keep the shots you like.'),
-    where: T('docs.images', 'Images') + ' › ' + T('proDoor.cinema.button', '3D Stage') },
+  { id: 'cinema-stage', name: T('cinema.name', '3D Director') + ' · ' + T('cinema.label', 'Pro Beta'),
+    line: T('proDoor.cinema.lead', 'Put your characters in a room, walk the camera around them and keep the shots you like.') + ' ' + T('proDoor.cinema.ram', 'Made for Macs with 24 GB of memory or more.'),
+    short: T('proDoor.cinema.lead', 'Put your characters in a room, walk the camera around them and keep the shots you like.') + ' ' + T('proDoor.cinema.ram', 'Made for Macs with 24 GB of memory or more.'),
+    where: T('docs.images', 'Images') + ' › ' + T('cinema.name', '3D Director') },
   { id: 'h3-small-faces', name: T('queue.h3_face', 'Fix small faces'),
     line: T('settings.h3_face_line', 'When a face comes out small or far away, Hailuo H3 redraws it up close and puts it back before the clip is saved, also when the camera flies in. On by default for every Hailuo H3 render except drafts, and one press on any finished clip.'),
     short: T('settings.h3_face_short', 'faces that come out small or far away are redrawn up close by Hailuo H3, by itself, before the clip is saved.'),
@@ -3520,7 +3465,7 @@ function proFallbackPrices(nowMs = Date.now()) {
       phase: 'after', currency: 'USD',
       monthly: 19, yearly: 149, yearly_per_month: 12, yearly_save: 79,
       three_year: 299, three_year_years: 3, three_year_per_month: 8, three_year_kind: 'founding',
-      founding_cny: null, year_cny_wechat: null, cny_confirmed: false, source: 'fallback',
+      founding_cny: 2150, year_cny_wechat: 1070, cny_confirmed: true, source: 'fallback',
     };
   }
   return {
@@ -3584,9 +3529,12 @@ function proPricesApply(override) {
     const planSub = T('proModal.three_years_of_pro', '3 years of Pro');
     titleEl.innerHTML = `${escapeHtml(planName)} <span>${escapeHtml(planSub)}</span>`;
   }
-  setText('proPlanFoundingLineUsd', T('proModal.v2_founding_line',
-    'About {per_month} a month. No renewal, nothing to cancel.',
-    { per_month: threeYearPerMo }));
+  // Three yearly payments minus the Founding price, so it follows the price document by itself.
+  const foundingSave = Math.round(Number(p.yearly) * threeYears - Number(p.three_year));
+  setText('proPlanFoundingLineUsd', foundingSave > 0
+    ? T('proModal.founding_line_save', 'About {per_month} a month, {save} less than 3 years of yearly Pro. No renewal, nothing to cancel.',
+      { per_month: threeYearPerMo, save: proUsd(foundingSave) })
+    : T('proModal.v2_founding_line', 'About {per_month} a month. No renewal, nothing to cancel.', { per_month: threeYearPerMo }));
   setText('proCtaFounding', T('proModal.become_a_founder_price', 'Become a Founder · {price}', { price: threeYear }));
   if (hasCny) {
     setText('proCtaFoundingCny', T('proModal.become_a_founder_price', 'Become a Founder · {price}', { price: cnyThreeYear }));

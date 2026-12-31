@@ -232,7 +232,7 @@ TOOLS = [
          "family": {"type": "string", "enum": ["all", "flux2", "flux1", "z_image_turbo", "qwen", "fibo"], "default": "all"},
          "limit": {"type": "integer", "minimum": 4, "maximum": 40, "default": 20}}}},
     {"name": "phosphene_stage",
-     "description": "The 3D Cinema Stage (part of Phosphene Pro, in beta). Without `what` it lists the tools the stage offers on this Mac, "
+     "description": "The 3D Director (part of Phosphene Pro, in beta). Without `what` it lists the tools the stage offers on this Mac, "
                     "each with what it is for and its arguments; with `what` it uses one of them. Ask it before you direct a dialogue with several shots.",
      "inputSchema": {"type": "object", "additionalProperties": False, "properties": {
          "what": {"type": "string", "description": "A name from the list."},
@@ -285,7 +285,7 @@ _ANNOTATIONS = {
     "phosphene_image_metadata": ("Read embedded image metadata", {"readOnlyHint": True}),
     "phosphene_image_tools": ("Check or install local image tools", {"readOnlyHint": False, "destructiveHint": False}),
     "phosphene_community_models": ("Search third-party HF MLX models", {"readOnlyHint": True, "openWorldHint": True}),
-    "phosphene_stage": ("3D Cinema Stage tools", {"readOnlyHint": False, "destructiveHint": False}),
+    "phosphene_stage": ("3D Director tools", {"readOnlyHint": False, "destructiveHint": False}),
     "phosphene_make_speech": ("Make speech", {"readOnlyHint": False, "destructiveHint": False}),
     "phosphene_make_music": ("Make music", {"readOnlyHint": False, "destructiveHint": False}),
     "phosphene_list_jobs": ("List render jobs", {"readOnlyHint": True}),
@@ -492,7 +492,7 @@ class Tools:
 
 
 def tools_here(tools: Tools) -> list:
-    """The list for tools/list. The 3D Cinema Stage is named once it is out (pro_doors.json) or when this Studio has it."""
+    """The list for tools/list. The 3D Director is named once it is out (pro_doors.json) or when this Studio has it."""
     try:
         out = json.loads((Path(__file__).resolve().parent.parent / "pro_doors.json").read_text(encoding="utf-8")).get("cinema") == "released"
         out = out or tools.ph().get("/cinema/state").get("available") is True

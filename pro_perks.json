@@ -4,6 +4,81 @@
   "pro_url": "https://phosphene.video/pricing/",
   "perks": [
     {
+      "id": "cinema-stage",
+      "kind": "feature",
+      "name": "3D Director",
+      "now": "3D Director (beta): your photos become people in 3D, in a room you can walk around. Turn them, aim their eyes, keep the shot and send it to Video. For Macs with 24 GB or more.",
+      "gain": "a film set from your photos",
+      "where": "Images, 3D Director",
+      "ram_range": [
+        24,
+        null
+      ],
+      "i18n": {
+        "de": {
+          "name": "3D Director",
+          "now": "3D Director (Beta): Aus deinen Fotos werden Personen in 3D in einem Raum, in dem du herumgehst. Dreh sie, lenk ihren Blick und schick die Einstellung an Video. Für Macs ab 24 GB.",
+          "gain": "ein Filmset aus deinen Fotos"
+        },
+        "es": {
+          "name": "3D Director",
+          "now": "3D Director (beta): tus fotos se vuelven personas en 3D en una sala que puedes recorrer. Gíralas, dirige su mirada, guarda el plano y envíalo a Video. Para Mac con 24 GB o más.",
+          "gain": "un set de rodaje con tus fotos"
+        },
+        "fr": {
+          "name": "3D Director",
+          "now": "3D Director (bêta) : vos photos deviennent des personnes en 3D dans une pièce à parcourir. Tournez-les, guidez leur regard et envoyez le plan vers Vidéo. Pour les Mac avec 24 Go ou plus.",
+          "gain": "un plateau de tournage avec vos photos"
+        },
+        "it": {
+          "name": "3D Director",
+          "now": "3D Director (beta): le tue foto diventano persone in 3D in una stanza da percorrere. Girale, guida il loro sguardo, tieni l'inquadratura e mandala a Video. Per Mac con 24 GB o più.",
+          "gain": "un set cinematografico dalle tue foto"
+        },
+        "pt": {
+          "name": "3D Director",
+          "now": "3D Director (beta): suas fotos viram pessoas em 3D em uma sala que você percorre. Gire-as, guie o olhar, guarde o plano e envie para Vídeo. Para Macs com 24 GB ou mais.",
+          "gain": "um set de filmagem com suas fotos"
+        },
+        "ru": {
+          "name": "3D Director",
+          "now": "3D Director (бета): ваши фото становятся людьми в 3D в комнате, по которой можно ходить. Поворачивайте их, направляйте взгляд и отправляйте кадр в Видео. Для Mac от 24 ГБ.",
+          "gain": "съёмочная площадка из ваших фото"
+        },
+        "tr": {
+          "name": "3D Director",
+          "now": "3D Director (beta): fotoğrafların, içinde dolaşabildiğin bir odada 3D insanlara dönüşür. Onları çevir, bakışlarını yönlendir, çekimi Video'ya gönder. 24 GB ve üzeri Mac'ler için.",
+          "gain": "fotoğraflarından bir film seti"
+        },
+        "ar": {
+          "name": "3D Director",
+          "now": "3D Director (تجريبي): تصبح صورك أشخاصًا ثلاثيي الأبعاد في غرفة تتجوّل فيها. أدرهم ووجّه نظرهم واحتفظ باللقطة وأرسلها إلى الفيديو. لأجهزة Mac بذاكرة 24 GB أو أكثر.",
+          "gain": "موقع تصوير من صورك"
+        },
+        "ja": {
+          "name": "3D Director",
+          "now": "3D Director（ベータ版）：写真が、歩き回れる部屋の中の3D人物になります。向きや視線を変え、ショットを残して動画へ送れます。メモリ24GB以上のMac向け。",
+          "gain": "写真から作る撮影セット"
+        },
+        "ko": {
+          "name": "3D Director",
+          "now": "3D Director(베타): 사진이 걸어 다닐 수 있는 방 안의 3D 인물이 돼요. 몸을 돌리고 시선을 정한 뒤 샷을 남겨 영상으로 보내세요. 메모리 24GB 이상 Mac용.",
+          "gain": "내 사진으로 만드는 촬영장"
+        },
+        "zh-Hans": {
+          "name": "3D Director",
+          "now": "3D Director（测试版）：你的照片变成 3D 人物，站在你可以走动的房间里。转动他们，引导视线，留下镜头并发送到视频。适用于 24 GB 及以上内存的 Mac。",
+          "gain": "用你的照片搭出片场"
+        },
+        "zh-Hant": {
+          "name": "3D Director",
+          "now": "3D Director（測試版）：你的照片變成 3D 人物，站在你可以走動的房間裡。轉動他們，引導視線，留下鏡頭並傳送到影片。適用於 24 GB 以上記憶體的 Mac。",
+          "gain": "用你的照片搭出片場"
+        }
+      },
+      "since": "5.4.0"
+    },
+    {
       "id": "grade",
       "kind": "feature",
       "name": "Grade",

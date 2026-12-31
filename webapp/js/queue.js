@@ -13179,12 +13179,12 @@ function proHintRow(j, tag) {
   const lane = String(h.lane || '').trim();
   const utmContent = lane ? ('pro-hint-' + lane.replace(/_/g, '-')) : 'pro-hint';
   const door = lane ? ('pro_hint.' + lane) : 'pro_hint';
-  const plan = 'monthly';
+  // No plan here (owner, 31 Dec 2026): the pricing page opens on its own Yearly and Founding cards; ?plan=monthly would flip it.
   const href = typeof sitePricingUrl === 'function'
-    ? sitePricingUrl({ kind: 'buy', plan, campaign: 'get-pro', content: utmContent, door })
+    ? sitePricingUrl({ kind: 'buy', campaign: 'get-pro', content: utmContent, door })
     : (typeof siteLink === 'function'
-      ? siteLink('/pricing/?plan=monthly#plans', 'get-pro', utmContent, null, door)
-      : '/pricing/?plan=monthly#plans');
+      ? siteLink('/pricing/#plans', 'get-pro', utmContent, null, door)
+      : '/pricing/#plans');
   const laneAttr = lane ? ` data-pro-lane="${escapeHtml(lane)}"` : '';
   const freeSec = Number(h.free_sec != null ? h.free_sec : (j.elapsed_sec || 0));
   const proSec = Number(h.pro_sec || 0);
@@ -13216,7 +13216,7 @@ function proHintRow(j, tag) {
     bodyHtml = `<div class="pro-hint-body"><div class="pro-hint-head">${escapeHtml(h.text)}</div>${subHtml}</div>`;
   }
   return `<${elTag} class="${cls}" data-pro-hint="${escapeHtml(j.id)}"${laneAttr}><span class="pro-tag is-lead">Pro</span>${bodyHtml}`
-    + `<a class="pro-hint-see" href="${escapeHtml(href)}" data-plan="${plan}" data-utm-campaign="get-pro" data-utm-content="${escapeHtml(utmContent)}" data-pro-where="pro_hint" data-pro-door="${escapeHtml(door)}"${laneAttr} target="_blank" rel="noopener" onclick='proHintSee(${id})'>${T('queue.see_pro', 'See Pro')}</a>`
+    + `<a class="pro-hint-see" href="${escapeHtml(href)}" data-utm-campaign="get-pro" data-utm-content="${escapeHtml(utmContent)}" data-pro-where="pro_hint" data-pro-door="${escapeHtml(door)}"${laneAttr} target="_blank" rel="noopener" onclick='proHintSee(${id})'>${T('queue.see_pro', 'See Pro')}</a>`
     + `<button type="button" class="pro-hint-x" aria-label="${TA('queue.hide_this', 'Hide this')}" title="${TA('queue.hide_this', 'Hide this')}" onclick='proHintDismiss(${id})'>×</button></${elTag}>`;
 }
 

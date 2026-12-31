@@ -36,9 +36,9 @@ Press **✂ Cut Out** under the picture (or **Split** in the Layers rail).
 - You are in **Move (`V`)** right away: drag them, make them larger or smaller, flip or delete them.
 
 [[studio:cinema]]
-## 3D Cinema Stage (Phosphene Pro, beta) {#cinema-stage}
+## 3D Director (Phosphene Pro, beta) {#cinema-stage}
 
-With Phosphene Pro, one photo becomes a room you can look around in, and the people in it turn, walk and look where you want. You place the camera like on a film set, and turn a shot into a clip. It is new and complex, so it is a beta. See [3D Cinema Stage](#docs/cinema-stage).
+With Phosphene Pro, one photo becomes a room you can look around in, and the people in it turn, walk and look where you want. You place the camera like on a film set, and turn a shot into a clip. It is new and complex, so it is a beta, and it is made for Macs with 24 GB of memory or more. See [3D Director](#docs/cinema-stage).
 [[/studio:cinema]]
 
 ## Auto-Select anything (SAM 2.1) {#auto-select}

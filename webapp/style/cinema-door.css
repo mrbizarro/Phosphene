@@ -1,4 +1,4 @@
-/* The "3D Stage" button on the Images tab (webapp/js/cinema_door.js). The window it opens is pro-door.css; the stage's own looks are in the Pro pack. */
+/* The "3D Director" button on the Images tab (webapp/js/cinema_door.js). The window it opens is pro-door.css; the stage's own looks are in the Pro pack. */
 .is2-proj-act.cin-btn { gap: 7px; font-weight: 600; color: var(--text); border-color: color-mix(in srgb, var(--pro-ink, #b69cff) 55%, var(--border)); background: color-mix(in srgb, var(--pro-ink, #b69cff) 12%, var(--panel)); }
 .is2-proj-act.cin-btn:hover { background: color-mix(in srgb, var(--pro-ink, #b69cff) 20%, var(--panel)); border-color: color-mix(in srgb, var(--pro-ink, #b69cff) 80%, var(--border)); }
 .cin-btn .ph { width: 15px; height: 15px; color: var(--pro-ink, #b69cff); }

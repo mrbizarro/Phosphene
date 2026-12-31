@@ -1,4 +1,4 @@
-// webapp/js/cinema_door.js: the door to the 3D Cinema Stage (part of Phosphene Pro, in beta).
+// webapp/js/cinema_door.js: the door to the 3D Director (part of Phosphene Pro, in beta).
 //
 // The stage ships only in the signed Pro pack, its page included. This file is all of it the public Studio carries: a button on
 // the Images tab, which opens the window of pro_door.js, and the loader. When the Studio answers /cinema/state with
@@ -39,7 +39,7 @@ async function cinLoad() {
 
 // Resolves once it is known whose Images tab this is. It never fails: without an answer it is the Studio's own.
 function cinReady() {
-  CIN.asked ||= cinLoad().catch((e) => { console.error('The 3D Cinema Stage could not load', e); return false; })
+  CIN.asked ||= cinLoad().catch((e) => { console.error('The 3D Director could not load', e); return false; })
     .then((on) => {
       CIN.available = on; CIN.settled = true; document.documentElement.dataset.cin = on ? 'stage' : 'own';
       if (on) proDoorArrived('cinema'); else if (proDoorShown('cinema') && proDoorMember()) cinLook(5000);
@@ -71,7 +71,7 @@ function cinButton() {
   }
   const state = CIN.wait && CIN.wait.state, coming = !state || state === 'opening' ? T('agentMode.open_now', 'Opening…') : state === 'getting_ready' ? T('proDoor.updating', 'Updating Pro pack…') : '';
   const said = CIN.ready ? T('proDoor.open', 'Open') : member ? coming : T('cinema.label', 'Pro Beta');
-  const html = `<svg class="ph" aria-hidden="true"><use href="#ph-cube"/></svg><span>${cinEsc(T('proDoor.cinema.button', '3D Stage'))}</span>${said ? `<span class="cin-tag">${cinEsc(said)}</span>` : ''}`;
+  const html = `<svg class="ph" aria-hidden="true"><use href="#ph-cube"/></svg><span>${cinEsc(T('cinema.name', '3D Director'))}</span>${said ? `<span class="cin-tag">${cinEsc(said)}</span>` : ''}`;
   if (b.innerHTML !== html) b.innerHTML = html;
 }
 

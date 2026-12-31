@@ -1,4 +1,4 @@
-"""The door to the 3D Cinema Stage (part of Phosphene Pro, in beta): every /cinema/... request.
+"""The door to the 3D Director (part of Phosphene Pro, in beta): every /cinema/... request.
 
 The stage ships only in the signed Pro pack, its page included. This door imports the pack's `cinema_routes` and hands it the
 request. A Studio without the pack has nothing to import, so every address answers that the stage is part of Phosphene Pro and
@@ -17,7 +17,7 @@ from panel.routes import get_when, post_when
 
 P = None  # the running mlx_ltx_panel module; assigned at wiring time
 
-PART_OF_PRO = {"error": "3D Cinema Stage is part of Phosphene Pro.", "code": "part_of_pro"}
+PART_OF_PRO = {"error": "3D Director is part of Phosphene Pro.", "code": "part_of_pro"}
 RETRY_SEC = 20.0      # after a refused import, ask again this often (a licence may come back; nothing loops)
 
 _lock = threading.Lock()

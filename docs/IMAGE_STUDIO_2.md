@@ -38,7 +38,7 @@ Everything is drawn **on your Mac**. No cloud and no subscription is needed for 
 
 ## 3. Cut Out
 
-The user-facing description is in the in-app manual (`webapp/docs/images.md`: *Cut people out*). This is how it works underneath.
+The user-facing description is in the in-app manual (`webapp/docs/images.md`: *Cut people out*). This is how it works underneath. The 3D Director is part of Phosphene Pro (in beta) and ships in the signed Pro pack; what it does for people is in `webapp/docs/cinema-stage.md`.
 
 ### Cut Out (`scripts/image_segment.py`, `scripts/vision_seg.swift`)
 

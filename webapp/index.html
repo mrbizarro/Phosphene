@@ -9008,9 +9008,9 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
          site's own list) when the window opens; POST /pro/checkout adds the checkout note and opens it. The pricing
          page opens only from "See all plans". -->
     <!-- Rider (30 Nov 2026): what Pro adds, in one line right above the plans (each item is a released Pro perk in
-         CAPABILITIES.md: Quicker Hailuo H3 clips + Faster LTX clips, References on Hailuo H3, Re-voice,
-         iPhone Remote, Priority support). Hidden on narrow windows, where it would only add scrolling. -->
-    <p class="pro-strip pro-free-only" id="proStrip" data-i18n="proModal.strip_perks">Faster Hailuo H3 &amp; LTX renders · References &amp; Re-voice · iPhone Remote · Priority support</p>
+         CAPABILITIES.md: Grade, 3D Director, Quicker Hailuo H3 clips + Faster LTX clips, References on Hailuo H3, Re-voice,
+         iPhone Remote; the two studios lead since 5.4.0). Hidden on narrow windows, where it would only add scrolling. -->
+    <p class="pro-strip pro-free-only" id="proStrip" data-i18n="proModal.strip_perks">Grade &amp; 3D Director · Faster Hailuo H3 &amp; LTX renders · References &amp; Re-voice · iPhone Remote</p>
     <div class="pro-plans pro-free-only" id="proPlans" aria-label="Plans" data-i18n-aria-label="proModal.aria-label.plans">
       <section class="pro-plan pro-plan-cny pro-cny-only" hidden>
         <span class="pro-plan-badge pro-plan-badge-wechat" data-i18n="proModal.wechat_only_badge">WeChat Pay only</span>
@@ -9080,70 +9080,13 @@ The last line" data-i18n-placeholder="musicLyricsRaw.placeholder.verse_write_the
       </div>
       <p class="pro-licence-note" data-i18n="proLicence.one_mac_3_days">One Mac per licence. Phosphene checks it once a day while you are online and keeps working for 3 days without internet. Your licence stays on this Mac if you delete and reinstall Phosphene.</p>
     </section>
-    <!-- New in Pro strip (5.0.102 showcase, PREVIEW, waits for the owner's yes): small looping clips on the same line as
-         "See everything Pro does", so the window is no taller when it opens (at 1280x800 the licence row stays on screen 1).
-         A tile opens the long part at its card in "#proNewMore". Clips load only after the window is open (proMediaWatch);
-         a missing file shows a labelled placeholder frame (proNewMediaCheck). Pose Transfer is gated off for 5.0.102 behind
-         PRO_SHOWCASE_POSE in settings.js (data-pose-showcase). Media names = showcase final/MANIFEST.json.
-         Words: pro.showcase.* placeholders, filled by the owner's writer (COPY_SLOTS.md). -->
+    <!-- New in Pro strip: the newest Pro perks (GET /pro/window newest_perks), drawn by proNewStripRender on the same line
+         as "See everything Pro does", so the window is no taller when it opens. A tile opens the long part at that perk. -->
     <div class="pro-more-open pro-new-row pro-free-only">
-      <div class="pro-new-strip" id="proNew" role="group" aria-label="New in this release" data-i18n-aria-label="pro.showcase.strip_label">
-        <button type="button" class="pro-new-tile" data-new="remake" onclick="proShowNew('remake')"><span class="pro-new-media pro-new-thumb" data-file="remake_grid.mp4"><video data-src="/assets/pro/window/new/remake_grid.mp4" data-poster="/assets/pro/window/new/remake_grid.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></span><span class="pro-new-txt"><span class="pro-new-name" data-i18n="pro.showcase.tile_remake">H3 Remake Fast</span><span class="pro-new-ed" data-ed="free"></span></span></button>
-        <button type="button" class="pro-new-tile" data-new="captions" onclick="proShowNew('captions')"><span class="pro-new-media pro-new-thumb" data-file="captions_dialogue.mp4"><video data-src="/assets/pro/window/new/captions_dialogue.mp4" data-poster="/assets/pro/window/new/captions_dialogue.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></span><span class="pro-new-txt"><span class="pro-new-name" data-i18n="pro.showcase.tile_captions">Smart captions</span><span class="pro-new-ed" data-ed="pro"></span></span></button>
-        <button type="button" class="pro-new-tile" data-new="drafts" onclick="proShowNew('drafts')"><span class="pro-new-media pro-new-thumb" data-file="drafts_compare.mp4"><video data-src="/assets/pro/window/new/drafts_compare.mp4" data-poster="/assets/pro/window/new/drafts_compare.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></span><span class="pro-new-txt"><span class="pro-new-name" data-i18n="pro.showcase.tile_drafts">Fast H3 drafts</span><span class="pro-new-ed" data-ed="free"></span></span></button>
-        <button type="button" class="pro-new-tile" data-new="pose" data-pose-showcase hidden onclick="proShowNew('pose')"><span class="pro-new-media pro-new-thumb" data-file="pose_clip.mp4"><video data-src="/assets/pro/window/new/pose_clip.mp4" data-poster="/assets/pro/window/new/pose_result.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></span><span class="pro-new-txt"><span class="pro-new-name" data-i18n="pro.showcase.tile_pose">[[WRITER: tile name for Pose Transfer, ≤16 chars]]</span><span class="pro-new-ed" data-ed="free"></span></span></button>
-      </div>
+      <div class="pro-new-strip" id="proNew" role="group" aria-label="New in this release" data-i18n-aria-label="pro.showcase.strip_label" hidden></div>
       <button type="button" class="pro-more-btn pro-more-lead" id="proMoreBtn" aria-expanded="false" aria-controls="proMore" onclick="proExpand()"><span class="pro-more-ink"><span data-i18n="proModal.see_everything_pro_does">See everything Pro does</span> <span aria-hidden="true">↓</span></span></button>
     </div>
     <div class="pro-more pro-free-only" id="proMore" hidden>
-
-    <!-- See what Pro adds (5.0.102 showcase, PREVIEW): one card per new Pro part with its clip, then what this release adds
-         to Free, marked Free. Times and memory floors in these words must be CAPABILITIES.md Reply claims. -->
-    <section class="pro-new-more" id="proNewMore" aria-labelledby="proNewMoreTitle">
-      <div class="pro-sec-head"><span class="pro-new-kicker" id="proNewKicker"></span><h3 id="proNewMoreTitle" data-i18n="pro.showcase.detail_title">What this release adds</h3></div>
-      <article class="pro-new-card pro-new-lead" id="proNewCard-remake" data-new="remake">
-        <div class="pro-new-figs"><figure class="pro-new-media pro-new-fig" data-file="remake_grid.mp4"><video data-src="/assets/pro/window/new/remake_grid.mp4" data-poster="/assets/pro/window/new/remake_grid.jpg" muted loop playsinline preload="none" aria-label="Remake dance grid: Bizarro, Bigfoot, a knight and an alien" data-i18n-aria-label="pro.showcase.remake_media"></video></figure></div>
-        <div class="pro-new-body">
-          <span class="pro-new-ed" data-ed="free"></span>
-          <h4 data-i18n="pro.showcase.remake_title">Faster Hailuo H3 Remake</h4>
-          <p class="pro-new-line" data-i18n="pro.showcase.remake_line">Bring a short video and one picture of someone new. Remake puts them in the same take: same moves, same camera, same sound.</p>
-          <p class="pro-new-free" data-i18n="pro.showcase.remake_free_note">Included in Free: LTX-2.5 (32 GB+), Hailuo H3 High quality (24 GB+), and H3 Fast and Fast · exact (32 GB+).</p>
-        </div>
-      </article>
-
-      <article class="pro-new-card pro-new-two" id="proNewCard-captions" data-new="captions">
-        <div class="pro-new-figs"><figure class="pro-new-media pro-new-fig" data-file="captions_dialogue.mp4"><video data-src="/assets/pro/window/new/captions_dialogue.mp4" data-poster="/assets/pro/window/new/captions_dialogue.jpg" muted loop playsinline preload="none" aria-label="Astronaut in a laundromat at 3 a.m. with timed dialogue captions" data-i18n-aria-label="pro.showcase.captions_dialogue_media"></video><figcaption data-i18n="pro.showcase.captions_dialogue_caption">Dialogue, timed to the script</figcaption></figure><figure class="pro-new-media pro-new-fig" data-file="captions_song.mp4"><video data-src="/assets/pro/window/new/captions_song.mp4" data-poster="/assets/pro/window/new/captions_song.jpg" muted loop playsinline preload="none" aria-label="Crooner singing in a tilting ballroom with timed song lyrics" data-i18n-aria-label="pro.showcase.captions_song_media"></video><figcaption data-i18n="pro.showcase.captions_song_caption">Song, timed to the lyrics</figcaption></figure></div>
-        <div class="pro-new-body">
-          <span class="pro-new-ed" data-ed="pro"></span>
-          <h4 data-i18n="pro.showcase.captions_title">Smart captions</h4>
-          <p class="pro-new-line" data-i18n="pro.showcase.captions_line">Subtitles from your script or song lyrics, timed to the sound and burned in, with line editing and three styles. Free includes plain captions.</p>
-        </div>
-      </article>
-
-      <article class="pro-new-card " id="proNewCard-drafts" data-new="drafts">
-        <div class="pro-new-figs"><figure class="pro-new-media pro-new-fig" data-file="drafts_compare.mp4"><video data-src="/assets/pro/window/new/drafts_compare.mp4" data-poster="/assets/pro/window/new/drafts_compare.jpg" muted loop playsinline preload="none" aria-label="Flying letters clip comparing Ultra-fast draft, Fast draft and Final" data-i18n-aria-label="pro.showcase.drafts_media"></video></figure></div>
-        <div class="pro-new-body">
-          <span class="pro-new-ed" data-ed="free"></span>
-          <h4 data-i18n="pro.showcase.drafts_title">Two fast Hailuo H3 drafts</h4>
-          <p class="pro-new-line" data-i18n="pro.showcase.drafts_line">Test framing, motion and timing on a 5-second Hailuo H3 shot with Fast draft or Ultra-fast draft before waiting on the final render.</p>
-          <p class="pro-new-free" data-i18n="pro.showcase.drafts_note">Included in Free for 5-second takes on Macs with 18 GB or more.</p>
-        </div>
-      </article>
-
-      <article class="pro-new-card pro-new-freecard" id="proNewCard-pose" data-new="pose">
-        <div class="pro-new-figs pro-new-figs-one"><figure class="pro-new-media pro-new-fig" data-file="pose_strip.jpg" data-pose-showcase hidden><img data-src="/assets/pro/window/new/pose_strip.jpg" alt="[[WRITER: what the Pose Transfer Jumpology judge strip shows, ≤12 words]]" data-i18n-alt="pro.showcase.pose_media" loading="lazy" decoding="async"></figure><figure class="pro-new-media pro-new-fig" data-file="languages.jpg"><img data-src="/assets/pro/window/new/languages.jpg" alt="Phosphene Studio in Traditional Chinese, Turkish and right-to-left Arabic" data-i18n-alt="pro.showcase.languages_media" loading="lazy" decoding="async"></figure></div>
-        <div class="pro-new-body">
-          <span class="pro-new-ed" data-ed="free"></span>
-          <h4 data-i18n="pro.showcase.free_title">Also new in Free</h4>
-          <ul class="pro-new-list">
-            <li data-i18n="pro.showcase.free_pose" data-pose-showcase hidden>[[WRITER: Pose Transfer in one line, ≤12 words]]</li>
-            <li data-i18n="pro.showcase.free_remake">Remake on LTX-2.5 (32 GB+) and Hailuo H3 (High quality 24 GB+, Fast and Fast · exact 32 GB+)</li>
-            <li data-i18n="pro.showcase.free_languages">Traditional Chinese, Turkish and Arabic in the Studio and Mac app</li>
-            <li data-i18n="pro.showcase.free_first_video">One click makes your first 5-second video with sound</li>
-          </ul>
-        </div>
-      </article>
-    </section>
 
     <!-- The value (v3, Mr Bizarro 28 Nov 2026): Hailuo H3 first (the race, then its two Pro drafts), LTX second,
          then what only Pro has, each with a picture or clip of our own output, then the iPhone app.
