@@ -105,7 +105,8 @@ def cmd_servers(args, _ph) -> int:
 
 def cmd_video(args, ph: Phosphene) -> int:
     doc = ph.video(args.prompt, engine=args.engine, image=args.image, quality=args.quality,
-                   seconds=args.seconds, length=args.length, seed=args.seed, label=args.label)
+                   seconds=args.seconds, length=args.length, seed=args.seed, label=args.label,
+                   aspect=args.aspect)
     return _finish(args, ph, doc["id"])
 
 
@@ -466,6 +467,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--quality", help="LTX: quick|balanced|standard|high|high_720p; H3: draft (default)|fast_hd|standard|high|...")
     p.add_argument("--seconds", type=float, help="length in seconds (LTX any; H3 3, 5 (default), 10 or 15)")
     p.add_argument("--length", help="H3 length key, e.g. 5s, 10s, 10s_dense")
+    p.add_argument("--aspect", choices=["16:9", "9:16", "1:1", "4:5"],
+                   help="shape (default 16:9; H3 makes 16:9 and 9:16; LTX quick has one fixed shape)")
     finishing(p)
     p = make("image", cmd_image, "make or edit still images (Image Studio 2.0)")
     p.add_argument("prompt")

@@ -53319,6 +53319,15 @@ def make_job(form: dict[str, list[str]] | dict[str, str], *,
                     or _qcell.get("width") or 1024)
     default_h = int((_character_quality or {}).get("height")
                     or _qcell.get("height") or 576)
+    # A form that names a shape but no size (the agent tools; the page always sends
+    # both) gets that shape. Quick stays its one fixed cell, as in the page.
+    if quality != "quick" and not _character_quality and not f("width") and not f("height"):
+        _shape = f("aspect", "")
+        if _shape == "vertical":
+            default_w, default_h = default_h, default_w
+        elif _shape in _ASPECT_EXACT_RATIOS:
+            _cell = aspect_presets_for_this_mac()[_shape]
+            default_w, default_h = _cell["w"], _cell["h"]
     upscale, _upscale_note = normalize_ltx_upscale(
         f("upscale", "fit_720p" if quality == "balanced" else "off"), quality)
     requested_upscale_method = (f("upscale_method", "lanczos") or "lanczos").strip().lower()

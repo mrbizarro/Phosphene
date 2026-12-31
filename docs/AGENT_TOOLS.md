@@ -62,6 +62,7 @@ phosphene status
 phosphene video "A night ferry crosses a dark harbour in light rain ..." --seconds 5 --out ./clips
 phosphene video "..." --engine h3 --quality draft --seconds 10 --wait
 phosphene video "..." --image still.png             # image to video (the picture is uploaded first)
+phosphene video "..." --image still.png --aspect 9:16   # vertical, for reels and shorts (also 1:1 and 4:5)
 phosphene image "a travel poster of a red tram" --n 2 --aspect 3:4 --out ./stills
 phosphene image "A Swiss poster reading PHOSPHENE" --engine ideogram46 --aspect 3:4 --magic-prompt --wait --out ./stills
 phosphene image "In image 1, change the background to dark navy" --engine ideogram46 --ref ./stills/poster.png --aspect match --draft --wait --out ./stills
