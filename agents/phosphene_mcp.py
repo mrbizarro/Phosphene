@@ -54,6 +54,9 @@ TOOLS = [
                                                       "H3: draft (default) | fast_hd | standard | high (see phosphene_status)."},
          "seconds": {"type": "number", "description": "Length. LTX: about 2-10 s (default 5). "
                                                       "H3: 3, 5 (default), 10 or 15; another length is refused."},
+         "aspect": {"type": "string", "enum": ["16:9", "9:16", "1:1", "4:5"],
+                    "description": "Shape (default 16:9; 9:16 for reels and shorts). H3 makes 16:9 and 9:16. "
+                                   "LTX quick has one fixed shape, so use balanced or standard for the others."},
          "seed": _SEED, "label": {"type": "string"}, "wait": _WAIT}}},
     {"name": "phosphene_open_cut",
      "description": "Hand a finished cut to a person: turn your edit (clips with in-points and film positions, the "
@@ -360,8 +363,9 @@ class Tools:
         return info
 
     def phosphene_make_video(self, prompt, engine="ltx", image=None, quality=None, seconds=None, seed=None,
-                             label=None, wait=False) -> dict:
-        doc = self.ph().video(prompt, engine=engine, image=image, quality=quality, seconds=seconds, seed=seed, label=label)
+                             label=None, wait=False, aspect=None) -> dict:
+        doc = self.ph().video(prompt, engine=engine, image=image, quality=quality, seconds=seconds, seed=seed,
+                              label=label, aspect=aspect)
         return self._queued(doc["id"], wait)
 
     def phosphene_make_image(self, prompt, n=1, aspect="16:9", engine="auto", size=None, refs=None,

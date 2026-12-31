@@ -211,6 +211,26 @@ class WaitCancelled(PhospheneError):
     """The caller gave up waiting. The job itself keeps going in Phosphene."""
 
 
+# The four shapes the Video tab offers, and the names the studio knows them by.
+VIDEO_ASPECTS = {"16:9": "landscape", "9:16": "vertical", "1:1": "square", "4:5": "portrait_4_5"}
+
+
+def _video_aspect_form(engine: str, aspect: str, quality: str | None) -> dict:
+    """The form fields that ask for this shape, or a refusal when the engine has no such cell."""
+    key = VIDEO_ASPECTS.get(str(aspect).strip())
+    if not key:
+        raise PhospheneError(f"There is no video shape {aspect!r}. Use one of: {', '.join(VIDEO_ASPECTS)}.")
+    if engine == "h3":
+        if key not in ("landscape", "vertical"):
+            raise PhospheneError(f"H3 makes 16:9 and 9:16 clips, not {aspect}.")
+        # `aspect` too: a studio that cannot run H3 falls back to LTX, which reads that one.
+        return {"h3_orientation": "portrait" if key == "vertical" else "landscape", "aspect": key}
+    if key != "landscape" and (quality or "").strip().lower() == "quick":
+        # Quick is one fixed 640x448 cell; the page hides the shape picker for it.
+        raise PhospheneError(f"Quick has one fixed shape, so it cannot make {aspect}. Use balanced or standard.")
+    return {"aspect": key}
+
+
 class Phosphene:
     """One studio. `Phosphene()` finds it; `Phosphene("http://127.0.0.1:8198")` uses that one."""
 
@@ -283,8 +303,11 @@ class Phosphene:
     # ---- make things
     def video(self, prompt: str, *, engine: str = "ltx", mode: str | None = None, image: str | None = None,
               quality: str | None = None, seconds: float | None = None, length: str | None = None,
-              seed: int | None = None, label: str | None = None, extra: dict | None = None) -> dict:
+              seed: int | None = None, label: str | None = None, extra: dict | None = None,
+              aspect: str | None = None) -> dict:
         form: dict = {"prompt": prompt, "engine": engine}
+        if aspect:
+            form.update(_video_aspect_form(engine, aspect, quality))
         if engine == "h3":
             # The studio builds the H3 shape from BOTH axes and, when either is
             # missing or is not one it offers, renders its 3 s draft without a word
